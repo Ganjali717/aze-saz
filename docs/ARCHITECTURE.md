@@ -154,7 +154,7 @@ CMS (нужна сессия и роль): `GET/POST /cms/{kind}`, `GET/PUT /cms
 - нормализация для поиска (`Fold`): нижний регистр, `ə→e, ı→i, ö→o, ü→u, ş→s, ç→c, ğ→g`; поиск идёт и по `altNames`;
 - slug — та же транслитерация, всё, кроме `[a-z0-9]`, — дефис.
 
-**Глобальный поиск** (`/search`, ТЗ v2): категории `ashiq`, `hava`, `sheir`, `kitab`, `meqale`, `muhit`, `yer`; `media` и `ders` — только в «Hamısı». kitab = Kitab, Monoqrafiya, Dissertasiya, Arxiv mənbəsi, Biblioqrafik qeyd; məqalə = Məqalə, Konfrans materialı; mühit = страницы `section=goyce`. Внутри группы: точное совпадение названия, затем начало названия, затем начало слова, затем остальное. Второй слой rate limit (после Cloudflare) — на сервере.
+**Глобальный поиск** (`/search`, ТЗ v2): категории `ashiq`, `hava`, `sheir`, `kitab`, `meqale`, `muhit`, `yer`; `media` и `ders` — только в «Hamısı». məqalə = Məqalə, Konfrans materialı; kitab = все остальные типы публикаций (Kitab, Monoqrafiya, Dissertasiya, Arxiv mənbəsi, Biblioqrafik qeyd, «Digər» и будущие), так что ни одна публикация не выпадает из категорий; mühit = страницы `section=goyce`. Внутри группы: точное совпадение названия, затем начало названия, затем начало слова, затем остальное. Второй слой rate limit (после Cloudflare) — на сервере.
 
 В Postgres (M1.5) — колонка `search_norm` с GIN-индексом `gin_trgm_ops`; значение вычисляет Go при записи (ADR-0002). При росте архива — Meilisearch за тем же портом.
 
@@ -174,7 +174,9 @@ CMS (нужна сессия и роль): `GET/POST /cms/{kind}`, `GET/PUT /cms
 
 **Подпись для `portal_only`** — контракт `goyce-media-v1` в `docs/infra/media-url-signing.md`: токен в **пути**, не в query (`/v1/<depth>/<exp>/<rights>/<sig>/<key>`), чтобы относительные пути HLS-плейлистов наследовали подпись; срок ≤ 15 минут; Worker отклоняет `rights` ≠ `portal_only`. Go-реализация проходит общий тест-вектор `infra/cloudflare/worker/test/vectors/media-url-v1.json` (M3.5).
 
-Права решает только Go API: `open` — ссылка на `cdn.`; `portal_only` — подписанный путь на `media.`, без скачивания; `abstract_open`, `restricted`, `pending`, `unknown`, `biblio_only` — публичной ссылки на файл нет. PDF при скачивании — `Content-Disposition: attachment`. Ссылки на `goyce-masters` в публичный API не попадают.
+Права решает только Go API: `open` — ссылка на `cdn.`; `portal_only` — подписанный путь на `media.`, без скачивания; `abstract_open`, `restricted`, `pending`, `unknown`, `biblio_only` — публичной ссылки на файл нет. PDF при скачивании — `Content-Disposition: attachment`. Ссылки на `goyce-masters` в публичный API не попадают. Права, при которых файл отдаётся, — явный allow-list в коде (`open`, `portal_only`), всё прочее запрещено по умолчанию.
+
+**Логи.** api не пишет в логи подписанные и presigned URL: обёртка slog (`httpapi.WithRedaction`) маскирует сегмент подписи `goyce-media-v1` и значения всех `X-Amz-*` в сообщении и во всех атрибутах, включая ошибки.
 
 **Загрузка и обработка (этап M3.5).** Пайплайн: карантин на VPS → проверки → перекодирование → R2.
 

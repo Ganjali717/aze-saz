@@ -103,7 +103,7 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 |---|---|---|---|
 | 36 | GET | `/pages/{slug}` | контентные страницы: Göyçə (`goyce-umumi-melumat`, `goyce-medeni-muhit`, `goyce-asiq-meclisleri`) и Haqqında (missiya, elmi redaksiya, tərəfdaşlar, material təqdim etmək, əlaqə, hüquqi məlumatlar). «Aşıq alətləri» — не страницы, а каталог #72–73 |
 | 37 | GET | `/sources/{id}` | модалка источника |
-| 38 | GET | `/search` | `q` (≥ 2 букв), `type`, `limit`; группы и счётчики. Категории ТЗ v2: `ashiq, hava, sheir, kitab, meqale, muhit, yer`; `media` и `ders` — только в «Hamısı» (без `type`). kitab = Kitab, Monoqrafiya, Dissertasiya, Arxiv mənbəsi, Biblioqrafik qeyd; məqalə = Məqalə, Konfrans materialı; mühit = страницы Göyçə. Один эндпоинт для оверлея Ctrl+K и страницы поиска; rate limit |
+| 38 | GET | `/search` | `q` (≥ 2 букв), `type`, `limit`; группы и счётчики. Категории ТЗ v2: `ashiq, hava, sheir, kitab, meqale, muhit, yer`; `media` и `ders` — только в «Hamısı» (без `type`). məqalə = Məqalə, Konfrans materialı; kitab = все остальные типы, включая «Digər» (ни одна публикация не выпадает из категорий); mühit = страницы Göyçə. Один эндпоинт для оверлея Ctrl+K и страницы поиска; rate limit |
 | 39 | GET | `/glossary` | `letter`; терминологический словарь (ТЗ §14) |
 | 72 | GET | `/instruments` | каталог «Aşıq alətləri» (DECISIONS 2026-12-21 §3) |
 | 73 | GET | `/instruments/{slug}` | инструмент: части (связь со схемой саза на главной), строй, изображения, источники |
