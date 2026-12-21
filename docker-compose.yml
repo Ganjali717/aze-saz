@@ -12,6 +12,13 @@ services:
     environment:
       API_ADDR: ":8080"
       MEDIA_DIR: /tmp/goyce-media
+      # M1.5: the API reads PostgreSQL. Passwords come from the generated .env
+      # (scripts/dev-env.sh); dev-api.sh runs migrate → seed → serve.
+      DATABASE_URL: postgres://goyce_app:${DB_APP_PASSWORD:?run make dev}@postgres:5432/goyce?sslmode=disable
+      MIGRATE_DATABASE_URL: postgres://goyce_migrator:${DB_MIGRATOR_PASSWORD:?run make dev}@postgres:5432/goyce?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8080:8080"
     volumes:
