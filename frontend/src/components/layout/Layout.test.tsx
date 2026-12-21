@@ -1,0 +1,100 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+import { brand } from '../../config/brand';
+import { renderWithApp } from '../../test/render';
+import { Footer } from './Footer';
+import { Header } from './Header';
+import { Topbar } from './Topbar';
+
+describe('Topbar', () => {
+  it('shows the full portal name from brand.ts and switches language', async () => {
+    renderWithApp(<Topbar />);
+    expect(screen.getByText(brand.fullName)).toBeTruthy();
+    const ru = screen.getByRole('button', { name: 'RU' });
+    await userEvent.click(ru);
+    expect(ru.getAttribute('aria-pressed')).toBe('true');
+    expect(document.documentElement.lang).toBe('ru');
+  });
+});
+
+describe('Header', () => {
+  it('marks the active section', () => {
+    renderWithApp(<Header />, { route: '/hava/goyce-gulu' });
+    const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
+    const current = within(nav).getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'true');
+    expect(current.map((a) => a.textContent)).toEqual(['Havalar▾']);
+  });
+
+  it('has no active section on the home page', () => {
+    renderWithApp(<Header />, { route: '/' });
+    const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
+    expect(within(nav).queryAllByRole('link').some((a) => a.hasAttribute('aria-current'))).toBe(false);
+  });
+
+  it('submits the search with the chosen category', async () => {
+    renderWithApp(<Header />);
+    const user = userEvent.setup();
+    const form = screen.getAllByRole('search')[0];
+    if (!form) throw new Error('no search form');
+    await user.selectOptions(within(form).getByLabelText('Kateqoriya'), 'hava');
+    await user.type(within(form).getByLabelText('Axtarış'), 'Göyçə gülü{Enter}');
+    expect(screen.getByTestId('location').textContent).toBe('/axtaris?q=G%C3%B6y%C3%A7%C9%99+g%C3%BCl%C3%BC&type=hava');
+  });
+
+  it('offers exactly the 7 TZ search categories plus «Hamısı»', () => {
+    renderWithApp(<Header />);
+    const form = screen.getAllByRole('search')[0];
+    if (!form) throw new Error('no search form');
+    const options = within(form).getAllByRole('option').map((o) => o.textContent);
+    expect(options).toEqual(['Hamısı', 'Aşıq', 'Hava', 'Şeir', 'Kitab', 'Məqalə', 'Mühit', 'Yer adı']);
+  });
+
+  it('ignores an empty search', async () => {
+    renderWithApp(<Header />, { route: '/ashiqlar' });
+    const form = screen.getAllByRole('search')[0];
+    if (!form) throw new Error('no search form');
+    await userEvent.type(within(form).getByLabelText('Axtarış'), '   {Enter}');
+    expect(screen.getByTestId('location').textContent).toBe('/ashiqlar');
+  });
+
+  it('opens the mobile menu, closes it with Escape and returns focus', async () => {
+    renderWithApp(<Header />);
+    const user = userEvent.setup();
+    const burger = screen.getByRole('button', { name: 'Menyunu aç' });
+    await user.click(burger);
+    const dialog = screen.getByRole('dialog', { name: 'Menyu' });
+    expect(burger.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(within(dialog).getByRole('button', { name: 'Menyunu bağla' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(burger);
+  });
+
+  it('closes the mobile menu after navigation', async () => {
+    renderWithApp(<Header />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Menyunu aç' }));
+    const dialog = screen.getByRole('dialog');
+    await user.click(within(dialog).getByRole('link', { name: 'Qoşma' }));
+    expect(screen.getByTestId('location').textContent).toBe('/seirler?genre=qosma');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the closed map as «Tezliklə», not as a link', () => {
+    renderWithApp(<Header />);
+    const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
+    expect(within(nav).queryByRole('link', { name: /İnteraktiv xəritə/ })).toBeNull();
+    expect(within(nav).getByText('İnteraktiv xəritə').closest('[aria-disabled="true"]')).toBeTruthy();
+  });
+});
+
+describe('Footer', () => {
+  it('has © with the full name and the credit from brand.ts', () => {
+    renderWithApp(<Footer />);
+    expect(screen.getByText(`© 2026 ${brand.fullName}`)).toBeTruthy();
+    const credit = screen.getByText(`${brand.credit.label}:`, { exact: false });
+    expect(credit.textContent).toBe(`${brand.credit.label}: ${brand.credit.name}`);
+    expect(within(credit).queryByRole('link')).toBeNull();
+  });
+});

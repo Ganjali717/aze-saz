@@ -118,7 +118,7 @@ p {
   display: flex;
   align-items: center;
   gap: 48px;
-  min-height: 100vh;
+  padding: 80px 28px;
 }
 .shell-saz {
   height: auto;
@@ -140,7 +140,8 @@ p {
 .shell-status[data-state='down'] {
   color: var(--pom);
 }
-.not-found {
+.not-found,
+.stub {
   padding: 100px 0;
   text-align: center;
 }
@@ -151,4 +152,41 @@ p {
     gap: 24px;
     text-align: center;
   }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  left: 12px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--night);
+  color: var(--gold2);
+  font-weight: 700;
+}
+.skip-link:focus {
+  top: 12px;
+}
+.page-loading {
+  padding: 100px 28px;
+  color: var(--muted);
+}
+#main {
+  display: block;
+  min-height: 60vh;
+}
+#main:focus {
+  outline: none;
 }

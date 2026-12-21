@@ -17,6 +17,16 @@
   --ok: #3d6b4f;
   --warn: #a5762a;
   --r: 14px;
+  /* Layout */
+  --wrap: 1240px;
+  --pad: 28px;
+  --hdr-h: 76px;
+  --nav-h: 48px;
+  --shadow-pop: 0 24px 50px -20px #3a2a1355;
+  /* Breakpoints (CSS variables cannot be used in @media; keep in sync):
+     1240 — desktop nav collapses to the burger menu
+      860 — single-column grids, topbar utility links hidden
+      560 — phone: smaller paddings, header search moves into the menu */
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --sans: Manrope, 'Segoe UI', Arial, sans-serif;
+  --sans: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
 }
