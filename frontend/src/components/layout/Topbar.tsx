@@ -9,12 +9,12 @@ export function Topbar() {
   return (
     <div className="topbar">
       <div className="wrap topbar-in">
-        <span className="topbar-name">{t('top.portal')}</span>
+        <span className="topbar-name">{brand.fullName}</span>
         <div className="topbar-right">
           <nav className="top-links" aria-label={brand.name}>
             <Link to={paths.about('teqdim')}>{t('top.submit')}</Link>
             <Link to={paths.about('elaqe')}>{t('top.contact')}</Link>
-            <Link to={paths.cms()}>{t('top.cms')}</Link>
+            <Link to={paths.cmsLogin()}>{t('top.cms')}</Link>
           </nav>
           <div className="lang" role="group" aria-label={t('top.langLabel')}>
             {features.languages.map((l) => (

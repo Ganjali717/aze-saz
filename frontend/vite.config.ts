@@ -50,7 +50,7 @@ export default defineConfig({
     brandTitle(),
     heroPreload(),
     appIcons(faviconSvg, {
-      name: brand.fullName,
+      name: brand.name,
       shortName: brand.name,
       themeColor: '#16211f', // --night
       backgroundColor: '#f3ecdf', // --parch

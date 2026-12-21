@@ -43,7 +43,9 @@ export const paths = {
   newsItem: (slug: string) => `/xeberler/${slug}`,
   about: (page: AboutPage) => `/haqqinda/${page}`,
   search: (q?: Query) => withQuery('/axtaris', q),
-  cms: () => '/redaksiya',
+  // CMS (M3): /cms/login is the editors' entry; the CMS chunk arrives in M3.
+  cms: () => '/cms',
+  cmsLogin: () => '/cms/login',
 } as const;
 
 // Sub-sections of «Göyçə», in the order of TZ v2 §3.B.

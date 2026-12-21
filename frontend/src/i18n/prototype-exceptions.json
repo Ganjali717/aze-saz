@@ -10,29 +10,14 @@
     "note": "placeholder / demo note of the prototype"
   },
   {
-    "text": "Göyçə Aşıq Məktəbi",
-    "reason": "tz-v2",
-    "note": "portal name from TZ v2"
-  },
-  {
     "text": "© Göyçə Aşıq Məktəbi portalı — vizual prototip. Maket məlumatları nümayiş üçündür.",
     "reason": "tz-v2",
     "note": "portal name from TZ v2"
   },
   {
-    "text": "ESC",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
     "text": "Demo pleyer",
     "reason": "prototype-note",
     "note": "placeholder / demo note of the prototype"
-  },
-  {
-    "text": "Bağla",
-    "reason": "not-built",
-    "note": "player and downloads — M3.5"
   },
   {
     "text": "Məlumat yoxdur — elmi redaksiya ilə doldurulacaq",
@@ -1292,11 +1277,6 @@
     "note": "public forms — M3"
   },
   {
-    "text": "/cms",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
     "text": "Əlaqə forması",
     "reason": "not-built",
     "note": "public forms — M3"
@@ -1509,11 +1489,6 @@
     "reason": "not-built"
   },
   {
-    "text": "Enter",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
     "text": "Aşıq Ə. — bioqrafiya",
     "reason": "not-built",
     "note": "CMS — M3"
@@ -1609,11 +1584,6 @@
     "note": "CMS — M3"
   },
   {
-    "text": "CMS",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
     "text": "Yeni material",
     "reason": "not-built",
     "note": "CMS — M3"
@@ -1703,23 +1673,13 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "INPUT",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
-    "text": "TEXTAREA",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
-    "text": "SELECT",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
     "text": "Space",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Rəqəmsal mədəni irs portalı",
+    "reason": "tz-v2",
+    "note": "topbar text replaced by TZ v2 §1 (brand.fullName)"
   }
 ]

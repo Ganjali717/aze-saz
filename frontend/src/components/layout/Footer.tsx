@@ -44,7 +44,7 @@ export function Footer() {
         </div>
         <div className="fbottom">
           <span>
-            © {YEAR} {brand.fullName}
+            © {YEAR} {brand.name}
           </span>
           <Link className="fbottom-legal" to={paths.about('huquq')}>
             {t('footer.legal')}

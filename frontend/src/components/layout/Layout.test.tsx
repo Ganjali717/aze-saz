@@ -9,9 +9,10 @@ import { Header } from './Header';
 import { Topbar } from './Topbar';
 
 describe('Topbar', () => {
-  it('shows the portal descriptor of prototype v2', () => {
+  it('shows the TZ v2 portal name (brand.fullName) and the utility links', () => {
     renderWithApp(<Topbar />);
-    expect(screen.getByText('Rəqəmsal mədəni irs portalı')).toBeTruthy();
+    expect(screen.getByText(brand.fullName)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Redaksiya girişi' }).getAttribute('href')).toBe('/cms/login');
   });
 
   it('offers only the languages enabled by the feature flag', () => {
@@ -25,26 +26,52 @@ describe('Topbar', () => {
 });
 
 describe('Header', () => {
-  it('has the editor entry and the Ctrl+K search hint of prototype v2', () => {
+  it('is one row: brand, navigation, search and editor buttons (prototype v2)', () => {
     renderWithApp(<Header />);
-    expect(screen.getByRole('link', { name: 'Redaktor girişi' }).getAttribute('href')).toBe('/redaksiya');
-    const box = screen.getByRole('searchbox', { name: 'Axtarış' });
-    expect(box.getAttribute('placeholder')).toBe('Aşıq, hava, şeir, kitab, media, kənd...');
-    expect(box.getAttribute('title')).toBe('Axtarış (Ctrl+K)');
+    expect(screen.getByRole('link', { name: 'Redaktor girişi' }).getAttribute('href')).toBe('/cms/login');
+    expect(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }).getAttribute('title')).toBe('Axtarış (Ctrl+K)');
+    // No permanent search box in the header: the overlay is the search.
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
+    expect(within(nav).getByRole('link', { name: 'Haqqında' }).textContent).toBe('Haqqında');
   });
 
-  it('Ctrl+K reaches the search (menu on narrow screens, where the box is hidden)', async () => {
+  it.each([
+    ['the search button', async (u: ReturnType<typeof userEvent.setup>) => { await u.click(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' })); }],
+    ['Ctrl+K', async (u: ReturnType<typeof userEvent.setup>) => { await u.keyboard('{Control>}k{/Control}'); }],
+    ['«/»', async (u: ReturnType<typeof userEvent.setup>) => { await u.keyboard('/'); }],
+  ])('opens the search overlay with %s, closes it with Escape and returns focus', async (_, open) => {
     renderWithApp(<Header />);
-    await userEvent.keyboard('{Control>}k{/Control}');
-    // jsdom has no layout, so the header box counts as hidden.
-    expect(screen.getByRole('dialog', { name: 'Menyu' }).hidden).toBe(false);
+    const user = userEvent.setup();
+    await open(user);
+    const dialog = screen.getByRole('dialog', { name: 'Axtarış' });
+    const input = within(dialog).getByRole('searchbox', { name: 'Axtarış' });
+    expect(document.activeElement).toBe(input);
+    expect(input.getAttribute('placeholder')).toBe('Aşıq, hava, şeir, kitab, media, kənd...');
+    expect(within(dialog).getByRole('button', { name: 'Bağla' }).textContent).toBe('ESC');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
+  });
+
+  it('keeps focus inside the overlay (Tab wraps)', async () => {
+    renderWithApp(<Header />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
+    const dialog = screen.getByRole('dialog', { name: 'Axtarış' });
+    const quick = within(dialog).getAllByRole('link');
+    quick[quick.length - 1]?.focus();
+    await user.tab();
+    expect(document.activeElement).toBe(within(dialog).getByLabelText('Kateqoriya'));
+    await user.tab({ shift: true });
+    expect(document.activeElement).toBe(quick[quick.length - 1]);
   });
 
   it('marks the active section', () => {
     renderWithApp(<Header />, { route: '/hava/goyce-gulu' });
     const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
     const current = within(nav).getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'true');
-    expect(current.map((a) => a.textContent)).toEqual(['Havalar▾']);
+    expect(current.map((a) => a.textContent)).toEqual(['Havalar▼']);
   });
 
   it('has no active section on the home page', () => {
@@ -56,25 +83,26 @@ describe('Header', () => {
   it('submits the search with the chosen category', async () => {
     renderWithApp(<Header />);
     const user = userEvent.setup();
-    const form = screen.getAllByRole('search')[0];
-    if (!form) throw new Error('no search form');
+    await user.click(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
+    const form = within(screen.getByRole('dialog', { name: 'Axtarış' })).getByRole('search');
     await user.selectOptions(within(form).getByLabelText('Kateqoriya'), 'hava');
     await user.type(within(form).getByLabelText('Axtarış'), 'Göyçə gülü{Enter}');
     expect(screen.getByTestId('location').textContent).toBe('/axtaris?q=G%C3%B6y%C3%A7%C9%99+g%C3%BCl%C3%BC&type=hava');
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('offers exactly the 7 TZ search categories plus «Hamısı»', () => {
+  it('offers exactly the 7 TZ search categories plus «Hamısı»', async () => {
     renderWithApp(<Header />);
-    const form = screen.getAllByRole('search')[0];
-    if (!form) throw new Error('no search form');
+    await userEvent.click(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
+    const form = within(screen.getByRole('dialog', { name: 'Axtarış' })).getByRole('search');
     const options = within(form).getAllByRole('option').map((o) => o.textContent);
     expect(options).toEqual(['Hamısı', 'Aşıq', 'Hava', 'Şeir', 'Kitab', 'Məqalə', 'Mühit', 'Yer adı']);
   });
 
   it('ignores an empty search', async () => {
     renderWithApp(<Header />, { route: '/ashiqlar' });
-    const form = screen.getAllByRole('search')[0];
-    if (!form) throw new Error('no search form');
+    await userEvent.click(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
+    const form = within(screen.getByRole('dialog', { name: 'Axtarış' })).getByRole('search');
     await userEvent.type(within(form).getByLabelText('Axtarış'), '   {Enter}');
     expect(screen.getByTestId('location').textContent).toBe('/ashiqlar');
   });
@@ -111,9 +139,9 @@ describe('Header', () => {
 });
 
 describe('Footer', () => {
-  it('has © with the full name and the credit from brand.ts', () => {
+  it('has © with the brand name and the credit from brand.ts', () => {
     renderWithApp(<Footer />);
-    expect(screen.getByText(`© 2026 ${brand.fullName}`)).toBeTruthy();
+    expect(screen.getByText(`© 2026 ${brand.name}`)).toBeTruthy();
     const name = screen.getByText(brand.credit.name);
     expect(name.className).toBe('credit-name');
     const credit = name.parentElement;
