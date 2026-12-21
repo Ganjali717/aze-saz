@@ -19,6 +19,7 @@ import type {
   PlaceDetail,
   Poem,
   PublicationDetail,
+  SearchResult,
 } from './types';
 
 function detail<T>(kind: string, path: string) {
@@ -74,6 +75,19 @@ export const queries = {
       queryKey: ['places', 'all'],
       queryFn: ({ signal }) => apiGet<ListPage<Place>>('/places?limit=100', signal),
       staleTime: Infinity,
+    }),
+  // GET /search: without `type` the API returns every category (5 hits
+  // each); with `type` one category (20 hits).
+  search: (q: string, type: string | undefined) =>
+    queryOptions({
+      queryKey: ['search', q, type ?? null],
+      queryFn: ({ signal }) => {
+        const params = new URLSearchParams({ q });
+        if (type) params.set('type', type);
+        return apiGet<SearchResult>(`/search?${params.toString()}`, signal);
+      },
+      enabled: q.trim().length >= 2,
+      staleTime: 5 * 60_000,
     }),
   lineage: () => queryOptions({ queryKey: ['lineage'], queryFn: ({ signal }) => apiGet<Lineage>('/lineage', signal) }),
   instrument: (slug: string) =>

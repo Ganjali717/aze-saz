@@ -10,7 +10,7 @@ function createQueryClient() {
     // A 404 is an answer, not a failure: never retried.
     defaultOptions: { queries: { staleTime: 60_000, retry: (n, err) => n < 1 && !isNotFound(err) } },
   });
-  prefetchForPath(client, window.location.pathname);
+  prefetchForPath(client, window.location.pathname, window.location.search);
   return client;
 }
 

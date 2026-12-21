@@ -15,7 +15,7 @@ export function InstrumentsPage() {
   const list = useCatalog<Instrument>('/instruments', NO_FILTERS);
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('nav.ashiqs.instruments') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs.instruments')}>
+      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('nav.ashiqs.instruments') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs.instruments')} head={{ description: t('instruments.lead') }}>
         <p className="phead-lead">{t('instruments.lead')}</p>
       </PageHead>
       <div className="wrap section-pad">

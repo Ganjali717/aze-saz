@@ -13,7 +13,7 @@ export function MediaListPage() {
   const { taxonomy, option } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.archive'), to: paths.media() }, { label: t('nav.archive.media') }]} eyebrow={t('nav.archive')} title={t('nav.archive.media')}>
+      <PageHead crumbs={[{ label: t('nav.archive'), to: paths.media() }, { label: t('nav.archive.media') }]} eyebrow={t('nav.archive')} title={t('nav.archive.media')} head={{ description: t('media.lead') }}>
         <p className="phead-lead">{t('media.lead')}</p>
       </PageHead>
       <SimpleCatalog<MediaCardData>

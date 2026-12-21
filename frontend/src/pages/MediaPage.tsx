@@ -8,6 +8,7 @@ import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PlayerStub } from '../components/ui/PlayerStub';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
@@ -23,7 +24,7 @@ export function MediaPage() {
     <DetailState query={q}>
       {(m) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.archive.media'), to: paths.media() }, { label: m.title }]} eyebrow={taxonomy('media_type', m.type)} title={m.title}>
+          <PageHead crumbs={[{ label: t('nav.archive.media'), to: paths.media() }, { label: m.title }]} eyebrow={taxonomy('media_type', m.type)} title={m.title} head={{ description: describe(taxonomy('media_type', m.type), option('mediaKinds', m.kind), m.ashiqs.map((a) => a.displayName).join(', ')) }}>
             <div className="phead-badges">
               <StatusBadge status={m.sourceStatus} />
               <RightsBadge rights={m.rights} />

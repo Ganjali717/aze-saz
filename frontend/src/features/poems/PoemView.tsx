@@ -7,6 +7,7 @@ import { PageHead } from '../../components/ui/PageHead';
 import { Tabs } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
+import { describe } from '../../lib/head';
 import { useTabParam } from '../../lib/useTabParam';
 
 function Layers({ text }: { text: PoemText }) {
@@ -41,7 +42,10 @@ export function PoemView({ poem }: { poem: Poem }) {
   const { taxonomy } = useLabels();
   return (
     <article>
-      <PageHead crumbs={[{ label: t('nav.poems'), to: paths.poems() }, { label: poem.title }]} eyebrow={taxonomy('poem_genre', poem.genre)} title={poem.title}>
+      <PageHead crumbs={[{ label: t('nav.poems'), to: paths.poems() }, { label: poem.title }]} eyebrow={taxonomy('poem_genre', poem.genre)}
+        title={poem.title}
+        head={{ type: 'article', description: describe(taxonomy('poem_genre', poem.genre), poem.author?.displayName, poem.topic) }}
+      >
         <div className="phead-badges">
           <StatusBadge status={poem.sourceStatus} />
           <RightsBadge rights={poem.rights} />

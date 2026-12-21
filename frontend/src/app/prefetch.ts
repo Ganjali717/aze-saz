@@ -40,8 +40,14 @@ const table: [pattern: string, run: (client: QueryClient, params: Record<string,
   ['/ashiq-aletleri/:slug', (c, p) => (p.slug ? c.query(queries.instrument(p.slug)).then(noop, noop) : Promise.resolve())],
 ];
 
-export function prefetchForPath(client: QueryClient, pathname: string): void {
+export function prefetchForPath(client: QueryClient, pathname: string, search = ''): void {
   client.query(queries.meta()).then(noop, noop);
+  if (pathname === '/axtaris') {
+    // The «Hamısı» query feeds both the results and the category counts.
+    const q = (new URLSearchParams(search).get('q') ?? '').trim();
+    if (q.length >= 2) client.query(queries.search(q, undefined)).then(noop, noop);
+    return;
+  }
   for (const [pattern, run] of table) {
     const m = matchPath(pattern, pathname);
     if (m) {

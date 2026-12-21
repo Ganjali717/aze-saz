@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { useI18n } from '../../i18n/context';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Topbar } from './Topbar';
@@ -8,6 +9,7 @@ import './layout.css';
 
 export function Layout() {
   const { t } = useI18n();
+  const { pathname } = useLocation();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -16,9 +18,11 @@ export function Layout() {
       <Topbar />
       <Header />
       <main id="main" tabIndex={-1}>
-        <Suspense fallback={<div className="wrap page-loading" role="status">{t('page.loading')}</div>}>
-          <Outlet />
-        </Suspense>
+        <ErrorBoundary key={pathname}>
+          <Suspense fallback={<div className="wrap page-loading" role="status">{t('page.loading')}</div>}>
+            <Outlet />
+          </Suspense>
+        </ErrorBoundary>
       </main>
       <Footer />
     </>

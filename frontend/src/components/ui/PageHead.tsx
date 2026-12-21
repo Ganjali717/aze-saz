@@ -2,15 +2,31 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { useHead, type HeadOptions } from '../../lib/head';
 
 export interface Crumb {
   label: string;
   to?: string;
 }
 
-// Section header with breadcrumbs (prototype `.phead`).
-export function PageHead({ crumbs, eyebrow, title, children }: { crumbs: Crumb[]; eyebrow: string; title: string; children?: ReactNode }) {
+// Section header with breadcrumbs (prototype `.phead`). Also sets the
+// page's <head> (title = heading, plus `head` overrides: description,
+// JSON-LD), so every page with a header gets SEO tags.
+export function PageHead({
+  crumbs,
+  eyebrow,
+  title,
+  head,
+  children,
+}: {
+  crumbs: Crumb[];
+  eyebrow: string;
+  title: string;
+  head?: Omit<HeadOptions, 'title'>;
+  children?: ReactNode;
+}) {
   const { t } = useI18n();
+  useHead({ title, ...head });
   return (
     <div className="phead pattern">
       <div className="wrap">

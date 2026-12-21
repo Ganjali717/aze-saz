@@ -7,7 +7,7 @@ export function AshiqsPage() {
   const { t } = useI18n();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.ashiqs') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs')}>
+      <PageHead crumbs={[{ label: t('nav.ashiqs') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs')} head={{ description: t('ashiqs.lead') }}>
         <p className="phead-lead">{t('ashiqs.lead')}</p>
       </PageHead>
       <AshiqList />

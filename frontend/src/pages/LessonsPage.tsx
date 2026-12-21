@@ -12,7 +12,7 @@ export function LessonsPage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.lessons') }]} eyebrow={t('lessons.eyebrow')} title={t('nav.lessons')}>
+      <PageHead crumbs={[{ label: t('nav.lessons') }]} eyebrow={t('lessons.eyebrow')} title={t('nav.lessons')} head={{ description: t('lessons.lead') }}>
         <p className="phead-lead">{t('lessons.lead')}</p>
       </PageHead>
       <SimpleCatalog<Lesson>

@@ -77,4 +77,31 @@ describe('critical paths', () => {
       expect(screen.getAllByRole('article')).toHaveLength(1);
     });
   });
+
+  it('header search → results → hit → passport; unknown URL → 404', async () => {
+    mockApi({
+      ...base,
+      '/home': homeData(),
+      '/search?q=g%C3%B6y%C3%A7%C9%99': {
+        query: 'göyçə',
+        type: null,
+        total: 1,
+        groups: [{ category: 'hava', total: 1, items: [{ kind: 'hava', slug: 'goyce-gulu', title: 'Göyçə gülü', subtitle: null, isSample: true }] }],
+      },
+      '/havas/goyce-gulu': havaDetail('goyce-gulu', 'Göyçə gülü'),
+    });
+    const { unmount } = start('/');
+    const box = (await screen.findAllByRole('search'))[0] as HTMLElement;
+    await userEvent.type(within(box).getByLabelText('Axtarış'), 'göyçə{Enter}');
+    await screen.findByText(/Cəmi: 1/);
+    const results = screen.getByRole('region', { name: /Hava/ });
+    const hit = within(results).getByRole('link');
+    expect(hit.textContent).toBe('Göyçə gülü');
+    expect(hit.querySelector('mark')?.textContent).toBe('Göyçə');
+    await userEvent.click(hit);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();
+    unmount();
+    start('/bele-sehife-yoxdur');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+  });
 });

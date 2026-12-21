@@ -6,6 +6,7 @@ import { SampleBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 
@@ -18,7 +19,7 @@ export function LessonPage() {
     <DetailState query={q}>
       {(l) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.lessons'), to: paths.lessons() }, { label: l.title }]} eyebrow={taxonomy('lesson_category', l.category)} title={l.title}>
+          <PageHead crumbs={[{ label: t('nav.lessons'), to: paths.lessons() }, { label: l.title }]} eyebrow={taxonomy('lesson_category', l.category)} title={l.title} head={{ description: describe(t('nav.lessons'), taxonomy('lesson_category', l.category), l.level) }}>
             <div className="phead-badges">
               <StatusBadge status={l.sourceStatus} />
               {l.isSample && <SampleBadge />}

@@ -15,6 +15,7 @@ import { PublicationCard } from '../features/library/PublicationCard';
 import { MediaCard } from '../features/media/MediaCard';
 import { NewsCard } from '../features/news/NewsCard';
 import { useI18n } from '../i18n/context';
+import { useHead } from '../lib/head';
 import '../features/home/home.css';
 
 // Home page, blocks in prototype-v2 order; everything below the hero comes
@@ -23,6 +24,7 @@ import '../features/home/home.css';
 export function HomePage() {
   const { t } = useI18n();
   const home = useHome();
+  useHead({ description: t('home.hero.lead') });
   const d = home.data;
   const loading = home.isPending;
   // Show a block while loading (skeleton) or when it has items.
