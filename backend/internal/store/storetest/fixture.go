@@ -56,8 +56,8 @@ func otherTerms() []domain.Taxonomy {
 // Fixture is the dataset the contract tests load. It mixes published and
 // unpublished items so visibility rules can be checked.
 func Fixture() store.Dataset {
-	mahal := domain.Place{Editorial: ed(domain.WfPublished), ID: "pl-goyce", Slug: "goyce", Name: "Göyçə", Level: domain.LevelMahal}
-	village := domain.Place{Editorial: ed(domain.WfPublished), ID: "pl-a", Slug: "kend-a", Name: "Kənd A", Level: domain.LevelKend, ParentID: ptr("pl-goyce")}
+	mahal := domain.Place{Editorial: ed(domain.WfPublished), ID: "pl-goyce", Slug: "goyce", Name: "Göyçə", SortKey: search.SortKey("Göyçə"), Level: domain.LevelMahal}
+	village := domain.Place{Editorial: ed(domain.WfPublished), ID: "pl-a", Slug: "kend-a", Name: "Kənd A", SortKey: search.SortKey("Kənd A"), Level: domain.LevelKend, ParentID: ptr("pl-goyce")}
 
 	a := func(id string) domain.Ref { return domain.Ref{Kind: domain.KindAshiq, ID: id} }
 	h := func(id string) domain.Ref { return domain.Ref{Kind: domain.KindHava, ID: id} }
