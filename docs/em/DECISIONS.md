@@ -301,3 +301,17 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - presigned GET на 5 минут и отказ после истечения;
   - CORS.
 - Если нужная функция S3 в SeaweedFS не работает — стоп и сообщение EM, без обходов.
+
+## 2026-12-21 — ИСПРАВЛЕНИЕ EM: название в логотипе и топбар (ТЗ v2 прочитано неверно)
+
+ТЗ v2 (`docs/spec/TZ-v2-updates.txt`, п. 1 и Acceptance Criteria 1) меняет **только текст топбара** (`.topline`): «RƏQƏMSAL MƏDƏNİ İRS PORTALI» → «Göyçə Aşıq Mühiti - Mədəni İrs Portalı». Логотип ТЗ v2 не переименовывает. EM ошибочно перенёс новое имя в бренд.
+
+Правильно:
+- **Логотип (шапка, футер, favicon-title, OG site_name):** «Göyçə Aşıq Məktəbi» + «SÖZ · SAZ · YADDAŞ» — как в прототипе. `brand.name = "Göyçə Aşıq Məktəbi"`, `brand.tagline = "SÖZ · SAZ · YADDAŞ"`.
+- **Топбар:** «Göyçə Aşıq Mühiti — Mədəni İrs Portalı» (ТЗ v2; `brand.fullName`). Ссылки «Material təqdim et · Əlaqə · Redaksiya girişi» и AZ | EN | RU — крупнее (ТЗ v2). Запись выше «топбар — Rəqəmsal mədəni irs portalı» **отменена**.
+- **Hero h1:** «Göyçə aşıq mühiti irsini kəşf edin» (ТЗ v2, п. 2).
+- **`<title>` страниц:** «… — Göyçə Aşıq Məktəbi».
+- **© в футере:** «© 2026 Göyçə Aşıq Məktəbi».
+- Шапка — одна строка, как в прототипе (см. запись выше).
+
+Порядок приоритетов для текстов: ТЗ v2 (только то, что в нём прямо написано) → прототип v2 дословно → остальное. Любое визуальное отклонение от прототипа — только с согласия Ganjali.
