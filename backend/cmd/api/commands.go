@@ -24,7 +24,10 @@ const usage = `usage:
   api migrate status  print the schema version
   api seed            load the sample data            (DATABASE_URL; development and staging only)
   api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
-                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data`
+                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data
+  api user create --email EMAIL --role super_admin
+                      create a CMS editor (DATABASE_URL, AUTH_KEY); see "api user" for more
+  api cleanup         delete form submissions older than 12 months`
 
 // migrateCmd runs goose migrations as the schema owner. It logs only
 // versions: never the DSN.

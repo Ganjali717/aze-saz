@@ -16,6 +16,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 )
 
@@ -27,6 +28,13 @@ func newTestAPI(t *testing.T, mutate func(*Options)) http.Handler {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return newTestAPIWith(t, d, mutate)
+}
+
+func seedLoad() (store.Dataset, error) { return seed.Load() }
+
+func newTestAPIWith(t *testing.T, d store.Dataset, mutate func(*Options)) http.Handler {
+	t.Helper()
 	opts := Options{
 		Logger:  discardLogger(),
 		Build:   BuildInfo{Version: "1.2.3", Commit: "abc123"},
