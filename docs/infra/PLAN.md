@@ -2,7 +2,7 @@
 
 > Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
 
-> Статус: **I0, I1, PLAN v6 и I2-prep приняты EM 21.12.2026.** Версия 9: решения EM по квоте Worker'а — HLS 10 с, presign только вручную (алерты 70 % и 90 %), presign-токены по одному на бакет, превью и постеры portal_only — open ≤ 640 px (13.7). Журнал решений — `docs/em/DECISIONS.md`.
+> Статус: **I0, I1, PLAN v6, I2-prep и PR #18 приняты EM 21.12.2026.** Версия 9.1: бакета `goyce-restricted` нет — web-версии restricted в `goyce-masters/derived/restricted/`; в presign-режиме portal_only-видео «временно недоступно» (13.7). Журнал решений — `docs/em/DECISIONS.md`.
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -153,7 +153,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 | Cloudflare API token | Только зона `goycheashig.az` и аккаунт: DNS Edit, Zone Settings Edit, WAF/Firewall Edit, Cloudflare Tunnel Edit, Access: Apps and Policies Edit. Срок 90 дней | Локально у Infra на время I2, после I2 отзывается | I2 |
 | GHCR | `GITHUB_TOKEN` в Actions. **На сервере кредов нет** | — | I3 |
 | R2 для приложения и media-worker | R2 API token «Object Read & Write» **только на `goyce-masters`, `goyce-public`, `goyce-protected`** (staging — отдельный токен на свои бакеты). Нужен и api (перенос объекта при смене rights), и воркеру | `/etc/goyce/r2.env`, 600 | M3.5 / I2 |
-| R2 presign для restricted | Отдельный R2 API token **только чтение** `goyce-masters` (и `goyce-restricted`, если EM и Developer выделят бакет). Им api подписывает URL на 5 минут | `/etc/goyce/r2-presign.env`, 600 | M3.5 / I2 |
+| R2 presign для restricted | Отдельный R2 API token **только чтение** `goyce-masters` (web-версии restricted лежат в `goyce-masters/derived/restricted/`; отдельного бакета нет — решение EM). Им api подписывает URL на 5 минут | `/etc/goyce/r2-presign.env`, 600 | M3.5 / I2 |
 | R2 для бэкапа | R2 API token «Object Read only» **только на `goyce-masters`** | `/etc/goyce/backup.env`, 600 | I4 |
 | HMAC-секрет медиа | Общий секрет Go API и Worker (≥ 32 байта), свой для prod и staging | Сервер: `/etc/goyce/app.env`, 600; Worker: `wrangler secret` | I2 |
 | Wrangler (деплой Worker) | API token: Workers Scripts Edit + Workers R2 Storage Edit + Workers Routes Edit, только этот аккаунт и зона | Repository secret `CF_WORKERS_TOKEN` | I2 |
@@ -300,7 +300,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 ### 8.6. Медиа-воркер: карантин → проверки → перекодирование → R2 (M3.5, согласовать с Developer)
 - **Отдельный контейнер `media-worker`**, не в образе `api`: ffmpeg, clamav, тяжёлые зависимости. Образ собирает Developer, compose, лимиты и токены — Infra.
 - **Фоновая очередь, 1 задача за раз** (решение EM), `nice 10`, `cpus: 1`, `mem_limit: 1.6g`. Без постоянного `clamd`: `clamscan` запускается на файл.
-- Конвейер: загрузка → **карантин** на VPS (`/srv/quarantine`, не раздаётся) → проверки (MIME по содержимому, размер, расширение) → оригинал в **`goyce-masters`** → веб-версии → **бакет по rights** (`open` → `goyce-public`, `portal_only` → `goyce-protected`, `restricted` → публичных копий нет) → temp удаляется.
+- Конвейер: загрузка → **карантин** на VPS (`/srv/quarantine`, не раздаётся) → проверки (MIME по содержимому, размер, расширение) → оригинал в **`goyce-masters`** → веб-версии → **бакет по rights** (`open` → `goyce-public`, `portal_only` → `goyce-protected`, `restricted` → публичных копий нет, web-версии — в `goyce-masters/derived/restricted/`) → temp удаляется.
 - **ClamAV — только для того, что хранится и отдаётся без перекодирования** (решение EM): PDF, документы, архивные оригиналы, которые сами по себе становятся доступными. **Изображения, аудио и видео ClamAV не проверяет**: перекодирование (ffmpeg, libvips) порождает новые файлы, и исходные байты пользователям не отдаются. Для них остаются строгая проверка MIME и лимиты ffmpeg (таймаут, `-protocol_whitelist file`, без сетевых протоколов).
   - Аудио: AAC 128k `.m4a`, `faststart`, peaks JSON. Видео: HLS 480p + 720p, сегменты 6 с. Изображения: AVIF + WebP 320/640/1280.
 - **Память:** `clamscan` (пик 1,2–1,5 GB) и ffmpeg не работают одновременно. Staging ClamAV не запускает (документы помечаются «не проверено» и не публикуются). **Замер реального пика на VPS — I5.**
@@ -314,7 +314,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
   - Отдача: `R2Bucket.get` с `range` и `onlyIf`, `206`, `Accept-Ranges`, `ETag`. Кэш на краю через Cache API по ключу **без токена**. HLS: подпись на префикс; формат — с Developer в M3.5, общий тест-вектор Go/Worker в репо.
   - 403 при плохом или просроченном токене, 404 без раскрытия, есть ли объект. CORS — только `https://goycheashig.az` (и staging-origin).
   - Тесты: vitest + miniflare (Range, просрочка, подмена `rights`, restricted). Деплой — `deploy-worker.yml`: staging автоматически, prod — dispatch владельцем с тега (те же проверки `github.ref`, что в 8.3).
-- **`restricted`** не попадает ни в `goyce-public`, ни в `goyce-protected` (решение EM). CMS API после auth (Access + сессия + роль) выдаёт **presigned R2 URL с TTL 5 минут** на объект в `goyce-masters` (или `goyce-restricted`). Запрос идёт напрямую в R2 (`<account>.r2.cloudflarestorage.com`) — в обход CDN зоны и VPS, без кэша. Подписывает отдельный R2-ключ только на чтение этих бакетов. Выдача presigned URL пишется в audit-журнал.
+- **`restricted`** не попадает ни в `goyce-public`, ни в `goyce-protected` (решение EM). CMS API после auth (Access + сессия + роль) выдаёт **presigned R2 URL с TTL 5 минут** на объект в `goyce-masters` (оригинал или web-версия из `derived/restricted/`). Запрос идёт напрямую в R2 (`<account>.r2.cloudflarestorage.com`) — в обход CDN зоны и VPS, без кэша. Подписывает отдельный R2-ключ только на чтение этих бакетов. Выдача presigned URL пишется в audit-журнал.
 
 ## 9. Опционально: `goycheashiq.az` → 301
 Только по решению Ganjali. Резерв не расходуется. Реализация: отдельная зона Cloudflare Free + Redirect Rule, без нагрузки на сервер.
@@ -337,7 +337,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 | 10.12 | Бэкап медиа | `goyce-masters` → B2, `rclone copy --immutable` ежедневно, ключ без `deleteFiles` |
 | 10.13 | Нагрузка | k6 200 VU на staging перед запуском; p95 в мониторинге. Workers Free + алерт на 70 % дневного лимита; Workers Paid — только по решению EM после статистики (7.3) |
 | 10.14 | ClamAV | Только для файлов без перекодирования (PDF, документы, архивные оригиналы); по одному файлу, лимит памяти. Замер пика RAM на VPS — I5, решение о 8 GB по цифрам |
-| 10.15 | Restricted | Presigned R2 URL (TTL 5 мин) из CMS API после auth, в обход CDN и VPS; отдельный R2-ключ только на чтение masters/restricted |
+| 10.15 | Restricted | Presigned R2 URL (TTL 5 мин) из CMS API после auth, в обход CDN и VPS; отдельный R2-ключ только на чтение `goyce-masters`; web-версии restricted — в `goyce-masters/derived/restricted/`, отдельного бакета нет |
 | 10.16 | Purge-токен на сервере | Допустим: единственное право Cache Purge, файл 600, ротация вместе с ключом деплоя |
 | 10.17 | Имя портала | «Göyçə Aşıq Mühiti — Mədəni İrs Portalı», домен прежний. В infra-конфигах имя не хардкодится: Caddy, страницы обслуживания и статус-страница берут `SITE_NAME` из env |
 
@@ -402,9 +402,8 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 |---|---|---|---|---|---|
 | 5 | `goyce-r2-app-prod` | Object Read & Write | `goyce-masters`, `goyce-public`, `goyce-protected` | 12 месяцев | Сервер `/etc/goyce/r2.env` (600) |
 | 6 | `goyce-r2-app-staging` | Object Read & Write | `*-staging` (три бакета) | 12 месяцев | Сервер `/etc/goyce/r2-staging.env` (600) |
-| 7a | `goyce-r2-presign-masters` (+ `-staging`) | **Object Read only** | только `goyce-masters` (restricted для CMS) | 12 месяцев | Сервер `/etc/goyce/r2-presign-masters.env` (600) |
+| 7a | `goyce-r2-presign-masters` (+ `-staging`) | **Object Read only** | только `goyce-masters` (restricted для CMS: оригиналы и `derived/restricted/`) | 12 месяцев | Сервер `/etc/goyce/r2-presign-masters.env` (600) |
 | 7b | `goyce-r2-presign-protected` (+ `-staging`) | **Object Read only** | только `goyce-protected` (запасной presign-режим, 13.7) | 12 месяцев | Сервер `/etc/goyce/r2-presign-protected.env` (600) |
-| 7c | `goyce-r2-presign-restricted` (+ `-staging`) | **Object Read only** | только `goyce-restricted` — если бакет заведут в M3.5 | 12 месяцев | Сервер `/etc/goyce/r2-presign-restricted.env` (600) |
 | 8 | `goyce-r2-backup` | **Object Read only** | `goyce-masters` | 12 месяцев | Сервер `/etc/goyce/backup.env` (600) |
 
 **Собственные секреты** (генерирует Ganjali: `openssl rand 32 | basenc --base64url | tr -d '=\n'`):
@@ -419,13 +418,12 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 
 | Бакет | Среда | Что лежит | Публичный доступ (r2.dev) | Custom domain | CORS (GET, HEAD) |
 |---|---|---|---|---|---|
-| `goyce-masters` | prod | оригиналы, restricted | **выкл** | нет | `https://goycheashig.az` (presigned из CMS) |
+| `goyce-masters` | prod | оригиналы всех материалов; web-версии restricted — в `derived/restricted/` | **выкл** | нет | `https://goycheashig.az` (presigned из CMS) |
 | `goyce-public` | prod | веб-версии `open` | **выкл** | `cdn.goycheashig.az` (после Active) | `https://goycheashig.az` (hls.js) |
 | `goyce-protected` | prod | веб-версии `portal_only` | **выкл** | нет (отдаёт Worker) | не нужен (CORS ставит Worker) |
 | `goyce-masters-staging` | staging | — | выкл | нет | `https://staging.goycheashig.az` |
 | `goyce-public-staging` | staging | — | выкл | `cdn-staging.goycheashig.az` | `https://staging.goycheashig.az` |
 | `goyce-protected-staging` | staging | — | выкл | нет | — |
-| `goyce-restricted` (+ `-staging`) | опционально | веб-версии restricted для редакторов | выкл | нет | как у masters — **решают Developer и EM в M3.5** |
 
 Во всех бакетах: Object lifecycle → **Abort incomplete multipart uploads after 1 day**; удаление по сроку — нет. Storage class — Standard (Infrequent Access не входит в бесплатный лимит).
 
