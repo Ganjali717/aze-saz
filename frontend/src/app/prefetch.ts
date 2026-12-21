@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { matchPath } from 'react-router-dom';
 import { queries } from '../api/queries';
+import { aboutPageSlug, goycePageSlug } from '../features/about/pages';
+import type { AboutPage, GoyceSection } from './paths';
 
 // Prefetch failures are ignored: the page's own query reports errors.
 const noop = () => undefined;
@@ -12,6 +14,28 @@ const table: [pattern: string, run: (client: QueryClient, params: Record<string,
   ['/ashiq/:slug', (c, p) => (p.slug ? c.query(queries.ashiq(p.slug)).then(noop, noop) : Promise.resolve())],
   ['/hava/:slug', (c, p) => (p.slug ? c.query(queries.hava(p.slug)).then(noop, noop) : Promise.resolve())],
   ['/seir/:slug', (c, p) => (p.slug ? c.query(queries.poem(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/kitabxana/:slug', (c, p) => (p.slug ? c.query(queries.publication(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/media/:slug', (c, p) => (p.slug ? c.query(queries.media(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/arxiv/:slug', (c, p) => (p.slug ? c.query(queries.archive(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/tedris/:slug', (c, p) => (p.slug ? c.query(queries.lesson(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/xeberler/:slug', (c, p) => (p.slug ? c.query(queries.news(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/yer/:slug', (c, p) => (p.slug ? c.query(queries.place(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/goyce', (c) => c.query(queries.page('goyce-umumi-melumat')).then(noop, noop)],
+  [
+    '/goyce/:section',
+    (c, p) => {
+      if (p.section === 'rayonlar') return c.query(queries.places()).then(noop, noop);
+      const slug = goycePageSlug[p.section as GoyceSection];
+      return slug ? c.query(queries.page(slug)).then(noop, noop) : Promise.resolve();
+    },
+  ],
+  [
+    '/haqqinda/:page',
+    (c, p) => {
+      const slug = aboutPageSlug[p.page as AboutPage] as string | undefined;
+      return slug ? c.query(queries.page(slug)).then(noop, noop) : Promise.resolve();
+    },
+  ],
   ['/ashiqlar/ustad-sagird', (c) => c.query(queries.lineage()).then(noop, noop)],
   ['/ashiq-aletleri/:slug', (c, p) => (p.slug ? c.query(queries.instrument(p.slug)).then(noop, noop) : Promise.resolve())],
 ];

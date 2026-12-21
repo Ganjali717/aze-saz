@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useMeta, type Option, type TaxonomyName } from '../api/meta';
 import { useI18n } from '../i18n/context';
 
-type EnumName = 'sourceStatuses' | 'rights' | 'ashiqRoles' | 'havaFeatures' | 'mediaKinds';
+type EnumName = 'sourceStatuses' | 'rights' | 'ashiqRoles' | 'havaFeatures' | 'mediaKinds' | 'placeLevels';
 
 // Display labels for API enum values and taxonomy slugs, from /meta.
 // Falls back to the raw value while /meta loads, so nothing is invented.

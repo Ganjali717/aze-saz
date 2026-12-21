@@ -588,3 +588,65 @@
 .phead .player {
   color: #f4ecdc;
 }
+
+/* ---------- Sections (M2.5) ---------- */
+.h-gap {
+  margin-top: 32px;
+}
+.lead-text {
+  max-width: 70ch;
+  font-size: 18px;
+  color: var(--ink2);
+}
+.date {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold2);
+}
+.steps {
+  display: grid;
+  gap: 10px;
+  max-width: 640px;
+  padding-left: 22px;
+}
+.steps li {
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.archive-art {
+  display: grid;
+  place-items: center;
+  height: 220px;
+  margin: 30px 0 24px;
+  border-radius: var(--r);
+  font-family: var(--serif);
+  font-size: 90px;
+}
+.subnav ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.subnav .facet-opt {
+  gap: 8px;
+}
+.text-page h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.notice--info {
+  background: var(--parch2);
+  color: var(--ink2);
+}
+.map-soon h2 {
+  margin: 4px 0 8px;
+}
+.prevnext + .rel-group {
+  margin-top: 40px;
+}

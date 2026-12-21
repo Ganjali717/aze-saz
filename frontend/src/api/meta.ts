@@ -32,6 +32,7 @@ export interface Meta {
   ashiqRoles: Option[];
   havaFeatures: Option[];
   mediaKinds: Option[];
+  placeLevels: Option[];
   searchCategories: Option[];
   taxonomies: Partial<Record<TaxonomyName, Taxonomy[]>>;
   alphabet: string[];

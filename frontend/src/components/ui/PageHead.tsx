@@ -20,7 +20,7 @@ export function PageHead({ crumbs, eyebrow, title, children }: { crumbs: Crumb[]
               <Link to={paths.home()}>{t('header.home')}</Link>
             </li>
             {crumbs.map((c, i) => (
-              <li key={c.label}>
+              <li key={`${String(i)}-${c.label}`}>
                 {c.to && i < crumbs.length - 1 ? (
                   <Link to={c.to}>{c.label}</Link>
                 ) : (

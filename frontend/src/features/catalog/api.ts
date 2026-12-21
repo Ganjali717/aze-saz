@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { apiGet } from '../../api/client';
-import type { ListPage, Place } from '../../api/types';
+import { queries } from '../../api/queries';
+import type { ListPage } from '../../api/types';
 
 export const PAGE_SIZE = 24;
 
@@ -42,9 +43,5 @@ export function useSubList<T>(path: string, enabled = true) {
 
 // All places, for facet labels and the Göyçə section. Small reference list.
 export function usePlaces() {
-  return useQuery({
-    queryKey: ['places', 'all'],
-    queryFn: ({ signal }) => apiGet<ListPage<Place>>('/places?limit=100', signal),
-    staleTime: Infinity,
-  });
+  return useQuery(queries.places());
 }

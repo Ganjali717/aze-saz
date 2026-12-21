@@ -1,7 +1,29 @@
 import { queryOptions } from '@tanstack/react-query';
 import { apiGet } from './client';
 import type { Meta } from './meta';
-import type { AshiqCard, AshiqDetail, HavaCard, HavaDetail, Home, Instrument, Lineage, ListPage, Poem } from './types';
+import type {
+  ArchiveDetail,
+  AshiqCard,
+  AshiqDetail,
+  HavaCard,
+  HavaDetail,
+  Home,
+  Instrument,
+  Lesson,
+  Lineage,
+  ListPage,
+  MediaDetail,
+  NewsDetail,
+  Page,
+  Place,
+  PlaceDetail,
+  Poem,
+  PublicationDetail,
+} from './types';
+
+function detail<T>(kind: string, path: string) {
+  return queryOptions({ queryKey: [kind, path], queryFn: ({ signal }) => apiGet<T>(path, signal) });
+}
 
 // Query definitions shared by the page hooks and the route prefetch
 // (app/prefetch.ts), so both use the same keys and fetchers.
@@ -39,6 +61,19 @@ export const queries = {
       queryFn: ({ signal }) => apiGet<ListPage<HavaCard>>('/havas?limit=100', signal),
       staleTime: Infinity,
       select: (d) => new Map(d.items.map((h) => [h.slug, h.name])),
+    }),
+  publication: (slug: string) => detail<PublicationDetail>('publication', `/publications/${encodeURIComponent(slug)}`),
+  media: (slug: string) => detail<MediaDetail>('media', `/media/${encodeURIComponent(slug)}`),
+  archive: (slug: string) => detail<ArchiveDetail>('archive', `/archive/${encodeURIComponent(slug)}`),
+  lesson: (slug: string) => detail<Lesson>('lesson', `/lessons/${encodeURIComponent(slug)}`),
+  news: (slug: string) => detail<NewsDetail>('news', `/news/${encodeURIComponent(slug)}`),
+  place: (slug: string) => detail<PlaceDetail>('place', `/places/${encodeURIComponent(slug)}`),
+  page: (slug: string) => ({ ...detail<Page>('page', `/pages/${encodeURIComponent(slug)}`), staleTime: Infinity }),
+  places: () =>
+    queryOptions({
+      queryKey: ['places', 'all'],
+      queryFn: ({ signal }) => apiGet<ListPage<Place>>('/places?limit=100', signal),
+      staleTime: Infinity,
     }),
   lineage: () => queryOptions({ queryKey: ['lineage'], queryFn: ({ signal }) => apiGet<Lineage>('/lineage', signal) }),
   instrument: (slug: string) =>
