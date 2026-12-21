@@ -1,0 +1,14 @@
+{
+  "description": "Each list is already in the correct Azerbaijani order.",
+  "cases": [
+    ["Alı", "Bilal", "Ələsgər", "Vəli"],
+    ["Eldar", "Ələsgər", "Fərhad"],
+    ["Cəfər", "Çingiz", "Davud"],
+    ["Hüseyn", "Xəlil", "Ismayil", "İsmayıl", "Jalə", "Kamal", "Qurban", "Lətif"],
+    ["Gülü", "Ğ"],
+    ["Ordu", "Ömər", "Pəri"],
+    ["Səməd", "Şəmsi", "Talıb"],
+    ["Ulu", "Ümid", "Vəli", "Yusif", "Zakir"],
+    ["Alı", "Ali", "Ali Bəy"]
+  ]
+}

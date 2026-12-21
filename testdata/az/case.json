@@ -1,0 +1,9 @@
+[
+  { "input": "ensiklopediya", "upper": "ENSİKLOPEDİYA", "lower": "ensiklopediya" },
+  { "input": "İsmayıl", "upper": "İSMAYIL", "lower": "ismayıl" },
+  { "input": "Ismayil", "upper": "ISMAYİL", "lower": "ısmayil" },
+  { "input": "ıI iİ", "upper": "II İİ", "lower": "ıı ii" },
+  { "input": "Göyçə gülü", "upper": "GÖYÇƏ GÜLÜ", "lower": "göyçə gülü" },
+  { "input": "RƏQƏMSAL MƏDƏNİ İRS", "upper": "RƏQƏMSAL MƏDƏNİ İRS", "lower": "rəqəmsal mədəni irs" },
+  { "input": "Ğ Ş Ç Ö Ü Ə", "upper": "Ğ Ş Ç Ö Ü Ə", "lower": "ğ ş ç ö ü ə" }
+]

@@ -1,0 +1,314 @@
+package domain
+
+// LocalizedText is a UI label in the portal languages. Only Azerbaijani is
+// required; missing translations fall back to it on the client.
+type LocalizedText struct {
+	AZ string  `json:"az"`
+	EN *string `json:"en"`
+	RU *string `json:"ru"`
+}
+
+// TaxonomyKind names an editable reference list (TZ v2: every list has "Digər").
+type TaxonomyKind string
+
+const (
+	TaxPoemGenre      TaxonomyKind = "poem_genre"
+	TaxPubType        TaxonomyKind = "pub_type"
+	TaxArchiveType    TaxonomyKind = "archive_type"
+	TaxNewsCategory   TaxonomyKind = "news_category"
+	TaxMediaType      TaxonomyKind = "media_type"
+	TaxLessonCategory TaxonomyKind = "lesson_category"
+)
+
+// TaxonomyKinds lists every reference list.
+var TaxonomyKinds = []TaxonomyKind{
+	TaxPoemGenre, TaxPubType, TaxArchiveType, TaxNewsCategory, TaxMediaType, TaxLessonCategory,
+}
+
+// Taxonomy is one term of a reference list. The IsOther term ("Digər") is
+// always ordered last.
+type Taxonomy struct {
+	Kind    TaxonomyKind  `json:"kind"`
+	Slug    string        `json:"slug"`
+	Label   LocalizedText `json:"label"`
+	Order   int           `json:"order"`
+	IsOther bool          `json:"isOther"`
+}
+
+// PlaceLevel is a level of the geographic hierarchy (TZ v2 §3.B).
+type PlaceLevel string
+
+const (
+	LevelMahal PlaceLevel = "mahal"
+	LevelRayon PlaceLevel = "rayon"
+	LevelKend  PlaceLevel = "kend"
+)
+
+// Place is a historical place. Levels may be skipped: a village can sit
+// directly under the mahal while the rayon is unknown.
+type Place struct {
+	Editorial
+	ID         string     `json:"id"`
+	Slug       string     `json:"slug"`
+	Name       string     `json:"name"`
+	HistName   *string    `json:"historicalName"`
+	ModernName *string    `json:"modernName"`
+	Level      PlaceLevel `json:"level"`
+	ParentID   *string    `json:"parentId"`
+	MapX       *float64   `json:"mapX"`
+	MapY       *float64   `json:"mapY"`
+}
+
+// AshiqRole is the artist's standing in the tradition.
+type AshiqRole string
+
+const (
+	RoleUstad    AshiqRole = "ustad"
+	RoleSenetkar AshiqRole = "senetkar"
+	RoleIfaci    AshiqRole = "ifaci"
+)
+
+// Ashiq is an artist of the school. DisplayName carries the "Aşıq" title;
+// Name, SortKey and Letter are derived from the name without it.
+type Ashiq struct {
+	Editorial
+	ID          string    `json:"id"`
+	Slug        string    `json:"slug"`
+	DisplayName string    `json:"displayName"`
+	Name        string    `json:"name"`
+	SortKey     string    `json:"-"`
+	Letter      string    `json:"letter"`
+	AltNames    []string  `json:"altNames"`
+	Role        AshiqRole `json:"role"`
+	Period      string    `json:"period"`
+	PlaceID     *string   `json:"placeId"`
+	Genres      []string  `json:"genres"`
+	Glyph       string    `json:"glyph"`
+	BirthYear   *int      `json:"birthYear"`
+	DeathYear   *int      `json:"deathYear"`
+	Bio         *string   `json:"bio"`
+	Portrait    *string   `json:"portrait"`
+}
+
+// HavaFeature is a kind of material the editors declare for a hava.
+type HavaFeature string
+
+const (
+	FeatAudio     HavaFeature = "audio"
+	FeatVideo     HavaFeature = "video"
+	FeatNotation  HavaFeature = "notation"
+	FeatScholarly HavaFeature = "scholarly"
+)
+
+// Hava is a tune of the ashiq repertoire.
+type Hava struct {
+	Editorial
+	ID          string        `json:"id"`
+	Slug        string        `json:"slug"`
+	Name        string        `json:"name"`
+	SortKey     string        `json:"-"`
+	AltNames    []string      `json:"altNames"`
+	Group       string        `json:"group"`
+	Features    []HavaFeature `json:"features"`
+	DurationSec *int          `json:"durationSec"`
+	Mode        *string       `json:"mode"`
+	Meter       *string       `json:"meter"`
+	Origin      *string       `json:"origin"`
+	Description *string       `json:"description"`
+}
+
+// PoemText holds the four layers of a poem text (TZ §6) plus source variants.
+type PoemText struct {
+	Original      *string       `json:"original"`
+	Transcription *string       `json:"transcription"`
+	Normalized    *string       `json:"normalized"`
+	Published     *string       `json:"published"`
+	Variants      []PoemVariant `json:"variants"`
+}
+
+// PoemVariant is the text of a poem as one source gives it.
+type PoemVariant struct {
+	SourceID string `json:"sourceId"`
+	Text     string `json:"text"`
+}
+
+// Poem is a poem or an epic (dastan).
+type Poem struct {
+	Editorial
+	ID       string   `json:"id"`
+	Slug     string   `json:"slug"`
+	Title    string   `json:"title"`
+	SortKey  string   `json:"-"`
+	Genre    string   `json:"genre"`
+	Topic    *string  `json:"topic"`
+	IsEpic   bool     `json:"isEpic"`
+	Chapters []string `json:"chapters"`
+	Text     PoemText `json:"text"`
+}
+
+// Publication is a bibliographic record of the scholarly library.
+type Publication struct {
+	Editorial
+	ID       string         `json:"id"`
+	Slug     string         `json:"slug"`
+	Title    string         `json:"title"`
+	SortKey  string         `json:"-"`
+	Type     string         `json:"type"`
+	Authors  []string       `json:"authors"`
+	Year     *int           `json:"year"`
+	Field    *string        `json:"field"`
+	Abstract *string        `json:"abstract"`
+	Meta     map[string]any `json:"meta"`
+}
+
+// MediaKind is the physical kind of a media asset.
+type MediaKind string
+
+const (
+	MediaAudio MediaKind = "audio"
+	MediaVideo MediaKind = "video"
+	MediaImage MediaKind = "image"
+)
+
+// MediaAsset is an audio, video or image record. File locations are not part
+// of the public model: playback goes through signed URLs (ARCHITECTURE §8).
+type MediaAsset struct {
+	Editorial
+	ID          string    `json:"id"`
+	Slug        string    `json:"slug"`
+	Title       string    `json:"title"`
+	SortKey     string    `json:"-"`
+	Type        string    `json:"type"`
+	Kind        MediaKind `json:"kind"`
+	DurationSec *int      `json:"durationSec"`
+	RecordedAt  *string   `json:"recordedAt"`
+	Transcript  *string   `json:"transcript"`
+}
+
+// Notation is a score of a hava.
+type Notation struct {
+	Editorial
+	ID      string  `json:"id"`
+	Slug    string  `json:"slug"`
+	Title   string  `json:"title"`
+	SortKey string  `json:"-"`
+	HavaID  string  `json:"havaId"`
+	Note    *string `json:"note"`
+}
+
+// ArchiveItem is a manuscript, photo, document or other archival record.
+type ArchiveItem struct {
+	Editorial
+	ID          string  `json:"id"`
+	Slug        string  `json:"slug"`
+	Title       string  `json:"title"`
+	SortKey     string  `json:"-"`
+	Type        string  `json:"type"`
+	Glyph       string  `json:"glyph"`
+	Description *string `json:"description"`
+	Date        *string `json:"date"`
+}
+
+// Lesson is a learning unit; progress is kept in the browser.
+type Lesson struct {
+	Editorial
+	ID       string   `json:"id"`
+	Slug     string   `json:"slug"`
+	Title    string   `json:"title"`
+	SortKey  string   `json:"-"`
+	Category string   `json:"category"`
+	Level    string   `json:"level"`
+	Steps    []string `json:"steps"`
+}
+
+// News is a news item. Date is null until the editors set it.
+type News struct {
+	Editorial
+	ID       string  `json:"id"`
+	Slug     string  `json:"slug"`
+	Title    string  `json:"title"`
+	SortKey  string  `json:"-"`
+	Category string  `json:"category"`
+	Date     *string `json:"date"`
+	Lead     string  `json:"lead"`
+	Body     *string `json:"body"`
+}
+
+// PageSection groups content pages.
+type PageSection string
+
+const (
+	SectionGoyce    PageSection = "goyce"
+	SectionHaqqinda PageSection = "haqqinda"
+)
+
+// Page is a text page of the Göyçə or Haqqında sections.
+type Page struct {
+	Editorial
+	ID      string      `json:"id"`
+	Slug    string      `json:"slug"`
+	Section PageSection `json:"section"`
+	Title   string      `json:"title"`
+	SortKey string      `json:"-"`
+	Order   int         `json:"order"`
+	Lead    *string     `json:"lead"`
+	Body    *string     `json:"body"`
+}
+
+// Source is a bibliographic or oral source that backs facts and relations.
+type Source struct {
+	Editorial
+	ID       string  `json:"id"`
+	Title    string  `json:"title"`
+	SortKey  string  `json:"-"`
+	Type     *string `json:"type"`
+	Citation *string `json:"citation"`
+	URL      *string `json:"url"`
+}
+
+// GlossaryTerm is an entry of the terminology dictionary (TZ §14).
+type GlossaryTerm struct {
+	Editorial
+	ID         string  `json:"id"`
+	Slug       string  `json:"slug"`
+	Term       string  `json:"term"`
+	SortKey    string  `json:"-"`
+	Definition *string `json:"definition"`
+}
+
+// InstrumentPart is a named part of an instrument, linked to the saz diagram
+// on the home page by Key.
+type InstrumentPart struct {
+	Key         string  `json:"key"`
+	Name        string  `json:"name"`
+	Description *string `json:"description"`
+}
+
+// Instrument is an entry of the "Aşıq alətləri" catalogue.
+type Instrument struct {
+	Editorial
+	ID        string           `json:"id"`
+	Slug      string           `json:"slug"`
+	Name      string           `json:"name"`
+	SortKey   string           `json:"-"`
+	AltNames  []string         `json:"altNames"`
+	Tradition *string          `json:"tradition"`
+	Strings   *int             `json:"strings"`
+	Frets     *int             `json:"frets"`
+	Parts     []InstrumentPart `json:"parts"`
+	Images    []string         `json:"images"`
+}
+
+// Featured holds the editors' manual selection for the home page.
+type Featured struct {
+	AshiqIDs   []string    `json:"ashiqIds"`
+	HavaIDs    []string    `json:"havaIds"`
+	HavaOfWeek *HavaOfWeek `json:"havaOfWeek"`
+}
+
+// HavaOfWeek is the featured tune with an optional display window.
+type HavaOfWeek struct {
+	HavaID string  `json:"havaId"`
+	From   *string `json:"from"`
+	To     *string `json:"to"`
+}
