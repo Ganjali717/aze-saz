@@ -2,11 +2,14 @@
 
 Göyçə Aşıq Məktəbi — rəqəmsal mədəni irs portalı (işçi ad).
 
+- Rollar və iş qaydası: `AGENTS.md`
 - Arxitektura: `docs/ARCHITECTURE.md`
+- Təhlükəsizlik: `docs/SECURITY.md`
+- API inventarı: `docs/api/ENDPOINTS.md`
 - Qərarlar: `docs/adr/`
 - Təsdiqlənmiş maket: `docs/design/prototype-v2.html`
-- Texniki tapşırıq: `docs/TZ-v1.0.docx`
-- Developer üçün tapşırıq: `DEVELOPER_PROMPT.md`
+- Texniki tapşırıq: `docs/spec/TZ-v1.0.docx`
+- Agent tapşırıqları: `docs/agents/`
 
 Stack: Go + React (TypeScript, Vite). DB: seçilməyib (ADR-0002).
 
@@ -29,7 +32,7 @@ Stop with `Ctrl+C` or `make down`.
 
 ### Without Docker
 
-Needs Go 1.24+ and Node 22 (`nvm use` reads `.nvmrc`):
+Needs Go 1.26+ and Node 22 (`nvm use` reads `.nvmrc`):
 
 ```sh
 make dev-local
@@ -59,5 +62,8 @@ backend/    Go API (cmd/api, internal/…)
 frontend/   React SPA (Vite, TypeScript)
 assets/     shared static files (saz.webp), imported as @assets/…
 scripts/    dev runners used by make and docker compose
-docs/       architecture, ADRs, prototype, spec
+infra/      production stack and server scripts (Infra)
+docs/       architecture, security, ADRs, API contract, agent briefs, spec, prototype
 ```
+
+Full layout and ownership: `docs/ARCHITECTURE.md` §3 and `AGENTS.md`.

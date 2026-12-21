@@ -1,0 +1,22 @@
+/* Design tokens, carried over verbatim from docs/design/prototype-v2.html. */
+:root {
+  --ink: #1b1916;
+  --ink2: #3a352f;
+  --muted: #7a7166;
+  --paper: #fbf7ef;
+  --parch: #f3ecdf;
+  --parch2: #e9dfcc;
+  --line: #ddd2bd;
+  --pom: #8f2d2a;
+  --pom2: #a9403a;
+  --gold: #b88a3e;
+  --gold2: #d9b36a;
+  --night: #16211f;
+  --teal: #24403b;
+  --teal2: #2f5650;
+  --ok: #3d6b4f;
+  --warn: #a5762a;
+  --r: 14px;
+  --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans: Manrope, 'Segoe UI', Arial, sans-serif;
+}

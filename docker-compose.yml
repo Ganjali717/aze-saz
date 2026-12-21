@@ -3,7 +3,7 @@ name: goyce-portal-dev
 
 services:
   api:
-    image: golang:1.24
+    image: golang:1.26
     working_dir: /repo
     command: ["sh", "scripts/dev-api.sh"]
     env_file:
