@@ -1,15 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
 import { App } from './app/App';
-import { I18nProvider } from './i18n/I18nProvider';
+import { Providers } from './app/providers';
 import './styles/fonts.css';
+import './styles/tokens.css';
 import './styles/global.css';
-
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
-});
 
 const root = document.getElementById('root');
 if (!root) {
@@ -18,12 +13,8 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
-      </I18nProvider>
-    </QueryClientProvider>
+    <Providers>
+      <App />
+    </Providers>
   </StrictMode>,
 );

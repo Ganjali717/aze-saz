@@ -1,7 +1,7 @@
 # Göyçə Aşıq Məktəbi Portalı — Архитектура v0.1
 
 > Рабочее название проекта. Код и пакеты называются `goyce-portal`; видимое имя бренда хранится в одном конфиге фронтенда, чтобы его можно было поменять одной правкой.
-> Источники: `docs/TZ-v1.0.docx` (ТЗ), `docs/design/prototype-v2.html` (утверждённый макет).
+> Источники: `docs/spec/TZ-v1.0.docx` (ТЗ), `docs/design/prototype-v2.html` (утверждённый макет).
 
 ## 1. Принципы
 
@@ -35,32 +35,51 @@
 
 ```
 goyce-portal/
-  backend/
+  AGENTS.md            роли, границы папок, ветки, формат отчёта
+  backend/                                       — Developer
     cmd/api/main.go
     internal/
       config/            env-конфиг
       domain/            сущности, enum-статусы, ошибки
       service/           catalog, search, workflow, rights, audit, submissions
       store/             интерфейсы (ports)
-      store/memory/      in-memory адаптер + seed
+      store/memory/      in-memory адаптер
       store/postgres/    (позже)
+      seed/              сид из прототипа: JSON + go:embed
       search/            нормализация AZ, ранжирование
       files/             FileStore (local сейчас, S3 потом)
       auth/              пароли (bcrypt), сессии, роли
-      httpapi/           роутер (stdlib net/http 1.22+), хендлеры, middleware
+      httpapi/           router.go, middleware.go, respond.go + файл на ресурс (ashiq.go, hava.go, …)
       seo/               мета-теги для маршрутов, sitemap.xml, JSON-LD
     migrations/0001_init.sql   черновик схемы под Postgres
-  frontend/
-    src/{api,app,components,pages,features,lib,i18n,styles,config}
-  deploy/  docker-compose.yml (прод), Caddyfile, backup-скрипты — этап инфраструктуры
-  docs/    ARCHITECTURE.md, adr/, design/, TZ
-  assets/  saz.webp (из прототипа; во фронте через alias @assets)
-  scripts/ dev-api.sh, dev-web.sh — запуск для разработки
+  frontend/src/                                  — Developer
+    app/                 App.tsx, routes.tsx, providers.tsx
+    features/<домен>/    api.ts, hooks, components
+    components/ui/, components/layout/
+    pages/               тонкие страницы, только сборка из features
+    api/                 общий HTTP-клиент
+    lib/                 azNormalize.ts и др.
+    i18n/                az.ts (основной), en.ts, ru.ts
+    styles/              tokens.css (:root), fonts.css, global.css
+    config/brand.ts      имя бренда и siteUrl
+  assets/              saz.webp (из прототипа; во фронте через alias @assets)
+  scripts/             dev-api.sh, dev-web.sh — запуск для разработки
   docker-compose.yml   только для локальной разработки (api + web), `make dev`
-  Makefile, .nvmrc, .editorconfig, .env.example, .github/workflows/ci.yml
+  infra/                                         — Infra
+                       прод: docker-compose, Caddyfile, скрипты сервера, бэкапы
+  docs/
+    ARCHITECTURE.md, SECURITY.md, adr/
+    api/openapi.yaml     контракт API, обновляется в PR с эндпоинтами
+    agents/              DEVELOPER.md, INFRA.md — брифы агентов
+    spec/                TZ-v1.0.docx, TZ-v1.0.txt
+    design/              prototype-v2.html
+    infra/               PLAN.md и runbook — Infra
+  .github/             workflows/ (ci, security — Developer; deploy* — Infra),
+                       dependabot.yml, CODEOWNERS, pull_request_template.md
+  Makefile, .nvmrc, .editorconfig, .env.example
 ```
 
-Два compose-файла с разными задачами: корневой `docker-compose.yml` поднимает окружение разработчика (Go с перезапуском, Vite dev server), `deploy/docker-compose.yml` описывает прод (§11).
+Два compose-файла с разными задачами: корневой `docker-compose.yml` поднимает окружение разработчика (Go с перезапуском, Vite dev server), прод-стек описывает Infra в `infra/` (§11).
 
 ## 4. Модель данных
 

@@ -1,12 +1,6 @@
-import { Route, Routes } from 'react-router-dom';
-import { HomePage } from '../pages/HomePage';
-import { NotFoundPage } from '../pages/NotFoundPage';
+import { useRoutes } from 'react-router-dom';
+import { routes } from './routes';
 
 export function App() {
-  return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
-  );
+  return useRoutes(routes);
 }
