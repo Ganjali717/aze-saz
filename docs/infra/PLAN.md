@@ -2,7 +2,7 @@
 
 > Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
 
-> Статус: **I0, I1, PLAN v6, I2-prep и PR #18 приняты EM 21.12.2026.** Версия 9.2: R2 — без jurisdiction, location hint EEUR (решение Ganjali); бакеты создаются до Active по `runbook-r2-setup.md`. Журнал решений — `docs/em/DECISIONS.md`.
+> Статус: **I0, I1, PLAN v6, I2-prep и PR #18 приняты EM 21.12.2026.** Версия 9.4: R2 создан (6 бакетов, EEUR); зона Pending, NS выданы; **общий аккаунт Cloudflare остаётся** (решение Ganjali) — токены строго scoped, Zero Trust `ganjali-imanov`, приложения и политики портала с префиксом `goyce —` (13.1, 13.3, 13.9); цена R2 с 1.01.2027. Журнал решений — `docs/em/DECISIONS.md`.
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -111,7 +111,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 ### 4.2. Cloudflare Free и Zero Trust Free
 - [ ] Аккаунт Cloudflare на общий ящик проекта. **2FA (TOTP или ключ)** обязательна.
 - [ ] Add a site → `goycheashig.az` → план **Free**. Скопировать два NS `<имя>.ns.cloudflare.com` и прописать их у регистратора .az. Дождаться статуса **Active**.
-- [ ] **Zero Trust** → создать организацию (team name), план **Free** (до 50 пользователей). Способ входа: **One-time PIN** на e-mail.
+- [x] **Zero Trust** уже включён в общем аккаунте: team domain **`ganjali-imanov.cloudflareaccess.com`** — **не менять** (решение Ganjali, 21.12.2026). Приложения портала добавляются в эту организацию (13.3).
 - [ ] Прислать Infra **список e-mail редакторов** для Access. Список ведёт Ganjali, изменения — через него.
 - [ ] **R2: привязать платёжную карту** (Billing → Payment method) и включить R2. Без карты R2 не активируется, даже если укладываемся в бесплатный лимит. ⛔ Если при включении появится НДС или подписка — стоп и сообщить EM. Workers остаются на **Free** (карта для них не нужна).
 - [ ] Billing → **уведомления о расходах** (Billing notifications) на сумму **$1/мес**: любое неожиданное начисление сразу видно.
@@ -170,12 +170,12 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 | Позиция | ₼/год |
 |---|---:|
 | Netcup VPS 500 G12.5 (€6,94/мес × 12) | 154 |
-| Cloudflare R2: 10 GB-месяц бесплатно, далее $0.015/GB-мес; выход в интернет бесплатно. 40 GB → 30 GB × $0.015 × 12 | 0–9 |
+| Cloudflare R2 Standard: 10 GB-месяц бесплатно, далее **$0.0185/GB-мес с 1.01.2027** (до этого $0.015); выход в интернет бесплатно. 40 GB → 30 GB × $0.0185 × 12 ≈ $6,7 | 0–12 |
 | Cloudflare Workers **Free** (100 000 запросов в сутки) — только `portal_only`; `open` идёт с custom domain R2 и в лимит не входит | 0 (алерт на 70 %, 7.3) |
 | Backblaze B2: БД (restic) + копия masters ($6.95/TB/мес, первые 10 GB бесплатно) | 0–5 |
 | Домен `goycheashig.az` | 45–60 |
 | Cloudflare Free + Zero Trust Free, GitHub Free, GHCR, Tailscale, UptimeRobot, Healthchecks | 0 |
-| **Итого** | **≈ 200–230** |
+| **Итого** | **≈ 200–232** |
 
 Резерв ≈ 70 ₼ **не расходуем**. Второй домен — только по решению Ganjali. «+100 GB Netcup» из плана убрано: медиа на VPS больше не хранятся.
 
@@ -392,10 +392,13 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 **Cloudflare API tokens** (My Profile → API Tokens → Create Custom Token; названия прав в интерфейсе — как ниже или очень близко):
 | # | Имя токена | Права (минимальные) | Ресурсы | Срок | Куда кладётся |
 |---|---|---|---|---|---|
-| 1 | `goyce-cf-config` | Zone → Zone Settings: Edit; Zone → Zone WAF: Edit; Zone → Cache Rules: Edit; Zone → Transform Rules: Edit; Zone → Single Redirect: Edit; Zone → Bot Management: Edit; Zone → DNS: Edit; Account → Cloudflare Tunnel: Edit | Зона `goycheashig.az`; аккаунт проекта | **30 дней** (на время I2; потом — новый по необходимости) | GitHub secret `CF_CONFIG_TOKEN`; для `create-tunnel.sh` — только в переменной окружения в терминале сервера, на диск не пишется |
-| 2 | `goyce-cf-workers` | Account → Workers Scripts: Edit; Account → Workers R2 Storage: Read; Zone → Workers Routes: Edit (если деплой custom domain потребует — ещё Zone → DNS: Edit) | Аккаунт; зона `goycheashig.az` | 12 месяцев | GitHub secret `CF_WORKERS_TOKEN` |
+| 1 | `goyce-cf-config` | **Только зона** `goycheashig.az`: Zone Settings: Edit; Zone WAF: Edit; Cache Rules: Edit; Transform Rules: Edit; Single Redirect: Edit; Bot Management: Edit; DNS: Edit. **Без прав на уровне аккаунта** | Zone Resources → Include → Specific zone → `goycheashig.az` | 30 дней (на время I2) | GitHub secret `CF_CONFIG_TOKEN` |
+| 1a | `goyce-cf-tunnel-bootstrap` | Account → Cloudflare Tunnel: Edit; Zone → DNS: Edit (`goycheashig.az`). Право на туннели **аккаунтное** — поэтому токен одноразовый | Аккаунт; зона `goycheashig.az` | **1 день**, отозвать сразу после `create-tunnel.sh` | Только переменная окружения в терминале сервера, нигде не сохраняется |
+| 2 | `goyce-cf-workers` | **Account-owned token**, Workers → scope **Specified Workers**: `goyce-media`, `goyce-media-staging`, роль **Editor** (деплой, секреты; создавать и удалять Worker'ы не может). Zone → Workers Routes: Edit (только `goycheashig.az`) | Два Worker'а + зона | 12 месяцев | GitHub secret `CF_WORKERS_TOKEN` |
 | 3 | `goyce-cf-purge-ci` | Zone → Cache Purge: Purge | Зона `goycheashig.az` | **6 месяцев** (ротация с ключом деплоя) | GitHub secret `CF_PURGE_TOKEN` |
 | 4 | `goyce-cf-purge-server` | Zone → Cache Purge: Purge | Зона `goycheashig.az` | **6 месяцев** | Сервер `/etc/goyce/app.env` (600) |
+
+**Общий аккаунт Cloudflare** (в нём же проекты Ganjali aequiforce.com, union-passport.*, birfarmer.com — решение EM: токены строго scoped). Что из этого следует — 13.9. Коротко: права на зону ограничиваются `goycheashig.az`, Worker'ы — двумя нашими, R2 — бакетами `goyce-*`. Права, которые Cloudflare даёт только на весь аккаунт (Tunnel, Access, создание Worker'ов), токенами в CI **не выдаём**: это разовые действия руками или токеном на 1 день.
 
 **R2 API tokens** (R2 → Manage R2 API Tokens → Create; дают Access Key ID + Secret для S3 API, «Apply to specific buckets only»):
 | # | Имя | Права | Бакеты | Срок | Куда |
@@ -430,19 +433,23 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 **API-токены R2** (13.1: 5, 6, 7a, 7b, 8) создаются **не сейчас**, а в I2, когда сервер готов принять их в файлы 600: лежащий без дела ключ — лишний риск. В GitHub токены R2 не нужны (Worker работает через binding).
 
 ### 13.3. Zero Trust и Access
-- **Team name: `goycheashig`** (→ `goycheashig.cloudflareaccess.com`), запасной — `goyce-portal` (решение EM). Меняется потом с трудом.
-- **Login methods:** только **One-time PIN** (e-mail). Сторонние IdP не подключаем.
+- **Team name: `ganjali-imanov`** (→ `ganjali-imanov.cloudflareaccess.com`) — существующая организация Zero Trust общего аккаунта; **не менять** (решение Ganjali). Её же используют другие проекты, поэтому всё, что касается портала, отделяется именами и политиками (ниже). Лимит Zero Trust Free (50 пользователей) общий для всех проектов аккаунта.
+- **Login methods:** в приложениях портала — только **One-time PIN** (e-mail): в настройках приложения выключить «Accept all available identity providers» и оставить One-time PIN. Login methods самой организации не менять.
 - **Приложения** (Access → Applications → Add → Self-hosted):
   | Приложение | Destinations | Session | Policy |
   |---|---|---|---|
-  | `goyce-cms` | `goycheashig.az/cms`, `goycheashig.az/api/v1/cms` | 12 часов | `editors` |
-  | `goyce-cms-staging` | `staging.goycheashig.az/cms`, `staging.goycheashig.az/api/v1/cms` | 12 часов | `editors` |
+  | `goyce — CMS` | `goycheashig.az/cms`, `goycheashig.az/api/v1/cms` | 12 часов | `goyce — editors` |
+  | `goyce — CMS staging` | `staging.goycheashig.az/cms`, `staging.goycheashig.az/api/v1/cms` | 12 часов | `goyce — editors` |
   Путь в Access покрывает и все вложенные пути. Cookie: HttpOnly, SameSite=Lax, binding cookie — вкл.
-- **Policy `editors`:** Action **Allow**; Include → **Emails** — список адресов редакторов от Ganjali (список ведёт только он). Других правил (страна, IP) не добавляем: геоблок не включаем.
-- **Для Developer:** `CF_ACCESS_TEAM_DOMAIN` и `CF_ACCESS_AUD` (Application Audience Tag каждого приложения) — в `/etc/goyce/app.env`, api проверяет JWT `Cf-Access-Jwt-Assertion` на `/api/v1/cms/*`.
+- **Policy `goyce — editors`** (reusable policy, решение EM): Action **Allow**; Include → **Emails** — **только** адреса редакторов портала от Ganjali (список ведёт только он). Никаких групп, доменов почты или правил других проектов; других условий (страна, IP) не добавляем: геоблок не включаем.
+- **Чужое не трогаем** (решение EM): существующие приложения, политики, login methods и настройки организации других проектов не меняются и не используются повторно. Всё портальное — с префиксом `goyce —`.
+- **Для Developer:** `CF_ACCESS_TEAM_DOMAIN=ganjali-imanov.cloudflareaccess.com` и `CF_ACCESS_AUD` (Application Audience Tag каждого приложения) — в `/etc/goyce/app.env`, api проверяет JWT `Cf-Access-Jwt-Assertion` на `/api/v1/cms/*`.
+- **Настраивается вручную в дашборде, без API-токена:** право «Access: Apps and Policies» в Cloudflare действует на весь аккаунт и задело бы приложения других проектов (13.9).
 - Можно настроить до Active (приложение сохранится), работать начнёт после активации зоны.
 
 ### 13.4. DNS после статуса Active — что кликнуть
+NS зоны (выданы Cloudflare 21.12.2026, прописаны у регистратора): **`adelaide.ns.cloudflare.com`**, **`finley.ns.cloudflare.com`**. Статус зоны — Pending; DNS-записей пока нет.
+
 1. **DNS → Records:** удалить всё, что Cloudflare импортировал при добавлении зоны (парковочные A/AAAA/MX регистратора). **A/AAAA-записей с IP сервера не создаём никогда.**
 2. **Tunnel CNAME** (`@`, `www`, `staging` → `<tunnel-id>.cfargotunnel.com`, Proxied) создаёт `infra/cloudflared/create-tunnel.sh` на сервере; в DNS только проверить, что они есть и оранжевые.
 3. **`cdn.*`:** R2 → `goyce-public` → Settings → Custom Domains → Connect → `cdn.goycheashig.az`; то же для `cdn-staging.goycheashig.az` → `goyce-public-staging`. Запись создаётся автоматически.
@@ -459,7 +466,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 
 ### 13.6. Порядок I2 после Active
 1. `deploy-cloudflare-config.yml` — dry run → проверить вывод → apply.
-2. Бакеты R2 уже созданы до Active (13.2); после Active — custom domain `cdn.*`, R2-токены на сервер; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
+2. **Ganjali создаёт два пустых Worker'а** `goyce-media` и `goyce-media-staging` в дашборде (Workers → Create → Hello World) — токен Editor создавать их не может (13.9). Бакеты R2 уже созданы до Active (13.2, сделано 21.12.2026); после Active — custom domain `cdn.*`, R2-токены на сервер; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
 3. На сервере (I1 выполнен): `create-tunnel.sh` → compose с `cloudflared` и `caddy` (заглушка `/api/v1/health`).
 4. Access-приложения (13.3) → проверка: `/cms` без входа — страница Access.
 5. Приёмка I2: SSL Labs ≥ A, securityheaders.com ≥ A, `nmap` снаружи — ни одного открытого порта, `www` → 301 на апекс, кэш `/api/v1/*` — `cf-cache-status: HIT` после второго запроса.
@@ -508,3 +515,32 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 - **Caddy / VPS:** `media.*` до VPS не доходит. Caddy логирует метод, путь и статус, тела ответов api (где лежат подписанные URL) — нет. Запрос к Developer: api не пишет сгенерированные URL в свои логи (только `key` и `exp`).
 - **cloudflared:** `loglevel: info` — URL запросов пишутся только на `debug`.
 - **Cloudflare:** Logpush на Free нет. В дашборде (Security Events) пути заблокированных запросов видны владельцу аккаунта — токен живёт ≤ 15 мин и открывает один объект или ролик; остаточный риск принимаем.
+
+### 13.9. Общий аккаунт Cloudflare — ограничения и риски
+
+Аккаунт Cloudflare общий с другими проектами Ganjali (aequiforce.com, union-passport.*, birfarmer.com). Решение EM: работаем в нём, все токены строго scoped.
+
+**Что можно ограничить ресурсом** (так и делаем):
+| Ресурс | Как ограничивается |
+|---|---|
+| Зона | Zone Resources → `goycheashig.az` (токены 1, 3, 4) |
+| Worker'ы | Account-owned token, scope **Specified Workers**, роль Editor (токен 2). Editor не создаёт и не удаляет Worker'ы — первые два создаёт Ganjali руками |
+| R2 | R2 API token → **Apply to specific buckets only** (токены 5–8) |
+| Туннель в работе | cloudflared использует credentials **одного** туннеля, не API-токен |
+
+**Что ограничить нельзя — только на весь аккаунт:**
+| Право | Как обходим |
+|---|---|
+| Cloudflare Tunnel: Edit (создание туннеля) | Одноразовый токен `goyce-cf-tunnel-bootstrap` на 1 день, отзывается сразу после `create-tunnel.sh` |
+| Access: Apps and Policies | Без токена: Access-приложения Ganjali настраивает руками по 13.3 |
+| Создание Worker'ов (product-level Admin) | Без токена: Ganjali создаёт два пустых Worker'а руками |
+| Zero Trust-организация и team name | Одна на аккаунт: `ganjali-imanov`, общая с другими проектами. Приложения и политики портала — отдельные, с префиксом `goyce —` (13.3) |
+| Billing и бюджет-алерт $1 | Общий для аккаунта. При срабатывании — сначала разобраться, чьи расходы (`runbook-r2-setup.md` §7) |
+
+**Решение (Ganjali, 21.12.2026): общий аккаунт остаётся.** Работаем по таблицам выше.
+
+**Как это влияет на передачу заказчику (ТЗ §20.10):** аккаунт целиком не передаётся. Когда понадобится, портал **переносится** в аккаунт заказчика по отдельному runbook (`docs/infra/runbook-handover.md` — пишется при необходимости): зона `goycheashig.az` (новые NS у регистратора), бакеты R2 с данными (`rclone copy` между аккаунтами), Worker и его секреты, туннель, Access-приложения, токены. Конфигурация в репозитории уже описана как код (`infra/cloudflare/rules`, `wrangler.jsonc`, `infra/cloudflared`), поэтому перенос сводится к повторному применению и копированию данных.
+
+**Остаточные риски общего аккаунта (приняты):**
+1. Компрометация учётки Ganjali затрагивает все проекты сразу — защита: 2FA и recovery-коды (4.6).
+2. Лимит Zero Trust Free (50 пользователей) и бюджет-алерт общие с другими проектами.
