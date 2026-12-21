@@ -279,3 +279,25 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **[Dev, ждёт EM]** Стрелки «→» в действиях карточек перенесены в строки i18n («Profil →», «Pasport →», «Bax →», «Aç →», «Oxu →»). В архиве действие «Böyüt →», в уроках — «Başla →».
 - **[Dev, ждёт EM]** На странице «Elmi redaksiya» добавлена легенда «Mənbə siyasəti» из прототипа: три статуса и их описания.
 - **[Dev, ждёт EM]** Общая заглушка ненаписанного текста теперь «Məzmun elmi redaksiya tərəfindən mənbələr əsasında hazırlanacaq.», как в прототипе.
+
+## 2026-12-21 — EM: dev-хранилище для M3.5 — SeaweedFS вместо MinIO
+
+**Причина:** репозиторий MinIO community edition в архиве (read-only с 25.04.2026, https://github.com/minio/minio). Готовые бинарники и Docker-образы community-версии не публикуются с октября 2025, security-фиксов нет.
+
+**Решение:**
+- В `docker-compose.yml` — сервис `s3`:
+  - образ `chrislusf/seaweedfs` (Apache-2.0), закреплённый по digest;
+  - режим `weed server -s3`;
+  - порт только на `127.0.0.1`, данные на томе.
+- Init-шаг создаёт бакеты `goyce-public`, `goyce-protected`, `goyce-masters` и dev-ключи. Ключи берутся из `.env`, который генерирует `dev-env.sh` / `dev-env.ps1`, и в git не попадают.
+- Код работает через aws-sdk-go-v2 S3 с настраиваемым endpoint и path-style:
+  - конфиг: `S3_ENDPOINT`, `S3_REGION=auto`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`;
+  - development → SeaweedFS, staging и production → R2;
+  - веток кода под конкретное хранилище нет.
+- Unit-тесты идут без контейнера: интерфейс хранилища плюс in-memory фейк.
+- Контрактный тест — отдельное CI-задание с SeaweedFS:
+  - put / get / head / delete;
+  - Range;
+  - presigned GET на 5 минут и отказ после истечения;
+  - CORS.
+- Если нужная функция S3 в SeaweedFS не работает — стоп и сообщение EM, без обходов.
