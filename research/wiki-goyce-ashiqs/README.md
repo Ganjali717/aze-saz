@@ -11,7 +11,7 @@
 | `relations.json` | `teacher_of` (ustad → şəyird) и `family_of` (с типом родства в `note`). Связи **отобраны вручную** по тексту статей и Wikidata, у каждой — источник и пояснение | 75 |
 | `ashiq-candidates.json` | Ашыги, которые упоминаются как устады/шəyirdlər, но своей статьи не имеют (Aşıq Qulu, Abbasəli Nəzərov, Aşıq Mehdi…) — кандидаты в новые записи | 30 |
 | `publications.json` | Литература об ашыгах из сносок и разделов «Ədəbiyyat», классифицирована по `pub_type` (kitab / məqalə / veb / biblioqrafik qeyd), `rights=biblio_only`, связь `about` с ашыгами | 161 |
-| `sources.json` | Все источники (включая статью Википедии каждого ашыга с номером ревизии) | 181 |
+| `sources.json` | Все источники (включая статью Википедии каждого ашыга с номером ревизии) | 139 |
 | `lineage.txt` | Дерево устад → şəyird от Ağ Aşıq Allahverdi | — |
 
 ## Как классифицировано
