@@ -2,7 +2,7 @@
 
 > Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
 
-> Статус: **I0, I1, PLAN v6, I2-prep и PR #18 приняты EM 21.12.2026.** Версия 9.1: бакета `goyce-restricted` нет — web-версии restricted в `goyce-masters/derived/restricted/`; в presign-режиме portal_only-видео «временно недоступно» (13.7). Журнал решений — `docs/em/DECISIONS.md`.
+> Статус: **I0, I1, PLAN v6, I2-prep и PR #18 приняты EM 21.12.2026.** Версия 9.2: R2 — без jurisdiction, location hint EEUR (решение Ganjali); бакеты создаются до Active по `runbook-r2-setup.md`. Журнал решений — `docs/em/DECISIONS.md`.
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -413,19 +413,21 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 
 Токены B2, Tailscale, ключ деплоя — по своим этапам (I3, I4; §5).
 
-### 13.2. Бакеты R2 (R2 можно включить до активации зоны)
-⚠️ **Jurisdiction задаётся при создании бакета и потом не меняется.** **Рекомендация EM:** без jurisdiction, **Location hint: Eastern Europe (EEUR)**; Jurisdiction EU — только если Ganjali подтвердит такое требование. **До ответа Ganjali бакеты не создаём** (решение EM).
+### 13.2. Бакеты R2 (создаются до Active)
+**Решение Ganjali (21.12.2026, окончательно): без jurisdiction, Location hint — Eastern Europe (EEUR).** Jurisdiction и location при создании задаются один раз и потом не меняются. Бакеты создаёт Ganjali до активации зоны по `docs/infra/runbook-r2-setup.md`. Custom domains `cdn.*` и Worker `media.*` — в I2, после Active.
 
 | Бакет | Среда | Что лежит | Публичный доступ (r2.dev) | Custom domain | CORS (GET, HEAD) |
 |---|---|---|---|---|---|
 | `goyce-masters` | prod | оригиналы всех материалов; web-версии restricted — в `derived/restricted/` | **выкл** | нет | `https://goycheashig.az` (presigned из CMS) |
 | `goyce-public` | prod | веб-версии `open` | **выкл** | `cdn.goycheashig.az` (после Active) | `https://goycheashig.az` (hls.js) |
-| `goyce-protected` | prod | веб-версии `portal_only` | **выкл** | нет (отдаёт Worker) | не нужен (CORS ставит Worker) |
+| `goyce-protected` | prod | веб-версии `portal_only` | **выкл** | нет (отдаёт Worker) | `https://goycheashig.az` — нужен только в ручном presign-режиме, когда браузер ходит в R2 напрямую |
 | `goyce-masters-staging` | staging | — | выкл | нет | `https://staging.goycheashig.az` |
 | `goyce-public-staging` | staging | — | выкл | `cdn-staging.goycheashig.az` | `https://staging.goycheashig.az` |
-| `goyce-protected-staging` | staging | — | выкл | нет | — |
+| `goyce-protected-staging` | staging | — | выкл | нет | `https://staging.goycheashig.az` |
 
-Во всех бакетах: Object lifecycle → **Abort incomplete multipart uploads after 1 day**; удаление по сроку — нет. Storage class — Standard (Infrequent Access не входит в бесплатный лимит).
+Во всех бакетах: Object lifecycle → **Abort incomplete multipart uploads after 1 day**; удаление по сроку — нет. Storage class — Standard (Infrequent Access не входит в бесплатный лимит). Публичный доступ через `r2.dev` выключен везде. Точный JSON для CORS — в runbook.
+
+**API-токены R2** (13.1: 5, 6, 7a, 7b, 8) создаются **не сейчас**, а в I2, когда сервер готов принять их в файлы 600: лежащий без дела ключ — лишний риск. В GitHub токены R2 не нужны (Worker работает через binding).
 
 ### 13.3. Zero Trust и Access
 - **Team name: `goycheashig`** (→ `goycheashig.cloudflareaccess.com`), запасной — `goyce-portal` (решение EM). Меняется потом с трудом.
@@ -457,7 +459,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 
 ### 13.6. Порядок I2 после Active
 1. `deploy-cloudflare-config.yml` — dry run → проверить вывод → apply.
-2. Бакеты R2 (13.2) и custom domain `cdn.*`; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
+2. Бакеты R2 уже созданы до Active (13.2); после Active — custom domain `cdn.*`, R2-токены на сервер; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
 3. На сервере (I1 выполнен): `create-tunnel.sh` → compose с `cloudflared` и `caddy` (заглушка `/api/v1/health`).
 4. Access-приложения (13.3) → проверка: `/cms` без входа — страница Access.
 5. Приёмка I2: SSL Labs ≥ A, securityheaders.com ≥ A, `nmap` снаружи — ни одного открытого порта, `www` → 301 на апекс, кэш `/api/v1/*` — `cf-cache-status: HIT` после второго запроса.
