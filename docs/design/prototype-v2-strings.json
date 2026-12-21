@@ -1,0 +1,3491 @@
+{
+ "generated": "2026-12-21",
+ "note": "All visible strings of docs/design/prototype-v2.html (static markup + JS templates). inFrontend = found verbatim in frontend/src or seed at generation time.",
+ "strings": [
+  {
+   "text": "Göyçə Aşıq Məktəbi — Portal prototipi v2",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Rəqəmsal mədəni irs portalı",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Vizual prototip v2",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Material təqdim et",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Əlaqə",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Redaksiya girişi",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə Aşıq Məktəbi",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "SÖZ · SAZ · YADDAŞ",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıqlar, havalar, şeirlər, elmi tədqiqatlar və arxiv materialları vahid rəqəmsal məkanda.",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "İrs",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıqlar ensiklopediyası",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq havaları",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Şeir və dastanlar",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Notlar",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə mədəniyyəti",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Arxiv və elm",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi kitabxana",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Audio-video arxiv",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Rəqəmsal arxiv",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Tədris",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Xəbərlər",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Portal",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Məqsəd və missiya",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi redaksiya",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Tərəfdaşlar",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Material təqdim etmək",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Hüquqi məlumatlar",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "© Göyçə Aşıq Məktəbi portalı — vizual prototip. Maket məlumatları nümayiş üçündür.",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "İstifadə şərtləri · Məxfilik siyasəti",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "ESC",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Demo pleyer",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Ana səhifə",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Axtarış (Ctrl+K)",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Redaktor girişi",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Menyu",
+   "where": "static",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq, hava, şeir, kitab, media, kənd...",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Bağla",
+   "where": "static",
+   "inFrontend": false
+  },
+  {
+   "text": "Məlumat yoxdur — elmi redaksiya ilə doldurulacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",name:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq Ə.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ",role:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",period:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",genres:[",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təcnis",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustadnamə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mənbə yoxlanılır",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq M.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Divani",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Təsdiqlənib",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq H.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dodaqdəyməz",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Şifahi məlumat",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq İ.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Gəraylı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq Q.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "],status:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",teacher:2,glyph:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq S.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ",teacher:3,glyph:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq N.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ",teacher:4,glyph:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq B.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qoşma",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq Z.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Rəvayət",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə gülü",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçəgülü",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Audio",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Not",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi təsvir",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qrup I",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Nəcəfi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ",has:[",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yanıq Kərəmi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qrup II",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dilqəmi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "],group:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ruhani",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Baş sarıtel",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mənsuri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qrup III",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Cəlili",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qaraçı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dübeyt",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qəhrəmanı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Misri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dastan",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "— nümunə mətn",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Vətən",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Təbiət",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məhəbbət",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hikmət",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Kitab",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Monoqrafiya",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məqalə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dissertasiya",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Konfrans materialı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Arxiv mənbəsi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Biblioqrafik qeyd",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə aşıq məktəbi: tədqiqatlar (kataloq nümunəsi)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif A.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İl göstəriləcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Folklorşünaslıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Açıq giriş",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq havalarının lad quruluşu haqqında (nümunə qeyd)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif B.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Musiqişünaslıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yalnız biblioqrafik qeyd",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq sənəti və musiqi ənənəsi (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif C.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məhdud giriş",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə poetik irsində janr sistemi (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif D.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ədəbiyyatşünaslıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Xülasə açıq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq irsinin rəqəmsallaşdırılması (məruzə nümunəsi)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məruzəçi E.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Rəqəmsal humanitar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Fond №… inventar qeydi (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Arxiv",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarix göstəriləcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənbəşünaslıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Portal daxilində",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ustad-şagird ənənəsi: metodoloji yanaşma (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif F.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə aşıqları haqqında ədəbiyyat siyahısı (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Redaksiya",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yenilənir",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Biblioqrafiya",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarixi səsyazma",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Radio və TV",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Konsert",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müsahibə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad dərsi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sənədli film",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "— arxiv nümunəsi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Açıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məhdud",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Əlyazmalar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Foto arxiv",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sənədlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Şəxsi arxivlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Rəqəmsallaşdırma layihələri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sazın əsasları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sazın quruluşu və kökləmə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Başlanğıc",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sazın hissələri ilə tanışlıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Simlərin adları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Kökləmə qaydası",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Özünü yoxla: 5 sual",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mizrab texnikası",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mizrabın tutulması",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşağı-yuxarı vuruş",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ritmik məşq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video ilə müqayisə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hava öyrənmə dərsləri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İlk hava: hissə-hissə öyrənmə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Orta",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Havanı dinlə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Birinci cümlə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İkinci cümlə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tam ifa",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video dərslər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad dərsi: ifa manerası (nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Videonu izlə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Əsas fiqurlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Təkrar məşq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tədris proqramları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Bir illik tədris proqramı (maket)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Bütün səviyyələr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Modul 1",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Modul 2",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Modul 3",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yekun qiymətləndirmə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Özünü yoxlama materialları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Janrları tanı: test",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qoşma nədir?",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Gəraylı nədir?",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Təcnis nədir?",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Nəticə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Layihə xəbərləri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarix — nümunə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Portalın vizual prototipi hazırlandı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ana səhifə, aşıq profili, hava pasportu və arxiv bölmələrinin interaktiv maketi təqdim olunur.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi tədbirlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi seminar: aşıq havalarının kataloqlaşdırılması",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Seminarda 76 havalıq ilkin siyahının elmi yoxlanma metodikası müzakirə ediləcək (nümunə xəbər).",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Konsertlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad aşıqların xatirə konserti",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Konsert proqramı və iştirakçılar sonradan elan olunacaq (nümunə xəbər).",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yeni nəşrlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi kitabxanaya yeni biblioqrafik qeydlər əlavə edildi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Monoqrafiya və məqalələr kataloqa daxil edilib (nümunə xəbər).",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yubileylər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yubiley tədbirləri planı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yubiley tədbirlərinin təqvimi elmi redaksiya ilə razılaşdırılır (nümunə xəbər).",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıqlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/ashiqlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıqların siyahısı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustadlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad-şagird əlaqələri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dövrlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Kəndlər və coğrafiya",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq ailələri",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Havalar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/havalar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hava kataloqu",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hava pasportları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/hava/goyce-gulu",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Audio ifalar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video ifalar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Not yazıları",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/notlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Musiqi təhlili",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Şeirlər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/seirler",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "lər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mövzu üzrə axtarış",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi irs",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/kitabxana",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/media",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/arxiv",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Göyçə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/goyce",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarixi coğrafiya",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mədəni mühit",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq məclisləri",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İnteraktiv xəritə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarixi fotoşəkillər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/tedris",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "/xeberler",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qulaqlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Simləri kökləmək üçün taxta açarlar. Bu sazda 9 qulaq var — hər biri bir sim üçün.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qol",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sazın uzun boyun hissəsi. İfaçı sol əli ilə qol üzərində simləri basaraq səsin yüksəkliyini dəyişir.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Pərdələr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qola bağlanan pərdələr səs sırasını müəyyənləşdirir. Pərdə düzümü lad və hava ifası ilə bağlıdır.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Çanaq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Armudvari gövdə — səsi gücləndirən rezonans qutusu. Adətən bir neçə taxta dilimdən yığılır.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Qapaq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Çanağın üstünü örtən nazik taxta lövhə. Səsin tembri qapağın materialından çox asılıdır.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Xərək",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Simləri qapaq üzərində saxlayan kiçik dayaq. Simlərin titrəyişini qapağa ötürür.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mənbə statusu",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Texniki tapşırığa görə fakt, şifahi ənənə, tədqiqatçı rəyi və yoxlanılmamış məlumat bir-birindən aydın ayrılmalıdır (bölmə 14).",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənbə siyasəti →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquq statusu",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hər material üçün hüquq sahibi və istifadə icazəsi qeydə alınır. Statuslar:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— yalnız səlahiyyətli istifadəçilər üçün.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquqi məlumatlar →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "[data-pid]",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ".pbtn,.playc",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+fmt(this.dur):",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ".hero-saz",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— ifa nümunəsi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "toggleMnav(false)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "btn light",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Portal haqqında",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "hero pattern",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "wrap hero-in",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "btn gold",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "go('/ashiqlar')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "btn ghost",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "playHava(H('goyce-gulu'))",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "“Göyçə gülü” demo ifasını başlat",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Saz — Azərbaycan aşıq sazı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "wrap gsearch",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hamısı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Aşıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hava",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Şeir",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Nəşr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Media",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Kənd A",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "margin-left:auto",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "openSearch()",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mətn",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Audio-video",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "dərs",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "nümunə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "padding-top:0",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Saz",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "partInfo",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "wrap split",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "feature f1",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "go('/ashiq/",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "feature f2",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "go('/hava/",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/kitabxana')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "grid g4",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/media')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "grid g3",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "go('/xeberler')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/haqqinda/teqdim')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "btn gold sm",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "btn ghost sm",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "pickPart('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "pubModal(",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mediaModal(",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "badge typ",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "♪ Audio",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "▶ Video",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/xeber/",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "card-art art-parch pattern",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Rəqəmsal ensiklopediya",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Sənətkarları ad, dövr, kənd, ustad və yaradıcılıq istiqaməti üzrə kəşf edin. Bütün profillər nümunə xarakterlidir.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ad, təxəllüs və ya alternativ yazılış...",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "▦ Kartlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "☰ Siyahı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⟟ Nəsil ağacı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⧗ Dövrlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "st.a.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Sənətkar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İfaçı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Dövr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "XIX–XX əsr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "XX əsr",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müasir",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Kənd / yer",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",rol:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",letter:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Filtrləri sıfırla",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Əlifba",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "(profil nümunəsi)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "explainStatus('Təsdiqlənib')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "explainStatus('Şifahi məlumat')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Profil →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Manrope",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "I nəsil",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "II nəsil",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "III nəsil",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "phead pattern",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "padding-bottom:0",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Portret",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "məlumat yoxdur",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "explainStatus('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "▶ Repertuardan dinlə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "↗ Paylaş",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "grid-template-columns:1fr",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tam adı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təxəllüsü",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tarixlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Janrlar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "go('/haqqinda/redaksiya')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "cursor:pointer",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Doğum tarixi və yeri",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənbə ilə dəqiqləşdiriləcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Sənətə gəliş",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ustadı:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Fəaliyyət dövrü",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "(nümunə)",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İrsə töhfə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi redaksiya ilə doldurulacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mənbəyə bax →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təxəllüs",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Alternativ adlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Doğulduğu yer",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yaşadığı yerlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Status",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "suggestFix('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", elaqe:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Birbaşa əlaqələr",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "/ashiq/",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Ustad · mənbə: əlavə olunacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Şagird",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ", yaradiciliq:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yaradıcılıq xüsusiyyətləri, poetik dil, mövzu dairəsi və irsə töhfə musiqişünas və folklorşünas rəyləri əsasında təqdim ediləcək.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",NA],[",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",ps.length+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",hs.length+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", seirler:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hava:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", havalar:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", media:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "grid g2",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ", nesrler:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "panel src-list",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Nəşr mənbəsi — əlavə olunacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Fond / inventar — əlavə olunacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Şifahi məlumat — qeyd tarixi göstəriləcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi məqalə — əlavə olunacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mənbəsi",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "copyText('[İstinad nümunəsi]",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mənbəsi —",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "mənbəsi')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə musiqi ensiklopediyası",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Havaları dinləyin, notlarını araşdırın, ifa variantlarını və mənbələrini kəşf edin. İlkin repertuar həcmi 76 hava nəzərdə tutulur — burada nümunə siyahı.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Havanın adı və ya alternativ adı...",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "margin-bottom:0",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "playHava(l0())",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+(!l.length?",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/havalar')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "align-items:center",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ənənəvi əlaqələndirmə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "setTab('soz')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Kitablar",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Məqalələr",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/arxiv')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/notlar')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "btn light sm",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "dl('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— audio','Portal daxilində')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— not PDF','Açıq giriş')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "share()",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əsas ad",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "?NA:h.alt],[",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",h.group+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənşə və tarix",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənşə barədə sübut olmayan məlumat qəti fakt kimi təqdim edilmir (TZ, bölmə 4.2, 5.2).",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qeyd tarixi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Klaviatura:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Boşluq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— oxut/dayandır,",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— 10 saniyə.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Video ifa",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video yeri · altyazı və təsvir imkanı ilə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "CC Altyazı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Videonun mətn transkripti elmi redaksiyadan sonra əlavə ediləcək.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "'))\">Transkript",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⛶ Tam ekran",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Not yazısı",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "'+staffSVG(",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dekorativ maket — real nota köçürmə deyil.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dekorativ maket",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Notlaşdıran",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Format",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Versiya",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "v0 (maket)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "⬇ Not PDF",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Not kitabxanası →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Musiqi məlumatı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məlum olmayan sahələr boş saxlanılır və yalnız mənbə / ekspert təsdiqi olduqda doldurulur.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İfa variantları",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "r-ic pbtn",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Havaya bağlı mətnlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/seir/",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bu havaya hələ mətn bağlanmayıb.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Şeir kataloqu →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi şərh",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hava haqqında tədqiqat, biblioqrafiya və redaksiya qeydi bu sahədə yerləşdiriləcək.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",janr:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",topic:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bütün mövzular",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bütün janrlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "opacity:.5",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+(l.length?",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Misra 1 — mətn yeri…",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Misra 2 — mətn yeri…",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mətn tapılmadı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Misraya klik etdikdə həmin yer işarələnir və havanın uyğun fraqmentinə keçid verilir.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Audio ifa",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Hava pasportu →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məlumat",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "],['Janr',p.genre,",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "],['Mövzu',p.topic,",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "],['Mənbə','Nəşr qeydi əlavə olunacaq',",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əməliyyatlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⧉ İstinadı kopyala",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⬇ Mənbə PDF / foto",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "✎ Variant təklif et",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "[transkripsiya]",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "[redaktə]",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "[nəşr]",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", misra",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— audio fraqment real faylla bağlanacaq')\"",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bənd",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— mətn elmi nəşrdən əlavə ediləcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi və akademik irs",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Monoqrafiyalar, məqalələr, dissertasiyalar, konfrans materialları, arxiv mənbələri və biblioqrafiya.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Başlıq, müəllif, açar söz, DOI / ISBN...",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "exportBib()",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Nəşriyyat",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "ISBN",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dil",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Səhifə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Jurnal / toplu",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Cild, nömrə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Səhifələr",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "DOI",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dərəcə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Müəssisə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi rəhbər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Xülasə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tədbir",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tarix",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Material tipi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Fayl",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Arxiv / fond",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İnventar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Rəqəmsal nüsxə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İstifadə məhdudiyyəti",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tam istinad",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əlaqəli aşıq / hava",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mövzu",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Müəllif",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Sahə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "⬇ PDF / əldə et",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əlaqəli aşıq →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Biblioqrafiya mübadilə buferinə kopyalandı. Gələcəkdə BibTeX / RIS / CSV ixracı.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "＋ Material təqdim et",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Video pleyer yeri · altyazı dəstəyi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "MP3 / AAC (veb nüsxə)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "MP4 / H.264 (veb nüsxə)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "openModal(mh('Transkript','",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Transkripsiya və axtarış metadatası sonradan əlavə ediləcək.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Notlar və musiqi tədqiqatı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Rəqəmsal not kitabxanası",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hava üzrə notlar, lad və ritm qeydləri, ifa texnikası və musiqi təhlilləri.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hava üzrə notlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Lad və ritm qeydləri",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İfa texnikası",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təhlillər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ": material elmi redaksiyadan sonra əlavə ediləcək')\"",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Notlaşdıran, versiya və mənbə əlavə olunacaq.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⬇ PDF",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aç →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə mədəniyyəti və tarixi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tarixi coğrafiya, mədəni mühit, aşıq məclisləri və aşıqla əlaqəli məkanlar.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "userSpaceOnUse",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "url(#gr)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə gölü",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Sxematik xəritə · real koordinat və sərhəd deyil · dövr və mənbə izahı əlavə olunacaq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tarixi coğrafiya: yaşayış məntəqələrinin tarixi və müasir adları, dövr və mənbə izahı ilə.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mədəni mühit: aşıq sənətinin yaşadığı ictimai və mədəni kontekst.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq məclisləri: toy, el şənlikləri və deyişmə ənənələri haqqında materiallar.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Folklor: rəvayətlər, nağıllar, el adətləri və onların aşıq sənəti ilə əlaqəsi.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məzmun elmi redaksiya tərəfindən mənbələr əsasında hazırlanacaq.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Xəritədə bax →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "arxivModal(",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məclis və tədbirlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ".map .pt",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Seçilmiş məkan",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tarixi / müasir ad",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənbə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Mənbəyə bax →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bu məkanla əlaqəli aşıqlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əlaqəli aşıq yoxdur",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Siyahıda filtrlə →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/tedris",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Bütün dərslər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "lessonModal(",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "card-art art-teal pattern",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "badge ok",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "width:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Video dərs yeri",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",this.checked)\"",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Material: video, not və audio nümunə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qorunan irs",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əlyazmalar, foto arxiv, sənədlər, şəxsi arxivlər və rəqəmsallaşdırma layihələri.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Böyüt →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Xəbərlər və tədbirlər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yeniliklər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi tədbirlər, konsertlər, yubileylər, yeni nəşrlər və layihə xəbərləri.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "subscribe()",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Xəbər",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "toast('Təqvimə əlavə: real tarixlə .ics faylı yaradılacaq')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Etibarlı baza",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə aşıq məktəbi haqqında mənbəli, axtarış edilə bilən rəqəmsal məlumat bazası.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Musiqi irsi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Havaların audio, video, not və elmi şərhlərlə kataloqlaşdırılması.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Kitab, məqalə, dissertasiya və arxiv sənədləri.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Gələcək",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Tədris, interaktiv xəritə, ustad-şagird qrafı və çoxdillilik.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Keç →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", redaksiya:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "İlkin və etibarlı mənbəyə bağlanmış fakt",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi yoxlama davam edir",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Şifahi ənənə, araşdırılmalıdır",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Redaksiya heyəti",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi redaktorların adları sifarişçi tərəfindən təqdim ediləcək.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", terefdaslar:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tərəfdaş",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Elmi müəssisə / arxiv / mədəniyyət qurumu",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ", teqdim:",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "subForm",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "return submitForm(event,'sub')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məs.: Göyçə gülü",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "✓ fayl_nümunəsi.jpg seçildi (maket)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "⬆ Faylı bura sürüşdürün və ya seçmək üçün klikləyin",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "required> Materialın hüquq sahibi olduğumu və ya istifadə icazəm olduğunu təsdiq edirəm *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Redaksiyaya göndər →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təqdim edilən material",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "avtomatik dərc edilmir",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "— əvvəlcə redaksiya yoxlamasından keçir (TZ, bölmə 8, 12).",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Proses",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "/cms",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əlaqə forması",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ad *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "E-poçt *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ümumi sual",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi əməkdaşlıq",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquqi müraciət / materialın çıxarılması",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Texniki problem",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mesaj *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göndər →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Kontaktlar",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "toast('",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "sifarişçi tərəfindən təqdim ediləcək')",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquqi sənəd",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Sənəd dərcdən əvvəl yerli qanunvericiliyə uyğun hüquqşünas tərəfindən yoxlanmalıdır.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ")\">Müraciət et →",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "go('/haqqinda/",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təqdimat qəbul edildi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mesaj göndərildi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təşəkkür edirik!",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Ana səhifəyə",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Yeni təqdimat (istifadəçidən)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təqdimat",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İctimai istifadəçi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+a.role+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",ic:a.glyph,t:a.name,s:a.role+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+a.period,p:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+h.alt+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",ic:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",t:h.name,s:h.group+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+p.genre+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",t:p.title,s:A(p.author).name,p:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+p.type+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+p.author+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",t:p.title,s:p.type,act:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+p.id+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",t:m.title,s:m.type,act:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+m.id+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yer",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": ",t:v.name,s:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",t:l.title,s:l.cat,act:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+l.id+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",tip:q.tip",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Axtarış nəticələri",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq, hava, şeir, nəşr, media, yer və dərslər üzrə. Azərbaycan hərfləri və transliterasiya nəzərə alınır.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Axtarış sözü...",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ":l.length?",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "flex:1",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Nəticə yoxdur",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "ArrowDown",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "ArrowUp",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Enter",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qaralama",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Redaktədə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi yoxlamada",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dərc olunub",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Aşıq Ə. — bioqrafiya",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Məzmun redaktoru",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göyçə gülü — hava pasportu",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Elmi redaktor",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qoşma — nümunə mətn 1",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tarixi səsyazma — arxiv nümunəsi 1",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Media arxivçisi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Monoqrafiya (kataloq nümunəsi)",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Super Admin",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "← Sayta qayıt",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "İdarəetmə paneli (CMS) · maket",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Redaksiya iş masası",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Rol:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Audit tarixçəsi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hələ dəyişiklik yoxdur. Materiallar bölməsində statusu dəyişin.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "＋ Yeni material",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Əməliyyat",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "opacity:.4",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",istifadeci:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ",ayarlar:",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "” rolu dərc edə bilməz. Rolu “Elmi redaktor” seçin.",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "CMS",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Yeni material",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Başlıq",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Tip",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Mənbə *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Hüquq statusu *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Qaralama kimi saxla",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Səhifə tapılmadı.",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "⧉ Mübadilə buferinə kopyalandı",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Kopyalandı (maket):",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "”: hüquq statusu yükləməyə icazə vermir (",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "+name+",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Düzəliş / mənbə təklifi",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Təklif *",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "E-poçt",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Göndər",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Dəyişikliklər ekspert yoxlamasından keçir (TZ, bölmə 14).",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Abunə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Xəbərlərə abunə",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "chip on",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "Abunə ol",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": ".nav-item",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "footer.site",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Escape",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "INPUT",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "TEXTAREA",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "SELECT",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "Space",
+   "where": "script",
+   "inFrontend": false
+  },
+  {
+   "text": "ArrowRight",
+   "where": "script",
+   "inFrontend": true
+  },
+  {
+   "text": "ArrowLeft",
+   "where": "script",
+   "inFrontend": true
+  }
+ ]
+}

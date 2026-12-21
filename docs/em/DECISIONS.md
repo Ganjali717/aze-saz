@@ -223,3 +223,27 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - шаг падает, если какой-то тест Postgres пропущен.
 - **[Dev, ждёт EM]** Помимо требований, добавлен тест паритета: `service.Catalog` на PostgreSQL и в памяти отдаёт одинаковый JSON на реальном сиде (home, списки, фильтры, текст, профиль, lineage, sitemap, search). Ручная сверка 40 эндпоинтов API — 0 расхождений.
 - **[Dev, ждёт EM]** Dev-стек: `docker compose` передаёт API оба DSN, `dev-api.sh` выполняет migrate → seed → serve при каждом перезапуске. `make migrate`, `make seed`, `make test-pg`, `make sqlc`.
+
+## 2026-12-21 — тексты интерфейса = прототип v2; подпись автора
+
+**Правило:** все тексты интерфейса совпадают с `docs/design/prototype-v2.html` дословно. Опечатки не исправляем и не переформулируем. Отступать можно только в следующих случаях:
+1. **Название** — «Göyçə Aşıq Mühiti» / «Göyçə Aşıq Mühiti — Mədəni İrs Portalı» (ТЗ v2 заказчика, вместо «Göyçə Aşıq Məktəbi»).
+2. **Меню и пункты из ТЗ v2:** 9 разделов, «Aşıq alətləri», «Tezliklə» у карты, категории «Digər».
+3. **Служебные пометки прототипа не переносятся:** «Vizual prototip v2», «Portal prototipi v2», «Demo pleyer», «Göyçə Aşıq Məktəbi portalı — vizual prototip. Maket məlumatları nümayiş üçündür», «Bütün profillər nümunə xarakterlidir». Вместо пометок о демоданных — бейдж «Nümunə» на записях с `isSample`.
+4. Остальные решения из этого журнала.
+
+**Возвращаем как в прототипе:**
+- подзаголовок бренда — «SÖZ · SAZ · YADDAŞ» (вместо «Mədəni irs portalı»);
+- топбар — «Rəqəmsal mədəni irs portalı»;
+- описание в футере — «Aşıqlar, havalar, şeirlər, elmi tədqiqatlar və arxiv materialları vahid rəqəmsal məkanda.»;
+- поиск в шапке — placeholder «Aşıq, hava, şeir, kitab, media, kənd...»;
+- «Redaktor girişi» в топбаре;
+- «Axtarış (Ctrl+K)».
+
+`brand.tagline` = «SÖZ · SAZ · YADDAŞ»; `brand.fullName` остаётся.
+
+Перечень всех строк прототипа (697, из них 285 уже найдены дословно) — в `docs/design/prototype-v2-strings.json`. По нему CI проверяет, что каждая строка прототипа есть во фронтенде или в списке исключений `frontend/src/i18n/prototype-exceptions.json`, где у каждого исключения указана причина.
+
+**Подпись автора в футере (по просьбе Ganjali; заменяет «Hazırladı: G. İmanov»):** «*Developed by* **Ganjali Imanov**». Вся строка курсивом, имя цветом gold токена бренда (`#d9b36a`). На тёмном фоне контраст ≥ 4.5:1 (проверено тестом). Источник — `brand.credit = { label: "Developed by", name: "Ganjali Imanov" }`.
+
+**Логотип в шапке:** золотая рамка вокруг ссылки появляется после клика мышью. Фокус показываем только через `:focus-visible` (клавиатура), рамки после клика быть не должно.
