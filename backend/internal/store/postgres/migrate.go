@@ -62,3 +62,25 @@ func migrate(ctx context.Context, sqlDB *sql.DB, direction string) (MigrationRes
 	res.To, err = p.GetDBVersion(ctx)
 	return res, err
 }
+
+// Version reports the schema version and the newest embedded migration.
+func Version(ctx context.Context, dsn string) (current, latest int64, err error) {
+	cfg, err := parseConfig(dsn)
+	if err != nil {
+		return 0, 0, err
+	}
+	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
+	defer sqlDB.Close()
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
+	if err != nil {
+		return 0, 0, err
+	}
+	if current, err = p.GetDBVersion(ctx); err != nil {
+		return 0, 0, err
+	}
+	sources := p.ListSources()
+	if n := len(sources); n > 0 {
+		latest = sources[n-1].Version
+	}
+	return current, latest, nil
+}
