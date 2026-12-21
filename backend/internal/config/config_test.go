@@ -1,0 +1,72 @@
+package config
+
+import "testing"
+
+func TestFromLookup(t *testing.T) {
+	tests := []struct {
+		name    string
+		env     map[string]string
+		want    Config
+		wantErr bool
+	}{
+		{
+			name: "defaults",
+			env:  map[string]string{},
+			want: Config{Addr: ":8080", Env: EnvDevelopment, BaseURL: "https://goycheashig.az", LogFormat: LogText},
+		},
+		{
+			name: "explicit values",
+			env: map[string]string{
+				"API_ADDR": "127.0.0.1:9000",
+				"APP_ENV":  "production",
+				"BASE_URL": "https://staging.goycheashig.az",
+			},
+			want: Config{Addr: "127.0.0.1:9000", Env: EnvProduction, BaseURL: "https://staging.goycheashig.az", LogFormat: LogJSON},
+		},
+		{
+			name: "empty values fall back to defaults",
+			env:  map[string]string{"API_ADDR": "", "APP_ENV": "", "BASE_URL": ""},
+			want: Config{Addr: ":8080", Env: EnvDevelopment, BaseURL: "https://goycheashig.az", LogFormat: LogText},
+		},
+		{
+			name: "trailing slash is trimmed",
+			env:  map[string]string{"BASE_URL": "http://localhost:5173/"},
+			want: Config{Addr: ":8080", Env: EnvDevelopment, BaseURL: "http://localhost:5173", LogFormat: LogText},
+		},
+		{
+			name: "explicit log format overrides the environment default",
+			env:  map[string]string{"APP_ENV": "production", "LOG_FORMAT": "text"},
+			want: Config{Addr: ":8080", Env: EnvProduction, BaseURL: "https://goycheashig.az", LogFormat: LogText},
+		},
+		{
+			name: "json logs in development",
+			env:  map[string]string{"LOG_FORMAT": "json"},
+			want: Config{Addr: ":8080", Env: EnvDevelopment, BaseURL: "https://goycheashig.az", LogFormat: LogJSON},
+		},
+		{name: "unknown log format", env: map[string]string{"LOG_FORMAT": "xml"}, wantErr: true},
+		{name: "unknown environment", env: map[string]string{"APP_ENV": "staging"}, wantErr: true},
+		{name: "base url without scheme", env: map[string]string{"BASE_URL": "goycheashig.az"}, wantErr: true},
+		{name: "base url with path", env: map[string]string{"BASE_URL": "https://goycheashig.az/az"}, wantErr: true},
+		{name: "base url with other scheme", env: map[string]string{"BASE_URL": "ftp://goycheashig.az"}, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := FromLookup(func(k string) (string, bool) {
+				v, ok := tt.env[k]
+				return v, ok
+			})
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("expected error, got config %+v", got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got != tt.want {
+				t.Fatalf("got %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
