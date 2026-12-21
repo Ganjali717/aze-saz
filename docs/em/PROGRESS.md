@@ -92,8 +92,26 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - Слито в main `50208ab`. #45 закрыт: GitGuardian нашёл тестовые литералы. История пересобрана, тесты сами генерируют пароли.
 - Чистый clone → `dev-env` → `docker compose up` проверен после мержа: API, сайт, CMS (401 без сессии), форма «Əlaqə» → 202.
 
-## M3.5 — медиа-пайплайн (PR —, в работе)
+## M3.5 — медиа-пайплайн (PR #47, merged `15a45a2`)
 
 - SeaweedFS в dev, S3-клиент с контрактным тестом (CI `s3-contract`), карантин → magic bytes → ffmpeg (AAC + пики, HLS 480/720, AVIF/WebP) → бакет по правам. Подпись `goyce-media-v1` по тест-векторам Worker'а, presign 5 мин для restricted из CMS.
 - Плееры: аудио с волной (слайдер, стрелки), видео HLS (нативно или hls.js light). Атрибуция (лицензия, автор, источник) в карточке медиа.
 - Демо: 3 файла Commons со свободной лицензией + синтетические «Nümunə» для 12 seed-материалов, через тот же пайплайн при старте dev-стека.
+
+## M4 — per-route head (PR #48, merged `4367a4e`)
+
+- `WEB_DIR`: API отдаёт собранный SPA. Для каждого маршрута свои `<title>`, description, Open Graph, canonical и `noindex` (поиск, CMS). Чанк маршрута, его импорты и CSS — modulepreload из `.vite/manifest.json`.
+- Preload героя только на `/`. Неизвестный slug → настоящий 404. `.vite/` и dotfiles не отдаются.
+- Заголовки разделов берутся из `dist/head.json` (Vite пишет его из `az.ts`), строки UI не дублируются в Go.
+
+## M2.9 — адаптивность + e2e на продакшен-пути (PR #49, merged `decc437`)
+
+- 320–3840 px, zoom 200/400 %, касания ≥44 px, фильтры в drawer, таблицы, safe areas, CMS, печать; субсеты шрифтов для азербайджанского.
+- CI `e2e`: API отдаёт dist → Playwright на всех ширинах + axe + Lighthouse mobile. Порог performance 0.9 не менялся.
+- Найдено и исправлено прогоном:
+  - CSS входа подключался второй раз после CSS страницы (каскад);
+  - кольца героя вынесены из ссылки, попиксельно без изменений;
+  - gzip в `internal/web`;
+  - `content-visibility: auto` для блоков главной ниже первого экрана;
+  - `Route.Fonts` — preload шрифтов заголовка героя только на `/`.
+- Lighthouse локально (3 прогона): главная 97–98, список ашыгов 89/90/95 (медиана 90, впритык), профиль 94–95, хава 94–96; accessibility 100; CLS 0. Playwright 366/366.
