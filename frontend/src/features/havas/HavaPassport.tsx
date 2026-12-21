@@ -1,0 +1,66 @@
+import { Link } from 'react-router-dom';
+import type { HavaDetail } from '../../api/types';
+import { paths } from '../../app/paths';
+import { RightsBadge, SampleBadge, StatusBadge } from '../../components/ui/Badges';
+import { PageHead } from '../../components/ui/PageHead';
+import { PlayerStub } from '../../components/ui/PlayerStub';
+import { Tabs } from '../../components/ui/Tabs';
+import { useI18n } from '../../i18n/context';
+import { useTabParam } from '../../lib/useTabParam';
+import { HavaTabContent, type HavaTab } from './HavaTabs';
+
+const TAB_IDS: HavaTab[] = ['pasport', 'ifalar', 'not', 'seirler', 'nesrler', 'menbeler'];
+
+// Hava passport: player (stub until M3.5), passport fields and related
+// recordings, notations, poems, publications and sources in tabs.
+export function HavaPassport({ hava }: { hava: HavaDetail }) {
+  const { t } = useI18n();
+  const [tab, selectTab] = useTabParam(TAB_IDS);
+  const c = hava.counts;
+  const performers = hava.ashiqs.map((a) => a.displayName).join(', ');
+  return (
+    <article>
+      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group ?? t('nav.havas')} title={hava.name}>
+        <div className="phead-badges">
+          <StatusBadge status={hava.sourceStatus} />
+          <RightsBadge rights={hava.rights} />
+          {hava.isSample && <SampleBadge />}
+        </div>
+        <div className="phead-player">
+          <PlayerStub title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} />
+        </div>
+      </PageHead>
+      <div className="wrap section-pad--top">
+        <Tabs
+          tabs={[
+            { id: 'pasport', label: t('hava.tab.passport') },
+            { id: 'ifalar', label: t('hava.tab.recordings'), count: c.recordings },
+            { id: 'not', label: t('nav.havas.notations'), count: c.notations },
+            { id: 'seirler', label: t('nav.poems'), count: c.poems },
+            { id: 'nesrler', label: t('profile.tab.publications'), count: c.publications },
+            { id: 'menbeler', label: t('profile.tab.sources'), count: c.sources },
+          ]}
+          selected={tab}
+          label={t('hava.tabsLabel')}
+          onSelect={selectTab}
+        >
+          <HavaTabContent tab={tab} hava={hava} />
+        </Tabs>
+        <nav className="prevnext" aria-label={t('hava.prevNext')}>
+          {hava.prev ? (
+            <Link to={paths.hava(hava.prev.slug)} rel="prev">
+              ← {hava.prev.name}
+            </Link>
+          ) : (
+            <span />
+          )}
+          {hava.next && (
+            <Link to={paths.hava(hava.next.slug)} rel="next">
+              {hava.next.name} →
+            </Link>
+          )}
+        </nav>
+      </div>
+    </article>
+  );
+}

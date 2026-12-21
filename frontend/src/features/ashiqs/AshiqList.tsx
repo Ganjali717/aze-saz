@@ -6,18 +6,13 @@ import { useLabels } from '../../lib/labels';
 import { AlphabetBar } from '../catalog/AlphabetBar';
 import { useCatalog, usePlaces } from '../catalog/api';
 import { FacetGroup } from '../catalog/FacetGroup';
+import { filtersOpenByDefault } from '../catalog/layout';
 import { ListBody } from '../catalog/ListBody';
 import { SearchField } from '../catalog/SearchField';
 import { useListParams } from '../catalog/useListParams';
 import { AshiqCard } from './AshiqCard';
 
 const KEYS = ['q', 'role', 'period', 'place', 'genre', 'letter', 'view'] as const;
-
-// Filters start open beside the list on desktop and collapsed above it on
-// narrow screens, where they would push the results down when facets load.
-function filtersOpenByDefault(): boolean {
-  return typeof window.matchMedia !== 'function' || window.matchMedia('(min-width: 861px)').matches;
-}
 
 // Ashiq catalog: the API sorts by name in the Azerbaijani alphabet without
 // the «Aşıq» prefix (TZ v2 §3.A), so the UI never re-sorts.

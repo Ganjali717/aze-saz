@@ -1,4 +1,4 @@
-import type { AshiqCard, AshiqDetail, HavaCard, Home, ListPage, LinkedHava } from '../api/types';
+import type { AshiqCard, AshiqDetail, HavaCard, HavaDetail, Home, ListPage, LinkedHava, Poem } from '../api/types';
 
 export const editorial = { sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T00:00:00Z' } as const;
 
@@ -57,6 +57,39 @@ export function homeData(extra: Partial<Home> = {}): Home {
     media: [],
     news: [],
     counts: {},
+    ...extra,
+  };
+}
+
+export function havaDetail(slug: string, name: string, extra: Partial<HavaDetail> = {}): HavaDetail {
+  return {
+    ...havaCard(slug, name),
+    altNames: [],
+    mode: null,
+    meter: null,
+    origin: null,
+    description: null,
+    instruments: [],
+    counts: { recordings: 0, notations: 0, poems: 0, publications: 0, sources: 0 },
+    prev: null,
+    next: null,
+    ...extra,
+  };
+}
+
+export function poem(slug: string, title: string, extra: Partial<Poem> = {}): Poem {
+  return {
+    ...editorial,
+    id: `poem-${slug}`,
+    slug,
+    title,
+    genre: 'qosma',
+    topic: 'Vətən',
+    isEpic: false,
+    chapters: [],
+    text: { original: null, transcription: null, normalized: null, published: null, variants: [] },
+    author: { slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true },
+    hava: { slug: 'goyce-gulu', name: 'Göyçə gülü' },
     ...extra,
   };
 }
