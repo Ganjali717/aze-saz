@@ -6,19 +6,54 @@ import { readFileSync } from 'node:fs';
 import { Resvg } from '@resvg/resvg-js';
 import type { Plugin } from 'vite';
 
+// rounded — the SVG as drawn (rounded background, transparent corners).
+// square   — iOS draws its own rounded mask and fills transparency with
+//            black, so the apple-touch icon is a full square.
+// maskable — Android crops to any shape inside the central 80% circle (the
+//            safe zone): full-bleed background, artwork shrunk into it.
+type Variant = 'rounded' | 'square' | 'maskable';
+
 interface IconSpec {
   file: string;
   size: number;
-  // iOS draws its own rounded mask and fills transparency with black, so the
-  // apple-touch icon is rendered as a full square.
-  square: boolean;
+  variant: Variant;
 }
 
 const ICONS: IconSpec[] = [
-  { file: 'apple-touch-icon.png', size: 180, square: true },
-  { file: 'icon-192.png', size: 192, square: false },
-  { file: 'icon-512.png', size: 512, square: false },
+  { file: 'apple-touch-icon.png', size: 180, variant: 'square' },
+  { file: 'icon-192.png', size: 192, variant: 'rounded' },
+  { file: 'icon-512.png', size: 512, variant: 'rounded' },
+  { file: 'icon-maskable-512.png', size: 512, variant: 'maskable' },
 ];
+
+// Background of logo mark C (--pom).
+export const MASKABLE_BG = '#8f2d2a';
+// Artwork scale for the maskable icon. The mark's outermost points (rotated
+// square corners, saz head) lie ~0.39·size from the centre; ×0.9 keeps them
+// inside the 0.40 safe-zone radius with a margin.
+const MASKABLE_SCALE = 0.9;
+
+const BG_RECT = /<rect\b[^>]*\srx="[^"]*"[^>]*\/>/;
+
+// The SVG source for a variant. Exported for tests.
+export function variantSvg(svg: string, variant: Variant): string {
+  if (variant === 'rounded') return svg;
+  const bg = BG_RECT.exec(svg)?.[0];
+  if (!bg) throw new Error('favicon.svg: expected a rounded background <rect rx="…" />');
+  if (variant === 'square') return svg.replace(bg, bg.replace(/\srx="[^"]*"/, ''));
+  const view = /viewBox="0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)"/.exec(svg);
+  if (!view?.[1] || view[1] !== view[2]) throw new Error('favicon.svg: expected a square viewBox="0 0 N N"');
+  const c = Number(view[1]) / 2;
+  const open = svg.indexOf('>', svg.indexOf('<svg')) + 1;
+  const close = svg.lastIndexOf('</svg>');
+  const art = svg.slice(open, close).replace(bg, '');
+  return (
+    svg.slice(0, open) +
+    `<rect width="100%" height="100%" fill="${MASKABLE_BG}"/>` +
+    `<g transform="translate(${c} ${c}) scale(${MASKABLE_SCALE}) translate(${-c} ${-c})">${art}</g>` +
+    svg.slice(close)
+  );
+}
 
 export interface ManifestInfo {
   name: string;
@@ -27,10 +62,8 @@ export interface ManifestInfo {
   backgroundColor: string;
 }
 
-function render(svg: string, { size, square }: IconSpec): Buffer {
-  const source = square ? svg.replace(/(<rect\b[^>]*?)\srx="[^"]*"/, '$1') : svg;
-  if (square && source === svg) throw new Error('favicon.svg: expected a rounded background <rect rx="…">');
-  return new Resvg(source, { fitTo: { mode: 'width', value: size } }).render().asPng();
+function render(svg: string, { size, variant }: IconSpec): Buffer {
+  return new Resvg(variantSvg(svg, variant), { fitTo: { mode: 'width', value: size } }).render().asPng();
 }
 
 function buildFiles(svgPath: string, info: ManifestInfo): Map<string, { type: string; body: Buffer | string }> {
@@ -46,9 +79,12 @@ function buildFiles(svgPath: string, info: ManifestInfo): Map<string, { type: st
     theme_color: info.themeColor,
     background_color: info.backgroundColor,
     icons: [
-      { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
-      { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml' },
+      { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/favicon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      // A separate entry: "any maskable" would show the cropped artwork
+      // where the platform does not mask.
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
   files.set('manifest.webmanifest', { type: 'application/manifest+json', body: JSON.stringify(manifest, null, 2) });

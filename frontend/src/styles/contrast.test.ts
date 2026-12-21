@@ -2,6 +2,7 @@
 // from the stylesheets so a token change cannot silently break contrast.
 import { describe, expect, it } from 'vitest';
 import layout from '../components/layout/layout.css?raw';
+import ui from '../components/ui/ui.css?raw';
 import tokens from './tokens.css?raw';
 
 function token(name: string): string {
@@ -15,6 +16,21 @@ function ruleColor(selector: string): string {
   const m = block && /(?:^|\s)color:\s*(#[0-9a-f]{6})/i.exec(block);
   if (!m?.[1]) throw new Error(`color of ${selector} not found`);
   return m[1];
+}
+
+// Resolves `#rrggbb` or `var(--token)`.
+function colour(v: string): string {
+  const m = /var\(--([\w-]+)\)/.exec(v);
+  return m?.[1] ? token(m[1]) : v;
+}
+
+// [text, background] of a `.badge.<tone>` rule in ui.css.
+function badge(tone: string): [string, string] {
+  const block = new RegExp(`\\.badge\\.${tone}\\s*{([^}]*)}`).exec(ui)?.[1] ?? '';
+  const bg = /background:\s*([^;]+);/.exec(block)?.[1];
+  const fg = /(?:^|\s)color:\s*([^;]+);/.exec(block)?.[1];
+  if (!bg || !fg) throw new Error(`badge ${tone} not found`);
+  return [colour(fg.trim()), colour(bg.trim())];
 }
 
 function luminance(hex: string): number {
@@ -37,6 +53,11 @@ describe('text contrast (WCAG AA)', () => {
 
   it.each(['.credit', '.site-footer'])('%s on --night', (sel) => {
     expect(contrast(ruleColor(sel), token('night'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['ok', 'warn', 'pom', 'sample'])('.badge.%s text on its tint', (tone) => {
+    const [fg, bg] = badge(tone);
+    expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('computes the reference values', () => {

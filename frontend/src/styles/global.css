@@ -113,47 +113,11 @@ p {
   }
 }
 
-/* M0 shell. Replaced by the real layout and pages in M2. */
-.shell {
-  display: flex;
-  align-items: center;
-  gap: 48px;
-  padding: 80px 28px;
-}
-.shell-saz {
-  height: auto;
-  flex-shrink: 0;
-}
-.shell-tagline {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  color: var(--muted);
-}
-.shell-status {
-  font-size: 13px;
-  font-weight: 700;
-}
-.shell-status[data-state='ok'] {
-  color: var(--ok);
-}
-.shell-status[data-state='down'] {
-  color: var(--pom);
-}
 .not-found,
 .stub {
   padding: 100px 0;
   text-align: center;
 }
-@media (max-width: 640px) {
-  .shell {
-    flex-direction: column;
-    justify-content: center;
-    gap: 24px;
-    text-align: center;
-  }
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -183,9 +147,11 @@ p {
   padding: 100px 28px;
   color: var(--muted);
 }
+/* At least a full viewport: while a lazy page chunk loads, the footer stays
+   below the fold, so its jump when the page renders is not a layout shift. */
 #main {
   display: block;
-  min-height: 60vh;
+  min-height: 100vh;
 }
 #main:focus {
   outline: none;

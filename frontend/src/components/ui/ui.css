@@ -1,0 +1,370 @@
+/* Shared UI: buttons, badges, cards, grids, sections, player stub.
+   Values from docs/design/prototype-v2.html. */
+
+/* ---------- Buttons and links ---------- */
+.btn.gold {
+  background: var(--gold);
+  color: var(--night);
+}
+.btn.gold:hover {
+  background: var(--gold2);
+}
+.btn.ghost {
+  background: transparent;
+  color: inherit;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.btn.ghost:hover {
+  background: #ffffff14;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--pom);
+  transition: gap 0.15s;
+}
+.link:hover {
+  gap: 10px;
+}
+.inline-link {
+  position: relative;
+  z-index: 2; /* above the card's stretched title link */
+  font-weight: 700;
+  color: var(--pom);
+}
+.inline-link:hover {
+  text-decoration: underline;
+}
+.eyebrow--gold {
+  color: var(--gold2);
+}
+.small {
+  font-size: 12px;
+}
+
+/* ---------- Badges ---------- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--parch2);
+  color: var(--ink2);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+/* Text colours darkened from the prototype for 4.5:1 on their tints. */
+.badge.ok {
+  background: #dfeadf;
+  color: #335a42;
+}
+.badge.warn {
+  background: #f3e5c8;
+  color: #7d581d;
+}
+.badge.pom {
+  background: #f3dcd7;
+  color: var(--pom);
+}
+.badge.sample {
+  background: var(--night);
+  color: var(--gold2);
+}
+.badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ---------- Sections and grids ---------- */
+.blk {
+  padding: 72px 0;
+}
+.blk--tinted {
+  background: var(--paper);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.blk--flush {
+  padding-top: 0;
+}
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 24px;
+  margin-bottom: 30px;
+}
+.sec-head h2 {
+  margin: 4px 0 0;
+}
+.sec-head p {
+  max-width: 460px;
+  margin: 0;
+  color: var(--muted);
+}
+.sec-head .eyebrow {
+  margin: 0;
+}
+.grid {
+  display: grid;
+  gap: 20px;
+}
+.g2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.g3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.g4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* ---------- Ornament ---------- */
+/* An overlay, so it combines with any background (card gradients, hero). */
+.pattern {
+  position: relative;
+}
+.pattern::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23b88a3e' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M32 4l8 20 20 8-20 8-8 20-8-20-20-8 20-8z'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- Cards ---------- */
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  transition: 0.22s;
+}
+.card:hover,
+.card:focus-within {
+  transform: translateY(-4px);
+  box-shadow: 0 22px 40px -24px #3a2a1366;
+  border-color: var(--gold);
+}
+.card-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 150px;
+  overflow: hidden;
+}
+.card-art .glyph {
+  position: relative;
+  z-index: 1;
+  font-family: var(--serif);
+  font-size: 64px;
+  font-weight: 600;
+}
+.card-art .dur {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #000a;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.art-teal {
+  background: linear-gradient(135deg, var(--teal), var(--teal2));
+  color: var(--gold2);
+}
+.art-pom {
+  background: linear-gradient(135deg, #6e211f, var(--pom2));
+  color: #f1d9a6;
+}
+.art-gold {
+  background: linear-gradient(135deg, #c9a25a, #e8cf98);
+  color: var(--night);
+}
+.art-parch {
+  background: linear-gradient(135deg, var(--parch2), #d9c9a9);
+  color: var(--teal);
+}
+.art-night {
+  background: linear-gradient(135deg, #0f1716, #2b3a36);
+  color: var(--gold2);
+}
+.card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px;
+}
+.card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.card-meta li:nth-child(2)::before {
+  content: '·';
+  margin-right: 10px;
+}
+.card-body h3,
+.card-body h4 {
+  margin: 2px 0 0;
+}
+/* The title link is stretched over the whole card: one tab stop, one link. */
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.card-link:focus-visible {
+  outline: none;
+}
+.card:has(.card-link:focus-visible) {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.card-text {
+  flex: 1;
+}
+.card-text p {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.skeleton {
+  min-height: 330px;
+  background: linear-gradient(90deg, var(--paper), var(--parch2), var(--paper)) 0 0 / 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* ---------- Notice ---------- */
+.notice {
+  margin-top: 24px;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  background: #f3dcd7;
+  color: var(--pom);
+  font-weight: 600;
+}
+
+/* ---------- Player stub (playback in M3.5) ---------- */
+.player {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 14px 0 18px;
+  padding: 12px 14px;
+  border: 1px solid #ffffff22;
+  border-radius: 16px;
+  background: #00000033;
+}
+.pbtn {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--night);
+  font-size: 15px;
+}
+.pbtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.ptrack {
+  flex: 1;
+  min-width: 0;
+}
+.ptrack b,
+.ptrack small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ptrack small {
+  opacity: 0.75;
+  font-size: 12px;
+}
+.pbar {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 4px;
+  background: #ffffff26;
+}
+.ptime {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+@media (max-width: 1240px) {
+  .g4 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 860px) {
+  .g3 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sec-head {
+    display: block;
+  }
+  .sec-head p,
+  .sec-head .link {
+    margin-top: 8px;
+  }
+  .blk {
+    padding: 52px 0;
+  }
+}
+@media (max-width: 560px) {
+  .g2,
+  .g3,
+  .g4 {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .skeleton {
+    transition: none;
+    animation: none;
+  }
+}

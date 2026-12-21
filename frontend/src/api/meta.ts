@@ -27,6 +27,11 @@ export type TaxonomyName =
   | 'news_category';
 
 export interface Meta {
+  sourceStatuses: Option[];
+  rights: Option[];
+  ashiqRoles: Option[];
+  havaFeatures: Option[];
+  mediaKinds: Option[];
   searchCategories: Option[];
   taxonomies: Partial<Record<TaxonomyName, Taxonomy[]>>;
   alphabet: string[];

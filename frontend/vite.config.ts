@@ -21,10 +21,27 @@ function brandTitle(): Plugin {
   };
 }
 
+// Preloads the home hero image (the LCP element) from index.html, so it is
+// fetched with the entry script instead of after the lazy HomePage chunk.
+// index.html serves every route for now; in M4 the Go server renders the
+// head per route and keeps this preload on "/" only.
+function heroPreload(): Plugin {
+  return {
+    name: 'hero-preload',
+    apply: 'build',
+    transformIndexHtml(_html, ctx) {
+      const file = Object.keys(ctx.bundle ?? {}).find((f) => /^assets\/saz-940-[\w-]+\.webp$/.test(f));
+      if (!file) throw new Error('hero-preload: saz-940 image is not in the bundle');
+      return [{ tag: 'link', attrs: { rel: 'preload', as: 'image', href: `/${file}`, fetchpriority: 'high' }, injectTo: 'head' }];
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     react(),
     brandTitle(),
+    heroPreload(),
     appIcons(faviconSvg, {
       name: brand.fullName,
       shortName: brand.name,

@@ -5,9 +5,18 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { headerCategories } from './categories';
 
-// Header search: free text + category. Submits to the search page
-// (/axtaris?q=…&type=…), which runs GET /search in M2.6.
-export function HeaderSearch({ onSubmitted, idPrefix = 'hs' }: { onSubmitted?: () => void; idPrefix?: string }) {
+// Search box: free text + category. Submits to the search page
+// (/axtaris?q=…&type=…), which runs GET /search in M2.6. `big` is the
+// variant under the home hero.
+export function HeaderSearch({
+  onSubmitted,
+  idPrefix = 'hs',
+  big = false,
+}: {
+  onSubmitted?: () => void;
+  idPrefix?: string;
+  big?: boolean;
+}) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const meta = useMeta();
@@ -25,7 +34,7 @@ export function HeaderSearch({ onSubmitted, idPrefix = 'hs' }: { onSubmitted?: (
   const categories = headerCategories(meta.data);
 
   return (
-    <form className="hsearch" role="search" onSubmit={submit}>
+    <form className={big ? 'hsearch hsearch--big' : 'hsearch'} role="search" onSubmit={submit}>
       <label className="sr-only" htmlFor={`${idPrefix}-type`}>
         {t('search.category')}
       </label>
@@ -51,18 +60,24 @@ export function HeaderSearch({ onSubmitted, idPrefix = 'hs' }: { onSubmitted?: (
         type="search"
         enterKeyHint="search"
         autoComplete="off"
-        placeholder={t('search.placeholder')}
+        placeholder={t(big ? 'search.placeholderLong' : 'search.placeholder')}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
         }}
       />
+      {big ? (
+        <button type="submit" className="btn">
+          {t('search.submit')}
+        </button>
+      ) : (
       <button type="submit" className="hsearch-go" aria-label={t('search.submit')}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
           <path d="M20 20l-4-4" />
         </svg>
       </button>
+      )}
     </form>
   );
 }
