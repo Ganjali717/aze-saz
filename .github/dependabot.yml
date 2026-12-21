@@ -8,6 +8,11 @@ updates:
     groups:
       go-minor-patch:
         update-types: [minor, patch]
+    # Major upgrades (React 19, TS 7, PG 19, Node 24 LTS …) are planned as
+    # separate tasks, never opened by Dependabot (EM decision M2.1.1).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build(deps)
 
@@ -15,9 +20,16 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    # All minor and patch updates in one weekly PR.
     groups:
       npm-minor-patch:
+        patterns: ['*']
         update-types: [minor, patch]
+    # Major upgrades (React 19, TS 7, PG 19, Node 24 LTS …) are planned as
+    # separate tasks, never opened by Dependabot (EM decision M2.1.1).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build(deps)
 
@@ -25,6 +37,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Major upgrades (React 19, TS 7, PG 19, Node 24 LTS …) are planned as
+    # separate tasks, never opened by Dependabot (EM decision M2.1.1).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: ci(deps)
 
@@ -34,6 +51,11 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Major upgrades (React 19, TS 7, PG 19, Node 24 LTS …) are planned as
+    # separate tasks, never opened by Dependabot (EM decision M2.1.1).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build(deps)
 
@@ -41,5 +63,10 @@ updates:
     directory: /frontend/scripts
     schedule:
       interval: monthly
+    # Major upgrades (React 19, TS 7, PG 19, Node 24 LTS …) are planned as
+    # separate tasks, never opened by Dependabot (EM decision M2.1.1).
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: build(deps)
