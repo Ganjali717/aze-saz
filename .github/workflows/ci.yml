@@ -61,7 +61,10 @@ jobs:
       - run: npx vitest run
       - name: fonts.css is up to date
         run: npm run fonts && git diff --exit-code -- src/styles/fonts.css
-      - name: Fonts cover the Azerbaijani alphabet
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.18'
+      - name: Fonts cover the Azerbaijani and Russian alphabets
         run: |
           python3 -m venv "$RUNNER_TEMP/glyphs"
           "$RUNNER_TEMP/glyphs/bin/pip" install --quiet --require-hashes -r scripts/glyphs-requirements.txt

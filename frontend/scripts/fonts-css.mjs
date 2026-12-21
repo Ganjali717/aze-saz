@@ -1,17 +1,19 @@
 // Generates src/styles/fonts.css from the installed @fontsource packages:
 // only woff2, only the subsets the portal needs, unicode-range kept so the
-// browser downloads latin-ext only for pages that use ə, ğ, ş, İ …
+// browser downloads latin-ext only for pages that use ə, ğ, ş, İ … and
+// cyrillic only for Russian text.
 // Changing the font = editing FAMILIES below and running `npm run fonts`.
-// CI (scripts/check-glyphs.py) then verifies every face covers all 14
-// Azerbaijani letters.
+// CI (scripts/check-glyphs.py) then verifies every face covers the 14
+// Azerbaijani letters and the full Russian alphabet.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const SUBSETS = ['latin', 'latin-ext']; // add 'cyrillic' together with Russian content
+// cyrillic is downloaded only on pages that contain Cyrillic text (RU).
+const SUBSETS = ['latin', 'latin-ext', 'cyrillic'];
 
 const FAMILIES = [
   { pkg: 'cormorant-garamond', weights: [500, 600, 700], italic: [500] },
-  { pkg: 'plus-jakarta-sans', weights: [400, 500, 600, 700, 800], italic: [] },
+  { pkg: 'inter', weights: [400, 500, 600, 700, 800], italic: [] },
 ];
 
 const root = fileURLToPath(new URL('..', import.meta.url));

@@ -1,13 +1,9 @@
 # Tools for scripts/check-glyphs.py, hash-pinned (pip --require-hashes).
-# Wheels: CPython 3.12–3.14 (the ubuntu-latest runner moves between them),
-# manylinux x86_64; fonttools also has a pure-Python wheel. A new Python on
-# the runner fails this step until its wheel hashes are added here.
+# CI pins the interpreter (actions/setup-python, 3.13.18), so only CPython
+# 3.13 manylinux x86_64 wheels are listed; fonttools also has a pure-Python
+# wheel. Bumping Python in ci.yml means adding that version's wheel hashes.
 fonttools==4.69.1 \
     --hash=sha256:20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835 \
-    --hash=sha256:b5d90b9fac1989a85661c3e4b2a9d482f98b62b7fdc817178f117a26e7329118 \
-    --hash=sha256:845682da756e7d04f194778a9bdde667f34ab12da9d51068fbc752043d125150 \
-    --hash=sha256:b8049f31d648732458a4b1c7b2e68b5ce90c7f033961990bf3dbfecfe688343c
+    --hash=sha256:845682da756e7d04f194778a9bdde667f34ab12da9d51068fbc752043d125150
 brotli==1.2.1 \
-    --hash=sha256:4b9dd0173ca5e01d1eb307d3c184fe8c09bdc168ede560889b1018d216d38c61 \
-    --hash=sha256:264fd5b200f6f6170cb551a4b9fcaabf8aa846ddaefe72db4d5f49f9d3743df9 \
-    --hash=sha256:a998857af4fcd19920bdf5f30f0f1a23f38472a703d33e49168cd4fd32438377
+    --hash=sha256:264fd5b200f6f6170cb551a4b9fcaabf8aa846ddaefe72db4d5f49f9d3743df9

@@ -8,7 +8,8 @@ export default mergeConfig(
     test: {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
-      css: false,
+      // Process CSS so `?raw` imports (contrast test) see the real stylesheet.
+      css: true,
       restoreMocks: true,
     },
   }),

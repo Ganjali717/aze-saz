@@ -22,7 +22,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['vite.config.ts', 'vitest.config.ts', 'scripts/**/*.mjs'],
+    files: ['vite.config.ts', 'vitest.config.ts', 'vite/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {

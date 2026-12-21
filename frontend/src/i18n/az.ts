@@ -6,7 +6,6 @@ export const az = {
   'top.contact': 'Əlaqə',
   'top.cms': 'Redaksiya girişi',
   'top.langLabel': 'Dil seçimi',
-  'top.langPending': 'Bu dildə tərcümə sonrakı mərhələdə əlavə ediləcək',
   'header.home': 'Ana səhifə',
   'header.menu': 'Menyu',
   'header.menuOpen': 'Menyunu aç',

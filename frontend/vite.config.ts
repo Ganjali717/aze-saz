@@ -2,9 +2,11 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { brand } from './src/config/brand.ts';
+import { appIcons } from './vite/icons.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const assetsDir = fileURLToPath(new URL('../assets', import.meta.url));
+const faviconSvg = fileURLToPath(new URL('./public/favicon.svg', import.meta.url));
 
 // Inside Docker on macOS/Windows bind mounts do not deliver fs events, so the
 // dev container sets VITE_USE_POLLING=true.
@@ -20,7 +22,16 @@ function brandTitle(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), brandTitle()],
+  plugins: [
+    react(),
+    brandTitle(),
+    appIcons(faviconSvg, {
+      name: brand.fullName,
+      shortName: brand.name,
+      themeColor: '#16211f', // --night
+      backgroundColor: '#f3ecdf', // --parch
+    }),
+  ],
   resolve: {
     alias: { '@assets': assetsDir },
   },

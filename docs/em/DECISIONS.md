@@ -97,3 +97,16 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - у `portal_only` они `open`, в низком разрешении (≤640), в `goyce-public`;
   - у `restricted` **публичных превью нет** (SECURITY: у restricted нет публичной копии);
   - редакция может закрыть превью конкретной записи флагом.
+
+## 2026-12-21 — приёмка M2.1 (PR #22) и решения для M2.1.1
+
+- **Шрифт:** Inter (не Plus Jakarta Sans: в Jakarta нет кириллицы). Подмножества latin + latin-ext + cyrillic через `unicode-range`. CI проверяет у каждого начертания 14 букв AZ и полный русский алфавит (А–Я, а–я, Ё, ё).
+- **Python в CI** закреплён явно: `actions/setup-python`, 3.13.18. fonttools и brotli ставятся с хэшами.
+- **Языки:** переключатель EN|RU скрыт флагом `features.languages` (`frontend/src/config/features.ts`); показывается только AZ, пока нет переводов.
+- **Иконки:** `@resvg/resvg-js` как devDependency, только в сборке. PNG (apple-touch 180, 192, 512) и `manifest.webmanifest` генерируются из `public/favicon.svg` при сборке и в git не попадают.
+- **Контраст:** мелкий текст на тёмном фоне (подпись автора, правовые ссылки) и `--muted` на светлом фоне не ниже WCAG AA (4.5:1). Проверяется тестом.
+- Поиск в шапке: 7 категорий ТЗ, `media` и `ders` — только на `/axtaris`. `/havalar?view=passport` — в M2.4. Двухстрочная шапка и декоративный знак без `aria-label` — приняты.
+- **sqlc без официальных контрольных сумм** — принято, пин по первому скачиванию (TOFU):
+  - версия: 1.31.1;
+  - URL: `https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz`;
+  - sha256: `497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354` (повторно проверен 2026-12-21).

@@ -376,9 +376,11 @@ a.sub-link:hover {
   border-top: 1px solid #ffffff1a;
   font-size: 12px;
 }
+/* Small but readable: #a89d87 on --night is 6.2:1, legal links #c9bea8 9.0:1
+   (WCAG AA needs 4.5:1). */
 .credit {
-  color: #8f8573;
-  font-size: 11.5px;
+  color: #a89d87;
+  font-size: 12px;
 }
 
 /* ---------- Responsive ---------- */
