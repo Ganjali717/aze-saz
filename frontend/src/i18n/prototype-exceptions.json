@@ -602,11 +602,6 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "btn light sm",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
     "text": "dl('",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"
@@ -925,10 +920,6 @@
     "reason": "not-built"
   },
   {
-    "text": "Fayl",
-    "reason": "not-built"
-  },
-  {
     "text": "Arxiv / fond",
     "reason": "not-built"
   },
@@ -946,10 +937,6 @@
   },
   {
     "text": "Tam istinad",
-    "reason": "not-built"
-  },
-  {
-    "text": "Əlaqəli aşıq / hava",
     "reason": "not-built"
   },
   {
@@ -1192,19 +1179,9 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Məs.: Göyçə gülü",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
     "text": "✓ fayl_nümunəsi.jpg seçildi (maket)",
     "reason": "prototype-note",
     "note": "placeholder / demo note of the prototype"
-  },
-  {
-    "text": "⬆ Faylı bura sürüşdürün və ya seçmək üçün klikləyin",
-    "reason": "not-built",
-    "note": "public forms — M3"
   },
   {
     "text": "required> Materialın hüquq sahibi olduğumu və ya istifadə icazəm olduğunu təsdiq edirəm *",
@@ -1212,79 +1189,9 @@
     "note": "public forms — M3"
   },
   {
-    "text": "Redaksiyaya göndər →",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Təqdim edilən material",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "avtomatik dərc edilmir",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
     "text": "— əvvəlcə redaksiya yoxlamasından keçir (TZ, bölmə 8, 12).",
     "reason": "prototype-note",
     "note": "placeholder / demo note of the prototype"
-  },
-  {
-    "text": "Proses",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Əlaqə forması",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Ad *",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "E-poçt *",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Ümumi sual",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Elmi əməkdaşlıq",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Hüquqi müraciət / materialın çıxarılması",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Texniki problem",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Mesaj *",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Göndər →",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Kontaktlar",
-    "reason": "not-built",
-    "note": "public forms — M3"
   },
   {
     "text": "toast('",
@@ -1315,27 +1222,7 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Təqdimat qəbul edildi",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Mesaj göndərildi",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Təşəkkür edirik!",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
     "text": "Yeni təqdimat (istifadəçidən)",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Təqdimat",
     "reason": "not-built",
     "note": "CMS — M3"
   },
@@ -1454,22 +1341,7 @@
     "note": "CMS — M3"
   },
   {
-    "text": "Məzmun redaktoru",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
     "text": "Göyçə gülü — hava pasportu",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Elmi redaktor",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Media arxivçisi",
     "reason": "not-built",
     "note": "CMS — M3"
   },
@@ -1477,11 +1349,6 @@
     "text": "Monoqrafiya (kataloq nümunəsi)",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
-    "text": "Super Admin",
-    "reason": "not-built",
-    "note": "CMS — M3"
   },
   {
     "text": "← Sayta qayıt",
@@ -1494,34 +1361,9 @@
     "note": "placeholder / demo note of the prototype"
   },
   {
-    "text": "Redaksiya iş masası",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
     "text": "Rol:",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
-    "text": "Audit tarixçəsi",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Hələ dəyişiklik yoxdur. Materiallar bölməsində statusu dəyişin.",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "＋ Yeni material",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Əməliyyat",
-    "reason": "not-built",
-    "note": "CMS — M3"
   },
   {
     "text": "opacity:.4",
@@ -1540,16 +1382,6 @@
   },
   {
     "text": "” rolu dərc edə bilməz. Rolu “Elmi redaktor” seçin.",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Yeni material",
-    "reason": "not-built",
-    "note": "CMS — M3"
-  },
-  {
-    "text": "Tip",
     "reason": "not-built",
     "note": "CMS — M3"
   },
@@ -1588,22 +1420,7 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Düzəliş / mənbə təklifi",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
     "text": "Təklif *",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "E-poçt",
-    "reason": "not-built",
-    "note": "public forms — M3"
-  },
-  {
-    "text": "Göndər",
     "reason": "not-built",
     "note": "public forms — M3"
   },

@@ -185,3 +185,14 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 4. **Скачивание вынесено из детальных эндпоинтов**, потому что на скачивании проверяются права и выдаются подписанные ссылки (SECURITY.md §4–5).
 5. **Счётчики в табах** (`Şeirlər 2`, `Havalar 3`) отдаются в детальном ответе, чтобы не делать 8 запросов ради чисел.
 6. **В прототипе есть «Siyahını dinlə»** (воспроизведение списка хав подряд). Это делается на клиенте по уже полученному `/havas`, отдельный эндпоинт не нужен.
+
+## M3 — CMS and public forms
+
+Contract: `docs/api/openapi.yaml` (tags `cms`, `forms`); plan and role matrix: `docs/em/M3-plan.md`.
+
+- `POST /cms/login`, `POST /cms/logout`, `GET /cms/session` — session cookie (HttpOnly, SameSite=Strict) and CSRF token.
+- `GET /cms/items`, `POST /cms/items/{kind}`, `GET|PUT|DELETE /cms/items/{kind}/{id}`, `POST …/workflow`, `PUT …/relations`.
+- `GET|PUT /cms/featured`, `GET /cms/audit`, `GET /cms/users`, `PUT /cms/users/{id}`, `GET /cms/submissions`, `PUT /cms/submissions/{id}`.
+- Public: `POST /submissions`, `POST /contact` (Turnstile, honeypot, rate limit, consent).
+
+Every CMS route except the sign-in answers 401 without a session; mutating routes need `X-CSRF-Token` and an allowed `Origin`. Without a database the CMS and the forms answer 503.

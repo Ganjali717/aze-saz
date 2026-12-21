@@ -36,6 +36,18 @@ type Ashiq struct {
 	Portrait    *string
 }
 
+type AuditLog struct {
+	ID         int64
+	At         time.Time
+	ActorID    *string
+	ActorEmail *string
+	Action     string
+	EntityKind *string
+	EntityID   *string
+	IpKey      *string
+	Diff       []byte
+}
+
 type FeaturedSlot struct {
 	Name           string
 	AshiqIds       []string
@@ -123,6 +135,13 @@ type Lesson struct {
 	Category string
 	Level    string
 	Steps    []string
+}
+
+type LoginThrottle struct {
+	IpKey        string
+	Failures     int32
+	FirstFailure time.Time
+	LockedUntil  *time.Time
 }
 
 type MediaAsset struct {
@@ -217,6 +236,15 @@ type Relation struct {
 	Note     *string
 }
 
+type Session struct {
+	TokenHash  []byte
+	UserID     string
+	CsrfToken  string
+	CreatedAt  time.Time
+	LastSeenAt time.Time
+	ExpiresAt  time.Time
+}
+
 type Source struct {
 	Kind       string
 	ID         string
@@ -224,6 +252,20 @@ type Source struct {
 	SourceType *string
 	Citation   *string
 	Url        *string
+}
+
+type Submission struct {
+	ID           string
+	Form         string
+	Name         string
+	Email        string
+	Subject      string
+	MaterialType string
+	Message      string
+	Consent      bool
+	Status       string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
 }
 
 type Taxonomy struct {
@@ -234,4 +276,19 @@ type Taxonomy struct {
 	LabelRu   *string
 	TermOrder int32
 	IsOther   bool
+}
+
+type User struct {
+	ID           string
+	Email        string
+	PasswordHash string
+	TotpSecret   []byte
+	TotpLastStep int64
+	Role         string
+	Active       bool
+	FailedLogins int32
+	FirstFailure *time.Time
+	LockedUntil  *time.Time
+	CreatedAt    time.Time
+	LastLoginAt  *time.Time
 }

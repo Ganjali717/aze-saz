@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
 )
@@ -30,6 +31,11 @@ type Options struct {
 	// Env and BaseURL drive robots.txt and sitemap.xml (SEO, M2.6).
 	Env     config.Env
 	BaseURL string
+	// CMS is nil when there is no database: CMS and form routes answer 503.
+	CMS        *cms.Service
+	Turnstile  Turnstile
+	LoginLimit RateLimit
+	FormLimit  RateLimit
 }
 
 // DefaultSearchLimit allows a typing user plenty of headroom: the search
@@ -118,9 +124,11 @@ var probeMethods = []string{
 const fallbackPattern = "/"
 
 type api struct {
-	mux     *http.ServeMux
-	opts    Options
-	catalog *service.Catalog
+	mux      *http.ServeMux
+	opts     Options
+	catalog  *service.Catalog
+	cms      *cms.Service
+	clientIP func(*http.Request) string
 }
 
 // New returns the root handler of the API with all middleware applied.
@@ -128,7 +136,13 @@ func New(opts Options) http.Handler {
 	if opts.SearchLimit == (RateLimit{}) {
 		opts.SearchLimit = DefaultSearchLimit
 	}
-	a := &api{mux: http.NewServeMux(), opts: opts, catalog: opts.Catalog}
+	if opts.LoginLimit == (RateLimit{}) {
+		opts.LoginLimit = DefaultLoginLimit
+	}
+	if opts.FormLimit == (RateLimit{}) {
+		opts.FormLimit = DefaultFormLimit
+	}
+	a := &api{mux: http.NewServeMux(), opts: opts, catalog: opts.Catalog, cms: opts.CMS}
 	searchLimiter := newLimiter(opts.Logger, opts.SearchLimit, opts.TrustedProxy)
 	for _, rt := range Routes {
 		handle := rt.handler
@@ -143,6 +157,8 @@ func New(opts Options) http.Handler {
 		}
 		a.mux.Handle(rt.Method+" "+apiPrefix+rt.Pattern, h)
 	}
+	a.registerCMS()
+	a.registerForms()
 	// Site-level SEO files live at the root, outside /api/v1 and the OpenAPI
 	// contract. Cached like public API responses.
 	a.mux.Handle("GET /robots.txt", http.HandlerFunc(a.robots))

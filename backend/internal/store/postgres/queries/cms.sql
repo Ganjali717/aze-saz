@@ -1,0 +1,126 @@
+-- Editors, sessions, throttle, audit and submissions (M3).
+
+-- name: CreateUser :one
+INSERT INTO users (email, password_hash, totp_secret, role)
+VALUES (@email, @password_hash, @totp_secret, @role)
+RETURNING id;
+
+-- name: UserByEmail :one
+SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
+       failed_logins, first_failure, locked_until, created_at, last_login_at
+FROM users WHERE email = @email;
+
+-- name: UserByID :one
+SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
+       failed_logins, first_failure, locked_until, created_at, last_login_at
+FROM users WHERE id = @id;
+
+-- name: ListUsers :many
+SELECT id, email, role, active, locked_until, created_at, last_login_at
+FROM users ORDER BY email;
+
+-- name: CountUsers :one
+SELECT count(*) FROM users;
+
+-- name: UpdateUserRole :execrows
+UPDATE users SET role = @role, active = @active WHERE id = @id;
+
+-- name: SetUserPassword :execrows
+UPDATE users SET password_hash = @password_hash, failed_logins = 0, first_failure = NULL, locked_until = NULL
+WHERE email = @email;
+
+-- name: SetUserTOTP :execrows
+UPDATE users SET totp_secret = @totp_secret, totp_last_step = 0 WHERE email = @email;
+
+-- name: RecordLoginFailure :exec
+UPDATE users SET failed_logins = @failed_logins, first_failure = @first_failure, locked_until = @locked_until
+WHERE id = @id;
+
+-- name: RecordLoginSuccess :exec
+UPDATE users SET failed_logins = 0, first_failure = NULL, locked_until = NULL,
+       totp_last_step = @totp_last_step, last_login_at = @at
+WHERE id = @id;
+
+-- name: CreateSession :exec
+INSERT INTO sessions (token_hash, user_id, csrf_token, created_at, last_seen_at, expires_at)
+VALUES (@token_hash, @user_id, @csrf_token, @created_at, @last_seen_at, @expires_at);
+
+-- name: SessionByToken :one
+SELECT s.token_hash, s.user_id, s.csrf_token, s.created_at, s.last_seen_at, s.expires_at,
+       u.email, u.role, u.active
+FROM sessions s JOIN users u ON u.id = s.user_id
+WHERE s.token_hash = @token_hash;
+
+-- name: TouchSession :exec
+UPDATE sessions SET last_seen_at = @last_seen_at WHERE token_hash = @token_hash;
+
+-- name: DeleteSession :exec
+DELETE FROM sessions WHERE token_hash = @token_hash;
+
+-- name: DeleteUserSessions :exec
+DELETE FROM sessions WHERE user_id = @user_id;
+
+-- name: DeleteExpiredSessions :execrows
+DELETE FROM sessions WHERE expires_at < @now OR last_seen_at < @idle_before;
+
+-- name: ThrottleByIP :one
+SELECT ip_key, failures, first_failure, locked_until FROM login_throttle WHERE ip_key = @ip_key;
+
+-- name: UpsertThrottle :exec
+INSERT INTO login_throttle (ip_key, failures, first_failure, locked_until)
+VALUES (@ip_key, @failures, @first_failure, @locked_until)
+ON CONFLICT (ip_key) DO UPDATE SET
+    failures = EXCLUDED.failures, first_failure = EXCLUDED.first_failure, locked_until = EXCLUDED.locked_until;
+
+-- name: ClearThrottle :exec
+DELETE FROM login_throttle WHERE ip_key = @ip_key;
+
+-- name: InsertAudit :exec
+INSERT INTO audit_log (actor_id, actor_email, action, entity_kind, entity_id, ip_key, diff)
+VALUES (@actor_id, @actor_email, @action, @entity_kind, @entity_id, @ip_key, @diff);
+
+-- name: ListAudit :many
+SELECT id, at, actor_email, action, entity_kind, entity_id, diff
+FROM audit_log
+WHERE (@entity_kind::text = '' OR (entity_kind = @entity_kind AND entity_id = @entity_id::text))
+  AND (@before_id::bigint = 0 OR id < @before_id)
+ORDER BY id DESC
+LIMIT @lim;
+
+-- name: InsertSubmission :one
+INSERT INTO submissions (form, name, email, subject, material_type, message, consent)
+VALUES (@form, @name, @email, @subject, @material_type, @message, @consent)
+RETURNING id;
+
+-- name: ListSubmissions :many
+SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at
+FROM submissions
+WHERE (@form::text = '' OR form = @form) AND (@status::text = '' OR status = @status)
+ORDER BY created_at DESC
+LIMIT 200;
+
+-- name: SetSubmissionStatus :execrows
+UPDATE submissions SET status = @status, updated_at = now() WHERE id = @id;
+
+-- name: DeleteOldSubmissions :execrows
+DELETE FROM submissions WHERE created_at < @before;
+
+-- name: DeleteRelation :execrows
+DELETE FROM relations WHERE id = @id;
+
+-- name: CMSItems :many
+-- Every workflow state; q matches the search text and the slug.
+SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
+FROM items
+WHERE (@kind::text = '' OR kind = @kind)
+  AND (@workflow::text = '' OR workflow = @workflow)
+  AND (@q::text = '' OR search_norm LIKE '%' || @q || '%' OR slug::text LIKE '%' || @q || '%')
+  AND (@after_key::text = '' OR (sort_key, id) > (@after_key::text, @after_id::text))
+ORDER BY sort_key, id
+LIMIT @lim;
+
+-- name: CMSItemSortKey :one
+SELECT sort_key FROM items WHERE kind = @kind AND id = @id;
+
+-- name: SetWorkflow :execrows
+UPDATE items SET workflow = @workflow, updated_at = @updated_at WHERE kind = @kind AND id = @id;
