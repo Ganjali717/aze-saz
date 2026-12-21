@@ -1,0 +1,788 @@
+Rəqəmsal ensiklopediya • Elmi kitabxana • Musiqi arxivi • Tədris
+platforması
+
+Sənədin məqsədi: portalın funksional çərçivəsini, informasiya
+strukturunu, əsas səhifələrin məzmununu, idarəetmə sistemini və texniki
+tələblərini proqramçı / veb-studiya üçün müəyyənləşdirmək.
+
+Status: İlkin texniki tapşırıq. Tarixi və musiqi faktları, hava
+repertuarının yekun siyahısı və bioqrafik məlumatlar elmi redaksiya
+tərəfindən mənbələr əsasında təsdiqlənməlidir.
+
+1. Layihənin ümumi təsviri
+
+Göyçə Aşıq Məktəbi Portalı Göyçə aşıq məktəbinin sənətkarlarını, musiqi
+və poetik irsini, elmi tədqiqatlarını, arxiv materiallarını və tədris
+resurslarını vahid rəqəmsal mühitdə toplamaq, sistemləşdirmək, təqdim
+etmək və uzunmüddətli qorumaq üçün nəzərdə tutulan veb-platformadır.
+
+1.1. Əsas məqsədlər
+
+-   Göyçə aşıq məktəbi haqqında etibarlı, mənbəli və axtarış edilə bilən
+    rəqəmsal məlumat bazası yaratmaq.
+
+-   Aşıqların bioqrafiyalarını, portretlərini, yaradıcılığını,
+    şeirlərini, ifalarını və sənət əlaqələrini təqdim etmək.
+
+-   Aşıq havalarını audio, video, not yazısı, təsnifat və elmi şərhlərlə
+    rəqəmsal kataloqlaşdırmaq.
+
+-   Kitab, monoqrafiya, məqalə, dissertasiya və arxiv sənədlərindən
+    ibarət elmi kitabxana yaratmaq.
+
+-   İrsin rəqəmsallaşdırılması, müəlliflik və istifadə hüquqlarının
+    düzgün idarə olunmasını təmin etmək.
+
+-   Gələcəkdə tədris, interaktiv xəritə, ustad-şagird qrafı və çoxdilli
+    təqdimat imkanlarını genişləndirmək.
+
+1.2. Hədəf auditoriya
+
+  -----------------------------------------------------------------------
+  Auditoriya                          Əsas ehtiyac
+  ----------------------------------- -----------------------------------
+  Aşıqlar və ifaçılar                 Havalar, ifa nümunələri, repertuar,
+                                      bioqrafik təqdimat və irs paylaşımı
+
+  Tədqiqatçılar və alimlər            Mənbələr, biblioqrafiya, elmi
+                                      mətnlər, arxiv materialları,
+                                      müqayisəli axtarış
+
+  Tələbələr və müəllimlər             Öyrənmə materialları, notlar,
+                                      audio-video dərslər, mövzu üzrə
+                                      axtarış
+
+  Geniş ictimaiyyət                   Aşıqları tanımaq, şeirləri oxumaq,
+                                      havaları dinləmək, mədəni irslə
+                                      tanış olmaq
+
+  Diaspora və xarici auditoriya       Azərbaycan, rus və ingilis
+                                      dillərində etibarlı təqdimat və
+                                      media resursları
+  -----------------------------------------------------------------------
+
+2. Portalın informasiya arxitekturası (Sitemap)
+
+Əsas menyu aşağıdakı ağac strukturu üzrə qurulmalıdır. Menyu mobil
+ekranda yığcam, desktopda isə aydın görünən olmalıdır.
+
+-   ANA SƏHİFƏ
+
+-   ELMİ VƏ AKADEMİK İRS - Məqalələr; Monoqrafiyalar; Kitablar;
+    Dissertasiyalar; Konfrans materialları; Biblioqrafiya;
+    Mənbəşünaslıq; Musiqişünaslıq
+
+-   AŞIQLAR ENSİKLOPEDİYASI - Aşıqların siyahısı; Ustadlar; Nəsillər və
+    ustad-şagird əlaqələri; Dövrlər; Kəndlər və coğrafiya; Aşıq ailələri
+
+-   AŞIQ HAVALARI - Hava kataloqu; Hava pasportları; Audio ifalar; Video
+    ifalar; Not yazıları; İfa variantları; Musiqi təhlili
+
+-   ŞEİR VƏ DASTANLAR - Qoşmalar; Gəraylılar; Təcnislər; Ustadnamələr;
+    Dodaqdəyməzlər; Divanilər; Dastanlar; Rəvayətlər; Mövzu üzrə axtarış
+
+-   AUDIO-VİDEO ARXİVİ - Tarixi səsyazmalar; Radio və televiziya
+    materialları; Konsertlər; Müsahibələr; Ustad dərsləri; Sənədli
+    filmlər
+
+-   NOTLAR VƏ MUSİQİ TƏDQİQATI - Rəqəmsal not kitabxanası; Hava üzrə
+    notlar; Lad və ritm qeydləri; İfa texnikası; Təhlillər
+
+-   GÖYÇƏ MƏDƏNİYYƏTİ VƏ TARİXİ - Tarixi coğrafiya; Mədəni mühit; Aşıq
+    məclisləri; Folklor; Tarixi fotoşəkillər; İnteraktiv xəritə
+
+-   TƏDRİS VƏ USTAD DƏRSLƏRİ - Sazın əsasları; Hava öyrənmə dərsləri;
+    Video dərslər; Tədris proqramları; Özünü yoxlama materialları
+
+-   RƏQƏMSAL ARXİV - Əlyazmalar; Foto arxiv; Sənədlər; Şəxsi arxivlər;
+    Rəqəmsallaşdırma layihələri
+
+-   XƏBƏRLƏR VƏ TƏDBİRLƏR - Elmi tədbirlər; Konsertlər; Yubileylər; Yeni
+    nəşrlər; Layihə xəbərləri
+
+-   PORTAL HAQQINDA - Məqsəd və missiya; Elmi redaksiya; Tərəfdaşlar;
+    Material təqdim etmək; Əlaqə; Hüquqi məlumatlar
+
+3. Ana səhifə – funksional skelet
+
+  -----------------------------------------------------------------------
+  Blok                                Məzmun / davranış
+  ----------------------------------- -----------------------------------
+  Üst panel                           Logo, əsas menyu, dil seçimi,
+                                      axtarış, giriş (redaktor/admin
+                                      üçün)
+
+  Hero / təqdimat                     Portalın adı, qısa missiya, saz və
+                                      Göyçə irsini əks etdirən vizual,
+                                      əsas CTA-lar: Aşıqları kəşf et /
+                                      Havaları dinlə
+
+  Ümumi axtarış                       Aşıq, hava, şeir, kitab, məqalə,
+                                      audio-video və yer adı üzrə vahid
+                                      axtarış
+
+  Sürətli giriş kartları              Aşıqlar, Havalar, Elmi kitabxana,
+                                      Şeir və dastanlar, Audio-video
+                                      arxiv, Tədris
+
+  Seçilmiş aşıq                       Portret, qısa təqdimat, profilə
+                                      keçid
+
+  Həftənin havası                     Hava adı, qısa məlumat, audio
+                                      pleyer, hava səhifəsinə keçid
+
+  Elmi kitabxanadan seçmə             Yeni və ya redaksiya tərəfindən
+                                      seçilmiş nəşrlər
+
+  Arxivdən seçmə                      Tarixi foto, səsyazma və ya video,
+                                      mənbə və tarix
+
+  Xəbər və tədbirlər                  Yaxın tədbirlər, yeni materiallar
+                                      və layihə xəbərləri
+
+  Footer                              Portal haqqında, əlaqə, müəlliflik,
+                                      mənbə təqdim etmə, sosial
+                                      şəbəkələr, hüquqi qeydlər
+  -----------------------------------------------------------------------
+
+4. Aşıq ensiklopediyası və fərdi profil
+
+4.1. Aşıqlar siyahısı
+
+-   Əlifba sırası ilə siyahı və kart görünüşü.
+
+-   Ad, təxəllüs, dövr, kənd / yer, ustad, əsas yaradıcılıq istiqaməti
+    üzrə filtrlər.
+
+-   Ad və alternativ yazılışlarla axtarış.
+
+-   Bioqrafik məlumatın tamlığı və mənbə statusu barədə redaksiya qeydi.
+
+-   Profilə klik etdikdə aşığın fərdi səhifəsi açılır.
+
+4.2. Fərdi aşıq səhifəsi
+
+  -----------------------------------------------------------------------
+  Sahə                                Təsvir
+  ----------------------------------- -----------------------------------
+  Ad və identifikasiya                Tam adı, təxəllüsü, alternativ
+                                      adları, tarixlər, portret
+
+  Bioqrafiya                          Həyat yolu, doğulduğu və yaşadığı
+                                      yerlər, fəaliyyət dövrü
+
+  Sənət əlaqələri                     Ustadı, şagirdləri, sənət nəsli və
+                                      əlaqəli aşıqlar
+
+  Yaradıcılıq                         Janrlar, mövzular, yaradıcılıq
+                                      xüsusiyyətləri və irsə töhfəsi
+
+  Şeirlər və dastanlar                Müəllifə bağlanmış mətnlər, janr,
+                                      mənbə, variantlar
+
+  Havalar                             İfa etdiyi və ya mənbələrdə onunla
+                                      əlaqələndirilən havalar
+
+  Audio-video                         İfa, müsahibə, arxiv yazısı və
+                                      digər media
+
+  Nəşrlər və tədqiqatlar              Aşıq haqqında kitablar, məqalələr,
+                                      dissertasiyalar
+
+  Arxiv və mənbələr                   Foto, sənəd, əlyazma, mənbə
+                                      qeydləri və istinadlar
+  -----------------------------------------------------------------------
+
+Məlumat bazasında “yaratdığı hava”, “ifa etdiyi hava” və “onun adı ilə
+əlaqələndirilən hava” ayrı münasibətlər kimi saxlanmalıdır. Müəlliflik
+və mənşə barədə sübut olmayan məlumat qəti fakt kimi təqdim
+edilməməlidir.
+
+5. Aşıq havaları kataloqu
+
+Hava kataloqu portalın əsas funksional bölmələrindən biri olacaq. İlkin
+layihə repertuar həcmi 76 hava kimi nəzərdə tutula bilər; yekun siyahı
+və məktəbə aidlik elmi redaksiya tərəfindən mənbələrlə təsdiqlənməlidir.
+
+5.1. Hava siyahısı və filtrlər
+
+-   Ad üzrə axtarış, alternativ ad və yazılışlar.
+
+-   Audio, video, not və elmi təsvir mövcudluğuna görə filtr.
+
+-   İfaçı, ifa variantı, mənbə, repertuar qrupu və elmi təsnifat üzrə
+    filtr.
+
+-   Alfabetik siyahı, kart görünüşü və sonradan əlavə ediləcək tematik
+    qruplaşdırma.
+
+-   “Göyçə gülü”, “Nəcəfi” və digər havalar üçün ayrıca səhifə və unikal
+    URL.
+
+5.2. Havanın fərdi pasportu
+
+  -----------------------------------------------------------------------
+  Sahə                                Tələblər
+  ----------------------------------- -----------------------------------
+  Əsas ad                             Havanın təsdiqlənmiş adı və
+                                      alternativ adları
+
+  Təsnifat                            Göyçə məktəbi ilə əlaqəsi,
+                                      repertuar / janr kateqoriyası; elmi
+                                      redaksiya statusu
+
+  Mənşə və tarix                      Məlum faktlar, fərziyyələr və
+                                      ziddiyyətli versiyalar ayrı
+                                      göstərilməlidir
+
+  Müəllif / əlaqəli ustad             Mənbə ilə təsdiqlənən müəlliflik və
+                                      ya ənənəvi əlaqələndirmə
+
+  Audio pleyer                        Axınla dinləmə, ifaçı, qeyd tarixi,
+                                      arxiv mənbəsi və hüquq statusu
+
+  Video                               İfa videosu, dərs və ya arxiv
+                                      görüntüsü; altyazı və təsvir imkanı
+
+  Not yazısı                          Şəkil və ya PDF, not redaktoru üçün
+                                      gələcək inteqrasiya imkanı
+
+  Musiqi məlumatı                     Lad, ölçü, ritm, temp və
+                                      musiqişünas qeydləri; məlum olmayan
+                                      sahələr boş saxlanılır
+
+  İfa variantları                     Hər variant ayrıca media qeydi
+                                      kimi, əsas hava ilə əlaqəli
+
+  Söz və poetik material              Havaya bağlı şeir / mətn, müəllif,
+                                      mənbə və variant
+
+  Elmi şərh                           Hava haqqında tədqiqat,
+                                      biblioqrafiya, mənbələr və
+                                      redaksiya qeydi
+
+  Yükləmə və paylaşma                 Yalnız hüquqları uyğun olan
+                                      materiallar; mənbə və istifadə
+                                      şərti göstərilməlidir
+  -----------------------------------------------------------------------
+
+6. Şeir və dastanlar
+
+-   Şeir mətni axtarış edilə bilən formada saxlanmalı, PDF / foto mənbə
+    ilə əlaqələndirilməlidir.
+
+-   Janr, müəllif, dövr, mövzu, hava əlaqəsi və nəşr mənbəyi üzrə
+    təsnifat.
+
+-   Bir şeirin müxtəlif mənbələrdəki variantları paralel göstərmək
+    imkanı.
+
+-   Transkripsiya, orfoqrafik redaktə və orijinal yazılış ayrı sahələrdə
+    saxlanmalıdır.
+
+-   Audio ifa varsa, şeirin mətnindən birbaşa dinləməyə keçid
+    verilməlidir.
+
+-   Dastanlar fəsil / hissə üzrə strukturlaşdırıla və personaj / mövzu
+    etiketləri ilə indekslənə bilər.
+
+7. Elmi kitabxana
+
+  -----------------------------------------------------------------------
+  Material tipi                       Metadata
+  ----------------------------------- -----------------------------------
+  Kitab / monoqrafiya                 Başlıq, müəllif, nəşriyyat, nəşr
+                                      ili, ISBN (varsa), dil, səhifə,
+                                      təsvir, hüquq statusu
+
+  Məqalə                              Başlıq, müəllif, jurnal / toplu,
+                                      il, cild, nömrə, səhifə, DOI
+                                      (varsa), açar sözlər
+
+  Dissertasiya                        Müəllif, mövzu, dərəcə, müəssisə,
+                                      il, rəhbər (məlumdursa), xülasə
+
+  Konfrans materialı                  Tədbir, məruzəçi, tarix, material
+                                      tipi, fayl və istinad
+
+  Arxiv mənbəsi                       Arxiv / fond / inventar məlumatı,
+                                      tarix, təsvir, rəqəmsal nüsxə,
+                                      istifadə məhdudiyyəti
+
+  Biblioqrafik qeyd                   Tam istinad, əlaqəli aşıq / hava /
+                                      mövzu və mənbə statusu
+  -----------------------------------------------------------------------
+
+Tam mətn PDF-ləri yalnız müəlliflik və yayım hüquqları uyğun olduqda
+yerləşdirilməlidir. Hüquq məhdudiyyəti olan material üçün biblioqrafik
+qeyd, xülasə və qanuni əldəetmə bağlantısı təqdim oluna bilər.
+
+8. Audio-video arxiv və rəqəmsal irs
+
+-   Media faylları mümkün olduqda portalın özündə və ya idarə olunan
+    media saxlancında qorunmalı, pleyer veb səhifəyə inteqrasiya
+    edilməlidir.
+
+-   Arxiv orijinalı ayrıca, veb üçün optimallaşdırılmış nüsxə ayrıca
+    saxlanmalıdır.
+
+-   Hər material üçün ifaçı / iştirakçı, qeyd tarixi, yer, mənbə,
+    format, keyfiyyət, hüquq və redaksiya statusu qeyd edilməlidir.
+
+-   Audio üçün MP3 / AAC kimi veb format, video üçün MP4 / H.264 kimi
+    geniş dəstəklənən format nəzərdə tutula bilər; arxiv formatı ayrıca
+    müəyyənləşdirilməlidir.
+
+-   Materiallar üçün transkripsiya, altyazı və axtarış metadatası əlavə
+    etmək боломжтой байх.
+
+-   İstifadəçi tərəfindən material təqdim etmə forması olmalı; yükləmə
+    birbaşa yayıma düşməməli, redaksiya yoxlamasından keçməlidir.
+
+9. İnteraktiv xəritə və sənət nəsilləri
+
+-   Xəritədə aşıqla əlaqəli kənd / yaşayış məntəqəsi və tarixi coğrafi
+    məlumatlar göstərilsin.
+
+-   Yer nöqtəsinə klik etdikdə həmin məkanla əlaqəli aşıqlar, mənbələr
+    və irs materialları açılsın.
+
+-   Ustad-şagird əlaqəsi qraf və ya nəsil ağacı formasında təqdim
+    edilsin.
+
+-   Əlaqə yalnız mənbə ilə təsdiqlənən və ya aydın şəkildə “şifahi
+    məlumat / araşdırılmalıdır” kimi işarələnən münasibətlərə
+    əsaslansın.
+
+-   Tarixi coğrafiya ilə müasir xəritə sərhədləri qarışdırılmasın;
+    xəritədə dövr və mənbə izahı olsun.
+
+10. Tədris və ustad dərsləri
+
+-   Sazın quruluşu və əsas ifa texnikası üzrə başlanğıc dərslər.
+
+-   Havaların səviyyə və mövzu üzrə dərs ardıcıllığı.
+
+-   Video dərslər, not materialları, audio nümunələr və müəllim / ustad
+    təqdimatı.
+
+-   Sonrakı mərhələdə istifadəçi hesabı, öyrənmə irəliləyişi və kurs
+    modulu.
+
+-   İlk versiyada LMS və ödənişli kurs sistemi məcburi deyil; gələcək
+    genişlənmə üçün arxitektura açıq saxlanmalıdır.
+
+11. Ümumi axtarış və istifadəçi təcrübəsi
+
+-   Vahid axtarış aşıq, hava, şeir, kitab, məqalə, media, yer və açar
+    sözləri əhatə etməlidir.
+
+-   Azərbaycan dilinin ə, ı, ö, ü, ş, ç, ğ hərfləri və transliterasiya /
+    alternativ yazılışlar nəzərə alınmalıdır.
+
+-   Axtarış nəticələri material tipi, müəllif, dövr, mənbə və media
+    mövcudluğu üzrə filtrlənməlidir.
+
+-   İstifadəçi bir materialdan əlaqəli aşığa, havaya, şeirə və mənbəyə
+    asan keçə bilməlidir.
+
+-   Sayt mobil, planşet və desktop ekranlarına uyğun responsive dizayn
+    edilməlidir.
+
+-   Əsas audio pleyer klaviatura ilə idarə oluna və mobil cihazlarda
+    rahat işləməlidir.
+
+12. İdarəetmə paneli (CMS)
+
+Portalın materialları proqramçıdan asılı olmadan elmi redaksiya və
+səlahiyyətli administratorlar tərəfindən daxil edilə və yenilənə
+bilməlidir.
+
+  -----------------------------------------------------------------------
+  Rol                                 Səlahiyyət
+  ----------------------------------- -----------------------------------
+  Super Admin                         İstifadəçi, rol, sistem ayarları,
+                                      bütün məzmun və audit qeydləri
+
+  Elmi redaktor                       Aşıq, hava, şeir, elmi mənbə və
+                                      bioqrafik materialları yoxlamaq /
+                                      təsdiqləmək
+
+  Məzmun redaktoru                    Material yaratmaq, redaktə etmək,
+                                      media yükləmək, qaralama saxlamaq
+
+  Media arxivçisi                     Audio-video, foto və rəqəmsal
+                                      faylların metadatası və arxiv
+                                      keyfiyyətinə nəzarət
+
+  Müəllif / ekspert                   Təyin edilmiş materiala töhfə
+                                      vermək və düzəliş təklif etmək
+
+  İctimai istifadəçi                  Açıq materialları oxumaq /
+                                      dinləmək, material təklif etmək,
+                                      əlaqə forması göndərmək
+  -----------------------------------------------------------------------
+
+-   Material statusları: Qaralama → Redaktədə → Elmi yoxlamada →
+    Təsdiqlənib → Dərc olunub; lazım olduqda Arxivləşdirilib.
+
+-   Əhəmiyyətli dəyişikliklər üçün kim, nə vaxt və nəyi dəyişib audit
+    tarixçəsi saxlanmalıdır.
+
+-   Materialın mənbə və hüquq sahələri dərcdən əvvəl tələb olunan
+    sahələr kimi konfiqurasiya edilə bilər.
+
+-   CSV / Excel formatında siyahı import və export imkanları gələcək
+    mərhələdə nəzərdə tutulsun.
+
+-   İctimai təqdimat formalarından gələn materiallar avtomatik dərc
+    edilməsin.
+
+13. Məlumat bazasının əsas obyektləri
+
+  -----------------------------------------------------------------------
+  Obyekt                              Əsas sahələr və əlaqələr
+  ----------------------------------- -----------------------------------
+  Aşıq (Ashiq)                        ID, ad, təxəllüs, alternativ ad,
+                                      tarixlər, bioqrafiya, portret,
+                                      məkan, status, mənbələr
+
+  Hava (Air)                          ID, əsas ad, alternativ adlar,
+                                      təsnifat, mənşə qeydi, musiqi
+                                      məlumatı, elmi status, mənbələr
+
+  Şeir (Poem)                         ID, başlıq / ilk misra, müəllif,
+                                      janr, mətn, variant, tarix / dövr,
+                                      mənbə, hava əlaqəsi
+
+  Dastan (Epic)                       ID, başlıq, mətn / hissələr,
+                                      müəlliflik / söylənmə ənənəsi,
+                                      personajlar, mənbələr
+
+  Media (MediaAsset)                  ID, fayl / URL, media tipi, ifaçı,
+                                      tarix, yer, təsvir, format, hüquq
+                                      statusu, arxiv nüsxəsi
+
+  Not (Notation)                      ID, hava, not faylı, format,
+                                      notlaşdıran, versiya, mənbə, hüquq
+                                      statusu
+
+  Nəşr (Publication)                  ID, material tipi, başlıq, müəllif,
+                                      il, nəşr məlumatı, DOI / ISBN,
+                                      xülasə, fayl / link
+
+  Mənbə (Source)                      ID, mənbə tipi, tam istinad, arxiv
+                                      məlumatı, səhifə / fond, link,
+                                      etibarlılıq qeydi
+
+  Məkan (Place)                       ID, tarixi / müasir ad, koordinat
+                                      (uyğundursa), coğrafi izah, dövr,
+                                      mənbə
+
+  Əlaqə (Relationship)                ID, obyekt A, obyekt B, əlaqə tipi,
+                                      təsvir, mənbə, təsdiq statusu
+
+  İstifadəçi (User)                   ID, e-poçt / login, rol, status,
+                                      təhlükəsizlik məlumatları
+
+  Təqdimat (Submission)               ID, təqdim edən, məzmun, fayl,
+                                      hüquq təsdiqi, moderasiya statusu
+  -----------------------------------------------------------------------
+
+Əlaqələr many-to-many ola bilər: bir aşıq çox hava ifa edə, bir hava çox
+aşığın repertuarında ola, bir məqalə bir neçə aşıq və hava haqqında
+yazıla bilər. Bu əlaqələr ayrıca əlaqə cədvəlləri ilə idarə olunmalıdır.
+
+14. Məzmun standartı, elmi redaksiya və mənbə siyasəti
+
+-   Bioqrafik, tarixi və musiqi məlumatları mümkün olduqda ilkin və
+    etibarlı mənbəyə bağlanmalıdır.
+
+-   Fakt, şifahi ənənə, tədqiqatçı rəyi və yoxlanılmamış məlumat
+    bir-birindən aydın ayrılmalıdır.
+
+-   Ziddiyyətli tarix və ya müəlliflik iddiaları gizlədilməməli;
+    mənbələr və redaksiya qeydi ilə təqdim edilməlidir.
+
+-   Şeirin orijinal mətn, transkripsiya, redaktə edilmiş variant və nəşr
+    variantı fərqləndirilməlidir.
+
+-   Portalda terminoloji lüğət və yazılış qaydaları hazırlanmalıdır.
+
+-   İstifadəçi tərəfindən düzəliş / mənbə təklif etmə funksiyası olmalı,
+    dəyişikliklər ekspert yoxlamasından keçməlidir.
+
+15. Müəlliflik, məxfilik və hüquqi tələblər
+
+-   Audio, video, foto, not, kitab və şeir materialları üçün hüquq
+    sahibi və istifadə icazəsi qeydə alınmalıdır.
+
+-   İctimaiyyətə açıq material, yalnız portal daxilində dinlənilən
+    material və məhdud girişli material statusları ayrılmalıdır.
+
+-   İstifadə şərtləri, müəlliflik qeydi, mənbə göstərmə qaydası və
+    materialın çıxarılması / düzəliş tələbi proseduru olmalıdır.
+
+-   İstifadəçi məlumatları minimum həcmdə toplanmalı, məxfilik siyasəti
+    və təhlükəsizlik tədbirləri tətbiq edilməlidir.
+
+-   Portalın hüquqi sənədləri dərcdən əvvəl yerli qanunvericiliyə uyğun
+    hüquqşünas tərəfindən yoxlanmalıdır.
+
+16. Texniki və qeyri-funksional tələblər
+
+  -----------------------------------------------------------------------
+  Sahə                                Minimum tələb
+  ----------------------------------- -----------------------------------
+  Responsive dizayn                   Mobil, tablet və desktopda düzgün
+                                      işləməli
+
+  Dil                                 İlkin dil Azərbaycan dili;
+                                      arxitektura rus və ingilis
+                                      dillərinin əlavə edilməsinə hazır
+
+  Performans                          Əsas səhifə və mətn səhifələri
+                                      optimallaşdırılmalı; media gec
+                                      yüklənmə / axınla işləməli
+
+  SEO                                 Hər material üçün unikal URL,
+                                      title, meta description,
+                                      sitemap.xml, strukturlaşdırılmış
+                                      metadata
+
+  Əlçatanlıq                          Kontrast, klaviatura naviqasiyası,
+                                      şəkil alt mətnləri, audio-video
+                                      üçün mümkün transkript / altyazı
+
+  Təhlükəsizlik                       HTTPS, rol əsaslı giriş, güclü
+                                      parol siyasəti, admin üçün əlavə
+                                      qoruma, fayl yükləmə yoxlaması
+
+  Backup                              Məlumat bazası və media üçün
+                                      müntəzəm ehtiyat nüsxə; bərpa
+                                      proseduru
+
+  Audit                               Redaktə və dərc tarixçəsi
+
+  Ölçülənmə                           Məlumat və media həcmi artdıqca
+                                      sistemin genişlənə bilməsi
+
+  Analitika                           Məxfilik siyasətinə uyğun trafik,
+                                      axtarış və material istifadəsi
+                                      statistikası
+
+  Brauzer dəstəyi                     Müasir Chrome, Firefox, Safari,
+                                      Edge versiyaları
+
+  İxrac                               Məlumatların strukturlaşdırılmış
+                                      formatda çıxarılması və
+                                      uzunmüddətli qorunması
+  -----------------------------------------------------------------------
+
+17. Tövsiyə olunan texniki yanaşma
+
+Texnologiya seçimi icraçı proqramçı ilə təsdiqlənməlidir. Əsas meyarlar:
+məzmun idarəetməsinin rahatlığı, media arxivinin etibarlı saxlanması,
+axtarış keyfiyyəti, təhlükəsizlik və gələcək genişlənmə.
+
+-   Frontend: müasir responsive veb interfeys; komponent əsaslı yanaşma.
+
+-   Backend / CMS: rol və workflow dəstəyi olan məzmun idarəetmə sistemi
+    və ya xüsusi backend.
+
+-   Məlumat bazası: əlaqəli məlumatlar və many-to-many əlaqələr üçün
+    PostgreSQL kimi relational database.
+
+-   Axtarış: ilkin mərhələdə CMS / database axtarışı; böyük arxivdə
+    ayrıca indeksləşdirmə mühərriki.
+
+-   Media: obyekt saxlancı və CDN / media delivery; metadata database-də
+    saxlanır.
+
+-   Fayllar: PDF, şəkil, audio, video, not faylları üçün format, ölçü və
+    təhlükəsizlik yoxlaması.
+
+-   API: gələcək mobil tətbiq, tədris sistemi və digər mədəniyyət
+    platformaları üçün API-first arxitektura məqsədəuyğundur.
+
+Qeyd: Bu bölmə konkret texnologiyaya məcburi qərar deyil; proqramçıdan
+alternativlərin qiymət, təhlükəsizlik, idarəetmə rahatlığı və
+uzunmüddətli dəstək baxımından əsaslandırılması tələb olunur.
+
+18. İlkin mərhələlər və təhvil planı
+
+  -----------------------------------------------------------------------
+  Mərhələ                 İş paketi               Təhvil nəticəsi
+  ----------------------- ----------------------- -----------------------
+  0. Hazırlıq             Elmi mənbə inventarı,   Təsdiqlənmiş ilkin
+                          76 hava siyahısının     məlumat modeli və
+                          yoxlanması, kontent     kontent planı
+                          planı                   
+
+  1. UX / UI              Sitemap, ana səhifə,    Figma / dizayn
+                          aşıq profili, hava      maketləri və təsdiq
+                          profili, mobil dizayn   
+
+  2. MVP portal           Ana səhifə, aşıqlar,    İşlək test portalı
+                          hava kataloqu, şeir,    
+                          elmi materiallar,       
+                          axtarış, CMS            
+
+  3. Media və arxiv       Audio-video pleyer, not Media arxivi və
+                          faylları, arxiv         redaksiya workflow-u
+                          metadata, təqdimat      
+                          forması                 
+
+  4. Genişləndirmə        Xəritə, ustad-şagird    Əlavə funksional
+                          qrafı, tədris,          modullar
+                          çoxdillilik             
+
+  5. Təhlükəsizlik və     Test, backup, SEO,      İstehsal mühitində
+  buraxılış               hüquqi yoxlama,         portal və təhvil
+                          redaktor təlimi         sənədləri
+  -----------------------------------------------------------------------
+
+19. MVP – ilk yayıma daxil edilməli funksiyalar
+
+İlk versiya üçün funksional həcmi idarə etmək məqsədilə aşağıdakılar
+prioritetdir:
+
+-   Responsive ana səhifə və əsas menyu.
+
+-   Aşıqlar siyahısı, filtr və fərdi profil.
+
+-   Hava kataloqu, hava səhifəsi, audio pleyer və not / PDF əlavə etmə.
+
+-   Şeir və dastanların kataloqu və axtarışı.
+
+-   Elmi materiallar üçün biblioqrafik kataloq.
+
+-   Vahid axtarış və əlaqəli materiallar.
+
+-   CMS, rol bölgüsü, qaralama / yoxlama / təsdiq / dərc workflow-u.
+
+-   Mənbə, hüquq statusu və redaksiya qeydi sahələri.
+
+-   İlkin audio-video arxiv və material təqdimetmə forması.
+
+-   SEO, təhlükəsizlik, backup və analitika.
+
+20. Qəbul meyarları (Acceptance Criteria)
+
+1.  İstifadəçi ana səhifədən əsas bölmələrə maksimum 1–2 kliklə keçə
+    bilir.
+
+2.  Aşıqların siyahısı axtarış və filtr ilə işləyir; profil unikal URL-ə
+    malikdir.
+
+3.  Aşıq profilində bioqrafiya, yaradıcılıq, şeir, hava və media
+    bölmələri əlaqəli məlumatlarla göstərilir.
+
+4.  Hava səhifəsində audio, not, ifaçı, mənbə və elmi məlumat sahələri
+    görünür; mövcud olmayan məlumat uydurulmur və boş / “məlumat yoxdur”
+    kimi idarə edilir.
+
+5.  Şeir və elmi materiallar müəllif, janr / material tipi, açar söz və
+    mənbə üzrə axtarıla bilir.
+
+6.  Redaktor material yaradır, qaralama saxlayır, elmi yoxlamaya
+    göndərir; yalnız səlahiyyətli rol dərc edə bilir.
+
+7.  Media faylları hüquq statusu və mənbə metadatası olmadan ictimai
+    dərc edilmir (sistem qaydası ilə).
+
+8.  Mobil cihazlarda əsas naviqasiya, axtarış və audio dinləmə işləyir.
+
+9.  Backup və bərpa prosesi sənədləşdirilir və sınaqdan keçirilir.
+
+10. Portalın kodu, dizayn faylları, admin təlimatı, deployment və backup
+    təlimatı sifarişçiyə təhvil verilir.
+
+21. Proqramçıdan tələb olunan təklif
+
+-   Texniki arxitektura və seçilən texnologiyaların əsaslandırılması.
+
+-   UX/UI dizayn mərhələsi və təqdim ediləcək ekranların siyahısı.
+
+-   İş paketləri, təqvim, komanda və məsul şəxslər.
+
+-   MVP və tam versiya üçün ayrıca qiymət təklifi.
+
+-   Hosting, media saxlancı, domen, SSL, backup və illik texniki xidmət
+    xərcləri.
+
+-   CMS-in nümayişi və redaktorların təlimi.
+
+-   Source code, dizayn faylları, məlumat bazası sxemi və bütün
+    girişlərin sifarişçiyə təhvil verilməsi.
+
+-   Zəmanət müddəti, bug-fix şərtləri və sonrakı inkişaf tarifləri.
+
+22. Açıq məsələlər – Version 1.1 üçün
+
+-   Portalın rəsmi adı, loqosu, vizual üslubu və domeni.
+
+-   Elmi redaksiya heyəti və məzmun təsdiq proseduru.
+
+-   76 hava repertuarının ilkin mənbəsi, siyahısı və elmi təsnifatı.
+
+-   Aşıqlar ensiklopediyasına daxil ediləcək ilkin sənətkar siyahısı və
+    profil məlumatlarının mənbələri.
+
+-   Audio-video arxiv hüquqları, rəqəmsallaşdırma tərəfdaşları və media
+    saxlanc modeli.
+
+-   İlkin dil və gələcək tərcümə prioritetləri.
+
+-   Portalın institusional sahibi, maliyyələşmə modeli və texniki xidmət
+    məsuliyyəti.
+
+-   İstifadəçi qeydiyyatı, ictimai töhfə və gələcək tədris modullarının
+    əhatəsi.
+
+Əlavə A. Məzmun kartı üçün nümunə şablon
+
+  -----------------------------------------------------------------------
+  Sahə                                Nümunə / qayda
+  ----------------------------------- -----------------------------------
+  Material ID                         Sistem tərəfindən avtomatik
+                                      yaradılır
+
+  Material tipi                       Aşıq / Hava / Şeir / Nəşr / Media /
+                                      Məkan
+
+  Başlıq                              Təsdiqlənmiş əsas ad
+
+  Alternativ ad                       Mənbədə rast gəlinən digər yazılış
+                                      və adlar
+
+  Qısa təqdimat                       50–150 sözlük xülasə
+
+  Tam məzmun                          Bioqrafiya, mətn və ya elmi təsvir
+
+  Əlaqəli obyektlər                   Aşıq, hava, şeir, məkan, nəşr və
+                                      media əlaqələri
+
+  Mənbə                               Tam istinad, səhifə / arxiv şifrəsi
+                                      / URL
+
+  Məlumat statusu                     Təsdiqlənib / araşdırılır / şifahi
+                                      məlumat / mübahisəli
+
+  Hüquq statusu                       Açıq / məhdud / icazə gözləyir /
+                                      hüquq sahibi məlum deyil
+
+  Redaktor və tarix                   Daxil edən, yoxlayan, təsdiqləyən,
+                                      tarixçə
+  -----------------------------------------------------------------------
+
+Əlavə B. Terminoloji prinsip
+
+Portalda “Göyçə aşıq məktəbinə mənsub”, “Göyçə ilə əlaqəli”, “Göyçə
+repertuarında ifa edilən”, “Göyçə mənşəli olduğu iddia edilən” kimi
+statuslar elmi redaksiya tərəfindən aydın fərqləndirilməlidir. Məktəbə
+aidlik avtomatik və ya yalnız ad oxşarlığı əsasında təyin edilməməlidir.
+
+Sənədin sonrakı versiyalarında Sitemap və üç əsas səhifənin (Ana səhifə,
+Aşıq profili, Aşıq havası profili) vizual wireframe-ləri, CMS ekranları
+və konkret məlumat sahələrinin texniki spesifikasiyası əlavə ediləcək.
