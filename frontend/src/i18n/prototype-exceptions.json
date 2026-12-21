@@ -1,0 +1,1725 @@
+[
+  {
+    "text": "Göyçə Aşıq Məktəbi — Portal prototipi v2",
+    "reason": "tz-v2",
+    "note": "portal name from TZ v2"
+  },
+  {
+    "text": "Vizual prototip v2",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Göyçə Aşıq Məktəbi",
+    "reason": "tz-v2",
+    "note": "portal name from TZ v2"
+  },
+  {
+    "text": "© Göyçə Aşıq Məktəbi portalı — vizual prototip. Maket məlumatları nümayiş üçündür.",
+    "reason": "tz-v2",
+    "note": "portal name from TZ v2"
+  },
+  {
+    "text": "ESC",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Demo pleyer",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Bağla",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Məlumat yoxdur — elmi redaksiya ilə doldurulacaq",
+    "reason": "decision",
+    "note": "unknown values are shown as «… məlum deyil» (no invented facts)"
+  },
+  {
+    "text": ",name:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",role:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",period:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",genres:[",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "],status:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",teacher:2,glyph:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",teacher:3,glyph:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",teacher:4,glyph:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",has:[",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "],group:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "İl göstəriləcək",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Tarix göstəriləcək",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Portal daxilində",
+    "reason": "decision",
+    "note": "rights labels come from the API dictionary (Yalnız portal daxilində, Açıq giriş, Məhdud giriş)"
+  },
+  {
+    "text": "Yenilənir",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Tarix — nümunə",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Kəndlər və coğrafiya",
+    "reason": "tz-v2",
+    "note": "menu from TZ v2"
+  },
+  {
+    "text": "Aşıq ailələri",
+    "reason": "tz-v2",
+    "note": "menu from TZ v2"
+  },
+  {
+    "text": "/hava/goyce-gulu",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Simləri kökləmək üçün taxta açarlar. Bu sazda 9 qulaq var — hər biri bir sim üçün.",
+    "reason": "decision",
+    "note": "saz parts and their texts come from the seed (/instruments/saz)"
+  },
+  {
+    "text": "Texniki tapşırığa görə fakt, şifahi ənənə, tədqiqatçı rəyi və yoxlanılmamış məlumat bir-birindən aydın ayrılmalıdır (bölmə 14).",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Mənbə siyasəti →",
+    "reason": "not-built"
+  },
+  {
+    "text": "Hər material üçün hüquq sahibi və istifadə icazəsi qeydə alınır. Statuslar:",
+    "reason": "not-built"
+  },
+  {
+    "text": "— yalnız səlahiyyətli istifadəçilər üçün.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Hüquqi məlumatlar →",
+    "reason": "not-built"
+  },
+  {
+    "text": "[data-pid]",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ".pbtn,.playc",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+fmt(this.dur):",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "— ifa nümunəsi",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "go('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "toggleMnav(false)",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/ashiqlar')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "playHava(H('goyce-gulu'))",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "“Göyçə gülü” demo ifasını başlat",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "margin-left:auto",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "openSearch()",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "padding-top:0",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "partInfo",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "wrap split",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/ashiq/",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/hava/",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/kitabxana')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "grid g4",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/media')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/xeberler')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/haqqinda/teqdim')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "pickPart('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "pubModal(",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "mediaModal(",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "badge typ",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "♪ Audio",
+    "reason": "decision",
+    "note": "card standard (EM M2): two tags + source status"
+  },
+  {
+    "text": "▶ Video",
+    "reason": "decision",
+    "note": "card standard (EM M2): two tags + source status"
+  },
+  {
+    "text": "go('/xeber/",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "card-art art-parch pattern",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Sənətkarları ad, dövr, kənd, ustad və yaradıcılıq istiqaməti üzrə kəşf edin. Bütün profillər nümunə xarakterlidir.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "☰ Siyahı",
+    "reason": "not-built"
+  },
+  {
+    "text": "st.a.",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",rol:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",letter:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "(profil nümunəsi)",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "explainStatus('Təsdiqlənib')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "explainStatus('Şifahi məlumat')",
+    "reason": "not-built"
+  },
+  {
+    "text": "Manrope",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "I nəsil",
+    "reason": "decision",
+    "note": "ustad-şagird as a nested list (EM accepted M2.3); SVG graph later"
+  },
+  {
+    "text": "II nəsil",
+    "reason": "decision",
+    "note": "ustad-şagird as a nested list (EM accepted M2.3); SVG graph later"
+  },
+  {
+    "text": "III nəsil",
+    "reason": "decision",
+    "note": "ustad-şagird as a nested list (EM accepted M2.3); SVG graph later"
+  },
+  {
+    "text": "padding-bottom:0",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Portret",
+    "reason": "not-built"
+  },
+  {
+    "text": "məlumat yoxdur",
+    "reason": "decision",
+    "note": "unknown values are shown as «… məlum deyil» (no invented facts)"
+  },
+  {
+    "text": "explainStatus('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "▶ Repertuardan dinlə",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "↗ Paylaş",
+    "reason": "not-built"
+  },
+  {
+    "text": "grid-template-columns:1fr",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Tam adı",
+    "reason": "not-built"
+  },
+  {
+    "text": "Təxəllüsü",
+    "reason": "not-built"
+  },
+  {
+    "text": "go('/haqqinda/redaksiya')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "cursor:pointer",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Doğum tarixi və yeri",
+    "reason": "not-built"
+  },
+  {
+    "text": "Mənbə ilə dəqiqləşdiriləcək",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Sənətə gəliş",
+    "reason": "not-built"
+  },
+  {
+    "text": "Ustadı:",
+    "reason": "not-built",
+    "note": "teacher line on the ashiq card"
+  },
+  {
+    "text": "Fəaliyyət dövrü",
+    "reason": "not-built"
+  },
+  {
+    "text": "Elmi redaksiya ilə doldurulacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "mənbəyə bax →",
+    "reason": "not-built"
+  },
+  {
+    "text": "Təxəllüs",
+    "reason": "not-built"
+  },
+  {
+    "text": "Doğulduğu yer",
+    "reason": "not-built"
+  },
+  {
+    "text": "Yaşadığı yerlər",
+    "reason": "not-built"
+  },
+  {
+    "text": "suggestFix('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ", elaqe:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Birbaşa əlaqələr",
+    "reason": "not-built"
+  },
+  {
+    "text": "Ustad · mənbə: əlavə olunacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": ", yaradiciliq:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Yaradıcılıq xüsusiyyətləri, poetik dil, mövzu dairəsi və irsə töhfə musiqişünas və folklorşünas rəyləri əsasında təqdim ediləcək.",
+    "reason": "not-built"
+  },
+  {
+    "text": ",NA],[",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",ps.length+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",hs.length+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ", seirler:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ", havalar:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ", media:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ", nesrler:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "panel src-list",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Nəşr mənbəsi — əlavə olunacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Fond / inventar — əlavə olunacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Şifahi məlumat — qeyd tarixi göstəriləcək",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Elmi məqalə — əlavə olunacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "copyText('[İstinad nümunəsi]",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "mənbəsi —",
+    "reason": "not-built"
+  },
+  {
+    "text": "mənbəsi')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Havaları dinləyin, notlarını araşdırın, ifa variantlarını və mənbələrini kəşf edin. İlkin repertuar həcmi 76 hava nəzərdə tutulur — burada nümunə siyahı.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "margin-bottom:0",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "playHava(l0())",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+(!l.length?",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/havalar')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "align-items:center",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Ənənəvi əlaqələndirmə",
+    "reason": "not-built"
+  },
+  {
+    "text": "setTab('soz')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Kitablar",
+    "reason": "not-built"
+  },
+  {
+    "text": "Məqalələr",
+    "reason": "not-built"
+  },
+  {
+    "text": "go('/arxiv')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/notlar')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "btn light sm",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "dl('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "— audio','Portal daxilində')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "— not PDF','Açıq giriş')",
+    "reason": "decision",
+    "note": "rights labels come from the API dictionary (Yalnız portal daxilində, Açıq giriş, Məhdud giriş)"
+  },
+  {
+    "text": "share()",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Əsas ad",
+    "reason": "not-built"
+  },
+  {
+    "text": "?NA:h.alt],[",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",h.group+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Mənşə barədə sübut olmayan məlumat qəti fakt kimi təqdim edilmir (TZ, bölmə 4.2, 5.2).",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Qeyd tarixi",
+    "reason": "not-built"
+  },
+  {
+    "text": "Klaviatura:",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Boşluq",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "— oxut/dayandır,",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "— 10 saniyə.",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Video yeri · altyazı və təsvir imkanı ilə",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "CC Altyazı",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Videonun mətn transkripti elmi redaksiyadan sonra əlavə ediləcək.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "'))\">Transkript",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "⛶ Tam ekran",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "'+staffSVG(",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Dekorativ maket — real nota köçürmə deyil.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Dekorativ maket",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Notlaşdıran",
+    "reason": "not-built"
+  },
+  {
+    "text": "Versiya",
+    "reason": "not-built"
+  },
+  {
+    "text": "v0 (maket)",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "⬇ Not PDF",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Not kitabxanası →",
+    "reason": "not-built"
+  },
+  {
+    "text": "Musiqi məlumatı",
+    "reason": "not-built"
+  },
+  {
+    "text": "Məlum olmayan sahələr boş saxlanılır və yalnız mənbə / ekspert təsdiqi olduqda doldurulur.",
+    "reason": "not-built"
+  },
+  {
+    "text": "r-ic pbtn",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Havaya bağlı mətnlər",
+    "reason": "not-built"
+  },
+  {
+    "text": "go('/seir/",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Bu havaya hələ mətn bağlanmayıb.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Şeir kataloqu →",
+    "reason": "not-built"
+  },
+  {
+    "text": "Elmi şərh",
+    "reason": "not-built"
+  },
+  {
+    "text": "Hava haqqında tədqiqat, biblioqrafiya və redaksiya qeydi bu sahədə yerləşdiriləcək.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": ",janr:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",topic:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Bütün mövzular",
+    "reason": "not-built"
+  },
+  {
+    "text": "Bütün janrlar",
+    "reason": "not-built"
+  },
+  {
+    "text": "opacity:.5",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+(l.length?",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Misra 1 — mətn yeri…",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Misra 2 — mətn yeri…",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Mətn tapılmadı",
+    "reason": "not-built"
+  },
+  {
+    "text": "Misraya klik etdikdə həmin yer işarələnir və havanın uyğun fraqmentinə keçid verilir.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Hava pasportu →",
+    "reason": "not-built"
+  },
+  {
+    "text": "],['Janr',p.genre,",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "],['Mövzu',p.topic,",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "],['Mənbə','Nəşr qeydi əlavə olunacaq',",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Əməliyyatlar",
+    "reason": "not-built"
+  },
+  {
+    "text": "⧉ İstinadı kopyala",
+    "reason": "not-built"
+  },
+  {
+    "text": "⬇ Mənbə PDF / foto",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "✎ Variant təklif et",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "[transkripsiya]",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "[redaktə]",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "[nəşr]",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": ", misra",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "— audio fraqment real faylla bağlanacaq')\"",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Bənd",
+    "reason": "not-built"
+  },
+  {
+    "text": "— mətn elmi nəşrdən əlavə ediləcək",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "exportBib()",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Nəşriyyat",
+    "reason": "not-built"
+  },
+  {
+    "text": "Jurnal / toplu",
+    "reason": "not-built"
+  },
+  {
+    "text": "Cild, nömrə",
+    "reason": "not-built"
+  },
+  {
+    "text": "Səhifələr",
+    "reason": "not-built"
+  },
+  {
+    "text": "Dərəcə",
+    "reason": "not-built"
+  },
+  {
+    "text": "Müəssisə",
+    "reason": "not-built"
+  },
+  {
+    "text": "Elmi rəhbər",
+    "reason": "not-built"
+  },
+  {
+    "text": "Tədbir",
+    "reason": "not-built"
+  },
+  {
+    "text": "Fayl",
+    "reason": "not-built"
+  },
+  {
+    "text": "Arxiv / fond",
+    "reason": "not-built"
+  },
+  {
+    "text": "İnventar",
+    "reason": "not-built"
+  },
+  {
+    "text": "Rəqəmsal nüsxə",
+    "reason": "not-built"
+  },
+  {
+    "text": "İstifadə məhdudiyyəti",
+    "reason": "not-built"
+  },
+  {
+    "text": "Tam istinad",
+    "reason": "not-built"
+  },
+  {
+    "text": "Əlaqəli aşıq / hava",
+    "reason": "not-built"
+  },
+  {
+    "text": "⬇ PDF / əldə et",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "Əlaqəli aşıq →",
+    "reason": "not-built"
+  },
+  {
+    "text": "Biblioqrafiya mübadilə buferinə kopyalandı. Gələcəkdə BibTeX / RIS / CSV ixracı.",
+    "reason": "not-built"
+  },
+  {
+    "text": "＋ Material təqdim et",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Video pleyer yeri · altyazı dəstəyi",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "MP3 / AAC (veb nüsxə)",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "MP4 / H.264 (veb nüsxə)",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "openModal(mh('Transkript','",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Transkripsiya və axtarış metadatası sonradan əlavə ediləcək.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Lad və ritm qeydləri",
+    "reason": "not-built"
+  },
+  {
+    "text": "İfa texnikası",
+    "reason": "not-built"
+  },
+  {
+    "text": "Təhlillər",
+    "reason": "not-built"
+  },
+  {
+    "text": ": material elmi redaksiyadan sonra əlavə ediləcək')\"",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Notlaşdıran, versiya və mənbə əlavə olunacaq.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "⬇ PDF",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "userSpaceOnUse",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "url(#gr)",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Göyçə gölü",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Sxematik xəritə · real koordinat və sərhəd deyil · dövr və mənbə izahı əlavə olunacaq",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Tarixi coğrafiya: yaşayış məntəqələrinin tarixi və müasir adları, dövr və mənbə izahı ilə.",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Mədəni mühit: aşıq sənətinin yaşadığı ictimai və mədəni kontekst.",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Aşıq məclisləri: toy, el şənlikləri və deyişmə ənənələri haqqında materiallar.",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Folklor: rəvayətlər, nağıllar, el adətləri və onların aşıq sənəti ilə əlaqəsi.",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Xəritədə bax →",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "arxivModal(",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Məclis və tədbirlər",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": ".map .pt",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Seçilmiş məkan",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Tarixi / müasir ad",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Mənbəyə bax →",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Bu məkanla əlaqəli aşıqlar",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Əlaqəli aşıq yoxdur",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "Siyahıda filtrlə →",
+    "reason": "not-built",
+    "note": "Göyçə section with real data — M2.8"
+  },
+  {
+    "text": "go('/tedris",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Bütün dərslər",
+    "reason": "not-built"
+  },
+  {
+    "text": "lessonModal(",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "card-art art-teal pattern",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "badge ok",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Video dərs yeri",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": ",this.checked)\"",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Material: video, not və audio nümunə",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "subscribe()",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "toast('Təqvimə əlavə: real tarixlə .ics faylı yaradılacaq')",
+    "reason": "not-built"
+  },
+  {
+    "text": "Etibarlı baza",
+    "reason": "not-built"
+  },
+  {
+    "text": "Göyçə aşıq məktəbi haqqında mənbəli, axtarış edilə bilən rəqəmsal məlumat bazası.",
+    "reason": "tz-v2",
+    "note": "portal name from TZ v2"
+  },
+  {
+    "text": "Musiqi irsi",
+    "reason": "not-built"
+  },
+  {
+    "text": "Havaların audio, video, not və elmi şərhlərlə kataloqlaşdırılması.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Kitab, məqalə, dissertasiya və arxiv sənədləri.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Gələcək",
+    "reason": "not-built"
+  },
+  {
+    "text": "Tədris, interaktiv xəritə, ustad-şagird qrafı və çoxdillilik.",
+    "reason": "not-built"
+  },
+  {
+    "text": "Keç →",
+    "reason": "not-built"
+  },
+  {
+    "text": ", redaksiya:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Redaksiya heyəti",
+    "reason": "not-built"
+  },
+  {
+    "text": "Elmi redaktorların adları sifarişçi tərəfindən təqdim ediləcək.",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": ", terefdaslar:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Elmi müəssisə / arxiv / mədəniyyət qurumu",
+    "reason": "not-built"
+  },
+  {
+    "text": ", teqdim:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "subForm",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "return submitForm(event,'sub')",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Məs.: Göyçə gülü",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "✓ fayl_nümunəsi.jpg seçildi (maket)",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "⬆ Faylı bura sürüşdürün və ya seçmək üçün klikləyin",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "required> Materialın hüquq sahibi olduğumu və ya istifadə icazəm olduğunu təsdiq edirəm *",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Redaksiyaya göndər →",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Təqdim edilən material",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "avtomatik dərc edilmir",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "— əvvəlcə redaksiya yoxlamasından keçir (TZ, bölmə 8, 12).",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Proses",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "/cms",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Əlaqə forması",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Ad *",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "E-poçt *",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Ümumi sual",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Elmi əməkdaşlıq",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Hüquqi müraciət / materialın çıxarılması",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Texniki problem",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Mesaj *",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Göndər →",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Kontaktlar",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "toast('",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "sifarişçi tərəfindən təqdim ediləcək')",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Hüquqi sənəd",
+    "reason": "not-built"
+  },
+  {
+    "text": "Sənəd dərcdən əvvəl yerli qanunvericiliyə uyğun hüquqşünas tərəfindən yoxlanmalıdır.",
+    "reason": "not-built"
+  },
+  {
+    "text": ")\">Müraciət et →",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "go('/haqqinda/",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Təqdimat qəbul edildi",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Mesaj göndərildi",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Təşəkkür edirik!",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Yeni təqdimat (istifadəçidən)",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Təqdimat",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "İctimai istifadəçi",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "+a.role+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",ic:a.glyph,t:a.name,s:a.role+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+a.period,p:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+h.alt+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",ic:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:h.name,s:h.group+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+p.genre+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:p.title,s:A(p.author).name,p:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+p.type+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+p.author+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:p.title,s:p.type,act:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+p.id+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:m.title,s:m.type,act:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+m.id+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:v.name,s:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",t:l.title,s:l.cat,act:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "+l.id+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",tip:q.tip",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ":l.length?",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "flex:1",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Nəticə yoxdur",
+    "reason": "not-built"
+  },
+  {
+    "text": "Enter",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Aşıq Ə. — bioqrafiya",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Məzmun redaktoru",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Göyçə gülü — hava pasportu",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Elmi redaktor",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Media arxivçisi",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Monoqrafiya (kataloq nümunəsi)",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Super Admin",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "← Sayta qayıt",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "İdarəetmə paneli (CMS) · maket",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Redaksiya iş masası",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Rol:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Audit tarixçəsi",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Hələ dəyişiklik yoxdur. Materiallar bölməsində statusu dəyişin.",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "＋ Yeni material",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Əməliyyat",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "opacity:.4",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",istifadeci:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": ",ayarlar:",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "” rolu dərc edə bilməz. Rolu “Elmi redaktor” seçin.",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "CMS",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Yeni material",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Tip",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Mənbə *",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Hüquq statusu *",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "Qaralama kimi saxla",
+    "reason": "not-built",
+    "note": "CMS — M3"
+  },
+  {
+    "text": "⧉ Mübadilə buferinə kopyalandı",
+    "reason": "not-built"
+  },
+  {
+    "text": "Kopyalandı (maket):",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "”: hüquq statusu yükləməyə icazə vermir (",
+    "reason": "not-built",
+    "note": "player and downloads — M3.5"
+  },
+  {
+    "text": "+name+",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Düzəliş / mənbə təklifi",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Təklif *",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "E-poçt",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Göndər",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Dəyişikliklər ekspert yoxlamasından keçir (TZ, bölmə 14).",
+    "reason": "prototype-note",
+    "note": "placeholder / demo note of the prototype"
+  },
+  {
+    "text": "Abunə",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Xəbərlərə abunə",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "Abunə ol",
+    "reason": "not-built",
+    "note": "public forms — M3"
+  },
+  {
+    "text": "footer.site",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "INPUT",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "TEXTAREA",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "SELECT",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  },
+  {
+    "text": "Space",
+    "reason": "code",
+    "note": "JS/CSS of the prototype, not interface text"
+  }
+]
