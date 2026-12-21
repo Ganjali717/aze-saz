@@ -1,0 +1,129 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/web"
+)
+
+// openWeb serves the built SPA from WEB_DIR with per-route heads (M4). The
+// section titles come from dist/head.json (written from az.ts by Vite).
+func openWeb(dir, baseURL string, c *service.Catalog) (*web.Site, error) {
+	titles := map[string]string{}
+	if raw, err := os.ReadFile(filepath.Join(dir, "head.json")); err == nil { // #nosec G304 -- operator-configured WEB_DIR
+		if err := json.Unmarshal(raw, &titles); err != nil {
+			return nil, fmt.Errorf("web: head.json: %w", err)
+		}
+	}
+	desc := titles["description"]
+	static := func(key string) web.Resolver {
+		return func(context.Context, map[string]string) (web.Head, bool) {
+			return web.Head{Title: titles[key], Description: desc}, true
+		}
+	}
+	detail := func(get func(ctx context.Context, slug string) (string, string, error)) web.Resolver {
+		return func(ctx context.Context, p map[string]string) (web.Head, bool) {
+			title, d, err := get(ctx, p["slug"])
+			if err != nil {
+				return web.Head{}, false
+			}
+			if d == "" {
+				d = desc
+			}
+			return web.Head{Title: title, Description: d}, true
+		}
+	}
+	join := func(parts ...string) string {
+		var out []string
+		for _, s := range parts {
+			if s = strings.TrimSpace(s); s != "" {
+				out = append(out, s)
+			}
+		}
+		return strings.Join(out, " · ")
+	}
+	str := func(s *string) string {
+		if s == nil {
+			return ""
+		}
+		return *s
+	}
+	page := func(name string) string { return "src/pages/" + name + ".tsx" }
+	routes := []web.Route{
+		{Pattern: "/", Module: page("HomePage"), Head: static("")},
+		{Pattern: "/ashiqlar", Module: page("AshiqsPage"), Head: static("ashiqs")},
+		{Pattern: "/ashiqlar/ustad-sagird", Module: page("LineagePage"), Head: static("lineage")},
+		{Pattern: "/ashiq/{slug}", Module: page("AshiqPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			a, err := c.Ashiq(ctx, s)
+			return a.DisplayName, join(titles["ashiqs"], a.Period), err
+		})},
+		{Pattern: "/ashiq-aletleri", Module: page("InstrumentsPage"), Head: static("instruments")},
+		{Pattern: "/ashiq-aletleri/{slug}", Module: page("InstrumentPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			i, err := c.Instrument(ctx, s)
+			return i.Name, join(titles["instruments"], str(i.Tradition)), err
+		})},
+		{Pattern: "/havalar", Module: page("HavasPage"), Head: static("havas")},
+		{Pattern: "/hava/{slug}", Module: page("HavaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			h, err := c.Hava(ctx, s)
+			return h.Name, join(titles["havas"], h.Group), err
+		})},
+		{Pattern: "/notlar", Module: page("NotationsPage"), Head: static("notations")},
+		{Pattern: "/seirler", Module: page("PoemsPage"), Head: static("poems")},
+		{Pattern: "/seir/{slug}", Module: page("PoemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			p, err := c.Poem(ctx, s)
+			return p.Title, join(titles["poems"], p.Genre), err
+		})},
+		{Pattern: "/kitabxana", Module: page("LibraryPage"), Head: static("library")},
+		{Pattern: "/kitabxana/{slug}", Module: page("PublicationPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			p, err := c.Publication(ctx, s)
+			return p.Title, join(titles["library"], strings.Join(p.Authors, ", ")), err
+		})},
+		{Pattern: "/media", Module: page("MediaListPage"), Head: static("media")},
+		{Pattern: "/media/{slug}", Module: page("MediaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			m, err := c.MediaItem(ctx, s)
+			return m.Title, titles["media"], err
+		})},
+		{Pattern: "/arxiv", Module: page("ArchivePage"), Head: static("archive")},
+		{Pattern: "/arxiv/{slug}", Module: page("ArchiveItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			a, err := c.ArchiveItem(ctx, s)
+			return a.Title, titles["archive"], err
+		})},
+		{Pattern: "/goyce", Module: page("GoycePage"), Head: static("goyce")},
+		{Pattern: "/goyce/{section}", Module: page("GoycePage"), Head: static("goyce")},
+		{Pattern: "/yer/{slug}", Module: page("PlacePage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			p, err := c.Place(ctx, s)
+			return p.Name, titles["goyce"], err
+		})},
+		{Pattern: "/tedris", Module: page("LessonsPage"), Head: static("lessons")},
+		{Pattern: "/tedris/{slug}", Module: page("LessonPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			l, err := c.Lesson(ctx, s)
+			return l.Title, titles["lessons"], err
+		})},
+		{Pattern: "/xeberler", Module: page("NewsListPage"), Head: static("news")},
+		{Pattern: "/xeberler/{slug}", Module: page("NewsItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+			n, err := c.NewsItem(ctx, s)
+			return n.Title, n.Lead, err
+		})},
+		{Pattern: "/haqqinda/{page}", Module: page("AboutPage"), Head: static("about")},
+		{Pattern: "/axtaris", Module: page("SearchPage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
+			return web.Head{Title: titles["search"], NoIndex: true}, true
+		}},
+		{Pattern: "/cms", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
+		{Pattern: "/cms/{rest}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
+		{Pattern: "/cms/{a}/{b}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
+		{Pattern: "/cms/{a}/{b}/{c}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
+	}
+	return web.New(dir, baseURL, routes)
+}
+
+func noindex(title string) web.Resolver {
+	return func(context.Context, map[string]string) (web.Head, bool) {
+		return web.Head{Title: title, NoIndex: true}, true
+	}
+}

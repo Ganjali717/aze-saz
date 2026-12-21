@@ -38,6 +38,8 @@ type Options struct {
 	FormLimit  RateLimit
 	// Media is nil without object storage (S3_ENDPOINT): no uploads.
 	Media *MediaOptions
+	// Web serves the built SPA for every path outside /api (WEB_DIR, M4).
+	Web http.Handler
 }
 
 // DefaultSearchLimit allows a typing user plenty of headroom: the search
@@ -175,6 +177,10 @@ func New(opts Options) http.Handler {
 // fallback answers every request no route matched. The SPA is not served by
 // the API yet (ARCHITECTURE §9, stage M4), so everything here is a JSON error.
 func (a *api) fallback(w http.ResponseWriter, r *http.Request) {
+	if a.opts.Web != nil && !strings.HasPrefix(r.URL.Path, apiPrefix+"/") && r.URL.Path != apiPrefix {
+		a.opts.Web.ServeHTTP(w, r)
+		return
+	}
 	if allowed := a.allowedMethods(r); len(allowed) > 0 {
 		w.Header().Set("Allow", strings.Join(allowed, ", "))
 		writeError(w, http.StatusMethodNotAllowed, "method_not_allowed",

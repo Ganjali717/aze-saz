@@ -74,6 +74,9 @@ type Config struct {
 	MediaSignedBase string // MEDIA_SIGNED_BASE: origin of signed portal_only URLs
 	MediaHMACSecret string // MEDIA_HMAC_SECRET (base64url, ≥ 32 bytes)
 	ClamdAddr       string // CLAMD_ADDR, host:port of clamd (optional)
+	// WebDir is the built SPA (frontend/dist); when set the API serves it
+	// with per-route heads (M4). Empty: the SPA is served elsewhere (Vite).
+	WebDir string // WEB_DIR
 }
 
 // String keeps DSNs out of any accidental %v/%+v of the config.
@@ -137,6 +140,7 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.MediaSignedBase = valueOr(lookup, "MEDIA_SIGNED_BASE", "")
 	cfg.MediaHMACSecret = valueOr(lookup, "MEDIA_HMAC_SECRET", "")
 	cfg.ClamdAddr = valueOr(lookup, "CLAMD_ADDR", "")
+	cfg.WebDir = valueOr(lookup, "WEB_DIR", "")
 	if cfg.Env == EnvProduction && cfg.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required when APP_ENV=production")
 	}

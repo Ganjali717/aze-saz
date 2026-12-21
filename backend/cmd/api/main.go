@@ -112,6 +112,15 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		mediaOpts = ms.options(cfg)
 		go ms.worker(ctx, logger)
 	}
+	var webHandler http.Handler
+	if cfg.WebDir != "" {
+		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog)
+		if err != nil {
+			return err
+		}
+		webHandler = site
+		logger.Info("serving the SPA", "dir", cfg.WebDir)
+	}
 	var turnstile httpapi.Turnstile
 	if cfg.TurnstileSecret != "" {
 		turnstile = httpapi.TurnstileHTTP{Secret: cfg.TurnstileSecret, Client: &http.Client{Timeout: 10 * time.Second}}
@@ -130,6 +139,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 			CMS:          cmsSvc,
 			Turnstile:    turnstile,
 			Media:        mediaOpts,
+			Web:          webHandler,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
