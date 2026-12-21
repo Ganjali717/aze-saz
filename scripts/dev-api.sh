@@ -1,7 +1,8 @@
 #!/bin/sh
 # Rebuilds and restarts the API whenever a Go source file changes. With
 # PostgreSQL configured (MIGRATE_DATABASE_URL, DATABASE_URL) every start runs
-# migrate up → seed → serve; both steps are idempotent. Without them the API
+# migrate up → seed → import (research packages as drafts) → serve; every
+# step is idempotent. Without them the API
 # serves the sample data from memory.
 # Change detection polls file metadata, so it also works on Docker bind mounts
 # from macOS/Windows hosts where inotify events never arrive.
@@ -45,6 +46,10 @@ start_api() {
 		fi
 		if [ -n "${DATABASE_URL:-}" ] && ! "$BIN" seed; then
 			echo "dev-api: seed failed, waiting for changes"
+			return
+		fi
+		if [ -n "${DATABASE_URL:-}" ] && ! "$BIN" import ../research/wiki-goyce-ashiqs/data ../research/goyce-elmi-irs/data; then
+			echo "dev-api: import failed, waiting for changes"
 			return
 		fi
 		"$BIN" &

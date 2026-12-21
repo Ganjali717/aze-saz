@@ -26,8 +26,10 @@ make dev
 
 The first start creates `.env` with random dev database passwords and installs
 npm packages into a Docker volume, so it takes a minute. The API starts with
-`migrate up` → `seed` → serve against the dev PostgreSQL 18 (roles
-`goyce_migrator` / `goyce_app`, ADR-0002); both steps are idempotent.
+`migrate up` → `seed` → `import` → serve against the dev PostgreSQL 18 (roles
+`goyce_migrator` / `goyce_app`, ADR-0002); every step is idempotent.
+`import` loads the research packages (`research/*/data`) as drafts; development
+and staging show drafts with the «Yoxlanılır» badge, production never does.
 Go code is rebuilt and restarted on save; the frontend uses Vite HMR. File
 watching polls, so it also works on macOS and Windows bind mounts.
 
@@ -43,7 +45,7 @@ make dev-local
 
 Without `DATABASE_URL` the API serves the sample data from memory. To use the
 dev Postgres from Docker instead: `docker compose up -d postgres`, then
-`make migrate seed` and export the two DSNs from `.env.example`.
+`make migrate seed import` and export the two DSNs from `.env.example`.
 
 ## Make targets
 
@@ -54,6 +56,7 @@ dev Postgres from Docker instead: `docker compose up -d postgres`, then
 | `make test` | `go test -race ./...`, `tsc -b` and vitest |
 | `make test-pg` | PostgreSQL adapter tests against a throwaway `goyce_test` database |
 | `make migrate` / `make seed` | migrations / sample data into the dev Postgres |
+| `make import` | research packages into the dev Postgres as drafts (`api import DIR…`; development and staging only) |
 | `make sqlc` | regenerate the adapter queries (sqlc 1.31.1, checked in CI with `sqlc diff`) |
 | `make lint` | `gofmt -l`, `go vet`, `eslint`, `tsc -b` |
 | `make build` | `bin/api` (version and commit via `-ldflags`) and `frontend/dist` |
