@@ -19,15 +19,15 @@ export function Footer() {
           </div>
           <nav aria-labelledby="f-heritage">
             <h2 id="f-heritage">{t('footer.heritage')}</h2>
-            <Link to={paths.ashiqs()}>{t('nav.ashiqs')}</Link>
-            <Link to={paths.havas()}>{t('nav.havas')}</Link>
-            <Link to={paths.poems()}>{t('nav.poems')}</Link>
-            <Link to={paths.instruments()}>{t('nav.ashiqs.instruments')}</Link>
-            <Link to={paths.goyce()}>{t('nav.goyce')}</Link>
+            <Link to={paths.ashiqs()}>{t('footer.ashiqs')}</Link>
+            <Link to={paths.havas()}>{t('footer.havas')}</Link>
+            <Link to={paths.poems()}>{t('footer.poems')}</Link>
+            <Link to={paths.notations()}>{t('footer.notations')}</Link>
+            <Link to={paths.goyce()}>{t('footer.goyce')}</Link>
           </nav>
           <nav aria-labelledby="f-archive">
             <h2 id="f-archive">{t('footer.archive')}</h2>
-            <Link to={paths.library()}>{t('nav.library')}</Link>
+            <Link to={paths.library()}>{t('footer.library')}</Link>
             <Link to={paths.media()}>{t('nav.archive.media')}</Link>
             <Link to={paths.archive()}>{t('nav.archive.digital')}</Link>
             <Link to={paths.lessons()}>{t('nav.lessons')}</Link>
@@ -39,26 +39,24 @@ export function Footer() {
             <Link to={paths.about('redaksiya')}>{t('nav.about.redaksiya')}</Link>
             <Link to={paths.about('terefdaslar')}>{t('nav.about.terefdaslar')}</Link>
             <Link to={paths.about('teqdim')}>{t('nav.about.teqdim')}</Link>
-            <Link to={paths.about('elaqe')}>{t('nav.about.elaqe')}</Link>
+            <Link to={paths.about('huquq')}>{t('nav.about.huquq')}</Link>
           </nav>
         </div>
         <div className="fbottom">
           <span>
             © {YEAR} {brand.fullName}
           </span>
-          <span className="fbottom-legal">
-            <Link to={paths.about('huquq')}>{t('footer.terms')}</Link>
-            <span aria-hidden="true"> · </span>
-            <Link to={`${paths.about('huquq')}#mexfilik`}>{t('footer.privacy')}</Link>
-          </span>
+          <Link className="fbottom-legal" to={paths.about('huquq')}>
+            {t('footer.legal')}
+          </Link>
           <span className="credit">
-            {credit.label}:{' '}
+            {credit.label}{' '}
             {credit.url ? (
-              <a href={credit.url} rel="author noopener" target="_blank">
+              <a className="credit-name" href={credit.url} rel="author noopener" target="_blank">
                 {credit.name}
               </a>
             ) : (
-              credit.name
+              <span className="credit-name">{credit.name}</span>
             )}
           </span>
         </div>

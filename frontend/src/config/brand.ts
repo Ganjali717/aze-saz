@@ -5,8 +5,8 @@
 // favicon / app icon = public/favicon.svg (variant C "Səkkizguşə").
 export const brand = {
   name: 'Göyçə Aşıq Mühiti',
-  tagline: 'Mədəni irs portalı',
+  tagline: 'SÖZ · SAZ · YADDAŞ',
   fullName: 'Göyçə Aşıq Mühiti — Mədəni İrs Portalı',
   siteUrl: 'https://goycheashig.az',
-  credit: { label: 'Hazırladı', name: 'G. İmanov' } as { label: string; name: string; url?: string },
+  credit: { label: 'Developed by', name: 'Ganjali Imanov' } as { label: string; name: string; url?: string },
 } as const;

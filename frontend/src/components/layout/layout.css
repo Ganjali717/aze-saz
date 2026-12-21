@@ -235,7 +235,7 @@
   right: 0;
 }
 .nav-item:hover .mega,
-.nav-item:focus-within .mega {
+.nav-item:has(:focus-visible) .mega {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -377,10 +377,15 @@ a.sub-link:hover {
   font-size: 12px;
 }
 /* Small but readable: #a89d87 on --night is 6.2:1, legal links #c9bea8 9.0:1
-   (WCAG AA needs 4.5:1). */
+   (WCAG AA needs 4.5:1). The whole credit line is italic, the name gold. */
 .credit {
   color: #a89d87;
   font-size: 12px;
+  font-style: italic;
+}
+.credit-name {
+  color: #d9b36a;
+  font-weight: 700;
 }
 
 /* ---------- Responsive ---------- */
