@@ -57,6 +57,8 @@ func run() error {
 			Catalog:      service.NewCatalog(st),
 			Ready:        readiness(st, cfg.MediaDir),
 			TrustedProxy: cfg.TrustedProxy,
+			Env:          cfg.Env,
+			BaseURL:      cfg.BaseURL,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
