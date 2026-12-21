@@ -52,11 +52,15 @@ goyce-portal/
     migrations/0001_init.sql   черновик схемы под Postgres
   frontend/
     src/{api,app,components,pages,features,lib,i18n,styles,config}
-  deploy/  docker-compose.yml, Caddyfile, backup-скрипты
+  deploy/  docker-compose.yml (прод), Caddyfile, backup-скрипты — этап инфраструктуры
   docs/    ARCHITECTURE.md, adr/, design/, TZ
-  assets/  saz.webp (из прототипа)
-  Makefile, .github/workflows/ci.yml
+  assets/  saz.webp (из прототипа; во фронте через alias @assets)
+  scripts/ dev-api.sh, dev-web.sh — запуск для разработки
+  docker-compose.yml   только для локальной разработки (api + web), `make dev`
+  Makefile, .nvmrc, .editorconfig, .env.example, .github/workflows/ci.yml
 ```
+
+Два compose-файла с разными задачами: корневой `docker-compose.yml` поднимает окружение разработчика (Go с перезапуском, Vite dev server), `deploy/docker-compose.yml` описывает прод (§11).
 
 ## 4. Модель данных
 
