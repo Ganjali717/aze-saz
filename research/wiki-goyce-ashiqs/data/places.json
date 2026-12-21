@@ -1,0 +1,421 @@
+[
+  {
+    "id": "place-goyce",
+    "slug": "goyce",
+    "name": "Göyçə",
+    "level": "mahal",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open"
+  },
+  {
+    "id": "place-basarkecer",
+    "slug": "basarkecer",
+    "name": "Basarkeçər rayonu",
+    "level": "rayon",
+    "parentId": "place-goyce",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q4103723"
+    },
+    "historicalName": "Basarkeçər",
+    "modernName": "Vardenis"
+  },
+  {
+    "id": "place-daskend",
+    "slug": "daskend",
+    "name": "Daşkənd",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Daşkənd",
+    "modernName": "Ayrk",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2536508",
+      "coord": {
+        "latitude": 40.126389,
+        "longitude": 45.791111,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Daşkənd",
+        "en": "Ayrk",
+        "ru": "Айрк",
+        "hy": "Այրք"
+      }
+    }
+  },
+  {
+    "id": "place-zod",
+    "slug": "zod",
+    "name": "Zod",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Zod",
+    "modernName": "Sotk",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q745934",
+      "coord": {
+        "latitude": 40.203055555556,
+        "longitude": 45.864722222222,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Zod",
+        "en": "Sotk",
+        "ru": "Сотк",
+        "hy": "Սոթք"
+      }
+    }
+  },
+  {
+    "id": "place-qizilveng",
+    "slug": "qizilveng",
+    "name": "Qızılvəng",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Qızılvəng",
+    "modernName": "Makenis",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2650168",
+      "coord": {
+        "latitude": 40.123889,
+        "longitude": 45.610833,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Qızılvəng",
+        "en": "Makenis",
+        "ru": "Макенис",
+        "hy": "Մաքենիս"
+      }
+    }
+  },
+  {
+    "id": "place-ardanis",
+    "slug": "ardanis",
+    "name": "Ardanış",
+    "level": "kend",
+    "parentId": "place-cemberek",
+    "historicalName": "Ardanış",
+    "modernName": "Artanish",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q1024715",
+      "coord": {
+        "latitude": 40.495833,
+        "longitude": 45.362778,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Ardanış",
+        "en": "Artanish",
+        "ru": "Артаниш",
+        "hy": "Արտանիշ"
+      }
+    }
+  },
+  {
+    "id": "place-nerimanli",
+    "slug": "nerimanli",
+    "name": "Nərimanlı",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Nərimanlı",
+    "modernName": "Shatvan",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2643326",
+      "coord": {
+        "latitude": 40.183055555556,
+        "longitude": 45.825555555556,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Nərimanlı",
+        "en": "Shatvan",
+        "ru": "Шатван",
+        "hy": "Շատվան"
+      }
+    }
+  },
+  {
+    "id": "place-boyuk-qaraqoyunlu",
+    "slug": "boyuk-qaraqoyunlu",
+    "name": "Böyük Qaraqoyunlu",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Böyük Qaraqoyunlu",
+    "modernName": "Norabak",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2649943",
+      "coord": {
+        "latitude": 40.15,
+        "longitude": 45.866667,
+        "altitude": null,
+        "precision": 0.016666666666667,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Böyük Qaraqoyunlu",
+        "en": "Norabak",
+        "ru": "Норабак",
+        "hy": "Նորաբակ"
+      }
+    }
+  },
+  {
+    "id": "place-agkilse",
+    "slug": "agkilse",
+    "name": "Ağkilsə",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Ağkilsə",
+    "modernName": "Azat",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2530813",
+      "coord": {
+        "latitude": 40.183333333333,
+        "longitude": 45.866666666667,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Ağkilsə",
+        "en": "Azat",
+        "ru": "Азат",
+        "hy": "Ազատ"
+      }
+    }
+  },
+  {
+    "id": "place-zerkend",
+    "slug": "zerkend",
+    "name": "Zərkənd",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Zərkənd",
+    "modernName": "Kut",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2649959",
+      "coord": {
+        "latitude": 40.18,
+        "longitude": 45.9,
+        "altitude": null,
+        "precision": 0.1,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Zərkənd",
+        "en": "Kut",
+        "ru": "Кут",
+        "hy": "Կութ"
+      }
+    }
+  },
+  {
+    "id": "place-agbulaq",
+    "slug": "agbulaq",
+    "name": "Ağbulaq",
+    "level": "kend",
+    "parentId": "place-cemberek",
+    "historicalName": "Ağbulaq",
+    "modernName": "Aghberk",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q1024539",
+      "coord": {
+        "latitude": 40.53259,
+        "longitude": 45.26916,
+        "altitude": null,
+        "precision": 0.0001,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Ağbulaq",
+        "en": "Aghberk",
+        "ru": "Агберк",
+        "hy": "Աղբերք"
+      }
+    }
+  },
+  {
+    "id": "place-yarpizli",
+    "slug": "yarpizli",
+    "name": "Yarpızlı",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Yarpızlı",
+    "modernName": "Lchavan",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2650158",
+      "coord": {
+        "latitude": 40.151944,
+        "longitude": 45.614444,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Yarpızlı",
+        "en": "Lchavan",
+        "ru": "Лчаван",
+        "hy": "Լճավան"
+      }
+    }
+  },
+  {
+    "id": "place-cil",
+    "slug": "cil",
+    "name": "Cil",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Cil",
+    "modernName": "Jil",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q1024597",
+      "coord": {
+        "latitude": 40.45444444,
+        "longitude": 45.45361111,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Cil",
+        "en": "Jil",
+        "ru": "Джиль",
+        "hy": "Ջիլ"
+      }
+    }
+  },
+  {
+    "id": "place-sariyaqub",
+    "slug": "sariyaqub",
+    "name": "Sarıyaqub",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Sarıyaqub",
+    "modernName": "Jaghatsadzor",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2672981",
+      "coord": {
+        "latitude": 40.146667,
+        "longitude": 45.815556,
+        "altitude": null,
+        "precision": 0.00027777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Sarıyaqub",
+        "en": "Jaghatsadzor",
+        "ru": "Джагацадзор",
+        "hy": "Ջաղացաձոր"
+      }
+    }
+  },
+  {
+    "id": "place-asagi-sorca",
+    "slug": "asagi-sorca",
+    "name": "Aşağı Şorca",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Aşağı Şorca",
+    "modernName": "Nerkin Shorzha",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q2422901",
+      "coord": {
+        "latitude": 40.11,
+        "longitude": 45.836111111111116,
+        "altitude": null,
+        "precision": 0.0002777777777777778,
+        "globe": "http://www.wikidata.org/entity/Q2"
+      },
+      "labels": {
+        "az": "Aşağı Şorca",
+        "en": "Nerkin Shorzha",
+        "ru": "Неркин Шоржа",
+        "hy": "Ներքին Շորժա"
+      }
+    }
+  },
+  {
+    "id": "place-qosabulaq",
+    "slug": "qosabulaq",
+    "name": "Qoşabulaq",
+    "level": "kend",
+    "parentId": "place-basarkecer",
+    "historicalName": "Qoşabulaq",
+    "modernName": null,
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": null,
+      "basis": "Vikipediya mətni: 'Basarkeçər rayonundakı Qoşabulaq kəndində'"
+    }
+  },
+  {
+    "id": "place-cemberek",
+    "slug": "cemberek",
+    "name": "Çəmbərək rayonu",
+    "level": "rayon",
+    "parentId": "place-goyce",
+    "isSample": false,
+    "sourceStatus": "checking",
+    "rights": "open",
+    "_research": {
+      "wikidata": "Q4239037"
+    },
+    "historicalName": "Çəmbərək (Krasnoselsk)",
+    "modernName": "Chambarak"
+  }
+]
