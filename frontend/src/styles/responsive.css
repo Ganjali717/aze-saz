@@ -1,0 +1,131 @@
+/* Site-wide responsive rules (EM M2.9). Breakpoints stay those of prototype
+   v2 (1240 / 960 / 860 / 560); this file adds what the prototype does not
+   specify: touch targets, safe areas, the full-screen search on phones and
+   print. */
+
+/* ---------- Touch targets: ≥ 44 × 44 px up to 1024 px (rule 11) ---------- */
+/* :where() keeps specificity at zero, so components may still size
+   themselves; inline links inside running text are exempt (WCAG 2.5.8). */
+@media (max-width: 1024px) {
+  :where(a, button, select, summary, [role='tab'], [role='button'], input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  /* An explicit min-width replaces a flex item's automatic minimum (its
+     content), so without this, rows of tabs or chips would squeeze their
+     labels into each other instead of scrolling or wrapping. */
+  :where(.tabs, .chips, .lang, .hdr-actions, .filter-chips) > :where(a, button, [role='tab']) {
+    flex-shrink: 0;
+  }
+  :where(a, button, summary, [role='tab'], [role='button']) {
+    align-content: center;
+  }
+  .abc {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .footnotes a {
+    min-height: 44px;
+    align-content: center;
+  }
+}
+
+/* ---------- Safe areas and dynamic viewport units (rule 12) ---------- */
+.site-header .wrap,
+.topbar .wrap,
+.site-footer .wrap {
+  padding-left: max(28px, env(safe-area-inset-left));
+  padding-right: max(28px, env(safe-area-inset-right));
+}
+.site-footer {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.overlay {
+  padding-top: max(10vh, env(safe-area-inset-top));
+}
+@media (max-width: 560px) {
+  .site-header .wrap,
+  .topbar .wrap,
+  .site-footer .wrap {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
+  /* The search overlay takes the whole phone screen (rule 2). */
+  .overlay.sov {
+    padding: 0;
+  }
+  .sbox {
+    max-width: none;
+    min-height: 100dvh;
+    border-radius: 0;
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .sres {
+    max-height: none;
+  }
+  /* Footer bottom strip in a column (rule 14). */
+  .fbottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* «Developed by Ganjali Imanov»: the name never breaks (rule 14). */
+.credit-name {
+  white-space: nowrap;
+}
+
+/* ---------- Print (rule 15): no header, menus or footer ---------- */
+@media print {
+  .topbar,
+  .site-header,
+  .site-footer,
+  .skip-link,
+  .mnav,
+  .overlay,
+  .filter-bar,
+  .filter-panel,
+  .tabs,
+  .prev-next,
+  .player,
+  .btn {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+  .phead {
+    background: none !important;
+    color: #000;
+  }
+  .phead h1,
+  .phead .eyebrow,
+  .phead .crumbs {
+    color: #000;
+  }
+  .prof,
+  .layout {
+    display: block;
+  }
+  a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.8em;
+    overflow-wrap: anywhere;
+  }
+  .card,
+  .rows li,
+  .panel {
+    break-inside: avoid;
+  }
+  /* The address of the printed page, as its source. */
+  #main::after {
+    content: attr(data-source);
+    display: block;
+    margin-top: 24px;
+    padding-top: 8px;
+    border-top: 1px solid #999;
+    font-size: 0.8em;
+  }
+}

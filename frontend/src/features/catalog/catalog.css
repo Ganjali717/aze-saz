@@ -32,7 +32,7 @@
   margin: 0 0 18px;
   padding: 0;
   list-style: none;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: #b9ad95;
 }
 .crumbs li + li::before {
@@ -44,9 +44,7 @@
   font-weight: 700;
   color: var(--gold2);
 }
-.crumbs a:hover {
-  text-decoration: underline;
-}
+
 
 /* ---------- Toolbar, alphabet, chips ---------- */
 .catalog {
@@ -96,15 +94,12 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--paper);
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 700;
   color: var(--ink2);
   transition: 0.15s;
 }
-.chip:hover {
-  border-color: var(--gold);
-  color: var(--pom);
-}
+
 .chip.on {
   border-color: var(--ink);
   background: var(--ink);
@@ -124,12 +119,10 @@
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 800;
 }
-.abc:hover:not(:disabled) {
-  border-color: var(--gold);
-}
+
 .abc.on {
   border-color: var(--pom);
   background: var(--pom);
@@ -155,22 +148,13 @@
   border-radius: 16px;
   background: var(--paper);
 }
-.side > summary {
-  margin-bottom: 8px;
-  font-weight: 800;
-  cursor: pointer;
-  list-style: none;
-}
-.side > summary::-webkit-details-marker {
-  display: none;
-}
 .facet + .facet {
   margin-top: 18px;
 }
 .facet-title {
   margin: 0 0 8px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -188,13 +172,11 @@
   width: 100%;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   text-align: left;
 }
-.facet-opt:hover:not(:disabled) {
-  background: var(--parch);
-}
+
 .facet-opt.on {
   background: var(--ink);
   color: var(--paper);
@@ -204,7 +186,7 @@
   cursor: default;
 }
 .facet-count {
-  font-size: 11px;
+  font-size: 0.6875rem;
   opacity: 0.75;
 }
 .side .link {
@@ -213,7 +195,7 @@
 .results-meta {
   min-height: 1.5em;
   margin: 0 0 14px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .empty {
@@ -233,15 +215,13 @@
   color: var(--ink);
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.btn.light:hover {
-  box-shadow: inset 0 0 0 1px var(--gold);
-}
+
 .period-group + .period-group {
   margin-top: 36px;
 }
 .period-title {
   margin-bottom: 16px;
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 
 /* ---------- Profile / detail ---------- */
@@ -271,7 +251,7 @@
   overflow: hidden;
   border-radius: 14px;
   font-family: var(--serif);
-  font-size: 96px;
+  font-size: 6rem;
 }
 .portrait .glyph {
   position: relative;
@@ -288,10 +268,10 @@
   margin: 0;
   padding: 9px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
 .kv dt {
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -304,16 +284,11 @@
   font-weight: 700;
   color: var(--pom);
 }
-.kv a:hover,
-.rows a:hover,
-.linked a:hover,
-.tree a:hover {
-  text-decoration: underline;
-}
+
 .side-block h2 {
   margin: 0 0 8px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -349,7 +324,7 @@
   background: var(--teal);
   color: var(--gold2);
   font-family: var(--serif);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 
@@ -368,14 +343,12 @@
   gap: 7px;
   padding: 14px 16px;
   border-bottom: 2px solid transparent;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 700;
   white-space: nowrap;
   color: var(--muted);
 }
-.tab:hover {
-  color: var(--ink);
-}
+
 .tab.on {
   border-color: var(--pom);
   color: var(--pom);
@@ -384,7 +357,7 @@
   padding: 1px 7px;
   border-radius: 10px;
   background: var(--parch2);
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   color: var(--ink2);
 }
 .tab-panel:focus-visible {
@@ -397,9 +370,9 @@
 .rel-group + .rel-group {
   margin-top: 26px;
 }
-.rel-group h3 {
+.rel-group :is(h2, h3) {
   margin-bottom: 10px;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .rows {
   display: grid;
@@ -473,10 +446,97 @@
   background: var(--paper);
 }
 
-@media (max-width: 1240px) {
-  .side,
-  .prof-side {
-    top: calc(var(--hdr-h) + 20px);
+/* ---------- Responsive layout (EM M2.9) ---------- */
+/* Grid and flex children may shrink below their content: scrollers (tabs,
+   tables, alphabet) scroll inside instead of widening the page. */
+.layout > *,
+.prof > *,
+.results,
+.prof-main {
+  min-width: 0;
+}
+/* The sticky right column only from 960 px; below it follows the text. */
+@media (max-width: 959px) {
+  .prof-side,
+  .side {
+    position: static;
+  }
+}
+/* Up to 960 px the list filters are a drawer (FilterLayout). */
+@media (max-width: 960px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .filter-panel {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 110;
+    width: min(88vw, 380px);
+    height: 100dvh;
+    overflow: auto;
+    padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+    border-radius: 0 16px 16px 0;
+    box-shadow: var(--shadow-pop);
+    transform: translateX(-105%);
+    visibility: hidden;
+    transition: transform 0.25s, visibility 0.25s;
+  }
+  .filter-panel.open {
+    transform: none;
+    visibility: visible;
+  }
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 105;
+    background: #120d08aa;
+  }
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .filter-actions {
+    position: sticky;
+    bottom: calc(-1 * max(20px, env(safe-area-inset-bottom)));
+    display: flex;
+    gap: 10px;
+    margin: 20px -20px 0;
+    padding: 14px 20px max(14px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--paper);
+  }
+  .filter-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+.filter-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.filter-title {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+@media (prefers-reduced-motion: reduce) {
+  .filter-panel {
+    transition: none;
   }
 }
 @media (max-width: 860px) {
@@ -490,16 +550,8 @@
   .abc {
     flex-shrink: 0;
   }
-  .layout,
   .prof {
     grid-template-columns: 1fr;
-  }
-  .side,
-  .prof-side {
-    position: static;
-  }
-  .prof-side {
-    order: -1;
   }
   .kv {
     grid-template-columns: 1fr 1.4fr;
@@ -530,7 +582,7 @@
 .passports {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
 .passports th,
 .passports td {
@@ -540,7 +592,7 @@
   vertical-align: middle;
 }
 .passports thead th {
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--muted);
@@ -567,7 +619,7 @@
 .verse {
   max-width: 60ch;
   font-family: var(--serif);
-  font-size: 21px;
+  font-size: 1.3125rem;
   line-height: 1.6;
   white-space: pre-line;
 }
@@ -578,7 +630,7 @@
 }
 .variant-src {
   margin: 0 0 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -595,11 +647,11 @@
 }
 .lead-text {
   max-width: 70ch;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--ink2);
 }
 .date {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -624,7 +676,7 @@
   margin: 30px 0 24px;
   border-radius: var(--r);
   font-family: var(--serif);
-  font-size: 90px;
+  font-size: 5.625rem;
 }
 .subnav ul {
   margin: 0;
@@ -660,7 +712,7 @@
 }
 .chip-count {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   opacity: 0.75;
 }
 .chip:disabled {
@@ -669,7 +721,7 @@
 }
 .search-note {
   margin: 0 0 20px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .hit-group + .hit-group {
   margin-top: 30px;
@@ -681,7 +733,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 28px;
+  font-size: 1.75rem;
 }
 .hits {
   display: grid;
@@ -700,9 +752,7 @@
   border-radius: 12px;
   background: var(--paper);
 }
-.hits a:hover b {
-  color: var(--pom);
-}
+
 mark {
   padding: 0 1px;
   border-radius: 3px;
@@ -721,7 +771,7 @@ mark {
   margin-top: 28px;
 }
 .source-policy h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
   margin-bottom: 14px;
 }
 .source-policy li > :first-child {
@@ -778,7 +828,12 @@ mark {
 .footnotes ol {
   padding-left: 22px;
 }
+.footnotes li {
+  padding: 2px 0;
+}
 .footnotes a {
+  display: inline-block;
+  min-height: 24px; /* WCAG 2.5.8 target size */
   overflow-wrap: anywhere;
 }
 .footnotes li:target {
@@ -887,4 +942,70 @@ mark {
   border: 1px dashed var(--line);
   border-radius: 12px;
   font-size: 0.8125rem;
+}
+
+/* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
+@media (hover: hover) {
+  .crumbs a:hover {
+    text-decoration: underline;
+  }
+  .chip:hover {
+    border-color: var(--gold);
+    color: var(--pom);
+  }
+  .abc:hover:not(:disabled) {
+    border-color: var(--gold);
+  }
+  .facet-opt:hover:not(:disabled) {
+    background: var(--parch);
+  }
+  .btn.light:hover {
+    box-shadow: inset 0 0 0 1px var(--gold);
+  }
+  .kv a:hover,
+.rows a:hover,
+.linked a:hover,
+.tree a:hover {
+    text-decoration: underline;
+  }
+  .tab:hover {
+    color: var(--ink);
+  }
+  .hits a:hover b {
+    color: var(--pom);
+  }
+}
+
+/* Trees on phones: smaller level indent, names wrap (EM M2.9 rule 9). */
+@media (max-width: 560px) {
+  .tree ul {
+    margin-left: 8px;
+    padding-left: 10px;
+  }
+  .tree-node {
+    padding: 8px 10px;
+  }
+  .tree-node > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Tables ≤ 860 px: horizontal scroll with a sticky first column (EM M2.9
+   rule 7). The wrapper is focusable, so the keyboard can scroll it too. */
+.table-wrap:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+@media (max-width: 860px) {
+  .passports {
+    min-width: 640px;
+  }
+  .passports tr > :first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--paper);
+    box-shadow: 1px 0 0 var(--line);
+  }
 }

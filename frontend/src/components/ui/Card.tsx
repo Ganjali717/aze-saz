@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { SourceStatus } from '../../api/types';
+import { useI18n } from '../../i18n/context';
 import { DraftBadge, SampleBadge, StatusBadge } from './Badges';
+import { useHeadingLevel } from './headingLevel';
 import type { ArtTone } from './tone';
-
 
 export interface CardProps {
   to: string;
@@ -16,6 +17,7 @@ export interface CardProps {
   isSample: boolean;
   isDraft?: boolean;
   title: string;
+  /** Visual size of the title; the heading level comes from HeadingLevelContext. */
   titleLevel?: 'h3' | 'h4';
   text?: ReactNode;
   foot?: ReactNode;
@@ -24,7 +26,8 @@ export interface CardProps {
 }
 
 export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false, title, titleLevel = 'h3', text, foot, action, artExtra }: CardProps) {
-  const Title = titleLevel;
+  const { t } = useI18n();
+  const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3' | 'h4';
   return (
     <article className="card">
       <div className={`card-art art-${tone} pattern`} aria-hidden="true">
@@ -49,10 +52,10 @@ export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false,
             </li>
           )}
         </ul>
-        <Title>
+        <Title className={`card-title size-${titleLevel}`}>
           {/* The title link covers the whole card (see .card-link in ui.css). */}
           <Link className="card-link" to={to}>
-            {title}
+            {title.trim() || t('card.untitled')}
           </Link>
         </Title>
         {text && <div className="card-text">{text}</div>}

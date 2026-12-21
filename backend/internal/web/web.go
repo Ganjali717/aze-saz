@@ -6,17 +6,20 @@ package web
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
 	"io/fs"
+	"mime"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -46,6 +49,10 @@ type Route struct {
 	Pattern string // "/ashiq/{slug}", "/" …
 	Module  string // "src/pages/AshiqPage.tsx"
 	Head    Resolver
+	// Fonts are file-name prefixes in dist/assets ("cormorant-garamond-az-600-normal")
+	// preloaded on this route: the faces of its LCP text, which the browser
+	// would otherwise discover only after the page has rendered.
+	Fonts []string
 }
 
 // Site serves dist with per-route heads.
@@ -60,6 +67,63 @@ type Site struct {
 	routes   []compiled
 	entry    chunk
 	hero     string // home hero image, preloaded on "/" only
+	// gz holds gzip copies of the text files of dist, made once at start:
+	// the API serves dist directly (local demo, CI), with no proxy in front
+	// to compress it.
+	gz map[string][]byte
+	// fonts are the resolved Route.Fonts, by the route's module.
+	fonts map[string][]string
+}
+
+// compressible are the text types worth gzipping (fonts and images are
+// compressed already).
+var compressible = map[string]bool{".js": true, ".css": true, ".svg": true, ".json": true, ".webmanifest": true, ".txt": true, ".xml": true}
+
+func acceptsGzip(r *http.Request) bool {
+	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {
+		enc, q, _ := strings.Cut(strings.TrimSpace(part), ";")
+		if strings.EqualFold(strings.TrimSpace(enc), "gzip") && strings.ReplaceAll(q, " ", "") != "q=0" {
+			return true
+		}
+	}
+	return false
+}
+
+func gzipBytes(b []byte) []byte {
+	var out bytes.Buffer
+	zw, _ := gzip.NewWriterLevel(&out, gzip.BestCompression) // level is valid: no error
+	_, _ = zw.Write(b)
+	_ = zw.Close()
+	return out.Bytes()
+}
+
+// precompress gzips every compressible file of dir over 1 KB, keyed by its
+// URL path. Dot directories (.vite) are skipped: they are never served.
+func precompress(dir string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	err := fs.WalkDir(os.DirFS(dir), ".", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if p != "." && strings.HasPrefix(d.Name(), ".") {
+				return fs.SkipDir
+			}
+			return nil
+		}
+		if !compressible[path.Ext(p)] || strings.HasPrefix(d.Name(), ".") {
+			return nil
+		}
+		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p))) // #nosec G304 -- walking operator-configured WEB_DIR
+		if err != nil {
+			return err
+		}
+		if len(raw) > 1024 {
+			out["/"+p] = gzipBytes(raw)
+		}
+		return nil
+	})
+	return out, err
 }
 
 type compiled struct {
@@ -87,6 +151,9 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 		s.brand = strings.TrimSpace(strings.SplitN(html.UnescapeString(m[1]), " — ", 2)[0])
 		s.before = strings.Replace(s.before, m[0], "", 1)
 	}
+	if s.gz, err = precompress(dir); err != nil {
+		return nil, fmt.Errorf("web: %w", err)
+	}
 	mraw, err := os.ReadFile(filepath.Join(dir, ".vite", "manifest.json")) // #nosec G304 -- operator-configured WEB_DIR
 	if err != nil {
 		return nil, fmt.Errorf("web: build manifest: %w (vite build.manifest must be on)", err)
@@ -113,6 +180,16 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 			names = append(names, m[1:len(m)-1])
 			return `([^/]+)`
 		})
+		for _, prefix := range r.Fonts {
+			f, err := findAsset(dir, prefix)
+			if err != nil {
+				return nil, err
+			}
+			if s.fonts == nil {
+				s.fonts = map[string][]string{}
+			}
+			s.fonts[r.Module] = append(s.fonts[r.Module], f)
+		}
 		s.routes = append(s.routes, compiled{re: regexp.MustCompile("^" + pat + "/?$"), names: names, route: r, static: len(names) == 0})
 	}
 	return s, nil
@@ -135,6 +212,22 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				w.Header().Set("Cache-Control", "public, max-age=3600")
 			}
 			w.Header().Set("X-Content-Type-Options", "nosniff")
+			if z, ok := s.gz[p]; ok {
+				w.Header().Add("Vary", "Accept-Encoding")
+				if acceptsGzip(r) && r.Header.Get("Range") == "" {
+					ct := mime.TypeByExtension(path.Ext(p))
+					if path.Ext(p) == ".webmanifest" {
+						ct = "application/manifest+json"
+					}
+					w.Header().Set("Content-Type", ct)
+					w.Header().Set("Content-Encoding", "gzip")
+					w.Header().Set("Content-Length", strconv.Itoa(len(z)))
+					if r.Method == http.MethodGet {
+						_, _ = w.Write(z)
+					}
+					return
+				}
+			}
 			s.files.ServeHTTP(w, r)
 			return
 		}
@@ -148,9 +241,16 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
 	h.Set("X-Content-Type-Options", "nosniff")
+	h.Add("Vary", "Accept-Encoding")
+	body := b.Bytes()
+	if acceptsGzip(r) {
+		body = gzipBytes(body)
+		h.Set("Content-Encoding", "gzip")
+	}
+	h.Set("Content-Length", strconv.Itoa(len(body)))
 	w.WriteHeader(status)
 	if r.Method == http.MethodGet {
-		_, _ = w.Write(b.Bytes())
+		_, _ = w.Write(body)
 	}
 }
 
@@ -199,6 +299,9 @@ func (s *Site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 	if h.NoIndex {
 		b.WriteString("    <meta name=\"robots\" content=\"noindex\" />\n")
 	}
+	for _, f := range s.fonts[module] {
+		fmt.Fprintf(b, "    <link rel=\"preload\" as=\"font\" type=\"font/woff2\" crossorigin href=\"/%s\" />\n", esc(f))
+	}
 	if p == "/" && s.hero != "" {
 		fmt.Fprintf(b, "    <link rel=\"preload\" as=\"image\" href=\"/%s\" fetchpriority=\"high\" />\n", esc(s.hero))
 	}
@@ -215,18 +318,45 @@ func (s *Site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 		}
 		seen[key] = true
 		c, ok := s.manifest[key]
-		if !ok {
+		// The entry and its CSS are already in index.html; linking its CSS
+		// again after the page's would flip the cascade.
+		if !ok || c.IsEntry {
 			return
+		}
+		// Dependencies first, as Vite loads them: a page's own CSS must come
+		// after the shared CSS it overrides.
+		for _, imp := range c.Imports {
+			walk(imp)
 		}
 		fmt.Fprintf(b, "    <link rel=\"modulepreload\" crossorigin href=\"/%s\" />\n", esc(c.File))
 		for _, css := range c.CSS {
 			fmt.Fprintf(b, "    <link rel=\"stylesheet\" crossorigin href=\"/%s\" />\n", esc(css))
 		}
-		for _, imp := range c.Imports {
-			walk(imp)
-		}
 	}
 	if module != "" {
 		walk(module)
 	}
+}
+
+// findAsset returns "assets/<name>" of the one woff2 in dist/assets whose name
+// starts with prefix followed by the content hash. A route that names a font
+// the build no longer has fails at start, not silently.
+func findAsset(dir, prefix string) (string, error) {
+	entries, err := os.ReadDir(filepath.Join(dir, "assets"))
+	if err != nil {
+		return "", fmt.Errorf("web: %w", err)
+	}
+	// Vite's content hash: 8 characters of base64url (it may hold "-").
+	re := regexp.MustCompile("^" + regexp.QuoteMeta(prefix) + `-[A-Za-z0-9_-]{8}\.woff2$`)
+	var found []string
+	for _, e := range entries {
+		n := e.Name()
+		if re.MatchString(n) {
+			found = append(found, "assets/"+n)
+		}
+	}
+	if len(found) != 1 {
+		return "", fmt.Errorf("web: font %q: %d files in dist/assets, want 1", prefix, len(found))
+	}
+	return found[0], nil
 }

@@ -8,7 +8,7 @@ import { useLabels } from '../../lib/labels';
 import { AlphabetBar } from '../catalog/AlphabetBar';
 import { useCatalog, usePlaces } from '../catalog/api';
 import { FacetGroup } from '../catalog/FacetGroup';
-import { filtersOpenByDefault } from '../catalog/layout';
+import { FilterLayout } from '../catalog/FilterLayout';
 import { ListBody } from '../catalog/ListBody';
 import { SearchField } from '../catalog/SearchField';
 import { useListParams } from '../catalog/useListParams';
@@ -104,23 +104,19 @@ export function AshiqList() {
           set('letter', v);
         }}
       />
-      <div className="layout">
-        <details className="side" open={filtersOpenByDefault()}>
-          <summary>{t('list.filters')}</summary>
+      <FilterLayout
+        facets={
+          <>
           <FacetGroup title={t('ashiqs.role')} values={list.facets.role ?? []} selected={filters.role} label={(v) => option('ashiqRoles', v)} onChange={(v) => { set('role', v); }} />
           <FacetGroup title={t('ashiqs.period')} values={list.facets.period ?? []} selected={filters.period} label={(v) => v} onChange={(v) => { set('period', v); }} />
           <FacetGroup title={t('ashiqs.place')} values={list.facets.place ?? []} selected={filters.place} label={placeName} onChange={(v) => { set('place', v); }} />
           <FacetGroup title={t('ashiqs.genre')} values={list.facets.genre ?? []} selected={filters.genre} label={(v) => taxonomy('poem_genre', v)} onChange={(v) => { set('genre', v); }} />
-          {active && (
-            <button type="button" className="link" onClick={reset}>
-              {t('list.reset')}
-            </button>
-          )}
-        </details>
-        <div className="results">
-          <p className="results-meta" role="status">
-            {list.isSuccess && `${t('list.total')}: ${list.total} · ${t('ashiqs.sortNote')}`}
-          </p>
+          </>
+        }
+        active={active}
+        onReset={reset}
+        summary={list.isSuccess && `${t('list.total')}: ${list.total} · ${t('ashiqs.sortNote')}`}
+      >
           <ListBody
             loading={list.isPending}
             error={list.isError}
@@ -133,8 +129,7 @@ export function AshiqList() {
           >
             {byPeriod ? grouped() : cards(list.items)}
           </ListBody>
-        </div>
-      </div>
+      </FilterLayout>
     </div>
   );
 }

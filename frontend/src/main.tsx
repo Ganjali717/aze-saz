@@ -6,6 +6,7 @@ import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
 import './components/ui/ui.css';
+import './styles/responsive.css';
 
 const root = document.getElementById('root');
 if (!root) {

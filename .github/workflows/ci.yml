@@ -140,6 +140,10 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/glyphs"
           "$RUNNER_TEMP/glyphs/bin/pip" install --quiet --require-hashes -r scripts/glyphs-requirements.txt
           "$RUNNER_TEMP/glyphs/bin/python" -I scripts/check-glyphs.py
+      - name: Azerbaijani font subsets are up to date
+        run: |
+          "$RUNNER_TEMP/glyphs/bin/python" -I scripts/subset-fonts.py
+          git diff --exit-code -- src/assets/fonts
       - run: npx vite build
       - name: Initial JS budget
         run: node scripts/check-bundle.mjs
@@ -232,3 +236,55 @@ jobs:
         run: go test -count=1 -v -run 'TestContract' ./internal/storage/ 2>&1 | tee "$RUNNER_TEMP/s3.log"; test "${PIPESTATUS[0]}" -eq 0
       - name: The S3 test ran (not skipped)
         run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/s3.log\""
+
+  # Responsive layout, accessibility and Lighthouse (EM M2.9) on the
+  # production build against the API with the in-memory sample seed.
+  e2e:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      CI: 'true'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: npx vite build
+      - name: Start the API serving dist (per-route head, M4)
+        run: |
+          (cd ../backend && go build -o "$RUNNER_TEMP/api" ./cmd/api)
+          APP_ENV=development API_ADDR=127.0.0.1:4173 MEDIA_DIR="$RUNNER_TEMP/media" WEB_DIR="$PWD/dist" nohup "$RUNNER_TEMP/api" serve > "$RUNNER_TEMP/api.log" 2>&1 &
+          for _ in $(seq 60); do
+            curl -fsS http://127.0.0.1:4173/api/v1/health > /dev/null && curl -fsS http://127.0.0.1:4173/ > /dev/null && exit 0
+            sleep 2
+          done
+          echo "::error::server did not start"; tail -n 50 "$RUNNER_TEMP/api.log"; exit 1
+      - name: Responsive layout and axe (Playwright)
+        run: npx playwright test
+      - name: Lighthouse mobile
+        run: |
+          CHROME_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npx lhci autorun
+      - name: Screenshots and reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-reports
+          path: |
+            frontend/test-results/
+            frontend/playwright-report/
+            frontend/.lighthouseci/
+          retention-days: 14

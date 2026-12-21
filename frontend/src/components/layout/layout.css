@@ -5,7 +5,7 @@
 .topbar {
   background: var(--night);
   color: #cdbf9f;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .topbar-in {
   display: flex;
@@ -26,13 +26,10 @@
 .top-links {
   display: flex;
   gap: 22px;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
-.top-links a:hover,
-.lang button:hover {
-  color: var(--gold2);
-}
+
 .lang {
   display: flex;
   gap: 4px;
@@ -40,7 +37,7 @@
 .lang button {
   padding: 5px 12px;
   border-radius: 20px;
-  font-size: 12.5px;
+  font-size: 0.7812rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -84,13 +81,13 @@
 }
 .brand-t {
   font-family: var(--serif);
-  font-size: 23px;
+  font-size: 1.4375rem;
   font-weight: 700;
   line-height: 1;
 }
 .brand-s {
   margin-top: 5px;
-  font-size: 9.5px;
+  font-size: 0.5938rem;
   font-weight: 700;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -114,10 +111,7 @@
   background: var(--paper);
   transition: 0.15s;
 }
-.icon-btn:hover {
-  border-color: var(--gold);
-  color: var(--pom);
-}
+
 .burger {
   display: none;
 }
@@ -149,7 +143,7 @@
   border-radius: 999px 0 0 999px;
   background: var(--parch) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237a7166' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
   appearance: none;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink2);
   cursor: pointer;
@@ -161,7 +155,7 @@
   padding: 0 12px 0 16px;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .hsearch input:focus,
 .hsearch select:focus {
@@ -181,9 +175,7 @@
   color: #fff;
   flex-shrink: 0;
 }
-.hsearch-go:hover {
-  background: var(--pom2);
-}
+
 
 /* ---------- Main navigation (prototype v2: one row with the brand) ---------- */
 .main-nav {
@@ -206,11 +198,10 @@
   padding: 10px 9px;
   border-radius: 9px;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink2);
 }
-.nav-item > a:hover,
 .nav-item.on > a {
   background: var(--parch2);
   color: var(--ink);
@@ -219,7 +210,7 @@
   box-shadow: inset 0 -2px 0 var(--pom);
 }
 .nav-item .chev {
-  font-size: 9px;
+  font-size: 0.5625rem;
   opacity: 0.6;
 }
 .mega {
@@ -241,8 +232,8 @@
   left: auto;
   right: 0;
 }
-.nav-item:hover .mega,
-.nav-item:has(:focus-visible) .mega {
+.nav-item:has(:focus-visible) .mega,
+.nav-item.open .mega {
   opacity: 1;
   visibility: visible;
   transform: none;
@@ -251,23 +242,21 @@
   display: block;
   padding: 8px 12px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
-a.sub-link:hover {
-  background: var(--parch);
-  color: var(--pom);
-}
+
 .sub-link.is-disabled {
   color: var(--muted);
   cursor: default;
 }
 .soon {
+  color: var(--ink2);
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--parch2);
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -291,7 +280,7 @@ a.sub-link:hover {
   align-items: center;
   margin-bottom: 14px;
   font-family: var(--serif);
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 .mnav .hsearch {
   max-width: none;
@@ -354,12 +343,12 @@ a.sub-link:hover {
 .footer-about {
   max-width: 320px;
   margin-top: 16px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .site-footer h2 {
   margin: 0 0 14px;
   font-family: var(--sans);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -368,11 +357,9 @@ a.sub-link:hover {
 .site-footer nav a {
   display: block;
   padding: 4px 0;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
-.site-footer a:hover {
-  color: var(--gold2);
-}
+
 .fbottom {
   display: flex;
   justify-content: space-between;
@@ -381,13 +368,13 @@ a.sub-link:hover {
   margin-top: 40px;
   padding-top: 20px;
   border-top: 1px solid #ffffff1a;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 /* Small but readable: #a89d87 on --night is 6.2:1, legal links #c9bea8 9.0:1
    (WCAG AA needs 4.5:1). The whole credit line is italic, the name gold. */
 .credit {
   color: #a89d87;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-style: italic;
 }
 .credit-name {
@@ -444,7 +431,7 @@ a.sub-link:hover {
     gap: 6px;
   }
   .brand-t {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .brand-s {
     display: none;
@@ -502,7 +489,7 @@ a.sub-link:hover {
   border: 0;
   border-radius: 10px;
   background: var(--parch);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--ink2);
 }
@@ -513,14 +500,14 @@ a.sub-link:hover {
   border: 0;
   outline: none;
   background: transparent;
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .sbox-in .kbd {
   padding: 4px 8px;
   border-radius: 6px;
   background: var(--parch);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -532,7 +519,7 @@ a.sub-link:hover {
 .sres .grp {
   margin: 0;
   padding: 12px 10px 6px;
-  font-size: 10.5px;
+  font-size: 0.6562rem;
   font-weight: 800;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -545,7 +532,6 @@ a.sub-link:hover {
   padding: 10px;
   border-radius: 10px;
 }
-.sres a:hover,
 .sres a:focus-visible {
   background: var(--parch);
 }
@@ -579,10 +565,44 @@ a.sub-link:hover {
     height: 34px;
   }
   .site-header .brand-t {
-    font-size: 16px;
+    font-size: 1rem;
     line-height: 1.05;
   }
   .site-header .brand-text {
     max-width: 6.2em;
+  }
+}
+
+/* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
+@media (hover: hover) {
+  .top-links a:hover,
+.lang button:hover {
+    color: var(--gold2);
+  }
+  .icon-btn:hover {
+    border-color: var(--gold);
+    color: var(--pom);
+  }
+  .hsearch-go:hover {
+    background: var(--pom2);
+  }
+  .nav-item > a:hover {
+    background: var(--parch2);
+    color: var(--ink);
+  }
+  .nav-item:hover .mega {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+  a.sub-link:hover {
+    background: var(--parch);
+    color: var(--pom);
+  }
+  .site-footer a:hover {
+    color: var(--gold2);
+  }
+  .sres a:hover {
+    background: var(--parch);
   }
 }

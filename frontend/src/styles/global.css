@@ -11,7 +11,7 @@ body {
   background: var(--parch);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
@@ -44,16 +44,16 @@ h4 {
   letter-spacing: -0.01em;
 }
 h1 {
-  font-size: clamp(40px, 6vw, 74px);
+  font-size: clamp(2.5rem, 6vw, 4.625rem);
 }
 h2 {
-  font-size: clamp(30px, 3.6vw, 44px);
+  font-size: clamp(1.875rem, 3.6vw, 2.75rem);
 }
 h3 {
-  font-size: 24px;
+  font-size: 1.5rem;
 }
 h4 {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 p {
   margin: 0 0 1em;
@@ -74,7 +74,7 @@ p {
   padding: 0 28px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 800;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -92,14 +92,11 @@ p {
   background: var(--pom);
   color: #fff;
   font-weight: 700;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   transition: 0.18s;
   white-space: nowrap;
 }
-.btn:hover {
-  background: var(--pom2);
-  transform: translateY(-1px);
-}
+
 .page {
   animation: fade 0.3s;
 }
@@ -157,7 +154,16 @@ p {
 #main {
   display: block;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 #main:focus {
   outline: none;
+}
+
+/* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
+@media (hover: hover) {
+  .btn:hover {
+    background: var(--pom2);
+    transform: translateY(-1px);
+  }
 }

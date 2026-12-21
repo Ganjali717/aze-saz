@@ -59,7 +59,7 @@ function Passport({ hava }: { hava: HavaDetail }) {
         return (
           group.length > 0 && (
             <section key={rel} className="rel-group" aria-label={t(relationTitle[rel])}>
-              <h3>{t(relationTitle[rel])}</h3>
+              <h2>{t(relationTitle[rel])}</h2>
               <LinkedAshiqs items={group} empty={t('profile.noData')} />
             </section>
           )

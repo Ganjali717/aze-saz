@@ -38,7 +38,8 @@ def main():
                re.search(r"font-style:\s*(\w+)", block).group(1))
         url = re.search(r"url\('?([^')]+)'?\)", block).group(1)
         rng = re.search(r"unicode-range:\s*([^;]+);", block)
-        cmap = TTFont(node_modules / url).getBestCmap()
+        path = (css_path.parent / url).resolve() if url.startswith(".") else node_modules / url
+        cmap = TTFont(path).getBestCmap()
         faces[key].append((ranges(rng.group(1)) if rng else None, cmap))
 
     failed = False

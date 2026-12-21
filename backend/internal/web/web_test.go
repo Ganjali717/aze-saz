@@ -1,7 +1,9 @@
 package web
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -24,9 +26,9 @@ func dist(t *testing.T) string {
 	must("index.html", `<!doctype html><html><head><meta charset="utf-8" /><title>Brand X — Tagline</title><script type="module" src="/assets/index-1.js"></script></head><body><div id="root"></div></body></html>`)
 	must("assets/index-1.js", "console.log(1)")
 	must(".vite/manifest.json", `{
- "index.html": {"file": "assets/index-1.js", "isEntry": true, "imports": ["_shared.js"]},
+ "index.html": {"file": "assets/index-1.js", "isEntry": true, "imports": ["_shared.js"], "css": ["assets/index-1.css"]},
  "_shared.js": {"file": "assets/shared-1.js"},
- "src/pages/HomePage.tsx": {"file": "assets/HomePage-1.js", "isDynamicEntry": true, "imports": ["_shared.js"], "css": ["assets/HomePage-1.css"], "assets": ["assets/saz-940-abc.webp"]},
+ "src/pages/HomePage.tsx": {"file": "assets/HomePage-1.js", "isDynamicEntry": true, "imports": ["_shared.js", "index.html"], "css": ["assets/HomePage-1.css"], "assets": ["assets/saz-940-abc.webp"]},
  "src/pages/AshiqPage.tsx": {"file": "assets/AshiqPage-1.js", "isDynamicEntry": true, "imports": ["_shared.js", "_tabs.js"]},
  "_tabs.js": {"file": "assets/tabs-1.js"}
 }`)
@@ -106,5 +108,94 @@ func TestStaticFilesAndTraversal(t *testing.T) {
 		if strings.Contains(rec.Body.String(), "module ") {
 			t.Fatalf("%s escaped dist", p)
 		}
+	}
+}
+
+// The page imports the entry (as Vite's real manifest does): the entry's CSS
+// is already in index.html and must not be linked again after the page's own,
+// which would flip the cascade (found by the M2.9 Playwright run).
+func TestEntryCSSNotRelinked(t *testing.T) {
+	b := get(site(t), "/").Body.String()
+	if strings.Contains(b, "assets/index-1.css") {
+		t.Error("entry CSS linked again by the route head")
+	}
+	if strings.Contains(b, `modulepreload" crossorigin href="/assets/index-1.js"`) {
+		t.Error("entry chunk modulepreloaded")
+	}
+}
+
+// The API serves dist with no proxy in front (local demo, CI): text assets
+// and the HTML go out gzipped when the client asks, raw otherwise.
+func TestGzip(t *testing.T) {
+	d := dist(t)
+	big := strings.Repeat("console.log('saz');\n", 200)
+	if err := os.WriteFile(filepath.Join(d, "assets", "big-1.js"), []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(d, "https://example.az", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := func(p, enc string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", p, nil)
+		if enc != "" {
+			r.Header.Set("Accept-Encoding", enc)
+		}
+		s.ServeHTTP(rec, r)
+		return rec
+	}
+	rec := req("/assets/big-1.js", "gzip, br")
+	if rec.Header().Get("Content-Encoding") != "gzip" || !strings.Contains(rec.Header().Get("Content-Type"), "javascript") {
+		t.Fatalf("js not gzipped: %v", rec.Header())
+	}
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := io.ReadAll(zr); string(got) != big {
+		t.Error("gzip body differs from the file")
+	}
+	if rec := req("/assets/big-1.js", ""); rec.Header().Get("Content-Encoding") != "" || rec.Body.String() != big {
+		t.Error("raw body expected without Accept-Encoding")
+	}
+	if rec := req("/assets/big-1.js", "gzip;q=0"); rec.Header().Get("Content-Encoding") != "" {
+		t.Error("gzip;q=0 must not be gzipped")
+	}
+	if rec := req("/", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
+		t.Errorf("html not gzipped: %v", rec.Header())
+	}
+	if _, ok := s.gz["/.vite/manifest.json"]; ok {
+		t.Error("dot directory precompressed")
+	}
+}
+
+// Route.Fonts preload the faces of the route's LCP text on that route only;
+// a font the build no longer has stops the start.
+func TestRouteFonts(t *testing.T) {
+	d := dist(t)
+	for _, n := range []string{"serif-az-600-normal-Ab1-cD2e.woff2", "serif-az-600-normal-extra-Zz9xY1q.woff2"} {
+		if err := os.WriteFile(filepath.Join(d, "assets", n), []byte("wOF2"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	routes := []Route{
+		{Pattern: "/", Module: "src/pages/HomePage.tsx", Fonts: []string{"serif-az-600-normal"}},
+		{Pattern: "/ashiq/{slug}", Module: "src/pages/AshiqPage.tsx", Head: func(context.Context, map[string]string) (Head, bool) { return Head{Title: "A"}, true }},
+	}
+	s, err := New(d, "https://example.az", routes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/serif-az-600-normal-Ab1-cD2e.woff2" />`
+	if b := get(s, "/").Body.String(); !strings.Contains(b, want) || strings.Contains(b, "extra-Zz9xY1q") {
+		t.Errorf("home font preload wrong:\n%s", b)
+	}
+	if b := get(s, "/ashiq/x").Body.String(); strings.Contains(b, `as="font"`) {
+		t.Error("font preloaded on another route")
+	}
+	routes[0].Fonts = []string{"gone-700-normal"}
+	if _, err := New(d, "https://example.az", routes); err == nil {
+		t.Error("missing font accepted")
 	}
 }
