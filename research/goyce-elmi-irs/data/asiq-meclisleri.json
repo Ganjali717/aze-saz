@@ -1,0 +1,79 @@
+{
+  "id": "page-asiq-meclisleri",
+  "slug": "asiq-meclisleri",
+  "title": "Aşıq məclisləri",
+  "workflow": "draft",
+  "sourceStatus": "checking",
+  "facts": [
+    {
+      "text": "Ənənəyə görə ustad məclisi divani ilə açılır, duvaqqapma (ayaq müxəmməs, 'toy axırı') ilə bağlanır; divani 'məclisin qapısı' adlanır.",
+      "src": [
+        "https://ashygart.musigi-dunya.az/d.html",
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    },
+    {
+      "text": "Dastan gecələri dastançı aşıq tərəfindən aparılır; dastanın sonunda sevənlərin qovuşmasını tərənnüm edən duvaqqapma oxunur.",
+      "src": [
+        "https://ashygart.musigi-dunya.az/d.html"
+      ]
+    },
+    {
+      "text": "Deyişmə — aşıqlar arasında yarışın ən geniş yayılmış forması; hissə-hissə gərginləşir, kulminasiyası qıfılbənd mərhələsidir.",
+      "src": [
+        "https://ashygart.musigi-dunya.az/d.html"
+      ]
+    },
+    {
+      "text": "Meydan divanisi — baş divaninin digər adı.",
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    },
+    {
+      "text": "Məclis — aşıq, nağılçı, dərviş və s. sənətkarların çayxana, karvansara və evlərdə hər hansı hadisə münasibətilə keçirdiyi qapalı yığıncaq.",
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    },
+    {
+      "text": "Toy məclislərində aşıq havaları saz və balaban müşayiəti ilə ifa olunur; toyağası (toy idarəçisi) məclisi idarə edir.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Aşıq_havaları&oldid=8331583",
+        "https://ashygart.musigi-dunya.az/t.html"
+      ]
+    },
+    {
+      "text": "Göyçə ustadlarının 'ağır toy məclisləri' apardığı qeyd olunur (məs. Aşıq Ələsgər, Aşıq Nəcəf Daşkəndli).",
+      "src": [
+        "https://az.wikipedia.org/wiki/Aşıq_Ələsgər",
+        "https://az.wikipedia.org/wiki/Aşıq_Nəcəf_Daşkəndli"
+      ]
+    }
+  ],
+  "sazTunings": [
+    {
+      "name": "Şah pərdə kökü",
+      "alt": "Qaraçı kökü"
+    },
+    {
+      "name": "Baş pərdə kökü",
+      "alt": "Dilqəmi kökü"
+    },
+    {
+      "name": "Orta pərdə kökü",
+      "alt": "Ürfani kökü"
+    },
+    {
+      "name": "Ayaq divani kökü"
+    },
+    {
+      "name": "Bayatı",
+      "alt": "Atüstü Kərəmi"
+    }
+  ],
+  "sazTuningsSrc": [
+    "https://az.wikipedia.org/w/index.php?title=Aşıq_havaları&oldid=8331583"
+  ],
+  "notes": "Göyçəyə xas məclis ənənələri (ardıcıllıq, yerli adət) üçün sahə toplaması və elmi redaksiyanın mətni lazımdır — açıq mənbələrdə ümumi məlumat var."
+}

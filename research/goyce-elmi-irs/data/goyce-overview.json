@@ -1,0 +1,200 @@
+{
+  "id": "page-goyce-umumi",
+  "slug": "goyce-haqqinda",
+  "title": "Göyçə haqqında ümumi məlumat",
+  "workflow": "draft",
+  "sourceStatus": "checking",
+  "rights": "open",
+  "facts": [
+    {
+      "topic": "tərif",
+      "text": "Göyçə — Göyçə gölü ətrafında yerləşən tarixi mahal (bu gün Ermənistanın Geğarkunik mərzi ərazisi).",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "inzibati tarix",
+      "text": "1747–1828-ci illərdə İrəvan xanlığının mahalı, sonra İrəvan quberniyasının (Yeni Bəyazid qəzası) tərkibində olub.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "inzibati tarix",
+      "text": "Sovet rayonlaşdırmasında mahal beş rayona bölünüb: Çəmbərək, Basarkeçər, Aşağı Qaranlıq, Kəvər və Yelenovka.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "əhali",
+      "text": "1988-ci ilə qədər azərbaycanlıların kompakt yaşadığı ərazilərdən biri olub; 1948–1953-cü illərdə və 1988-ci ildə əhali deportasiya olunub.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "təsərrüfat",
+      "text": "Əhalinin əsas məşğuliyyəti: əkinçilik, maldarlıq, arıçılıq, bağçılıq, xalçaçılıq, balıqçılıq.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "coğrafiya",
+      "text": "Mahalı cənubdan Ağlağan təpəsi, Dəlik, Çənlibel dağları və Səlimgədiyi, şimaldan Murğuz və Şahdağ silsiləsi əhatə edir.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "Göyçə gölü",
+      "text": "Cənubi Qafqazın ən böyük şirin sulu gölü; dəniz səviyyəsindən təxminən 1900 m hündürlükdə.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_gölü&oldid=9175348",
+        "https://www.wikidata.org/wiki/Q181932"
+      ]
+    },
+    {
+      "topic": "Göyçə gölü",
+      "text": "Sahəsi təxminən 1270 km² (Wikidata); az.Vikipediya 1400 km² göstərir — rəqəm redaksiya tərəfindən dəqiqləşdirilməlidir. Maksimal dərinlik 81–83 m, sahil xətti ~260 km.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_gölü&oldid=9175348",
+        "https://www.wikidata.org/wiki/Q181932"
+      ],
+      "flag": "rəqəmlər mənbələr arasında fərqlidir"
+    },
+    {
+      "topic": "Göyçə gölü",
+      "text": "Gölün əsas qida mənbəyi Arpaçaydır; göl alabalığı (forel) ilə tanınır.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_gölü&oldid=9175348"
+      ]
+    },
+    {
+      "topic": "təbiət",
+      "text": "Göyçə Milli Parkı 1978-ci ildə yaradılıb.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_Milli_Parkı&oldid=8708363",
+        "https://www.wikidata.org/wiki/Q6378421"
+      ]
+    },
+    {
+      "topic": "aşıq mühiti",
+      "text": "Göyçə Azərbaycan aşıq sənətinin beşiklərindən biri sayılır; mahal Aşıq Alı, Aşıq Ələsgər, Aşıq Əsəd, Aşıq Qurban kimi ustadlar yetişdirib.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    },
+    {
+      "topic": "aşıq mühiti",
+      "text": "Ustad-şəyird xətti: Ağ Aşıq (Allahverdi) → Aşıq Alı → Aşıq Ələsgər → Nəcəf, Qurban, Əsəd, Talıb və s. (bax: research/wiki-goyce-ashiqs).",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ],
+      "internal": "relations.json"
+    },
+    {
+      "topic": "folklor",
+      "text": "\"Kitabi-Dədə Qorqud\"da rast gəlinən Göyçə gölü, Ağlağan dağı, Ayğır bulağı kimi toponimlər Göyçə ərazisi ilə əlaqələndirilir.",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Göyçə_mahalı&oldid=9133836"
+      ]
+    }
+  ],
+  "chopinVillages1829": [
+    "Bığlı Hüseyn",
+    "Zeynalağalı",
+    "Rəhmankənd",
+    "Ağqala",
+    "Əyrivəng",
+    "Qızılcıq (Əbulkəndi)",
+    "Noradüz",
+    "Qışlaq",
+    "Kəvər",
+    "Qul Əli",
+    "Kosa Məmməd",
+    "Paşakəndi",
+    "Dəliqardaş",
+    "Küzəcik",
+    "Başkənd",
+    "Heyranıs",
+    "Atamxan",
+    "Vəliağalı",
+    "Təzəkənd",
+    "Dəlikdaş",
+    "Göl",
+    "Aşağı Adyaman",
+    "Yuxarı Adyaman",
+    "Əbdülağalı",
+    "Gözəldərə",
+    "Ağqıraq",
+    "Aşağı Qaranlıq",
+    "Yuxarı Qaranlıq",
+    "Zolağac",
+    "Kolanlıqırılan",
+    "Alçalı",
+    "Qarasaqqalqışlağı",
+    "Yarpızlı",
+    "Zağalı",
+    "Qızılbulaq",
+    "Qırxbulaq",
+    "Qanlı Allahverdi",
+    "Basarkeçər",
+    "Qoşabulaq",
+    "Aşağı Keyti (Salman kəndi)",
+    "Baş Keyti",
+    "Ellicə",
+    "Daşkənd",
+    "Daş Keyti",
+    "Tatlı Qışlağı",
+    "Zərzibil",
+    "Zod",
+    "Ağyoxuş",
+    "Əyricə",
+    "Böyük Məzrə",
+    "Kiçik Məzrə",
+    "Kəsəmən",
+    "Şişqaya",
+    "Cil",
+    "Ardanış",
+    "Adatəpə",
+    "Şor Əli",
+    "Ağbulaq",
+    "Toxluca",
+    "Əzizli (Qaraqoyunlu)",
+    "Nərimanlı",
+    "Gölkənd (Qaraqoyunlu dərəsi)"
+  ],
+  "destroyedVillages1826_1829": [
+    "Buğdatəpə",
+    "Hacımumuxan",
+    "Allahverdibəy",
+    "Üçtəpə",
+    "Kərimkənd",
+    "Yuxarı Altuntaxt",
+    "Aşağı Altuntaxt",
+    "Dəmirçi Poğos",
+    "Əyricə",
+    "Atdaş",
+    "Axsaxtovuz",
+    "Karvansara",
+    "Qasımbaşı",
+    "Mədinə",
+    "Baş Gözəldərə",
+    "Xancığazoğlu",
+    "Qızılkilsə",
+    "Böyükağa",
+    "Ağkilsə",
+    "Göyçə",
+    "Sultanəli",
+    "Sətənağac",
+    "Karvansara",
+    "Əyricə",
+    "Kərimkənd",
+    "Dəli Harutyun",
+    "Qəməsar"
+  ],
+  "chopinSource": "İ. Şopen, 1829–1832-ci illər kameral siyahıyaalınması (az.Vikipediya, Göyçə mahalı məqaləsi vasitəsilə)"
+}

@@ -1,0 +1,427 @@
+[
+  {
+    "name": "Göyçəgülü",
+    "slug": "goycegulu",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "group": null,
+    "region": "Göyçə",
+    "_research": {
+      "basis": "yer adı ilə bağlı hava; şən, oynaq xarakter",
+      "src": [
+        "https://az.wikipedia.org/w/index.php?title=Aşıq_havaları&oldid=8331583",
+        "https://ashygart.musigi-dunya.az/a.html",
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    }
+  },
+  {
+    "name": "Göyçə qaytağı",
+    "slug": "goyce-qaytagi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "altNames": [
+      "Qaytağı"
+    ],
+    "tuning": "Şah pərdə",
+    "region": "Göyçə",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/g.html"
+      ]
+    }
+  },
+  {
+    "name": "Göyçə qaytarması",
+    "slug": "goyce-qaytarmasi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "region": "Göyçə",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    }
+  },
+  {
+    "name": "Göyçə gözəlləməsi",
+    "slug": "goyce-gozellemesi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "poemForm": "qoşma",
+    "region": "Göyçə",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/g.html"
+      ]
+    }
+  },
+  {
+    "name": "Göyçə gəraylısı",
+    "slug": "goyce-geraylisi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "poemForm": "gəraylı",
+    "region": "Göyçə",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    }
+  },
+  {
+    "name": "Göyçə havası",
+    "slug": "goyce-havasi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "region": "Göyçə",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    }
+  },
+  {
+    "name": "Ağır Şərili",
+    "slug": "agir-serili",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "region": "Şərili (Göyçə ilə əlaqələndirilir)",
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html",
+        "https://dergipark.org.tr/tr/download/article-file/4872769"
+      ]
+    }
+  },
+  {
+    "name": "Yastı Şərili",
+    "slug": "yasti-serili",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "created",
+        "ashiq": "ashiq-necef-daskendli",
+        "note": "lüğətdə 'Aşıq Nəcəf' — hansı Nəcəf olduğu dəqiqləşdirilməli"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/y.html"
+      ]
+    }
+  },
+  {
+    "name": "Yüngül Şərili",
+    "slug": "yungul-serili",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "altNames": [
+      "Nəcəfi"
+    ],
+    "tuning": "Şah pərdə",
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-necef-daskendli",
+        "note": "adı 'Nəcəfi' ilə bağlıdır"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/y.html"
+      ]
+    }
+  },
+  {
+    "name": "Ələsgəri",
+    "slug": "elesgeri",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "poemForm": "gəraylı",
+    "tuning": "Şah pərdə",
+    "relations": [
+      {
+        "type": "created",
+        "ashiqCandidate": "Aşıq Haqverdi Talıboğlu (Aşıq Talıbın oğlu)"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    }
+  },
+  {
+    "name": "Süsənbəri",
+    "slug": "susenberi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-allahverdi"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/s.html",
+        "https://az.wikipedia.org/w/index.php?title=Ağ_Aşıq_Allahverdi&oldid=9028819"
+      ]
+    }
+  },
+  {
+    "name": "Aşıq Musa gözəlləməsi",
+    "slug": "asiq-musa-gozellemesi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-musa",
+        "note": "hansı Aşıq Musa olduğu dəqiqləşdirilməli"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/m.html"
+      ]
+    }
+  },
+  {
+    "name": "Bir gül",
+    "slug": "bir-gul",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "performed",
+        "ashiq": "ashiq-mehemmed-rzayev"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/b.html"
+      ]
+    }
+  },
+  {
+    "name": "Bahari",
+    "slug": "bahari",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "poemForm": "gəraylı",
+    "tuning": "Şah pərdə",
+    "relations": [
+      {
+        "type": "created",
+        "ashiq": "ashiq-imran"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/b.html"
+      ]
+    }
+  },
+  {
+    "name": "İmranın divanisi",
+    "slug": "imranin-divanisi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "created",
+        "ashiq": "ashiq-imran"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/i.html"
+      ]
+    }
+  },
+  {
+    "name": "Sahibi",
+    "slug": "sahibi",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "created",
+        "ashiq": "ashiq-imran"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/s.html"
+      ]
+    }
+  },
+  {
+    "name": "Sallama bayatı",
+    "slug": "sallama-bayati",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "relations": [
+      {
+        "type": "created",
+        "ashiq": "ashiq-imran"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/s.html"
+      ]
+    }
+  },
+  {
+    "name": "Vurğunu",
+    "slug": "vurgunu",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "tuning": "Dilqəmi kökü",
+    "relations": [
+      {
+        "type": "created",
+        "ashiqCandidate": "Aşıq Ədalət Nəsibov (Aşıq Əli İmamquliyevin şəyirdi)"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/v.html"
+      ]
+    }
+  },
+  {
+    "name": "Ayaq Cəlili",
+    "slug": "ayaq-celili",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "_research": {
+      "src": [
+        "https://az.wikipedia.org/wiki/Aşıq_Nəcəf_Daşkəndli"
+      ]
+    }
+  },
+  {
+    "name": "Qəmərcan",
+    "slug": "qemercan",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "group": "aşıq təsnifi",
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-ali",
+        "note": "ilk nümunələr Aşıq Alının yaradıcılığına aid edilir"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    }
+  },
+  {
+    "name": "Qaragöz",
+    "slug": "qaragoz",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "group": "aşıq təsnifi",
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-ali"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    }
+  },
+  {
+    "name": "Qaraqız bala",
+    "slug": "qaraqiz-bala",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "group": "aşıq təsnifi",
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-ali"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    }
+  },
+  {
+    "name": "Bir gecə",
+    "slug": "bir-gece",
+    "workflow": "draft",
+    "sourceStatus": "checking",
+    "rights": "open",
+    "isSample": false,
+    "group": "aşıq təsnifi",
+    "relations": [
+      {
+        "type": "attributed",
+        "ashiq": "ashiq-ali"
+      }
+    ],
+    "_research": {
+      "src": [
+        "https://ashygart.musigi-dunya.az/a.html"
+      ]
+    }
+  }
+]
