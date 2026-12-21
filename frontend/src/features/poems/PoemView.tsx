@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Poem, PoemText } from '../../api/types';
 import { availableLayers, LAYERS, layerLabel } from './layers';
 import { paths } from '../../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { PageHead } from '../../components/ui/PageHead';
 import { Tabs } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
@@ -49,7 +49,7 @@ export function PoemView({ poem }: { poem: Poem }) {
         <div className="phead-badges">
           <StatusBadge status={poem.sourceStatus} />
           <RightsBadge rights={poem.rights} />
-          {poem.isSample && <SampleBadge />}
+          <Marks of={poem} />
         </div>
       </PageHead>
       <div className="wrap prof">

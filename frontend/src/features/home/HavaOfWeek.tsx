@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { HavaCard } from '../../api/types';
 import { paths } from '../../app/paths';
-import { SampleBadge, StatusBadge } from '../../components/ui/Badges';
+import { Marks, StatusBadge } from '../../components/ui/Badges';
 import { PlayerStub } from '../../components/ui/PlayerStub';
 import { useI18n } from '../../i18n/context';
 
@@ -20,7 +20,7 @@ export function HavaOfWeek({ hava }: { hava: HavaCard }) {
       <div className="feature-meta">
         {hava.group && <span>{hava.group}</span>}
         <StatusBadge status={hava.sourceStatus} />
-        {hava.isSample && <SampleBadge />}
+        <Marks of={hava} />
       </div>
       <PlayerStub title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} />
       <div className="actions">

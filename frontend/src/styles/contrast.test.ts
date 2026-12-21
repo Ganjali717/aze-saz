@@ -55,6 +55,18 @@ describe('text contrast (WCAG AA)', () => {
     expect(contrast(ruleColor(sel), token('night'))).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('.badge.draft text on --paper', () => {
+    const block = /\.badge\.draft\s*{([^}]*)}/.exec(ui)?.[1] ?? '';
+    const fg = /(?:^|\s)color:\s*(#[0-9a-f]{6})/i.exec(block)?.[1];
+    expect(fg).toBeTruthy();
+    expect(contrast(fg as string, token('paper'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('.badge.draft in the dark page header', () => {
+    expect(ui).toMatch(/\.phead \.badge\.draft\s*{\s*color: var\(--gold2\)/);
+    expect(contrast(token('gold2'), token('night'))).toBeGreaterThanOrEqual(4.5);
+  });
+
   it.each(['ok', 'warn', 'pom', 'sample'])('.badge.%s text on its tint', (tone) => {
     const [fg, bg] = badge(tone);
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { HavaCard as HavaCardData } from '../../api/types';
 import { paths } from '../../app/paths';
-import { StatusBadge, SampleBadge } from '../../components/ui/Badges';
+import { Marks, StatusBadge } from '../../components/ui/Badges';
 import { toneAt } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
@@ -37,9 +37,9 @@ function PassportTable({ items }: { items: HavaCardData[] }) {
           {items.map((h) => (
             <tr key={h.id}>
               <th scope="row">
-                <Link to={paths.hava(h.slug)}>{h.name}</Link> {h.isSample && <SampleBadge />}
+                <Link to={paths.hava(h.slug)}>{h.name}</Link> <Marks of={h} />
               </th>
-              <td>{h.group ?? t('meta.groupUnknown')}</td>
+              <td>{h.group || t('meta.groupUnknown')}</td>
               <td>{h.features.map((f) => option('havaFeatures', f)).join(', ') || '—'}</td>
               <td>{h.ashiqs.map((a) => a.displayName).join(', ') || '—'}</td>
               <td>

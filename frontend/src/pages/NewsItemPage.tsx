@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PrevNext } from '../components/ui/PrevNext';
@@ -25,7 +25,7 @@ export function NewsItemPage() {
             <div className="phead-badges">
               <span className="date">{formatDate(n.date, lang) ?? t('meta.dateUnknown')}</span>
               <StatusBadge status={n.sourceStatus} />
-              {n.isSample && <SampleBadge />}
+              <Marks of={n} />
             </div>
           </PageHead>
           <div className="wrap section-pad">

@@ -19,6 +19,7 @@ export function InstrumentCard({ instrument, tone }: { instrument: Instrument; t
       tags={[instrument.tradition ?? t('instruments.traditionUnknown'), build]}
       status={instrument.sourceStatus}
       isSample={instrument.isSample}
+      isDraft={instrument.isDraft}
       title={instrument.name}
       text={instrument.altNames.length > 0 && <p>{instrument.altNames.join(', ')}</p>}
       action={t('card.view')}

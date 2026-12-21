@@ -17,6 +17,7 @@ export function LessonCard({ lesson, tone }: { lesson: Lesson; tone: ArtTone }) 
       tags={[taxonomy('lesson_category', lesson.category), lesson.level ?? t('lessons.levelUnknown')]}
       status={lesson.sourceStatus}
       isSample={lesson.isSample}
+      isDraft={lesson.isDraft}
       title={lesson.title}
       titleLevel="h4"
       text={<p>{t('lessons.steps', )}: {lesson.steps.length}</p>}

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { useI18n } from '../i18n/context';
@@ -22,7 +22,7 @@ export function LessonPage() {
           <PageHead crumbs={[{ label: t('nav.lessons'), to: paths.lessons() }, { label: l.title }]} eyebrow={taxonomy('lesson_category', l.category)} title={l.title} head={{ description: describe(t('nav.lessons'), taxonomy('lesson_category', l.category), l.level) }}>
             <div className="phead-badges">
               <StatusBadge status={l.sourceStatus} />
-              {l.isSample && <SampleBadge />}
+              <Marks of={l} />
             </div>
             <p className="phead-lead">
               {t('lessons.level')}: {l.level ?? t('lessons.levelUnknown')}

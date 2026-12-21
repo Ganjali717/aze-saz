@@ -18,6 +18,7 @@ export function ArchiveCard({ item, tone }: { item: ArchiveItem; tone: ArtTone }
       tags={[taxonomy('archive_type', item.type), formatDate(item.date, lang) ?? t('meta.dateUnknown')]}
       status={item.sourceStatus}
       isSample={item.isSample}
+      isDraft={item.isDraft}
       title={item.title}
       titleLevel="h4"
       text={item.description && <p>{item.description}</p>}

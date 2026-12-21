@@ -17,9 +17,10 @@ export function HavaCard({ hava, tone }: { hava: HavaCardData; tone: ArtTone }) 
       to={paths.hava(hava.slug)}
       glyph="♪"
       tone={tone}
-      tags={[hava.group ?? t('meta.groupUnknown'), features]}
+      tags={[hava.group || t('meta.groupUnknown'), features]}
       status={hava.sourceStatus}
       isSample={hava.isSample}
+      isDraft={hava.isDraft}
       title={hava.name}
       text={
         hava.ashiqs.length > 0 && (

@@ -18,6 +18,7 @@ export function AshiqCard({ ashiq, tone }: { ashiq: AshiqCardData; tone: ArtTone
       tags={[ashiq.period ?? t('meta.periodUnknown'), place]}
       status={ashiq.sourceStatus}
       isSample={ashiq.isSample}
+      isDraft={ashiq.isDraft}
       title={ashiq.displayName}
       text={
         <p>

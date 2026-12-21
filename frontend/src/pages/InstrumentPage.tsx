@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom';
 import { paths } from '../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { ErrorBlock } from '../components/ui/ErrorBlock';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
@@ -29,7 +29,7 @@ export function InstrumentPage() {
         <div className="phead-badges">
           <StatusBadge status={ins.sourceStatus} />
           <RightsBadge rights={ins.rights} />
-          {ins.isSample && <SampleBadge />}
+          <Marks of={ins} />
         </div>
       </PageHead>
       <div className="wrap prof">

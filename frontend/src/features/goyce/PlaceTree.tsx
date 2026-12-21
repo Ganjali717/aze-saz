@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import type { Place } from '../../api/types';
 import { buildPlaceTree, type PlaceNode as Node } from './placeTree';
 import { paths } from '../../app/paths';
-import { SampleBadge } from '../../components/ui/Badges';
+import { Marks } from '../../components/ui/Badges';
 import { useLabels } from '../../lib/labels';
 
 function Branch({ node }: { node: Node }) {
@@ -12,7 +12,7 @@ function Branch({ node }: { node: Node }) {
       <div className="tree-node">
         <Link to={paths.place(node.place.slug)}>{node.place.name}</Link>
         <span className="muted small">
-          {option('placeLevels', node.place.level)} {node.place.isSample && <SampleBadge />}
+          {option('placeLevels', node.place.level)} <Marks of={node.place} />
         </span>
       </div>
       {node.children.length > 0 && (
