@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ArchiveDetail, Lesson, MediaDetail, NewsDetail, Page, PlaceDetail, Place, PublicationDetail } from '../api/types';
-import { editorial, page } from '../test/fixtures';
+import { editorial, havaCard, page } from '../test/fixtures';
 import { mockApi } from '../test/mockApi';
 import { renderWithApp } from '../test/render';
 import { AboutPage } from './AboutPage';
@@ -100,6 +100,9 @@ const place = (slug: string, name: string, level: Place['level'], parentId: stri
   parentId,
   mapX: null,
   mapY: null,
+  altNames: [],
+  lat: null,
+  lon: null,
   chain: [],
 });
 
@@ -114,13 +117,71 @@ describe('GoycePage', () => {
     </Routes>
   );
 
-  it('shows the mahal → rayon → kənd tree', async () => {
-    mockApi({ '/places': page([place('goyce', 'Göyçə', 'mahal', null), place('rayon-a', 'Rayon A', 'rayon', 'place-goyce'), place('kend-a', 'Kənd A', 'kend', 'place-rayon-a')]) });
+  it('lists every rayon with its villages, names and ashiq counts', async () => {
+    mockApi({
+      '/places': page([
+        place('goyce', 'Göyçə', 'mahal', null),
+        place('rayon-a', 'Rayon A', 'rayon', 'place-goyce'),
+        { ...place('kend-a', 'Kənd A', 'kend', 'place-rayon-a'), historicalName: 'Köhnə A', modernName: 'Yeni A' },
+        place('kend-x', 'Kənd X', 'kend', 'place-goyce'),
+      ]),
+      '/ashiqs': page([], { facets: { place: [{ value: 'kend-a', count: 3 }, { value: 'rayon-a', count: 3 }] } }),
+    });
     renderWithApp(ui, { route: '/goyce/rayonlar' });
-    const tree = await screen.findByRole('list', { name: 'Göyçənin rayonları' });
-    const kend = within(tree).getByRole('link', { name: 'Kənd A' });
-    expect(kend.closest('ul')?.closest('li')?.querySelector('a')?.textContent).toBe('Rayon A');
+    const rayon = await screen.findByRole('region', { name: /^Rayon A/ });
+    const kend = within(rayon).getByRole('link', { name: 'Kənd A' }).closest('li') as HTMLElement;
+    expect(kend.textContent).toContain('Köhnə A');
+    expect(kend.textContent).toContain('Müasir adı: Yeni A');
+    expect(await within(kend).findByText('3 aşıq')).toBeTruthy();
+    // A village without a known rayon is listed apart.
+    const loose = screen.getByRole('region', { name: 'Rayonu dəqiqləşdirilməmiş kəndlər' });
+    expect(within(loose).getByRole('link', { name: 'Kənd X' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Göyçənin rayonları' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('shows sourced facts with footnotes and the village lists of the general page', async () => {
+    const p: Page = {
+      ...editorial, id: 'pg', slug: 'goyce-umumi-melumat', section: 'goyce', title: 'Göyçə haqqında ümumi məlumat', order: 1, lead: null, body: null,
+      facts: [
+        { topic: 'tərif', text: 'Fakt bir.', sources: ['https://az.wikipedia.org/wiki/G%C3%B6y%C3%A7%C9%99'] },
+        { topic: 'tərif', text: 'Fakt iki.', sources: ['https://az.wikipedia.org/wiki/G%C3%B6y%C3%A7%C9%99', 'https://example.org/x'] },
+      ],
+      lists: [{ key: 'chopin-1829-1832', title: '', items: ['Kənd 1', 'Kənd 2'], source: 'İ. Şopen' }],
+    };
+    mockApi({ '/pages/goyce-umumi-melumat': p });
+    renderWithApp(ui, { route: '/goyce' });
+    expect(await screen.findByRole('heading', { name: 'tərif' })).toBeTruthy();
+    expect(screen.getAllByRole('link', { name: 'Mənbə 1' })).toHaveLength(2);
+    expect(screen.getByRole('link', { name: 'Mənbə 2' }).getAttribute('href')).toBe('#goyce-umumi-melumat-fn-2');
+    expect(screen.getByRole('link', { name: 'az.wikipedia.org/wiki/Göyçə' }).getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText('İ. Şopenin kameral siyahıyaalınmasında kəndlər (1829–1832)').closest('details')).toBeTruthy();
+  });
+
+  it('shows the Göyçə havas with tuning, verse form and the ashiq', async () => {
+    mockApi({
+      '/pages/goyce-medeni-muhit': { ...editorial, id: 'm', slug: 'goyce-medeni-muhit', section: 'goyce', title: 'Mədəni mühit', order: 2, lead: null, body: null, facts: [], lists: [] },
+      '/havas': page([havaCard('bahari', 'Bahari', { tuning: 'Şah pərdə', poemForm: 'gəraylı', isDraft: true, ashiqs: [{ slug: 'imran', displayName: 'Aşıq İmran', glyph: 'İ', sourceStatus: 'checking', isSample: false, relation: 'created', relationStatus: 'checking' }] })]),
+    });
+    renderWithApp(ui, { route: '/goyce/muhit' });
+    const card = (await screen.findByRole('link', { name: 'Bahari' })).closest('article') as HTMLElement;
+    expect(card.textContent).toContain('Şah pərdə');
+    expect(card.textContent).toContain('gəraylı');
+    expect(card.textContent).toContain('Aşıq İmran');
+    expect(within(card).getByText('Yoxlanılır')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Hava kataloqu →' }).getAttribute('href')).toBe('/havalar');
+  });
+
+  it('captions every picture with author, licence and source', async () => {
+    mockApi({
+      '/images': page([{ ...editorial, id: 'i', slug: 'x', title: 'Göyçə gölü', file: 'x.jpg', url: 'https://upload.wikimedia.org/wikipedia/commons/a/ab/x.jpg', pageUrl: 'https://az.wikipedia.org/wiki/Fayl:x.jpg', author: 'A. Müəllif', licenses: ['CC BY-SA 4.0'], taken: null, subject: 'place:Göyçə gölü' }]),
+      '/archive': page([]),
+    });
+    renderWithApp(ui, { route: '/goyce/fotolar' });
+    const img = await screen.findByRole('img', { name: 'Göyçə gölü' });
+    expect(img.getAttribute('src')).toMatch(/^https:\/\/upload\.wikimedia\.org\//);
+    const caption = img.closest('figure')?.querySelector('figcaption') as HTMLElement;
+    expect(caption.textContent).toContain('A. Müəllif · CC BY-SA 4.0 · mənbə');
+    expect(within(caption).getByRole('link', { name: 'mənbə' }).getAttribute('href')).toBe('https://az.wikipedia.org/wiki/Fayl:x.jpg');
   });
 
   it('keeps the map closed («Tezliklə»)', () => {
@@ -130,7 +191,7 @@ describe('GoycePage', () => {
   });
 
   it('shows the general text page by default, or says it is pending', async () => {
-    const p: Page = { ...editorial, id: 'pg', slug: 'goyce-umumi-melumat', section: 'goyce', title: 'Göyçə haqqında ümumi məlumat', order: 1, lead: null, body: null };
+    const p: Page = { ...editorial, id: 'pg', slug: 'goyce-umumi-melumat', section: 'goyce', title: 'Göyçə haqqında ümumi məlumat', order: 1, lead: null, body: null, facts: [], lists: [] };
     mockApi({ '/pages/goyce-umumi-melumat': p });
     renderWithApp(ui, { route: '/goyce' });
     expect(await screen.findByText('Məzmun elmi redaksiya tərəfindən mənbələr əsasında hazırlanacaq.')).toBeTruthy();
@@ -149,6 +210,11 @@ describe('PlacePage', () => {
   it('lists the ashiqs of a village with its chain', async () => {
     const detail: PlaceDetail = {
       ...place('kend-a', 'Kənd A', 'kend', 'place-goyce'),
+      historicalName: 'Kənd A',
+      modernName: 'Ayrk',
+      altNames: ['Այրք'],
+      lat: 40.12639,
+      lon: 45.79111,
       chain: [
         { slug: 'kend-a', name: 'Kənd A', level: 'kend' },
         { slug: 'goyce', name: 'Göyçə', level: 'mahal' },
@@ -166,6 +232,12 @@ describe('PlacePage', () => {
     );
     expect((await screen.findByRole('link', { name: 'Aşıq Ə.' })).getAttribute('href')).toBe('/ashiq/asiq-e');
     expect(screen.getAllByRole('link', { name: 'Göyçə' }).some((a) => a.getAttribute('href') === '/yer/goyce')).toBe(true);
+    // Names, coordinates as text and the closed map (EM M2.8).
+    expect(screen.getByText('Kənd A / Ayrk')).toBeTruthy();
+    expect(screen.getByText('Այրք')).toBeTruthy();
+    expect(screen.getByText('40.12639° N, 45.79111° E')).toBeTruthy();
+    expect(screen.getByText('İnteraktiv xəritə')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Siyahıda filtrlə →' }).getAttribute('href')).toBe('/ashiqlar?place=kend-a');
   });
 });
 
@@ -179,7 +251,7 @@ describe('AboutPage', () => {
     </Routes>
   );
   it('maps the short URL to the editors\' page slug', async () => {
-    const calls = mockApi({ '/pages/elmi-redaksiya': { ...editorial, id: 'x', slug: 'elmi-redaksiya', section: 'haqqinda', title: 'Elmi redaksiya', order: 2, lead: 'Redaksiya heyəti.', body: null } });
+    const calls = mockApi({ '/pages/elmi-redaksiya': { ...editorial, id: 'x', slug: 'elmi-redaksiya', section: 'haqqinda', title: 'Elmi redaksiya', order: 2, lead: 'Redaksiya heyəti.', body: null, facts: [], lists: [] } });
     renderWithApp(ui, { route: '/haqqinda/redaksiya' });
     expect(await screen.findByText('Redaksiya heyəti.')).toBeTruthy();
     expect(calls).toContain('/pages/elmi-redaksiya');

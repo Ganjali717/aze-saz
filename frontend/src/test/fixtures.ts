@@ -19,7 +19,7 @@ export function ashiqCard(slug: string, displayName: string, extra: Partial<Ashi
 }
 
 export function havaCard(slug: string, name: string, extra: Partial<HavaCard> = {}): HavaCard {
-  return { ...editorial, id: `hava-${slug}`, slug, name, group: 'Qrup I', features: ['audio'], durationSec: null, ashiqs: [], ...extra };
+  return { ...editorial, id: `hava-${slug}`, slug, name, group: 'Qrup I', features: ['audio'], durationSec: null, tuning: null, poemForm: null, region: null, ashiqs: [], ...extra };
 }
 
 export function page<T>(items: T[], extra: Partial<ListPage<T>> = {}): ListPage<T> {

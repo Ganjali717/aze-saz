@@ -1,33 +1,19 @@
 import { Link, useParams } from 'react-router-dom';
 import type { ArchiveItem } from '../api/types';
 import { goyceSections, paths, type GoyceSection } from '../app/paths';
-import { ErrorBlock } from '../components/ui/ErrorBlock';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
 import { toneAt } from '../components/ui/tone';
 import { goycePageSlug } from '../features/about/pages';
 import { TextPage } from '../features/about/TextPage';
 import { ArchiveCard } from '../features/archive/ArchiveCard';
-import { useCatalog, usePlaces } from '../features/catalog/api';
+import { useCatalog } from '../features/catalog/api';
 import { ListBody } from '../features/catalog/ListBody';
-import { PlaceTree } from '../features/goyce/PlaceTree';
+import { Districts } from '../features/goyce/Districts';
+import { Gallery } from '../features/goyce/Gallery';
+import { GoyceHavas } from '../features/goyce/GoyceHavas';
 import { useI18n } from '../i18n/context';
 import '../features/catalog/catalog.css';
-
-function Districts() {
-  const { t } = useI18n();
-  const q = usePlaces();
-  if (q.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
-  if (q.isError) return <ErrorBlock onRetry={() => void q.refetch()} />;
-  if (q.data.items.length === 0) return <p className="muted">{t('profile.emptyTab')}</p>;
-  return (
-    <>
-      <h2>{t('nav.goyce.rayonlar')}</h2>
-      <p className="muted">{t('goyce.districtsLead')}</p>
-      <PlaceTree places={q.data.items} label={t('nav.goyce.rayonlar')} />
-    </>
-  );
-}
 
 const PHOTO_FILTER = { type: 'foto-arxiv' };
 
@@ -37,6 +23,9 @@ function Photos() {
   return (
     <>
       <h2>{t('nav.goyce.fotolar')}</h2>
+      <p className="muted">{t('goyce.photosLead')}</p>
+      <Gallery />
+      <h3 className="h-gap">{t('goyce.archivePhotos')}</h3>
       <ListBody
         loading={list.isPending}
         error={list.isError}
@@ -70,9 +59,25 @@ function MapSoon() {
 }
 
 function SectionBody({ section }: { section: GoyceSection }) {
+  const { t } = useI18n();
   const slug = goycePageSlug[section];
+  if (section === 'muhit' && slug)
+    return (
+      <>
+        <TextPage slug={slug} lead={t('goyce.muhitLead')} />
+        <GoyceHavas />
+      </>
+    );
+  if (section === 'meclisler' && slug) return <TextPage slug={slug} lead={t('goyce.meclisLead')} />;
   if (slug) return <TextPage slug={slug} />;
-  if (section === 'rayonlar') return <Districts />;
+  if (section === 'rayonlar')
+    return (
+      <>
+        <h2>{t('nav.goyce.rayonlar')}</h2>
+        <p className="muted">{t('goyce.districtsLead')}</p>
+        <Districts />
+      </>
+    );
   if (section === 'fotolar') return <Photos />;
   return <MapSoon />;
 }

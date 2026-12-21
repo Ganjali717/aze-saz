@@ -56,6 +56,9 @@ export interface HavaCard extends Editorial {
   group: string | null;
   features: string[];
   durationSec: number | null;
+  tuning: string | null;
+  poemForm: string | null;
+  region: string | null;
   ashiqs: LinkedAshiq[];
 }
 
@@ -202,6 +205,9 @@ export interface Place extends Editorial {
   parentId: string | null;
   mapX: number | null;
   mapY: number | null;
+  altNames: string[];
+  lat: number | null;
+  lon: number | null;
   chain: PlaceRef[];
 }
 
@@ -288,6 +294,35 @@ export interface Page extends Editorial {
   order: number;
   lead: string | null;
   body: string | null;
+  facts: PageFact[];
+  lists: PageList[];
+}
+
+export interface PageFact {
+  topic: string | null;
+  text: string;
+  sources: string[];
+}
+
+export interface PageList {
+  key: string;
+  title: string;
+  items: string[];
+  source: string | null;
+}
+
+// A licensed Wikimedia picture (M1.6): shown with author, licence and source.
+export interface WikiImage extends Editorial {
+  id: string;
+  slug: string;
+  title: string;
+  file: string;
+  url: string;
+  pageUrl: string | null;
+  author: string | null;
+  licenses: string[];
+  taken: string | null;
+  subject: string | null;
 }
 
 export type SearchCategory = 'ashiq' | 'hava' | 'sheir' | 'kitab' | 'meqale' | 'muhit' | 'yer' | 'media' | 'ders';

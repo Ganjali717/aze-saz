@@ -1043,21 +1043,6 @@
     "note": "placeholder / demo note of the prototype"
   },
   {
-    "text": "Tarixi coğrafiya: yaşayış məntəqələrinin tarixi və müasir adları, dövr və mənbə izahı ilə.",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Mədəni mühit: aşıq sənətinin yaşadığı ictimai və mədəni kontekst.",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Aşıq məclisləri: toy, el şənlikləri və deyişmə ənənələri haqqında materiallar.",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
     "text": "Folklor: rəvayətlər, nağıllar, el adətləri və onların aşıq sənəti ilə əlaqəsi.",
     "reason": "not-built",
     "note": "Göyçə section with real data — M2.8"
@@ -1083,32 +1068,7 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Seçilmiş məkan",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Tarixi / müasir ad",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
     "text": "Mənbəyə bax →",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Bu məkanla əlaqəli aşıqlar",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Əlaqəli aşıq yoxdur",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
-    "text": "Siyahıda filtrlə →",
     "reason": "not-built",
     "note": "Göyçə section with real data — M2.8"
   },

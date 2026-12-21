@@ -23,3 +23,19 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
   }
   return (await res.json()) as T;
 }
+
+// apiGetAll follows nextCursor until a list is complete. For small
+// reference lists only (places: ~140 records); `path` carries no cursor.
+export async function apiGetAll<T>(path: string, signal?: AbortSignal): Promise<T[]> {
+  const items: T[] = [];
+  let cursor: string | null = null;
+  const sep = path.includes('?') ? '&' : '?';
+  for (let page = 0; page < 50; page++) {
+    const next: string = cursor ? `${path}${sep}cursor=${encodeURIComponent(cursor)}` : path;
+    const res: { items: T[]; nextCursor: string | null } = await apiGet(next, signal);
+    items.push(...res.items);
+    cursor = res.nextCursor;
+    if (!cursor) break;
+  }
+  return items;
+}
