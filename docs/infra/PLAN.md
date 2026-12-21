@@ -1,6 +1,6 @@
 # Инфраструктура портала — план и чек-лист закупки (этап I0)
 
-> Статус: **I0 принят EM 21.12.2026**, решения EM внесены (раздел 9).
+> Статус: **I0 принят EM 21.12.2026**. Версия 2: деплой без registry-кредов на сервере, Debian 13 (решения EM, раздел 9).
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging) — решение EM от 21.12.2026.
 > Цены проверены 20–21.12.2026 на сайтах провайдеров. Перед оплатой сверить с корзиной: тарифы у Netcup меняются, курс плавает.
 
@@ -9,7 +9,8 @@
 - Одна VPS **Netcup VPS 500 G12.5** (Вена, 64 GB) за Cloudflare Free. Бэкапы restic уходят в **Backblaze B2**: другой провайдер, ключ append-only.
 - Стоимость **≈ 200–230 ₼/год** без НДС (billing address — Азербайджан). Бюджет 300 ₼ соблюдён.
 - Медиа для MVP до 30 GB, хранятся на диске VPS. При заполнении диска на **70 %** приходит алерт, дальше решает EM: +100 GB у Netcup или перенос медиа в B2 через `FileStore`.
-- Prod деплоится только вручную: `workflow_dispatch` существующего тега `v*`, запустить может только владелец репозитория.
+- ОС — **Debian 13 (trixie)**.
+- Prod деплоится только вручную: `workflow_dispatch` существующего тега `vX.Y.Z`, запустить может только владелец репозитория. **На сервере нет кредов GHCR:** раннер скачивает образ и передаёт его на сервер по SSH (`docker save | docker load`).
 
 ## 1. Топология
 
@@ -18,7 +19,7 @@ flowchart LR
   U[Браузер] -->|HTTPS| CF[Cloudflare Free<br/>DNS · CDN · TLS · DDoS<br/>Web Analytics]
   CF -->|HTTPS, Origin cert,<br/>только IP Cloudflare| VPS
 
-  subgraph VPS[Netcup VPS 500 G12.5 · Вена · Debian 12]
+  subgraph VPS[Netcup VPS 500 G12.5 · Вена · Debian 13]
     C[Caddy :443] --> AP[api prod<br/>compose: goyce-prod]
     C --> AS[api staging<br/>compose: goyce-staging<br/>basic auth + noindex]
     AP --> PP[(postgres prod<br/>после ADR-0002)]
@@ -30,7 +31,7 @@ flowchart LR
 
   R -->|B2 API, ключ без deleteFiles,<br/>шифрование restic| B[(Backblaze B2<br/>bucket goyce-backup)]
   ADMK[Ganjali: prune раз в месяц<br/>админ-ключ из менеджера паролей] -.->|forget + prune| B
-  GH[GitHub Actions + GHCR] -->|SSH через Tailscale| VPS
+  GH[GitHub Actions<br/>pull из GHCR через GITHUB_TOKEN] -->|SSH через Tailscale, ключ deploy с forced command:<br/>docker save → gzip → docker load| VPS
   ADM[Ganjali / Infra] -->|SSH через Tailscale| VPS
   UR[UptimeRobot] -->|HTTP /api/v1/health| CF
   R -->|heartbeat| HC[Healthchecks.io]
@@ -73,7 +74,7 @@ B2: регион **EU Central (Амстердам)**. Регион выбира�
 ### 3.3. VPS — Netcup
 - [ ] Тариф **VPS 500 G12.5** (2 vCore, 4 GB RAM, 64 GB), срок **12 месяцев**.
 - [ ] Location: **Vienna (VIE)**.
-- [ ] ОС: **Debian 12** (минимальный образ).
+- [ ] ОС: **Debian 13 (trixie)** (минимальный образ). Если образа Debian 13 в списке нет, сообщить Infra: установим с ISO Debian 13 через панель SCP.
 - [ ] При заказе или первой установке добавить **публичный SSH-ключ Ganjali** (ed25519). Пароль root я не получаю и не использую.
 - [ ] IPv6 включён (бесплатно).
 - [ ] Прислать Infra: IPv4 и IPv6 сервера. Доступ к панели SCP не нужен.
@@ -105,14 +106,14 @@ B2: регион **EU Central (Амстердам)**. Регион выбира�
 
 | Доступ | Минимальные права | Где живёт | Когда |
 |---|---|---|---|
-| SSH на сервер | Публичный ключ Ganjali в `root` до I1. После I1 — пользователь `deploy`, root-вход выключен | `~deploy/.ssh/authorized_keys` | I1 |
+| SSH админа | Публичный ключ Ganjali в `root` до I1. После I1 — пользователь `ganjali` (sudo), root-вход и вход по паролю выключены | `~ganjali/.ssh/authorized_keys` | I1 |
+| SSH деплоя | Отдельный ed25519 только для пользователя `deploy` (без sudo, группа `docker`). В `authorized_keys`: `restrict,command="/usr/local/sbin/goyce-deploy-gate"` — ключ может только загрузить образ и задеплоить, shell не даёт. Без `from=` | `~deploy/.ssh/authorized_keys` (публичная часть), приватная — GitHub secret (см. 9.5) | I3 |
 | Tailscale | Сервер с тегом `tag:server`; ACL: `tag:ci` → `tag:server:22`, админ → всё | Tailscale admin | I1 |
 | Cloudflare API token | Только зона `goycheashig.az`: Zone Settings Edit, DNS Edit, SSL and Certificates Edit, Cache Rules Edit. Срок действия 90 дней | Локально у Infra на время настройки, в git не попадает. После I2 отозвать | I2 |
 | B2, сервер | Ключ на один bucket без `deleteFiles` | `/etc/goyce/backup.env`, 600 | I4 |
 | B2, админ | Ключ с `deleteFiles` для prune | Только менеджер паролей Ganjali | I4 |
-| GHCR push | `GITHUB_TOKEN` в Actions (`packages: write`), отдельный токен не нужен | — | I3 |
-| GHCR pull на сервере | **Classic PAT** Ganjali, единственный scope **`read:packages`**, срок 1 год. Fine-grained токены GHCR не поддерживает (раздел 9.5) | `/home/deploy/.docker/config.json`, 600 | I3 |
-| GitHub Secrets | `DEPLOY_SSH_KEY` (отдельный ключ CI, не ключ Ganjali), `TS_OAUTH_CLIENT_ID/SECRET`, `STAGING_BASIC_AUTH_HASH` | Repo → Settings → Secrets | I3 |
+| GHCR push и pull | `GITHUB_TOKEN` в Actions (`packages: write` при сборке, `packages: read` при деплое). **На сервере кредов GHCR нет** | — | I3 |
+| GitHub Secrets | `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID/SECRET`. На GitHub Free в приватном репо это **repository secrets**, environment secrets недоступны (9.5) | Repo → Settings → Secrets | I3 |
 | Права в репозитории | Infra-агенту хватает push в ветки `infra/*` и PR. Мерж в `main` делает EM или Ganjali | — | сейчас |
 
 Ничего из этого не передаётся в чате открытым текстом. Ключи и пароли Ganjali вводит сам в GitHub Secrets или в файлы на сервере.
@@ -154,7 +155,7 @@ Staging ограничен лимитами и не может вытеснит�
 | Что | Объём |
 |---|---:|
 | ОС и пакеты | ~4 GB |
-| Docker-образы (prod и staging, по 2 тега для отката) | ~2–3 GB |
+| Docker-образы: последние **5 тегов** приложения + caddy и postgres | ~1–2 GB |
 | Логи (ротация `max-size=10m`, `max-file=5`) и journald (лимит 500 MB) | ≤ 1 GB |
 | swap-файл | 2 GB |
 | Postgres (prod + staging) | ~1–2 GB |
@@ -188,14 +189,22 @@ Staging ограничен лимитами и не может вытеснит�
 ### 7.3. Конфигурация сервера: bash
 Идемпотентные bash-скрипты в `infra/` (`set -euo pipefail`, перед каждым изменением проверка «уже сделано?»). Ansible для одного сервера — лишняя зависимость (control node, Python, коллекции), а bash проще передать заказчику (ТЗ §20.10). Проверка идемпотентности: второй прогон выводит `0 changed`.
 
-### 7.4. CI/CD при приватном репо на GitHub Free (решение EM)
-- `deploy.yml`: push в `main` → сборка → GHCR `:sha-<short>` → автоматический деплой на staging.
-- Push тега `v*` → сборка и публикация `:vX.Y.Z`. **На prod ничего не уходит.**
-- `deploy-prod.yml`: только `workflow_dispatch` с входом `tag`. Проверки до деплоя:
-  1. `github.triggering_actor == github.repository_owner`, иначе job падает. Право write на репозиторий само по себе запустить деплой не позволяет.
-  2. Тег соответствует `^v[0-9]+\.[0-9]+\.[0-9]+$` и существует в репозитории (`git ls-remote --tags`).
-  3. Образ `ghcr.io/ganjali717/aze-saz:<tag>` уже есть в GHCR (`docker manifest inspect`). Workflow ничего не собирает, а деплоит готовый образ.
-- Откат: перед `up -d` запоминаем текущий тег. Если `/api/v1/health` не ответил 200 за 60 секунд, возвращаем предыдущий тег, workflow падает с ошибкой, в Telegram уходит алерт.
+### 7.4. CI/CD: без registry-кредов на сервере (решение EM)
+**Сборка** (`build.yml`): push в `main` и push тега `vX.Y.Z` → сборка → GHCR `:sha-<short>` (и `:vX.Y.Z` для тега). Используется только `GITHUB_TOKEN` с `packages: write`.
+
+**Доставка на сервер** (общий reusable workflow `_deploy.yml`, вызывается из staging и prod):
+1. На раннере: `docker login ghcr.io` через `GITHUB_TOKEN` (`packages: read`) → `docker pull ghcr.io/ganjali717/aze-saz:<tag>`.
+2. Раннер подключается к tailnet (`tailscale/github-action`, эфемерный узел `tag:ci`).
+3. `docker save <image> | gzip | ssh deploy@<host> load`. Ключ `deploy` с forced command `goyce-deploy-gate`, который разрешает только операции `load`, `deploy <staging|prod> <tag>` и `status`.
+4. `ssh deploy@<host> deploy <env> <tag>` — на сервере `goyce-deploy`: запоминает текущий тег → `docker compose up -d` с новым тегом → ждёт 200 от `/api/v1/health` до 60 секунд → при провале возвращает предыдущий тег и завершается с ненулевым кодом, workflow падает и шлёт алерт.
+5. После успешного деплоя на сервере остаются **последние 5 тегов** образа приложения, более старые удаляются (`docker image rm`). Тег, который сейчас запущен в prod или staging, не удаляется никогда.
+
+**Staging** (`deploy-staging.yml`): автоматически после успешной сборки `main`.
+
+**Prod** (`deploy-prod.yml`): только `workflow_dispatch` со входом `tag`. Проверки до деплоя:
+1. `github.triggering_actor == github.repository_owner`, иначе job падает.
+2. Тег соответствует `^v[0-9]+\.[0-9]+\.[0-9]+$` и существует в репозитории.
+3. Образ `:<tag>` уже есть в GHCR. Prod ничего не собирает.
 
 ### 7.5. Мониторинг и аналитика
 - **UptimeRobot Free**: `https://goycheashig.az/api/v1/health` и `https://staging.goycheashig.az/api/v1/health` (staging с basic auth), интервал 5 минут, алерты на e-mail и в Telegram. ⚠️ При интервале 5 минут алерт может прийти чуть позже, чем через 5 минут после падения. Это измерю на I5. Если не уложимся, добавлю проверку через Healthchecks.
@@ -203,9 +212,10 @@ Staging ограничен лимитами и не может вытеснит�
 - **Аналитика: Cloudflare Web Analytics.** Не использует cookie и не занимает RAM на сервере. Umami потребовал бы ~200 MB и ещё одну БД. Статистику поиска и использования материалов (ТЗ §16) Cloudflare не даёт, нужна агрегированная статистика на стороне приложения, см. запрос к Developer.
 
 ### 7.6. Бэкапы: restic → B2 (append-only)
-- restic **≥ 0.17** — официальный бинарник из GitHub releases с проверкой SHA-256 и GPG-подписи. В Debian 12 пакет restic слишком старый: fallback на hide появился в 0.15.
+- restic **≥ 0.17** — официальный бинарник из GitHub releases с проверкой SHA-256 и GPG-подписи (решение EM). Примечание: в Debian 13 есть пакет restic 0.18, он подписан архивом Debian и обновляется через unattended-upgrades. Если EM захочет, можно перейти на него.
 - Backend — **нативный `b2:`**. Если у ключа нет `deleteFiles`, restic вместо удаления файла скрывает его (hide). Поэтому lock-файлы снимаются, и `backup` работает штатно.
 - Ежедневно (cron, 03:30 UTC): `pg_dump -Fc` (после ADR-0002) → `restic backup /srv/media /var/backups/pg` → ping в Healthchecks. С ключом сервера **`forget` и `prune` не выполняются**.
+- Ежедневно после бэкапа — **`backup-integrity`**: ключом сервера (`listFiles`) ищем hide-маркеры **вне `locks/`** и сверяем число снапшотов со вчерашним. При штатной работе ключ сервера скрывает только lock-файлы, поэтому любое другое скрытие — алерт. Порядок действий — `runbook-backup-restore.md`, раздел 4.
 - Еженедельно: `restic check` (без `--read-data`) с ключом сервера, раз в месяц `--read-data-subset=10%`.
 - **Prune — отдельно и вручную, раз в месяц:** Ganjali на своём компьютере запускает `infra/backup-prune.sh`. Скрипт берёт админ-ключ B2 и пароль restic из менеджера паролей (через переменные окружения, не из файлов) и выполняет `restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`. В конце он пингует Healthchecks; если prune не было 35 дней, приходит напоминание.
   - **Почему не GitHub Action:** тогда админ-ключ и пароль restic лежали бы в GitHub Secrets вместе. Компрометация аккаунта GitHub означала бы и удаление бэкапов. Вариант с GitHub Action остаётся запасным, если ручной процесс не приживётся; это решение EM.
@@ -225,7 +235,9 @@ Staging ограничен лимитами и не может вытеснит�
 | 9.2 | Approve prod | **`workflow_dispatch`**, только существующий тег `v*`, запуск только владельцем (7.4) |
 | 9.3 | Бэкапы | **Backblaze B2**: ключ без `deleteFiles`, prune отдельным админ-ключом не с сервера, lifecycle согласован (3.4, 7.6) |
 | 9.4 | НДС | Бюджет без НДС, billing address — AZ. Если появится НДС — стоп до оплаты |
-| 9.5 | GHCR | Образ приватный, на сервере токен только для pull, файл 600. ⚠️ **Отклонение:** EM решил fine-grained токен с `packages:read`, но GitHub Packages, включая GHCR, принимает **только classic PAT**. Ставлю classic PAT с единственным scope `read:packages` и сроком 1 год; ротация описана в runbook. Нюанс: classic PAT читает все пакеты, доступные аккаунту Ganjali, а не только этот. Альтернатива без PAT — отдельный machine-user с доступом только к этому пакету. Рекомендую classic PAT |
+| 9.5 | GHCR и деплой | Образ приватный, **на сервере кредов GHCR нет**: `docker save | ssh | docker load` (7.4). Ключ деплоя — отдельный ed25519 для `deploy`, без `from=`. ⚠️ **Отклонение:** EM решил хранить ключ в **GitHub Environment secret**, но в приватном репо на GitHub Free environment secrets недоступны (нужен Pro, Team или Enterprise). Ключ ляжет в **repository secret**: его сможет прочитать любой workflow репозитория, в том числе из ветки агента. Что снижает риск: forced command на сервере (ключ не даёт shell, только загрузку образа и деплой), доступ к серверу только через tailnet, на `main` пушит только владелец. Ждёт решения EM: принять риск, GitHub Pro ($4/мес ≈ 82 ₼/год, больше резерва) или сделать репо публичным |
+| 9.7 | ОС | **Debian 13 (trixie)**; проверка скриптов в контейнере `debian:13` |
+| 9.8 | Резерв ≈ 70 ₼ | Не расходуем, держим под диск до сигнала 70 %. Второй домен — только по решению Ganjali |
 | 9.6 | Объём медиа | MVP — до 30 GB |
 
 **Открыто у Ganjali:** на кого оформить домен (FIN или VÖEN заказчика); согласие на хранение данных в ЕС; подтверждение PostgreSQL (ADR-0002). До ответа: скрипты I1 в `infra/`, Postgres не поднимается.
@@ -241,4 +253,4 @@ Staging ограничен лимитами и не может вытеснит�
 
 ## 11. Что дальше
 
-После «принято» и закупки по разделу 3 переходим к **I1** (hardening). До закупки параллельно готовлю в ветке скрипты `infra/` и проверяю их на локальной VM Debian 12.
+После «принято» и закупки по разделу 3 переходим к **I1** (hardening). До закупки параллельно готовлю в ветке скрипты `infra/` и проверяю их в контейнере `debian:13`.
