@@ -20,7 +20,7 @@ services:
     stop_signal: SIGTERM
 
   web:
-    image: node:22
+    image: node:25
     working_dir: /repo
     command: ["sh", "scripts/dev-web.sh"]
     environment:
