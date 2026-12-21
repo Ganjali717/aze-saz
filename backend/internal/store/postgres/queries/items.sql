@@ -1,0 +1,107 @@
+-- Generic queries over the items index. Filters are "field=value" keys that
+-- must all exist in item_fields (field names never contain "=", and the
+-- primary key rules out duplicates, so a count equal to the number of keys
+-- means every filter matched). Patterns are LIKE patterns over search_norm
+-- that must all match. Ordering is (sort_key, id) in byte order (COLLATE "C").
+
+-- name: ListItemIDs :many
+SELECT i.id, i.sort_key
+FROM items i
+WHERE i.kind = @kind
+  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.search_norm LIKE ALL (@patterns::text[])
+  AND cardinality(@filter_keys::text[]) = (
+      SELECT count(*) FROM item_fields x
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]))
+  AND (sqlc.arg(has_after)::boolean IS FALSE
+       OR (i.sort_key, i.id) > (sqlc.arg(after_key)::text COLLATE "C", sqlc.arg(after_id)::text COLLATE "C"))
+ORDER BY i.sort_key, i.id
+LIMIT sqlc.narg(max_rows)::integer;
+
+-- name: CountItems :one
+SELECT count(*)::integer
+FROM items i
+WHERE i.kind = @kind
+  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.search_norm LIKE ALL (@patterns::text[])
+  AND cardinality(@filter_keys::text[]) = (
+      SELECT count(*) FROM item_fields x
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]));
+
+-- name: FacetCounts :many
+-- Value counts of one field among matching items; the caller passes every
+-- filter except the facet's own, so the client can switch values.
+SELECT v.value::text AS value, count(*)::integer AS n
+FROM items i
+JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = @facet
+WHERE i.kind = @kind
+  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.search_norm LIKE ALL (@patterns::text[])
+  AND cardinality(@filter_keys::text[]) = (
+      SELECT count(*) FROM item_fields x
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]))
+GROUP BY v.value
+ORDER BY n DESC, v.value;
+
+-- name: ItemIDBySlug :one
+SELECT id FROM items
+WHERE kind = @kind AND slug = @slug AND (@all_states::boolean OR workflow = 'published');
+
+-- name: VisibleItemIDs :many
+-- Keeps the order of the input ids.
+SELECT i.id
+FROM unnest(@ids::text[]) WITH ORDINALITY AS u (id, ord)
+JOIN items i ON i.kind = @kind AND i.id = u.id COLLATE "C"
+WHERE @all_states::boolean OR i.workflow = 'published'
+ORDER BY u.ord;
+
+-- name: Neighbours :one
+-- Previous and next visible item in list order, wrapping around.
+SELECT total::integer AS total,
+       coalesce(prev_id, last_id)::text AS prev_id,
+       coalesce(next_id, first_id)::text AS next_id
+FROM (
+    SELECT slug,
+           lag(id) OVER w AS prev_id,
+           lead(id) OVER w AS next_id,
+           first_value(id) OVER whole AS first_id,
+           last_value(id) OVER whole AS last_id,
+           count(*) OVER whole AS total
+    FROM items
+    WHERE kind = @kind AND (@all_states::boolean OR workflow = 'published')
+    WINDOW w AS (ORDER BY sort_key, id),
+           whole AS (ORDER BY sort_key, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+) AS v
+WHERE slug = @slug;
+
+-- name: ItemIndex :many
+-- The stored index of one kind, for the derive() parity check.
+SELECT id, slug::text AS slug, sort_key, search_norm FROM items WHERE kind = @kind ORDER BY id;
+
+-- name: ItemFieldRows :many
+SELECT item_id, field, value FROM item_fields WHERE kind = @kind ORDER BY item_id, field, value;
+
+-- name: CountItemFields :one
+SELECT count(*)::integer FROM item_fields WHERE kind = @kind AND item_id = @item_id;
+
+-- name: UpsertItem :exec
+INSERT INTO items (kind, id, slug, workflow, source_status, rights, source_ids, editor_note, is_sample,
+                   updated_at, sort_key, search_norm)
+VALUES (@kind, @id, @slug, @workflow, @source_status, @rights, @source_ids, @editor_note, @is_sample,
+        @updated_at, @sort_key, @search_norm)
+ON CONFLICT (kind, id) DO UPDATE SET
+    slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
+    rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
+    is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
+    search_norm = EXCLUDED.search_norm;
+
+-- name: DeleteItemFields :exec
+DELETE FROM item_fields WHERE kind = @kind AND item_id = @item_id;
+
+-- name: InsertItemField :exec
+INSERT INTO item_fields (kind, item_id, field, value)
+VALUES (@kind, @item_id, @field, @value)
+ON CONFLICT DO NOTHING;
+
+-- name: DeleteItem :execrows
+DELETE FROM items WHERE kind = @kind AND id = @id;

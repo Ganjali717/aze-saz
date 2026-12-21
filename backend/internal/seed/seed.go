@@ -147,7 +147,7 @@ func (l *loader) load() (store.Dataset, error) {
 	for _, p := range places {
 		d.Places = append(d.Places, domain.Place{
 			Editorial: p.editorial(), ID: p.ID, Slug: slugOr(p.Slug, p.Name), Name: p.Name,
-			Level: p.Level, ParentID: p.Parent, MapX: p.MapX, MapY: p.MapY,
+			SortKey: search.SortKey(p.Name), Level: p.Level, ParentID: p.Parent, MapX: p.MapX, MapY: p.MapY,
 		})
 	}
 
