@@ -1,5 +1,5 @@
 """Fails when a font face declared in src/styles/fonts.css cannot draw all
-14 Azerbaijani letters. A letter counts only if it is inside the face's
+14 Azerbaijani letters or the full Russian alphabet. A letter counts only if it is inside the face's
 unicode-range AND present in that woff2 file's cmap: browsers report a font
 as available for a range even when the glyph is missing and silently fall
 back to another font (that is how Manrope lost Ə).
@@ -14,7 +14,10 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-LETTERS = "əƏıİğĞşŞçÇöÖüÜ"
+AZ = "əƏıİğĞşŞçÇöÖüÜ"
+RU = "".join(map(chr, range(ord("А"), ord("я") + 1))) + "Ёё"  # А–Я, а–я, Ё, ё
+assert len(AZ) == 14 and len(RU) == 66
+LETTERS = AZ + RU
 
 
 def ranges(spec):
@@ -45,7 +48,7 @@ def main():
             if not any((r is None or any(lo <= ord(ch) <= hi for lo, hi in r)) and ord(ch) in cmap
                        for r, cmap in entries)
         ]
-        status = "ok" if not missing else "MISSING " + " ".join(missing)
+        status = "ok" if not missing else "MISSING " + "".join(missing)
         failed |= bool(missing)
         print(f"{family:20} {weight} {style:7} {status}")
     if not faces:

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { brand } from '../../config/brand';
+import { features } from '../../config/features';
 import { useI18n } from '../../i18n/context';
-import { languages } from '../../i18n/translate';
 
 export function Topbar() {
   const { t, lang, setLang } = useI18n();
@@ -17,13 +17,12 @@ export function Topbar() {
             <Link to={paths.cms()}>{t('top.cms')}</Link>
           </nav>
           <div className="lang" role="group" aria-label={t('top.langLabel')}>
-            {languages.map((l) => (
+            {features.languages.map((l) => (
               <button
                 key={l}
                 type="button"
                 className={l === lang ? 'on' : undefined}
                 aria-pressed={l === lang}
-                title={l === 'az' ? undefined : t('top.langPending')}
                 onClick={() => {
                   setLang(l);
                 }}

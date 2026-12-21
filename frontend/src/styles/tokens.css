@@ -2,7 +2,7 @@
 :root {
   --ink: #1b1916;
   --ink2: #3a352f;
-  --muted: #7a7166;
+  --muted: #6a6257; /* prototype #7a7166 darkened: ≥4.5:1 on paper, parch and parch2 (WCAG AA) */
   --paper: #fbf7ef;
   --parch: #f3ecdf;
   --parch2: #e9dfcc;
@@ -28,5 +28,5 @@
       860 — single-column grids, topbar utility links hidden
       560 — phone: smaller paddings, header search moves into the menu */
   --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
-  --sans: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  --sans: Inter, 'Segoe UI', Arial, sans-serif;
 }

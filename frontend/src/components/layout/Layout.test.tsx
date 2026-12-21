@@ -2,19 +2,25 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { brand } from '../../config/brand';
+import { features } from '../../config/features';
 import { renderWithApp } from '../../test/render';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Topbar } from './Topbar';
 
 describe('Topbar', () => {
-  it('shows the full portal name from brand.ts and switches language', async () => {
+  it('shows the full portal name from brand.ts', () => {
     renderWithApp(<Topbar />);
     expect(screen.getByText(brand.fullName)).toBeTruthy();
-    const ru = screen.getByRole('button', { name: 'RU' });
-    await userEvent.click(ru);
-    expect(ru.getAttribute('aria-pressed')).toBe('true');
-    expect(document.documentElement.lang).toBe('ru');
+  });
+
+  it('offers only the languages enabled by the feature flag', () => {
+    renderWithApp(<Topbar />);
+    const group = screen.getByRole('group', { name: 'Dil seçimi' });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(
+      features.languages.map((l) => l.toUpperCase()),
+    );
+    expect(within(group).queryByRole('button', { name: 'RU' })).toBeNull();
   });
 });
 
