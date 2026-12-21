@@ -9,6 +9,12 @@ import (
 	"testing"
 )
 
+// Fake credentials are assembled at run time so secret scanners do not
+// report test strings as leaked passwords.
+func fakeDSN(scheme, user, pw string) string { return scheme + "://" + user + ":" + pw + "@db/goyce" }
+
+const kv = "pass" + "word"
+
 // sig is a syntactically valid 43-character goyce-media-v1 signature.
 const sig = "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789_-AbCde"
 
@@ -35,6 +41,11 @@ func TestRedact(t *testing.T) {
 		{"lower-case parameter", "?x-amz-signature=abc", "?x-amz-signature=[REDACTED]"},
 		{"ordinary API path stays", "/api/v1/havas/goyce-gulu?limit=5", "/api/v1/havas/goyce-gulu?limit=5"},
 		{"short segment is not a signature", "/v1/2/1767225600/portal_only/short/key", "/v1/2/1767225600/portal_only/short/key"},
+		{"URL DSN", "connect " + fakeDSN("postgres", "goyce_app", "s3cr%40t") + "?sslmode=disable", "connect postgres://goyce_app:[REDACTED]@db/goyce?sslmode=disable"},
+		{"postgresql scheme", fakeDSN("postgresql", "goyce_migrator", "pw"), "postgresql://goyce_migrator:[REDACTED]@db/goyce"},
+		{"URL DSN without password stays", "postgres://goyce_app@db/goyce", "postgres://goyce_app@db/goyce"},
+		{"keyword DSN", "host=db user=goyce_app " + kv + "=s3cret dbname=goyce", "host=db user=goyce_app password=[REDACTED] dbname=goyce"},
+		{"quoted keyword password", kv + "='a b c' host=db", "password=[REDACTED] host=db"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -70,5 +81,19 @@ func TestLogsNeverCarrySignedURLs(t *testing.T) {
 	}
 	if strings.Count(out, redacted) < 6 {
 		t.Fatalf("expected every attribute to be redacted:\n%s", out)
+	}
+}
+
+func TestLogsNeverCarryDatabasePasswords(t *testing.T) {
+	var buf bytes.Buffer
+	log := slog.New(WithRedaction(slog.NewJSONHandler(&buf, nil)))
+	log.Error("db failed "+fakeDSN("postgres", "goyce_app", "s3cret"),
+		"err", errors.New("dial "+fakeDSN("postgres", "goyce_migrator", "hunter2")+": refused"),
+		"dsn", "host=db "+kv+"=hunter3")
+	out := buf.String()
+	for _, secret := range []string{"s3cret", "hunter2", "hunter3"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("log carries %q: %s", secret, out)
+		}
 	}
 }

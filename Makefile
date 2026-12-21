@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 
-.PHONY: help dev dev-local down db-reset test lint glyphs build clean
+.PHONY: help dev dev-local down db-reset migrate seed test-pg sqlc test lint glyphs build clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -23,6 +23,23 @@ dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
 
 down: ## Stop the Docker dev stack
 	docker compose down
+
+# DSNs for the dev Postgres from the generated .env (never printed).
+PG_ENV = set -a && . ./.env && set +a && \
+	export MIGRATE_DATABASE_URL="postgres://goyce_migrator:$${DB_MIGRATOR_PASSWORD}@127.0.0.1:5432/goyce?sslmode=disable" \
+	       DATABASE_URL="postgres://goyce_app:$${DB_APP_PASSWORD}@127.0.0.1:5432/goyce?sslmode=disable"
+
+migrate: ## Apply migrations to the dev Postgres (role goyce_migrator)
+	@$(PG_ENV) && cd backend && go run ./cmd/api migrate up
+
+seed: ## Load the sample data into the dev Postgres (role goyce_app)
+	@$(PG_ENV) && cd backend && go run ./cmd/api seed
+
+test-pg: ## Run the PostgreSQL adapter tests against a throwaway goyce_test database
+	@sh scripts/test-pg.sh
+
+sqlc: ## Regenerate the postgres adapter queries (sqlc 1.31.1)
+	cd backend && sqlc generate
 
 db-reset: ## Drop the dev Postgres volume (roles are re-created on next start)
 	docker compose rm -sfv postgres

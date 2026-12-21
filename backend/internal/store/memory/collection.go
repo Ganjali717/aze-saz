@@ -9,10 +9,11 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/derive"
 )
 
-// entry is an item with the derived values a database would keep in columns:
-// sort key, folded search text and filter field values.
+// entry is an item with its derived index values (sort key, folded search
+// text, filter fields), the same ones the postgres adapter stores.
 type entry[T any] struct {
 	item      T
 	id, slug  string
@@ -29,12 +30,13 @@ type collection[T any] struct {
 	fields  []string
 }
 
-func newCollection[T any](fields []string, items []T, describe func(T) entry[T]) *collection[T] {
+func newCollection[T any](fields []string, items []T, describe func(T) derive.Row) *collection[T] {
 	c := &collection[T]{fields: fields, bySlug: make(map[string]int, len(items))}
 	for _, it := range items {
-		e := describe(it)
-		e.item = it
-		c.entries = append(c.entries, e)
+		r := describe(it)
+		c.entries = append(c.entries, entry[T]{
+			item: it, id: r.ID, slug: r.Slug, key: r.SortKey, text: r.SearchNorm, ed: r.Editorial, fields: r.Fields,
+		})
 	}
 	slices.SortFunc(c.entries, func(a, b entry[T]) int {
 		return cmp.Or(strings.Compare(a.key, b.key), strings.Compare(a.id, b.id))

@@ -18,6 +18,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
 
 // Set at build time: -ldflags "-X main.version=... -X main.commit=...".
@@ -29,13 +30,14 @@ var (
 const shutdownTimeout = 10 * time.Second
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:]); err != nil {
+		// Errors pass through the redacting logger: no DSN reaches stderr/stdout.
 		slog.Error("api stopped", "err", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run(args []string) error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
@@ -44,10 +46,37 @@ func run() error {
 	logger := newLogger(cfg.LogFormat)
 	slog.SetDefault(logger)
 
-	st, err := openStore(cfg.Env, logger)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	cmd := "serve"
+	if len(args) > 0 {
+		cmd, args = args[0], args[1:]
+	}
+	switch cmd {
+	case "serve":
+		if len(args) > 0 {
+			return errors.New(usage)
+		}
+		return serve(ctx, cfg, logger)
+	case "migrate":
+		return migrateCmd(ctx, cfg, logger, args)
+	case "seed":
+		if len(args) > 0 {
+			return errors.New(usage)
+		}
+		return seedCmd(ctx, cfg, logger)
+	default:
+		return errors.New(usage)
+	}
+}
+
+func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	st, closeStore, err := openStore(ctx, cfg, logger)
 	if err != nil {
 		return err
 	}
+	defer closeStore()
 
 	srv := &http.Server{
 		Addr: cfg.Addr,
@@ -65,9 +94,6 @@ func run() error {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	errCh := make(chan error, 1)
 	go func() {
@@ -90,20 +116,28 @@ func run() error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-// openStore returns the content store. Until the postgres adapter (M1.5) the
-// store lives in memory; sample data is loaded only in development and
-// staging, never in production.
-func openStore(env config.Env, logger *slog.Logger) (store.Store, error) {
-	if !seed.Enabled(env) {
-		logger.Warn("no content store configured yet: serving an empty catalog", "env", env)
-		return memory.New(store.Dataset{}), nil
+// openStore returns the content store: PostgreSQL when DATABASE_URL is set
+// (required in production), otherwise the sample data in memory
+// (development and staging only) or an empty catalog (test).
+func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (store.Store, func(), error) {
+	if cfg.DatabaseURL != "" {
+		pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+		if err != nil {
+			return nil, nil, err
+		}
+		logger.Info("content store", "kind", "postgres")
+		return postgres.New(pool), pool.Close, nil
+	}
+	if !seed.Enabled(cfg.Env) {
+		logger.Warn("no content store configured: serving an empty catalog", "env", cfg.Env)
+		return memory.New(store.Dataset{}), func() {}, nil
 	}
 	d, err := seed.Load()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	logger.Info("sample data loaded", "ashiqs", len(d.Ashiqs), "havas", len(d.Havas))
-	return memory.New(d), nil
+	logger.Info("content store", "kind", "memory", "ashiqs", len(d.Ashiqs), "havas", len(d.Havas))
+	return memory.New(d), func() {}, nil
 }
 
 // readiness checks the store and that MEDIA_DIR is writable.

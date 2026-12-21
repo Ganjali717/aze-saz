@@ -29,3 +29,10 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - `SimpleCatalog`, `DetailState`; prefetch всех детальных и текстовых страниц; исправлен `NamedRef` (`title`).
 - Бюджеты: initial JS 83.8 KB gz; LCP 1.65–1.75 с (390, throttled); CLS 0.
 - [Dev, ждёт EM]: формы təqdim / əlaqə не сделаны (стоп-условие по безопасности), сопоставление URL со slug страниц.
+
+## M2.6 — поиск, ошибки, SEO (PR #31, merged)
+
+- `/axtaris`: 7 категорий + media/ders, счётчики, подсветка через `lib/azNormalize.ts` (общие `testdata/az`), пусто, 429. 404 и 500 (`ErrorBoundary`).
+- SEO: title, description, canonical, OG и JSON-LD (Person, MusicComposition) через `PageHead`; Go отдаёт `robots.txt` (индексация только в production) и `sitemap.xml`.
+- Бюджеты: initial JS 85.5 KB gz; LCP поиска 1.8 с (390, throttled); CLS 0.
+- [Dev, ждёт EM]: SEO на клиенте до M4, `X-Robots-Tag` оставлен Infra, текст подсказки поиска («nəzərə alınmır»).
