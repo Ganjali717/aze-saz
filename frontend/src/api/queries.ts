@@ -1,5 +1,5 @@
 import { queryOptions } from '@tanstack/react-query';
-import { apiGet } from './client';
+import { apiGet, apiGetAll } from './client';
 import type { Meta } from './meta';
 import type {
   ArchiveDetail,
@@ -20,6 +20,7 @@ import type {
   Poem,
   PublicationDetail,
   SearchResult,
+  WikiImage,
 } from './types';
 
 function detail<T>(kind: string, path: string) {
@@ -73,7 +74,31 @@ export const queries = {
   places: () =>
     queryOptions({
       queryKey: ['places', 'all'],
-      queryFn: ({ signal }) => apiGet<ListPage<Place>>('/places?limit=100', signal),
+      queryFn: async ({ signal }) => {
+        const items = await apiGetAll<Place>('/places?limit=100', signal);
+        return { items, total: items.length, facets: {}, nextCursor: null };
+      },
+      staleTime: Infinity,
+    }),
+  // Ashiq counts per place slug (facet of the ashiq list; a mahal or rayon
+  // counts the ashiqs of its villages too).
+  ashiqsPerPlace: () =>
+    queryOptions({
+      queryKey: ['ashiqs', 'perPlace'],
+      queryFn: ({ signal }) => apiGet<ListPage<AshiqCard>>('/ashiqs?limit=1', signal),
+      staleTime: Infinity,
+      select: (d) => new Map((d.facets.place ?? []).map((f) => [f.value, f.count])),
+    }),
+  images: () =>
+    queryOptions({
+      queryKey: ['images', 'all'],
+      queryFn: ({ signal }) => apiGetAll<WikiImage>('/images?limit=100', signal),
+      staleTime: Infinity,
+    }),
+  goyceHavas: () =>
+    queryOptions({
+      queryKey: ['havas', 'goyce'],
+      queryFn: ({ signal }) => apiGetAll<HavaCard>('/havas?limit=100&region=G%C3%B6y%C3%A7%C9%99', signal),
       staleTime: Infinity,
     }),
   // GET /search: without `type` the API returns every category (5 hits

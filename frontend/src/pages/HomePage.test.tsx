@@ -7,7 +7,7 @@ import { HomePage } from './HomePage';
 const editorial = { sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T00:00:00Z' } as const;
 
 function hava(slug: string, name: string, extra: Partial<HavaCard> = {}): HavaCard {
-  return { ...editorial, id: `hava-${slug}`, slug, name, group: 'Qrup I', features: ['audio', 'notation'], durationSec: null, ashiqs: [], ...extra };
+  return { ...editorial, id: `hava-${slug}`, slug, name, group: 'Qrup I', features: ['audio', 'notation'], durationSec: null, tuning: null, poemForm: null, region: null, ashiqs: [], ...extra };
 }
 
 const ashiq: AshiqCard = {

@@ -24,9 +24,12 @@ const table: [pattern: string, run: (client: QueryClient, params: Record<string,
   [
     '/goyce/:section',
     (c, p) => {
-      if (p.section === 'rayonlar') return c.query(queries.places()).then(noop, noop);
+      if (p.section === 'rayonlar')
+        return Promise.all([c.query(queries.places()), c.query(queries.ashiqsPerPlace())]).then(noop, noop);
+      if (p.section === 'fotolar') return c.query(queries.images()).then(noop, noop);
       const slug = goycePageSlug[p.section as GoyceSection];
-      return slug ? c.query(queries.page(slug)).then(noop, noop) : Promise.resolve();
+      const extra = p.section === 'muhit' ? c.query(queries.goyceHavas()) : Promise.resolve();
+      return slug ? Promise.all([c.query(queries.page(slug)), extra]).then(noop, noop) : Promise.resolve();
     },
   ],
   [
