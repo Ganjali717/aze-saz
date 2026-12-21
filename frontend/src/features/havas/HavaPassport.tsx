@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { HavaDetail } from '../../api/types';
 import { paths } from '../../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { PageHead } from '../../components/ui/PageHead';
 import { PlayerStub } from '../../components/ui/PlayerStub';
 import { Tabs } from '../../components/ui/Tabs';
@@ -33,14 +33,14 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
   };
   return (
     <article>
-      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group ?? t('nav.havas')}
+      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group || t('nav.havas')}
         title={hava.name}
         head={{ description: describe(t('havas.eyebrow'), hava.group, performers), jsonLd }}
       >
         <div className="phead-badges">
           <StatusBadge status={hava.sourceStatus} />
           <RightsBadge rights={hava.rights} />
-          {hava.isSample && <SampleBadge />}
+          <Marks of={hava} />
         </div>
         <div className="phead-player">
           <PlayerStub title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} />

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PrevNext } from '../components/ui/PrevNext';
@@ -25,7 +25,7 @@ export function ArchiveItemPage() {
             <div className="phead-badges">
               <StatusBadge status={a.sourceStatus} />
               <RightsBadge rights={a.rights} />
-              {a.isSample && <SampleBadge />}
+              <Marks of={a} />
             </div>
           </PageHead>
           <div className="wrap prof">

@@ -18,6 +18,7 @@ export function PoemCard({ poem, tone }: { poem: Poem; tone: ArtTone }) {
       tags={[taxonomy('poem_genre', poem.genre), poem.topic ?? t('poems.topicUnknown')]}
       status={poem.sourceStatus}
       isSample={poem.isSample}
+      isDraft={poem.isDraft}
       title={poem.title}
       titleLevel="h4"
       text={

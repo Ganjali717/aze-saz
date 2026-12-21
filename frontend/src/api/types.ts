@@ -8,6 +8,8 @@ export interface Editorial {
   sourceStatus: SourceStatus;
   rights: Rights;
   isSample: boolean;
+  // Only in development and staging, for unpublished (imported) records.
+  isDraft?: boolean;
   updatedAt: string;
 }
 

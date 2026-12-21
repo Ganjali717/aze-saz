@@ -77,6 +77,18 @@
   background: var(--night);
   color: var(--gold2);
 }
+/* Dashed outline: an unpublished record under review (dev/staging only).
+   #7a5418 on --paper is 6.4:1 (contrast.test.ts). */
+.badge.draft {
+  background: transparent;
+  color: #7a5418;
+  border: 1px dashed #7a5418;
+}
+/* On the dark page header: --gold2 on --night is 8.6:1. */
+.phead .badge.draft {
+  color: var(--gold2);
+  border-color: var(--gold2);
+}
 .badge .dot {
   width: 6px;
   height: 6px;

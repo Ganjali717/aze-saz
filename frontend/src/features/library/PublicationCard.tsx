@@ -19,6 +19,7 @@ export function PublicationCard({ pub, tone }: { pub: Publication; tone: ArtTone
       tags={[taxonomy('pub_type', pub.type), pub.year === null ? t('meta.yearUnknown') : String(pub.year)]}
       status={pub.sourceStatus}
       isSample={pub.isSample}
+      isDraft={pub.isDraft}
       title={pub.title}
       titleLevel="h4"
       text={<p>{[pub.authors.join(', '), pub.field].filter(Boolean).join(' · ')}</p>}

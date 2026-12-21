@@ -30,7 +30,7 @@ const countItems = `-- name: CountItems :one
 SELECT count(*)::integer
 FROM items i
 WHERE i.kind = $1
-  AND ($2::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY($2::text[])
   AND i.search_norm LIKE ALL ($3::text[])
   AND cardinality($4::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -39,7 +39,7 @@ WHERE i.kind = $1
 
 type CountItemsParams struct {
 	Kind       string
-	AllStates  bool
+	Workflows  []string
 	Patterns   []string
 	FilterKeys []string
 }
@@ -47,7 +47,7 @@ type CountItemsParams struct {
 func (q *Queries) CountItems(ctx context.Context, arg CountItemsParams) (int32, error) {
 	row := q.db.QueryRow(ctx, countItems,
 		arg.Kind,
-		arg.AllStates,
+		arg.Workflows,
 		arg.Patterns,
 		arg.FilterKeys,
 	)
@@ -87,12 +87,43 @@ func (q *Queries) DeleteItemFields(ctx context.Context, arg DeleteItemFieldsPara
 	return err
 }
 
+const existingRefs = `-- name: ExistingRefs :many
+SELECT i.kind, i.id
+FROM items i
+WHERE (i.kind || '/' || i.id) = ANY($1::text[])
+`
+
+type ExistingRefsRow struct {
+	Kind string
+	ID   string
+}
+
+func (q *Queries) ExistingRefs(ctx context.Context, keys []string) ([]ExistingRefsRow, error) {
+	rows, err := q.db.Query(ctx, existingRefs, keys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExistingRefsRow{}
+	for rows.Next() {
+		var i ExistingRefsRow
+		if err := rows.Scan(&i.Kind, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const facetCounts = `-- name: FacetCounts :many
 SELECT v.value::text AS value, count(*)::integer AS n
 FROM items i
 JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = $1
 WHERE i.kind = $2
-  AND ($3::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY($3::text[])
   AND i.search_norm LIKE ALL ($4::text[])
   AND cardinality($5::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -104,7 +135,7 @@ ORDER BY n DESC, v.value
 type FacetCountsParams struct {
 	Facet      string
 	Kind       string
-	AllStates  bool
+	Workflows  []string
 	Patterns   []string
 	FilterKeys []string
 }
@@ -120,7 +151,7 @@ func (q *Queries) FacetCounts(ctx context.Context, arg FacetCountsParams) ([]Fac
 	rows, err := q.db.Query(ctx, facetCounts,
 		arg.Facet,
 		arg.Kind,
-		arg.AllStates,
+		arg.Workflows,
 		arg.Patterns,
 		arg.FilterKeys,
 	)
@@ -197,17 +228,17 @@ func (q *Queries) ItemFieldRows(ctx context.Context, kind string) ([]ItemFieldRo
 
 const itemIDBySlug = `-- name: ItemIDBySlug :one
 SELECT id FROM items
-WHERE kind = $1 AND slug = $2 AND ($3::boolean OR workflow = 'published')
+WHERE kind = $1 AND slug = $2 AND workflow = ANY($3::text[])
 `
 
 type ItemIDBySlugParams struct {
 	Kind      string
 	Slug      string
-	AllStates bool
+	Workflows []string
 }
 
 func (q *Queries) ItemIDBySlug(ctx context.Context, arg ItemIDBySlugParams) (string, error) {
-	row := q.db.QueryRow(ctx, itemIDBySlug, arg.Kind, arg.Slug, arg.AllStates)
+	row := q.db.QueryRow(ctx, itemIDBySlug, arg.Kind, arg.Slug, arg.Workflows)
 	var id string
 	err := row.Scan(&id)
 	return id, err
@@ -250,12 +281,46 @@ func (q *Queries) ItemIndex(ctx context.Context, kind string) ([]ItemIndexRow, e
 	return items, nil
 }
 
+const itemSlugs = `-- name: ItemSlugs :many
+SELECT id, slug FROM items WHERE kind = $1 AND id = ANY($2::text[])
+`
+
+type ItemSlugsParams struct {
+	Kind string
+	Ids  []string
+}
+
+type ItemSlugsRow struct {
+	ID   string
+	Slug string
+}
+
+func (q *Queries) ItemSlugs(ctx context.Context, arg ItemSlugsParams) ([]ItemSlugsRow, error) {
+	rows, err := q.db.Query(ctx, itemSlugs, arg.Kind, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemSlugsRow{}
+	for rows.Next() {
+		var i ItemSlugsRow
+		if err := rows.Scan(&i.ID, &i.Slug); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listItemIDs = `-- name: ListItemIDs :many
 
 SELECT i.id, i.sort_key
 FROM items i
 WHERE i.kind = $1
-  AND ($2::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY($2::text[])
   AND i.search_norm LIKE ALL ($3::text[])
   AND cardinality($4::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -268,7 +333,7 @@ LIMIT $8::integer
 
 type ListItemIDsParams struct {
 	Kind       string
-	AllStates  bool
+	Workflows  []string
 	Patterns   []string
 	FilterKeys []string
 	HasAfter   bool
@@ -290,7 +355,7 @@ type ListItemIDsRow struct {
 func (q *Queries) ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error) {
 	rows, err := q.db.Query(ctx, listItemIDs,
 		arg.Kind,
-		arg.AllStates,
+		arg.Workflows,
 		arg.Patterns,
 		arg.FilterKeys,
 		arg.HasAfter,
@@ -328,7 +393,7 @@ FROM (
            last_value(id) OVER whole AS last_id,
            count(*) OVER whole AS total
     FROM items
-    WHERE kind = $1 AND ($2::boolean OR workflow = 'published')
+    WHERE kind = $1 AND workflow = ANY($2::text[])
     WINDOW w AS (ORDER BY sort_key, id),
            whole AS (ORDER BY sort_key, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
 ) AS v
@@ -337,7 +402,7 @@ WHERE slug = $3
 
 type NeighboursParams struct {
 	Kind      string
-	AllStates bool
+	Workflows []string
 	Slug      string
 }
 
@@ -349,10 +414,44 @@ type NeighboursRow struct {
 
 // Previous and next visible item in list order, wrapping around.
 func (q *Queries) Neighbours(ctx context.Context, arg NeighboursParams) (NeighboursRow, error) {
-	row := q.db.QueryRow(ctx, neighbours, arg.Kind, arg.AllStates, arg.Slug)
+	row := q.db.QueryRow(ctx, neighbours, arg.Kind, arg.Workflows, arg.Slug)
 	var i NeighboursRow
 	err := row.Scan(&i.Total, &i.PrevID, &i.NextID)
 	return i, err
+}
+
+const slugOwners = `-- name: SlugOwners :many
+SELECT id, slug::text AS slug FROM items WHERE kind = $1 AND slug = ANY($2::citext[])
+`
+
+type SlugOwnersParams struct {
+	Kind  string
+	Slugs []string
+}
+
+type SlugOwnersRow struct {
+	ID   string
+	Slug string
+}
+
+func (q *Queries) SlugOwners(ctx context.Context, arg SlugOwnersParams) ([]SlugOwnersRow, error) {
+	rows, err := q.db.Query(ctx, slugOwners, arg.Kind, arg.Slugs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SlugOwnersRow{}
+	for rows.Next() {
+		var i SlugOwnersRow
+		if err := rows.Scan(&i.ID, &i.Slug); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertItem = `-- name: UpsertItem :exec
@@ -404,19 +503,19 @@ const visibleItemIDs = `-- name: VisibleItemIDs :many
 SELECT i.id
 FROM unnest($1::text[]) WITH ORDINALITY AS u (id, ord)
 JOIN items i ON i.kind = $2 AND i.id = u.id COLLATE "C"
-WHERE $3::boolean OR i.workflow = 'published'
+WHERE i.workflow = ANY($3::text[])
 ORDER BY u.ord
 `
 
 type VisibleItemIDsParams struct {
 	Ids       []string
 	Kind      string
-	AllStates bool
+	Workflows []string
 }
 
 // Keeps the order of the input ids.
 func (q *Queries) VisibleItemIDs(ctx context.Context, arg VisibleItemIDsParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, visibleItemIDs, arg.Ids, arg.Kind, arg.AllStates)
+	rows, err := q.db.Query(ctx, visibleItemIDs, arg.Ids, arg.Kind, arg.Workflows)
 	if err != nil {
 		return nil, err
 	}

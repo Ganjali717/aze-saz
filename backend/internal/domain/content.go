@@ -54,10 +54,15 @@ type Place struct {
 	SortKey    string     `json:"-"`
 	HistName   *string    `json:"historicalName"`
 	ModernName *string    `json:"modernName"`
+	AltNames   []string   `json:"altNames"`
 	Level      PlaceLevel `json:"level"`
 	ParentID   *string    `json:"parentId"`
 	MapX       *float64   `json:"mapX"`
 	MapY       *float64   `json:"mapY"`
+	// Lat and Lon are WGS84 coordinates (Wikidata), shown as text until the
+	// interactive map exists.
+	Lat *float64 `json:"lat"`
+	Lon *float64 `json:"lon"`
 }
 
 // AshiqRole is the artist's standing in the tradition.
@@ -116,6 +121,11 @@ type Hava struct {
 	Meter       *string       `json:"meter"`
 	Origin      *string       `json:"origin"`
 	Description *string       `json:"description"`
+	// Tuning is the saz tuning (kök / pərdə), PoemForm the verse form sung on
+	// the tune, Region the place the tune is tied to (e.g. "Göyçə").
+	Tuning   *string `json:"tuning"`
+	PoemForm *string `json:"poemForm"`
+	Region   *string `json:"region"`
 }
 
 // PoemText holds the four layers of a poem text (TZ §6) plus source variants.
@@ -254,6 +264,45 @@ type Page struct {
 	Order   int         `json:"order"`
 	Lead    *string     `json:"lead"`
 	Body    *string     `json:"body"`
+	// Facts are short statements, each with its own sources (footnotes);
+	// Lists are named lists (e.g. villages of a census).
+	Facts []PageFact `json:"facts"`
+	Lists []PageList `json:"lists"`
+}
+
+// PageFact is one sourced statement of a page.
+type PageFact struct {
+	Topic   *string  `json:"topic"`
+	Text    string   `json:"text"`
+	Sources []string `json:"sources"`
+}
+
+// PageList is a named list of a page with the source it comes from.
+type PageList struct {
+	Key    string   `json:"key"`
+	Title  string   `json:"title"`
+	Items  []string `json:"items"`
+	Source *string  `json:"source"`
+}
+
+// Image is a licensed picture hosted on Wikimedia (Commons or Wikipedia).
+// Only the reference is stored; the portal hotlinks URL (upload.wikimedia.org)
+// and always shows author, licence and source page with it.
+type Image struct {
+	Editorial
+	ID       string   `json:"id"`
+	Slug     string   `json:"slug"`
+	Title    string   `json:"title"`
+	SortKey  string   `json:"-"`
+	File     string   `json:"file"`
+	URL      string   `json:"url"`
+	PageURL  *string  `json:"pageUrl"`
+	Author   *string  `json:"author"`
+	Licenses []string `json:"licenses"`
+	Taken    *string  `json:"taken"`
+	// Subject says what the picture shows: an ashiq id ("ashiq-…") or a
+	// free-text place label ("place:Göyçə gölü").
+	Subject *string `json:"subject"`
 }
 
 // Source is a bibliographic or oral source that backs facts and relations.

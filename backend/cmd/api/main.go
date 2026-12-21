@@ -66,6 +66,8 @@ func run(args []string) error {
 			return errors.New(usage)
 		}
 		return seedCmd(ctx, cfg, logger)
+	case "import":
+		return importCmd(ctx, cfg, logger, args)
 	default:
 		return errors.New(usage)
 	}
@@ -125,8 +127,15 @@ func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (sto
 		if err != nil {
 			return nil, nil, err
 		}
-		logger.Info("content store", "kind", "postgres")
-		return postgres.New(pool), pool.Close, nil
+		var st store.Store = postgres.New(pool)
+		// Development and staging show drafts (imported research data) with
+		// the «Yoxlanılır» badge; production serves published items only.
+		preview := seed.Enabled(cfg.Env)
+		if preview {
+			st = store.WithPreview(st)
+		}
+		logger.Info("content store", "kind", "postgres", "draft_preview", preview)
+		return st, pool.Close, nil
 	}
 	if !seed.Enabled(cfg.Env) {
 		logger.Warn("no content store configured: serving an empty catalog", "env", cfg.Env)

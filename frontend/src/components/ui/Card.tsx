@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { SourceStatus } from '../../api/types';
-import { SampleBadge, StatusBadge } from './Badges';
+import { DraftBadge, SampleBadge, StatusBadge } from './Badges';
 import type { ArtTone } from './tone';
 
 
@@ -14,6 +14,7 @@ export interface CardProps {
   tags: [string, string];
   status: SourceStatus;
   isSample: boolean;
+  isDraft?: boolean;
   title: string;
   titleLevel?: 'h3' | 'h4';
   text?: ReactNode;
@@ -22,7 +23,7 @@ export interface CardProps {
   artExtra?: ReactNode;
 }
 
-export function Card({ to, glyph, tone, tags, status, isSample, title, titleLevel = 'h3', text, foot, action, artExtra }: CardProps) {
+export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false, title, titleLevel = 'h3', text, foot, action, artExtra }: CardProps) {
   const Title = titleLevel;
   return (
     <article className="card">
@@ -40,6 +41,11 @@ export function Card({ to, glyph, tone, tags, status, isSample, title, titleLeve
           {isSample && (
             <li>
               <SampleBadge />
+            </li>
+          )}
+          {isDraft && (
+            <li>
+              <DraftBadge />
             </li>
           )}
         </ul>

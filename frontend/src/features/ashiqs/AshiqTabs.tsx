@@ -39,7 +39,7 @@ function HavasTab({ slug }: { slug: string }) {
               {group.map((h) => (
                 <li key={h.id}>
                   <Link to={paths.hava(h.slug)}>{h.name}</Link>
-                  <span className="muted">{h.group ?? t('meta.groupUnknown')}</span>
+                  <span className="muted">{h.group || t('meta.groupUnknown')}</span>
                   <StatusBadge status={h.relationStatus} />
                 </li>
               ))}

@@ -28,6 +28,7 @@ type Store struct {
 	sources      *collection[domain.Source]
 	glossary     *collection[domain.GlossaryTerm]
 	instruments  *collection[domain.Instrument]
+	images       *collection[domain.Image]
 
 	relations  []domain.Relation
 	taxonomies []domain.Taxonomy
@@ -56,6 +57,7 @@ func New(d store.Dataset) *Store {
 		sources:      newCollection(f["source"], d.Sources, ix.Source),
 		glossary:     newCollection(f["glossary"], d.Glossary, ix.Glossary),
 		instruments:  newCollection(f["instrument"], d.Instruments, ix.Instrument),
+		images:       newCollection(f["image"], d.Images, ix.Image),
 		relations:    slices.Clone(d.Relations),
 		taxonomies:   slices.Clone(d.Taxonomies),
 		featured:     d.Featured,
@@ -76,6 +78,7 @@ func (s *Store) Pages() store.Collection[domain.Page]               { return s.p
 func (s *Store) Sources() store.Collection[domain.Source]           { return s.sources }
 func (s *Store) Glossary() store.Collection[domain.GlossaryTerm]    { return s.glossary }
 func (s *Store) Instruments() store.Collection[domain.Instrument]   { return s.instruments }
+func (s *Store) Images() store.Collection[domain.Image]             { return s.images }
 
 // Relations returns matching relations in their stored order.
 func (s *Store) Relations(_ context.Context, q store.RelationQuery) ([]domain.Relation, error) {

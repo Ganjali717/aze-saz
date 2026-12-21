@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { queries } from '../../api/queries';
-import { SampleBadge } from '../../components/ui/Badges';
+import { Marks } from '../../components/ui/Badges';
 import { ErrorBlock } from '../../components/ui/ErrorBlock';
 import { useI18n } from '../../i18n/context';
 import { isNotFound } from '../../lib/apiErrors';
@@ -16,7 +16,7 @@ export function TextPage({ slug }: { slug: string }) {
   return (
     <div className="text-page">
       <h2>
-        {p.title} {p.isSample && <SampleBadge />}
+        {p.title} <Marks of={p} />
       </h2>
       {p.lead && <p className="lead-text">{p.lead}</p>}
       {p.body ? <div className="prose">{p.body}</div> : !p.lead && <p className="muted">{t('page.textPending')}</p>}

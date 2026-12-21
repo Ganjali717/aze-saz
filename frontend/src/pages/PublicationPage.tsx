@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { SourcesInline } from '../components/ui/SourcesInline';
@@ -26,7 +26,7 @@ export function PublicationPage() {
             <div className="phead-badges">
               <StatusBadge status={p.sourceStatus} />
               <RightsBadge rights={p.rights} />
-              {p.isSample && <SampleBadge />}
+              <Marks of={p} />
             </div>
             <p className="phead-lead">{p.authors.join(', ') || t('library.authorsUnknown')}</p>
           </PageHead>

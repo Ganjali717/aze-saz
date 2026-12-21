@@ -32,7 +32,7 @@ function Passport({ hava }: { hava: HavaDetail }) {
         <dt>{t('profile.altNames')}</dt>
         <dd>{hava.altNames.length ? hava.altNames.join(', ') : '—'}</dd>
         <dt>{t('havas.group')}</dt>
-        <dd>{hava.group ?? unknown}</dd>
+        <dd>{hava.group || unknown}</dd>
         <dt>{t('hava.mode')}</dt>
         <dd>{hava.mode ?? unknown}</dd>
         <dt>{t('hava.meter')}</dt>

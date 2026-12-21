@@ -64,6 +64,22 @@ type Hava struct {
 	Meter       *string
 	Origin      *string
 	Description *string
+	Tuning      *string
+	PoemForm    *string
+	Region      *string
+}
+
+type Image struct {
+	Kind     string
+	ID       string
+	Title    string
+	File     string
+	Url      string
+	PageUrl  *string
+	Author   *string
+	Licenses []string
+	Taken    *string
+	Subject  *string
 }
 
 type Instrument struct {
@@ -146,6 +162,8 @@ type Page struct {
 	PageOrder int32
 	Lead      *string
 	Body      *string
+	Facts     []byte
+	Lists     []byte
 }
 
 type Place struct {
@@ -158,6 +176,9 @@ type Place struct {
 	ParentID       *string
 	MapX           *float64
 	MapY           *float64
+	AltNames       []string
+	Lat            *float64
+	Lon            *float64
 }
 
 type Poem struct {

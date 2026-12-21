@@ -47,8 +47,8 @@ func TestRoutesMatchSpec(t *testing.T) {
 	if !slices.Equal(inSpec, inRouter) {
 		t.Fatalf("routes and openapi.yaml differ\nrouter: %v\nspec:   %v", inRouter, inSpec)
 	}
-	if len(inRouter) != 41 {
-		t.Fatalf("M1 has %d routes, want 41 (DECISIONS 2026-12-21)", len(inRouter))
+	if len(inRouter) != 42 {
+		t.Fatalf("M1.6 has %d routes, want 42: M1 + GET /images (DECISIONS 2026-12-21)", len(inRouter))
 	}
 }
 
@@ -75,7 +75,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 		"/places", "/places/goyce", "/archive", "/archive/elyazma-numune-1",
 		"/lessons", "/lessons/mizrab-texnikasi", "/news", "/news/yubiley-tedbirleri-plani",
 		"/pages/goyce-medeni-muhit", "/sources/source-pending", "/search?q=goyce", "/search?q=qosma&type=sheir",
-		"/glossary", "/instruments", "/instruments/saz",
+		"/glossary", "/images", "/images?subject=place", "/instruments", "/instruments/saz",
 		// Error responses must match the Error schema too.
 		"/ashiqs/asiq-yox", "/havas?limit=0",
 	}

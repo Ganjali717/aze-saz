@@ -26,11 +26,45 @@ func Run(t *testing.T, open Open) {
 			"notation": s.Notations().Fields(), "place": s.Places().Fields(), "archive": s.Archive().Fields(),
 			"lesson": s.Lessons().Fields(), "news": s.News().Fields(), "page": s.Pages().Fields(),
 			"source": s.Sources().Fields(), "glossary": s.Glossary().Fields(), "instrument": s.Instruments().Fields(),
+			"image": s.Images().Fields(),
 		}
 		for kind, want := range store.CollectionFields {
 			if !slices.Equal(got[kind], want) {
 				t.Errorf("%s fields = %v, want %v", kind, got[kind], want)
 			}
+		}
+	})
+
+	t.Run("preview shows every state but archived and marks drafts", func(t *testing.T) {
+		page, err := s.Ashiqs().List(ctx, store.Query{Visibility: store.Preview})
+		mustNoErr(t, err)
+		if got, want := ashiqNames(page.Items), []string{"Alı", "Bilal", "Ələsgər", "Qaralama", "Vəli", "Yoxlama"}; !slices.Equal(got, want) {
+			t.Fatalf("preview list = %v, want %v", got, want)
+		}
+		for _, a := range page.Items {
+			if a.IsDraft != (a.Workflow != domain.WfPublished) {
+				t.Errorf("%s: IsDraft = %v in workflow %s", a.ID, a.IsDraft, a.Workflow)
+			}
+		}
+		if _, err := s.Ashiqs().BySlug(ctx, "asiq-arxiv", store.Preview); !errors.Is(err, store.ErrNotFound) {
+			t.Errorf("archived ashiq in preview: err = %v", err)
+		}
+		got, err := s.Ashiqs().ByIDs(ctx, []string{"a-draft", "a-archived", "a-veli"}, store.Preview)
+		mustNoErr(t, err)
+		if len(got) != 2 || got[0].ID != "a-draft" || !got[0].IsDraft || got[1].IsDraft {
+			t.Errorf("preview ByIDs = %+v", got)
+		}
+		wrapped := store.WithPreview(s)
+		if _, err := wrapped.Ashiqs().BySlug(ctx, "asiq-qaralama", store.PublicOnly); err != nil {
+			t.Errorf("WithPreview hides a draft: %v", err)
+		}
+		imgs, err := wrapped.Images().List(ctx, store.Query{Filters: map[string]string{store.FieldSubject: "place"}})
+		mustNoErr(t, err)
+		if len(imgs.Items) != 1 || imgs.Items[0].URL == "" || !imgs.Items[0].IsDraft {
+			t.Errorf("images = %+v", imgs.Items)
+		}
+		if p, err := s.Images().List(ctx, store.Query{}); err != nil || p.Total != 0 {
+			t.Errorf("public images = %d, %v; drafts must stay hidden", p.Total, err)
 		}
 	})
 
@@ -48,8 +82,8 @@ func Run(t *testing.T, open Open) {
 	t.Run("all states include drafts", func(t *testing.T) {
 		page, err := s.Ashiqs().List(ctx, store.Query{Visibility: store.AllStates})
 		mustNoErr(t, err)
-		if page.Total != 6 {
-			t.Fatalf("total = %d, want 6", page.Total)
+		if page.Total != 7 {
+			t.Fatalf("total = %d, want 7 (archived included)", page.Total)
 		}
 	})
 

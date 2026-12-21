@@ -62,6 +62,13 @@ func deref(s *string) string {
 	return *s
 }
 
+func nonEmpty(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return []string{s}
+}
+
 func optional(s *string) []string {
 	if s == nil {
 		return nil
@@ -150,9 +157,10 @@ func (ix *Index) Hava(h domain.Hava) Row {
 	return row(domain.KindHava, h.ID, h.Slug, h.SortKey, h.Editorial,
 		fold(append([]string{h.Name}, h.AltNames...)...),
 		map[string][]string{
-			store.FieldGroup:     {h.Group},
+			store.FieldGroup:     nonEmpty(h.Group),
 			store.FieldFeature:   features,
 			store.FieldPerformer: ix.slugs(domain.KindAshiq, ix.from(domain.KindHava, h.ID, domain.AshiqHavaTypes...)),
+			store.FieldRegion:    optional(h.Region),
 		})
 }
 
@@ -201,7 +209,7 @@ func (ix *Index) Place(p domain.Place) Row {
 		parent = ix.slugs(domain.KindPlace, []string{*p.ParentID})
 	}
 	return row(domain.KindPlace, p.ID, p.Slug, p.SortKey, p.Editorial,
-		fold(p.Name, deref(p.HistName), deref(p.ModernName)),
+		fold(append([]string{p.Name, deref(p.HistName), deref(p.ModernName)}, p.AltNames...)...),
 		map[string][]string{store.FieldLevel: {string(p.Level)}, store.FieldParent: parent})
 }
 
@@ -238,6 +246,25 @@ func (ix *Index) Source(s domain.Source) Row {
 func (ix *Index) Glossary(g domain.GlossaryTerm) Row {
 	return row(domain.KindGlossary, g.ID, g.Slug, g.SortKey, g.Editorial, fold(g.Term, deref(g.Definition)),
 		map[string][]string{store.FieldLetter: {search.Letter(g.Term)}})
+}
+
+// ImageSubjectPlace is the subject field value of pictures of places (the
+// research package names places in free text, not by id).
+const ImageSubjectPlace = "place"
+
+// Image derives an image row. Its subject field is the ashiq slug for
+// portraits and ImageSubjectPlace for pictures of places.
+func (ix *Index) Image(im domain.Image) Row {
+	var subject []string
+	if s := deref(im.Subject); s != "" {
+		if slug, ok := ix.slugByID[domain.KindAshiq][s]; ok {
+			subject = []string{slug}
+		} else if strings.HasPrefix(s, "place:") {
+			subject = []string{ImageSubjectPlace}
+		}
+	}
+	return row(domain.KindImage, im.ID, im.Slug, im.SortKey, im.Editorial,
+		fold(im.Title, deref(im.Author)), map[string][]string{store.FieldSubject: subject})
 }
 
 // Instrument derives an instrument row.
@@ -292,6 +319,9 @@ func All(d store.Dataset) []Row {
 	}
 	for _, x := range d.Instruments {
 		add(ix.Instrument(x))
+	}
+	for _, x := range d.Images {
+		add(ix.Image(x))
 	}
 	return rows
 }

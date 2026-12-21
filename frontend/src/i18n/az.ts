@@ -150,6 +150,8 @@ export const az = {
   // Cards (card standard: two tags · source status · «Nümunə»)
   'card.sample': 'Nümunə',
   'card.sampleHint': 'Nümayiş üçün maket məlumatı, real fakt deyil',
+  'card.draft': 'Yoxlanılır',
+  'card.draftHint': 'Elmi redaksiya yoxlamasındadır, hələ dərc olunmayıb',
   'card.profile': 'Profil →',
   'card.passport': 'Pasport →',
   'card.view': 'Bax →',

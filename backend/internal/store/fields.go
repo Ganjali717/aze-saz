@@ -23,12 +23,14 @@ const (
 	FieldParent    = "parent"    // place: parent place slug
 	FieldCategory  = "category"  // lesson, news: taxonomy slug
 	FieldSection   = "section"   // page: domain.PageSection
+	FieldRegion    = "region"    // hava: region the tune is tied to (e.g. Göyçə)
+	FieldSubject   = "subject"   // image: ashiq slug, or "goyce" for pictures of places
 )
 
 // CollectionFields lists the fields of every collection, keyed by kind.
 var CollectionFields = map[string][]string{
 	"ashiq":       {FieldRole, FieldPeriod, FieldPlace, FieldGenre, FieldLetter},
-	"hava":        {FieldGroup, FieldFeature, FieldPerformer},
+	"hava":        {FieldGroup, FieldFeature, FieldPerformer, FieldRegion},
 	"poem":        {FieldGenre, FieldTopic, FieldAuthor, FieldHava},
 	"publication": {FieldType, FieldField, FieldRights},
 	"media":       {FieldType, FieldKind, FieldAshiq},
@@ -41,4 +43,5 @@ var CollectionFields = map[string][]string{
 	"source":      {},
 	"glossary":    {FieldLetter},
 	"instrument":  {},
+	"image":       {FieldSubject},
 }

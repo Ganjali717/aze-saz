@@ -35,3 +35,24 @@ export function SampleBadge() {
     </span>
   );
 }
+
+// Marks an unpublished record the preview of development and staging shows
+// (imported research data under review). Production never returns one.
+export function DraftBadge() {
+  const { t } = useI18n();
+  return (
+    <span className="badge draft" title={t('card.draftHint')}>
+      {t('card.draft')}
+    </span>
+  );
+}
+
+// «Nümunə» and «Yoxlanılır» marks of a record, in this order.
+export function Marks({ of }: { of: { isSample: boolean; isDraft?: boolean } }) {
+  return (
+    <>
+      {of.isSample && <SampleBadge />}
+      {of.isDraft && <DraftBadge />}
+    </>
+  );
+}

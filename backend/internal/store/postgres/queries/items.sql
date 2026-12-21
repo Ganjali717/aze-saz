@@ -8,7 +8,7 @@
 SELECT i.id, i.sort_key
 FROM items i
 WHERE i.kind = @kind
-  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -22,7 +22,7 @@ LIMIT sqlc.narg(max_rows)::integer;
 SELECT count(*)::integer
 FROM items i
 WHERE i.kind = @kind
-  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -35,7 +35,7 @@ SELECT v.value::text AS value, count(*)::integer AS n
 FROM items i
 JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = @facet
 WHERE i.kind = @kind
-  AND (@all_states::boolean OR i.workflow = 'published')
+  AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -45,14 +45,14 @@ ORDER BY n DESC, v.value;
 
 -- name: ItemIDBySlug :one
 SELECT id FROM items
-WHERE kind = @kind AND slug = @slug AND (@all_states::boolean OR workflow = 'published');
+WHERE kind = @kind AND slug = @slug AND workflow = ANY(@workflows::text[]);
 
 -- name: VisibleItemIDs :many
 -- Keeps the order of the input ids.
 SELECT i.id
 FROM unnest(@ids::text[]) WITH ORDINALITY AS u (id, ord)
 JOIN items i ON i.kind = @kind AND i.id = u.id COLLATE "C"
-WHERE @all_states::boolean OR i.workflow = 'published'
+WHERE i.workflow = ANY(@workflows::text[])
 ORDER BY u.ord;
 
 -- name: Neighbours :one
@@ -68,7 +68,7 @@ FROM (
            last_value(id) OVER whole AS last_id,
            count(*) OVER whole AS total
     FROM items
-    WHERE kind = @kind AND (@all_states::boolean OR workflow = 'published')
+    WHERE kind = @kind AND workflow = ANY(@workflows::text[])
     WINDOW w AS (ORDER BY sort_key, id),
            whole AS (ORDER BY sort_key, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
 ) AS v
@@ -105,3 +105,14 @@ ON CONFLICT DO NOTHING;
 
 -- name: DeleteItem :execrows
 DELETE FROM items WHERE kind = @kind AND id = @id;
+
+-- name: ItemSlugs :many
+SELECT id, slug FROM items WHERE kind = @kind AND id = ANY(@ids::text[]);
+
+-- name: ExistingRefs :many
+SELECT i.kind, i.id
+FROM items i
+WHERE (i.kind || '/' || i.id) = ANY(@keys::text[]);
+
+-- name: SlugOwners :many
+SELECT id, slug::text AS slug FROM items WHERE kind = @kind AND slug = ANY(@slugs::citext[]);

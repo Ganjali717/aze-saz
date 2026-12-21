@@ -33,6 +33,7 @@ type Store struct {
 	pages        *collection[domain.Page]
 	sources      *collection[domain.Source]
 	glossary     *collection[domain.GlossaryTerm]
+	images       *collection[domain.Image]
 	instruments  *collection[domain.Instrument]
 }
 
@@ -60,6 +61,7 @@ func New(pool *pgxpool.Pool) *Store {
 		pages:        newCollection(q, domain.KindPage, fetchPages),
 		sources:      newCollection(q, domain.KindSource, fetchSources),
 		glossary:     newCollection(q, domain.KindGlossary, fetchGlossary),
+		images:       newCollection(q, domain.KindImage, fetchImages),
 		instruments:  newCollection(q, domain.KindInstrument, fetchInstruments),
 	}
 }
@@ -77,6 +79,7 @@ func (s *Store) News() store.Collection[domain.News]                { return s.n
 func (s *Store) Pages() store.Collection[domain.Page]               { return s.pages }
 func (s *Store) Sources() store.Collection[domain.Source]           { return s.sources }
 func (s *Store) Glossary() store.Collection[domain.GlossaryTerm]    { return s.glossary }
+func (s *Store) Images() store.Collection[domain.Image]             { return s.images }
 func (s *Store) Instruments() store.Collection[domain.Instrument]   { return s.instruments }
 
 // Relations returns matching relations in insertion order.

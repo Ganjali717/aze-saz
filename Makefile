@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 
-.PHONY: help dev dev-local down db-reset migrate seed test-pg sqlc test lint glyphs build clean
+.PHONY: help dev dev-local down db-reset migrate seed import test-pg sqlc test lint glyphs build clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -34,6 +34,9 @@ migrate: ## Apply migrations to the dev Postgres (role goyce_migrator)
 
 seed: ## Load the sample data into the dev Postgres (role goyce_app)
 	@$(PG_ENV) && cd backend && go run ./cmd/api seed
+
+import: ## Import the research packages as drafts into the dev Postgres (development/staging)
+	@$(PG_ENV) && cd backend && go run ./cmd/api import ../research/wiki-goyce-ashiqs/data ../research/goyce-elmi-irs/data
 
 test-pg: ## Run the PostgreSQL adapter tests against a throwaway goyce_test database
 	@sh scripts/test-pg.sh

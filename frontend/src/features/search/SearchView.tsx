@@ -6,7 +6,7 @@ import { useMeta } from '../../api/meta';
 import { queries } from '../../api/queries';
 import type { SearchCategory, SearchHit } from '../../api/types';
 import { paths } from '../../app/paths';
-import { SampleBadge } from '../../components/ui/Badges';
+import { Marks } from '../../components/ui/Badges';
 import { useI18n } from '../../i18n/context';
 import { headerCategoryValues } from './categories';
 import { Highlight } from './Highlight';
@@ -33,7 +33,7 @@ function Hits({ items, query }: { items: SearchHit[]; query: string }) {
               </span>
             )}
           </Link>
-          {h.isSample && <SampleBadge />}
+          <Marks of={h} />
         </li>
       ))}
     </ul>

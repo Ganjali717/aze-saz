@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { SourcesInline } from '../components/ui/SourcesInline';
@@ -36,7 +36,7 @@ export function PlacePage() {
           >
             <div className="phead-badges">
               <StatusBadge status={p.sourceStatus} />
-              {p.isSample && <SampleBadge />}
+              <Marks of={p} />
             </div>
           </PageHead>
           <div className="wrap prof">

@@ -33,6 +33,9 @@ type collection[T any] struct {
 func newCollection[T any](fields []string, items []T, describe func(T) derive.Row) *collection[T] {
 	c := &collection[T]{fields: fields, bySlug: make(map[string]int, len(items))}
 	for _, it := range items {
+		if m, ok := any(&it).(interface{ MarkDraft() }); ok {
+			m.MarkDraft()
+		}
 		r := describe(it)
 		c.entries = append(c.entries, entry[T]{
 			item: it, id: r.ID, slug: r.Slug, key: r.SortKey, text: r.SearchNorm, ed: r.Editorial, fields: r.Fields,
@@ -48,7 +51,7 @@ func newCollection[T any](fields []string, items []T, describe func(T) derive.Ro
 }
 
 func visible(ed domain.Editorial, v store.Visibility) bool {
-	return v == store.AllStates || ed.Published()
+	return v.Admits(ed.Workflow)
 }
 
 func (c *collection[T]) Fields() []string { return slices.Clone(c.fields) }

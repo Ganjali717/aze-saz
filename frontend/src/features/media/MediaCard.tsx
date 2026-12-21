@@ -21,6 +21,7 @@ export function MediaCard({ media, tone }: { media: MediaCardData; tone: ArtTone
       tags={[taxonomy('media_type', media.type), option('mediaKinds', media.kind)]}
       status={media.sourceStatus}
       isSample={media.isSample}
+      isDraft={media.isDraft}
       title={media.title}
       titleLevel="h4"
       artExtra={duration && <span className="dur">{duration}</span>}

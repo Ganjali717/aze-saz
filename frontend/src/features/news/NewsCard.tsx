@@ -18,6 +18,7 @@ export function NewsCard({ news, tone }: { news: News; tone: ArtTone }) {
       tags={[taxonomy('news_category', news.category), formatDate(news.date, lang) ?? t('meta.dateUnknown')]}
       status={news.sourceStatus}
       isSample={news.isSample}
+      isDraft={news.isDraft}
       title={news.title}
       titleLevel="h4"
       text={<p>{news.lead}</p>}

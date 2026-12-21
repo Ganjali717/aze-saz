@@ -80,7 +80,13 @@ func Fixture() store.Dataset {
 			ashiq("a-bilal", "Aşıq Bilal", domain.RoleIfaci, "XX əsr", nil, []string{"qosma"}, domain.WfPublished),
 			ashiq("a-draft", "Aşıq Qaralama", domain.RoleUstad, "XX əsr", nil, []string{"qosma"}, domain.WfDraft),
 			ashiq("a-review", "Aşıq Yoxlama", domain.RoleUstad, "XX əsr", nil, []string{"qosma"}, domain.WfInReview),
+			ashiq("a-archived", "Aşıq Arxiv", domain.RoleUstad, "XX əsr", nil, []string{"qosma"}, domain.WfArchived),
 		},
+		Images: []domain.Image{{
+			Editorial: ed(domain.WfDraft), ID: "img-1", Slug: "goyce-golu", Title: "Göyçə gölü", SortKey: search.SortKey("Göyçə gölü"),
+			File: "Göyçə gölü.jpg", URL: "https://upload.wikimedia.org/wikipedia/commons/a/ab/G%C3%B6y%C3%A7%C9%99_g%C3%B6l%C3%BC.jpg",
+			Licenses: []string{"CC BY-SA 4.0"}, Subject: ptr("place:Göyçə gölü"),
+		}},
 		Havas: []domain.Hava{
 			hava("h-goyce", "Göyçə gülü", []string{"Göyçəgülü"}, "Qrup I", domain.WfPublished),
 			hava("h-ruhani", "Ruhani", []string{}, "Qrup I", domain.WfPublished),

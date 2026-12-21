@@ -2,7 +2,7 @@ import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { AshiqDetail } from '../../api/types';
 import { paths } from '../../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { LinkedAshiqs } from '../../components/ui/LinkedAshiqs';
 import { PageHead } from '../../components/ui/PageHead';
 import { Tabs, type TabDef } from '../../components/ui/Tabs';
@@ -61,7 +61,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
         <div className="phead-badges">
           <StatusBadge status={ashiq.sourceStatus} />
           <RightsBadge rights={ashiq.rights} />
-          {ashiq.isSample && <SampleBadge />}
+          <Marks of={ashiq} />
         </div>
         {ashiq.altNames.length > 0 && (
           <p className="phead-lead">

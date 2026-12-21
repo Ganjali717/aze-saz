@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
-import { RightsBadge, SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PlayerStub } from '../components/ui/PlayerStub';
@@ -28,7 +28,7 @@ export function MediaPage() {
             <div className="phead-badges">
               <StatusBadge status={m.sourceStatus} />
               <RightsBadge rights={m.rights} />
-              {m.isSample && <SampleBadge />}
+              <Marks of={m} />
             </div>
             {m.kind !== 'image' && (
               <div className="phead-player">
