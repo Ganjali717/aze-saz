@@ -10,6 +10,8 @@ const noop = () => undefined;
 const table: [pattern: string, run: (client: QueryClient, params: Record<string, string | undefined>) => Promise<void>][] = [
   ['/', (c) => Promise.all([c.query(queries.home()).then(noop, noop), c.query(queries.instrument('saz')).then(noop, noop)]).then(() => undefined)],
   ['/ashiq/:slug', (c, p) => (p.slug ? c.query(queries.ashiq(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/hava/:slug', (c, p) => (p.slug ? c.query(queries.hava(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/seir/:slug', (c, p) => (p.slug ? c.query(queries.poem(p.slug)).then(noop, noop) : Promise.resolve())],
   ['/ashiqlar/ustad-sagird', (c) => c.query(queries.lineage()).then(noop, noop)],
   ['/ashiq-aletleri/:slug', (c, p) => (p.slug ? c.query(queries.instrument(p.slug)).then(noop, noop) : Promise.resolve())],
 ];

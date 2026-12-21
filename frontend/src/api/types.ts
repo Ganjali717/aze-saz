@@ -160,7 +160,7 @@ export interface PoemText {
   transcription: string | null;
   normalized: string | null;
   published: string | null;
-  variants: unknown[];
+  variants: { sourceId: string; text: string }[];
 }
 
 export interface Poem extends Editorial {
@@ -200,4 +200,25 @@ export interface Place extends Editorial {
   mapX: number | null;
   mapY: number | null;
   chain: PlaceRef[];
+}
+
+export interface HavaDetail extends HavaCard {
+  altNames: string[];
+  mode: string | null;
+  meter: string | null;
+  origin: string | null;
+  description: string | null;
+  instruments: NamedRef[];
+  counts: { recordings: number; notations: number; poems: number; publications: number; sources: number };
+  prev: HavaRef | null;
+  next: HavaRef | null;
+}
+
+export interface Notation extends Editorial {
+  id: string;
+  slug: string;
+  title: string;
+  havaId: string;
+  note: string | null;
+  hava?: HavaRef;
 }

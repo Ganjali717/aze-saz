@@ -8,3 +8,10 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - Общий стандарт карточки, скелетоны, скрытие пустых слотов, ошибка с повтором; maskable-иконка 512.
 - Бюджеты: initial JS 73.4 KB gz; CLS 0.0006; LCP 2.0 с (390 px, slow 4G, CPU ×4).
 - [Dev, ждёт EM]: порядок блоков, панель хавы недели над сеткой из 6, точки сааза из прототипа, затемнённые бейджи, preload картинки hero.
+
+## M2.3 — aşıqlar (PR #27, merged)
+
+- Каталог `/ashiqlar`: AZ-порядок из API, алфавит, фасеты в URL, «Daha çox» по курсору, вид «Dövrlər». Профиль с вкладками, хавы разделены по типу связи, sticky колонка фактов. Ustad-şagird дерево, Aşıq alətləri.
+- Общие блоки каталога (`features/catalog`, `Tabs`, `PageHead`); e2e главная → ашыг → хавы.
+- Бюджеты: initial JS 80.3 KB gz; LCP 1.6–1.9 с (390, slow 4G, CPU ×4); CLS ≤ 0.033.
+- [Dev, ждёт EM]: дерево вместо SVG-графа, «Daha çox» вместо бесконечной прокрутки, чанк `shared` + prefetch данных маршрута.

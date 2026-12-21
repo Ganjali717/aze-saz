@@ -7,7 +7,7 @@ import { MemoryRouter, useRoutes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../app/routes';
 import { I18nProvider } from '../i18n/I18nProvider';
-import { ashiqCard, ashiqDetail, homeData, linkedHava, page } from './fixtures';
+import { ashiqCard, ashiqDetail, havaDetail, homeData, linkedHava, page } from './fixtures';
 import { mockApi } from './mockApi';
 import { sampleMeta } from './render';
 
@@ -39,20 +39,22 @@ describe('critical paths', () => {
     vi.unstubAllGlobals();
   });
 
-  it('home → featured ashiq → profile → hava tab', async () => {
+  it('home → featured ashiq → profile → hava passport', async () => {
     mockApi({
       ...base,
       '/home': homeData({ ashiqs: [ashiqCard('asiq-e', 'Aşıq Ə.')] }),
       '/ashiqs/asiq-e': ashiqDetail('asiq-e', 'Aşıq Ə.', { counts: { poems: 0, havas: 1, media: 0, publications: 0, sources: 0, links: 0 } }),
       '/ashiqs/asiq-e/havas': page([linkedHava('goyce-gulu', 'Göyçə gülü', 'attributed')]),
+      '/havas/goyce-gulu': havaDetail('goyce-gulu', 'Göyçə gülü'),
     });
     start('/');
     const featured = await screen.findByRole('region', { name: 'Seçilmiş aşıqlar' });
     await userEvent.click(await within(featured).findByRole('link', { name: 'Aşıq Ə.' }));
     expect((await screen.findByRole('heading', { level: 1, name: 'Aşıq Ə.' })).textContent).toBe('Aşıq Ə.');
     await userEvent.click(screen.getByRole('tab', { name: /Havalar/ }));
-    const link = await screen.findByRole('link', { name: 'Göyçə gülü' });
-    expect(link.getAttribute('href')).toBe('/hava/goyce-gulu');
+    await userEvent.click(await screen.findByRole('link', { name: 'Göyçə gülü' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Pasport' }).getAttribute('aria-selected')).toBe('true');
   });
 
   // jsdom is 1024 px wide, so the desktop nav is hidden: go via the menu.

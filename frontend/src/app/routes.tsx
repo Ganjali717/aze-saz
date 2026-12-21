@@ -3,11 +3,16 @@ import { Layout } from '../components/layout/Layout';
 import {
   AshiqPage,
   AshiqsPage,
+  HavaPage,
+  HavasPage,
   HomePage,
   InstrumentPage,
   InstrumentsPage,
   LineagePage,
+  NotationsPage,
   NotFoundPage,
+  PoemPage,
+  PoemsPage,
   SectionStubPage,
 } from './lazyPages';
 
@@ -16,11 +21,6 @@ const stub = <SectionStubPage />;
 // Section routes are stubs until their M2.x stage replaces them.
 // Paths mirror app/paths.ts.
 const sectionPaths = [
-  'havalar',
-  'hava/:slug',
-  'notlar',
-  'seirler',
-  'seir/:slug',
   'kitabxana',
   'kitabxana/:slug',
   'media',
@@ -49,6 +49,11 @@ export const routes: RouteObject[] = [
       { path: 'ashiq/:slug', element: <AshiqPage /> },
       { path: 'ashiq-aletleri', element: <InstrumentsPage /> },
       { path: 'ashiq-aletleri/:slug', element: <InstrumentPage /> },
+      { path: 'havalar', element: <HavasPage /> },
+      { path: 'hava/:slug', element: <HavaPage /> },
+      { path: 'notlar', element: <NotationsPage /> },
+      { path: 'seirler', element: <PoemsPage /> },
+      { path: 'seir/:slug', element: <PoemPage /> },
       ...sectionPaths.map((path) => ({ path, element: stub })),
       { path: '*', element: <NotFoundPage /> },
     ],

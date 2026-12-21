@@ -142,3 +142,22 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - основной запрос страницы стартует вместе с её lazy-чанком (`app/prefetch.ts`);
   - LCP на телефоне было 2.8–3.1 с, стало 1.6–1.9 с; initial JS 80.3 KB gz.
 - Dev-зависимостей не добавлял. Тестовые хелперы: `src/test/mockApi.ts`, `src/test/fixtures.ts`.
+
+## 2026-12-21 — M2.4 havalar və şeirlər (решения Developer)
+
+- **[Dev, ждёт EM]** `/havalar?view=passport` — таблица паспортов: hava · qrup · materiallar · aşıqlar · status. Сортировка как в API, фильтры те же, что у карточек.
+- **[Dev, ждёт EM]** Паспорт хавы (`/hava/:slug`):
+  - плеер-заглушка в шапке;
+  - вкладки Pasport / İfalar / Not yazıları / Şeirlər / Nəşrlər / Mənbələr (`?tab=not` совпадает со ссылкой с главной);
+  - навигация «əvvəlki / növbəti» берётся из `prev`/`next`;
+  - lad, ölçü, mənşə со значением null показываются как «Məlum deyil»;
+  - связи с ашыгами разделены: yaradıcısı / ifaçıları / aid edildiyi.
+- **[Dev, ждёт EM]** Текст стиха — вкладки только для существующих слоёв, порядок: nəşr mətni → orijinal → transkripsiya → müasir yazı → variantlar (с `sourceId`). Слоёв нет → «Mətn mənbə ilə yoxlandıqdan sonra əlavə ediləcək». В сиде текстов нет, сами тексты не придумываем.
+- **[Dev, ждёт EM]** `/seirler?view=topic` группирует записи по теме в порядке фасета `topic`. Подписи фасетов author / performer / hava берутся из `/ashiqs?limit=100` и `/havas?limit=100` (каталоги маленькие). Когда записей станет больше 100, нужен эндпоинт имён.
+- **[Dev, ждёт EM]** У нот (`/notlar`) нет файла до M3.5, рядом с записью стоит пометка «Not faylı tezliklə».
+- **Принято к сведению (EM, 2026-12-21):** после M1.5 отдельной задачей идёт M1.6 — импорт research-пакетов (`api import research/wiki-goyce-ashiqs/data`):
+  - только development и staging;
+  - workflow=draft;
+  - поля `_research` кладутся в `editor_note` как JSON;
+  - идемпотентный upsert по id, связи — через `Relation.Valid()`;
+  - кандидатов из `ashiq-candidates.json` автоматически не создаём.

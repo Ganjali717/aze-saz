@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { AshiqDetail, HavaRelation, LinkedHava, MediaCard as MediaCardData, Poem, Publication, Source } from '../../api/types';
 import { paths } from '../../app/paths';
 import { StatusBadge } from '../../components/ui/Badges';
+import { SubState } from '../../components/ui/SubState';
 import { toneAt } from '../../components/ui/tone';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
@@ -11,22 +12,6 @@ import { MediaCard } from '../media/MediaCard';
 import { PublicationCard } from '../library/PublicationCard';
 
 export type AshiqTab = 'bio' | 'havalar' | 'seirler' | 'media' | 'nesrler' | 'menbeler';
-
-function SubState({ loading, error, empty, retry }: { loading: boolean; error: boolean; empty: boolean; retry: () => void }) {
-  const { t } = useI18n();
-  if (loading) return <div className="sub-skeleton skeleton" aria-busy="true" />;
-  if (error)
-    return (
-      <div className="notice" role="alert">
-        {t('list.error')}{' '}
-        <button type="button" className="link" onClick={retry}>
-          {t('common.retry')}
-        </button>
-      </div>
-    );
-  if (empty) return <p className="muted">{t('profile.emptyTab')}</p>;
-  return null;
-}
 
 // Hava relations are shown separately (EM M2.3): created, performed and
 // attributed are different claims with different evidence.

@@ -1,5 +1,5 @@
 import { Fragment } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { AshiqDetail } from '../../api/types';
 import { paths } from '../../app/paths';
 import { RightsBadge, SampleBadge, StatusBadge } from '../../components/ui/Badges';
@@ -8,6 +8,7 @@ import { PageHead } from '../../components/ui/PageHead';
 import { Tabs, type TabDef } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
+import { useTabParam } from '../../lib/useTabParam';
 import { AshiqTabContent, type AshiqTab } from './AshiqTabs';
 
 const TAB_IDS: AshiqTab[] = ['bio', 'havalar', 'seirler', 'media', 'nesrler', 'menbeler'];
@@ -22,9 +23,7 @@ function years(a: AshiqDetail, unknown: string): string {
 export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
   const { t } = useI18n();
   const { option, taxonomy } = useLabels();
-  const [search, setSearch] = useSearchParams();
-  const raw = search.get('tab');
-  const tab: AshiqTab = TAB_IDS.includes(raw as AshiqTab) ? (raw as AshiqTab) : 'bio';
+  const [tab, selectTab] = useTabParam(TAB_IDS);
   const c = ashiq.counts;
   const tabs: TabDef[] = [
     { id: 'bio', label: t('profile.tab.bio') },
@@ -55,17 +54,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
             tabs={tabs}
             selected={tab}
             label={t('profile.tabsLabel')}
-            onSelect={(id) => {
-              setSearch(
-                (prev) => {
-                  const next = new URLSearchParams(prev);
-                  if (id === 'bio') next.delete('tab');
-                  else next.set('tab', id);
-                  return next;
-                },
-                { replace: true },
-              );
-            }}
+            onSelect={selectTab}
           >
             <AshiqTabContent tab={tab} ashiq={ashiq} />
           </Tabs>
