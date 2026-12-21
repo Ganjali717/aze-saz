@@ -1,256 +1,278 @@
-# Инфраструктура портала — план и чек-лист закупки (этап I0)
+# Инфраструктура портала — план
 
-> Статус: **I0 принят EM 21.12.2026**. Версия 2: деплой без registry-кредов на сервере, Debian 13 (решения EM, раздел 9).
-> Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging) — решение EM от 21.12.2026.
-> Цены проверены 20–21.12.2026 на сайтах провайдеров. Перед оплатой сверить с корзиной: тарифы у Netcup меняются, курс плавает.
+> Статус: **I0 принят EM 21.12.2026.** Версия 3: Cloudflare Tunnel и Access, SSH только через Tailscale, требования безопасности I2–I5, структура `infra/` (решения EM, раздел 10).
+> Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
+> Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
+> Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
 
 ## 0. Коротко
 
-- Одна VPS **Netcup VPS 500 G12.5** (Вена, 64 GB) за Cloudflare Free. Бэкапы restic уходят в **Backblaze B2**: другой провайдер, ключ append-only.
-- Стоимость **≈ 200–230 ₼/год** без НДС (billing address — Азербайджан). Бюджет 300 ₼ соблюдён.
-- Медиа для MVP до 30 GB, хранятся на диске VPS. При заполнении диска на **70 %** приходит алерт, дальше решает EM: +100 GB у Netcup или перенос медиа в B2 через `FileStore`.
-- ОС — **Debian 13 (trixie)**.
-- Prod деплоится только вручную: `workflow_dispatch` существующего тега `vX.Y.Z`, запустить может только владелец репозитория. **На сервере нет кредов GHCR:** раннер скачивает образ и передаёт его на сервер по SSH (`docker save | docker load`).
+- Одна VPS **Netcup VPS 500 G12.5** (Вена, 2 vCPU, 4 GB, 64 GB), ОС **Debian 13 (trixie)**.
+- **Снаружи на VPS не открыт ни один порт.** Веб-трафик идёт через **Cloudflare Tunnel**: `cloudflared` сам устанавливает исходящее соединение, поэтому IP origin не виден, а 80/443 закрыты. SSH доступен **только через Tailscale**. Порт 22 открыт лишь на время первичной настройки.
+- Cloudflare Free: WAF (Free Managed Ruleset), Bot Fight Mode, rate limit на формы и вход. `/cms` и `/api/v1/cms/*` закрыты **Cloudflare Access** (Zero Trust Free, allowlist e-mail редакторов).
+- Деплой: раннер скачивает образ из GHCR через `GITHUB_TOKEN` и передаёт его по SSH через tailnet (`docker save | docker load`). **На сервере нет кредов GHCR.** Prod — только вручную, только существующий тег `vX.Y.Z`, только владелец репозитория.
+- Бэкапы: restic → **Backblaze B2**, ключ сервера без `deleteFiles`. Скрытые версии хранятся 30 дней, prune вручную раз в месяц.
+- Стоимость **≈ 200–230 ₼/год** без НДС. Резерв ≈ 70 ₼ держим под диск.
 
 ## 1. Топология
 
 ```mermaid
 flowchart LR
-  U[Браузер] -->|HTTPS| CF[Cloudflare Free<br/>DNS · CDN · TLS · DDoS<br/>Web Analytics]
-  CF -->|HTTPS, Origin cert,<br/>только IP Cloudflare| VPS
+  U[Браузер] -->|HTTPS| CF[Cloudflare Free<br/>DNS · CDN · TLS · WAF<br/>Bot Fight · rate limit]
+  ED[Редактор] -->|HTTPS + вход Access| CFA[Cloudflare Access<br/>/cms, /api/v1/cms/*]
+  CFA --> CF
+  CF ==>|Tunnel, исходящее<br/>соединение с VPS| CFD
 
-  subgraph VPS[Netcup VPS 500 G12.5 · Вена · Debian 13]
-    C[Caddy :443] --> AP[api prod<br/>compose: goyce-prod]
-    C --> AS[api staging<br/>compose: goyce-staging<br/>basic auth + noindex]
+  subgraph VPS[Netcup VPS 500 G12.5 · Вена · Debian 13 · inbound закрыт]
+    CFD[cloudflared] -->|docker-сеть edge| C[Caddy :8080, не опубликован<br/>заголовки, staging basic auth]
+    C --> AP[api prod]
+    C --> AS[api staging]
     AP --> PP[(postgres prod<br/>после ADR-0002)]
     AS --> PS[(postgres staging)]
     AP --> MP[/media prod/]
-    AS --> MS[/media staging/]
+    W[media-worker on-demand<br/>ffmpeg + clamscan] --> MP
     R[restic + cron] -.-> PP & MP
   end
 
-  R -->|B2 API, ключ без deleteFiles,<br/>шифрование restic| B[(Backblaze B2<br/>bucket goyce-backup)]
-  ADMK[Ganjali: prune раз в месяц<br/>админ-ключ из менеджера паролей] -.->|forget + prune| B
-  GH[GitHub Actions<br/>pull из GHCR через GITHUB_TOKEN] -->|SSH через Tailscale, ключ deploy с forced command:<br/>docker save → gzip → docker load| VPS
-  ADM[Ganjali / Infra] -->|SSH через Tailscale| VPS
-  UR[UptimeRobot] -->|HTTP /api/v1/health| CF
+  R -->|B2 API, ключ без deleteFiles| B[(Backblaze B2)]
+  ADMK[Ganjali: prune раз в месяц,<br/>админ-ключ из менеджера паролей] -.-> B
+  GH[GitHub Actions<br/>pull из GHCR через GITHUB_TOKEN] -->|tailnet → SSH deploy<br/>forced command: load / deploy| VPS
+  ADM[Ganjali] -->|tailnet → SSH| VPS
+  UR[UptimeRobot] -->|HTTPS /api/v1/health| CF
   R -->|heartbeat| HC[Healthchecks.io]
   UR & HC -->|e-mail, Telegram| ADM
 ```
 
-DNS-записи в Cloudflare (все проксируются, «оранжевое облако»):
+DNS-записи создаёт сам туннель (Public Hostnames), все проксируются:
 
 | Имя | Тип | Значение |
 |---|---|---|
-| `goycheashig.az` | A (+ AAAA) | IPv4 (+ IPv6) VPS |
-| `www` | CNAME | `goycheashig.az` → 301 на апекс правилом Redirect Rules |
-| `staging` | A (+ AAAA) | тот же IP |
+| `goycheashig.az` | CNAME | `<tunnel-id>.cfargotunnel.com` |
+| `www` | CNAME | туннель → 301 на апекс через Redirect Rule |
+| `staging` | CNAME | тот же туннель, отдельный ingress на Caddy |
 
-## 2. Регион
+A-записи с IP сервера **не создаются**: IP origin нигде не публикуется.
 
-У Netcup пять ДЦ: Вена, Нюрнберг, Амстердам, Манассас (США), Сингапур. Цена везде одинаковая. **Берём Вену (VIE)**: из Европы она ближе всего к Баку. Пользователи всё равно ходят через ближайший к ним узел Cloudflare, поэтому разница между Веной и Нюрнбергом невелика, но выбираем лучший вариант.
+## 2. Структура `infra/` (решение EM)
 
-B2: регион **EU Central (Амстердам)**. Регион выбирается при создании аккаунта B2. Это другой провайдер и другой ДЦ, и он близко к Вене.
+```
+infra/
+  server/      hardening ОС: bootstrap.sh, lib.sh, modules/NN-*.sh, files/, test/ (debian:13)
+  compose/     docker-compose.prod.yml, docker-compose.staging.yml, общие лимиты и security-опции
+  caddy/       Caddyfile (prod + staging), сниппеты заголовков безопасности
+  cloudflared/ конфиг ingress; токен туннеля — только на сервере, в git не попадает
+  backup/      restic: backup.sh, integrity-check.sh, restore.sh, prune.sh (prune запускается у Ganjali)
+.github/workflows/
+  deploy-build.yml    сборка → GHCR, Trivy, SBOM (syft)
+  deploy-staging.yml  автоматически после сборки main
+  deploy-prod.yml     workflow_dispatch(tag), только владелец
+  _deploy.yml         reusable: tailnet → docker save | ssh load → deploy → health → откат
+docs/infra/
+  PLAN.md, runbook-server.md, runbook-backup-restore.md, runbook-incidents.md
+```
 
-## 3. Что купить: чек-лист для Ganjali
+Папку `deploy/` из ARCHITECTURE §3 не используем: всё инфраструктурное лежит в `infra/`. Правку ARCHITECTURE §3 и §11 предлагаю EM (раздел 11).
+
+## 3. Регион
+
+Netcup: **Вена (VIE)**, из Европы она ближе всего к Баку. B2: **EU Central (Амстердам)**, это другой провайдер и другой ДЦ.
+
+## 4. Что купить и настроить: чек-лист для Ganjali
 
 Порядок важен. NS Cloudflare становятся известны только после того, как зона добавлена в Cloudflare.
 
-### 3.1. Домен `goycheashig.az` — местный регистратор
-- [ ] Проверить, что имя свободно, на whois.az.
-- [ ] Купить у аккредитованного местного регистратора или реселлера: ≈ 40–60 ₼/год. Регистрация по FIN физлица или VÖEN организации, **см. вопрос 9.4: на кого оформлять**.
-- [ ] Срок: 1 год (можно больше, если регистратор позволяет и есть деньги).
-- [ ] Перед оплатой уточнить у регистратора: можно ли **указать собственные NS** (нужно для Cloudflare), цену продления и цену трансфера.
-- [ ] Включить автопродление или поставить напоминание за 30 дней до окончания.
+### 4.1. Домен `goycheashig.az` — местный регистратор
+- [ ] Проверить, что имя свободно, на whois.az. Купить у аккредитованного местного регистратора за ≈ 40–60 ₼/год. Оформление на FIN или VÖEN — **открытый вопрос (10.2)**.
+- [ ] До оплаты уточнить у регистратора: можно ли указать собственные NS, цену продления и цену трансфера.
+- [ ] Включить автопродление или поставить напоминание за 30 дней.
 
-### 3.2. Cloudflare Free
-- [ ] Зарегистрировать аккаунт Cloudflare (лучше на общий почтовый ящик проекта, не на личный).
-- [ ] Включить 2FA.
-- [ ] Add a site → `goycheashig.az` → план **Free**.
-- [ ] Cloudflare покажет **два NS вида `<имя>.ns.cloudflare.com`**. Они уникальны для аккаунта, заранее их не знает никто. Скопировать оба.
-- [ ] В панели регистратора .az заменить NS домена на эти два и удалить все прочие NS.
-- [ ] Дождаться статуса **Active** в Cloudflare (обычно от нескольких минут до 24 часов). Написать Infra, дальше записи и настройки делаю я по I2.
+### 4.2. Cloudflare Free и Zero Trust Free
+- [ ] Аккаунт Cloudflare на общий ящик проекта. **2FA (TOTP или ключ)** обязательна.
+- [ ] Add a site → `goycheashig.az` → план **Free**. Скопировать два NS `<имя>.ns.cloudflare.com` и прописать их у регистратора .az. Дождаться статуса **Active**.
+- [ ] **Zero Trust** → создать организацию (team name), план **Free** (до 50 пользователей). Способ входа: **One-time PIN** на e-mail.
+- [ ] Прислать Infra **список e-mail редакторов** для Access. Список ведёт Ganjali, изменения — через него.
+- Туннель, Access-приложения, WAF и rate limit настраиваю я на I2, с API-токеном из раздела 5.
 
-### 3.3. VPS — Netcup
-- [ ] Тариф **VPS 500 G12.5** (2 vCore, 4 GB RAM, 64 GB), срок **12 месяцев**.
-- [ ] Location: **Vienna (VIE)**.
-- [ ] ОС: **Debian 13 (trixie)** (минимальный образ). Если образа Debian 13 в списке нет, сообщить Infra: установим с ISO Debian 13 через панель SCP.
-- [ ] При заказе или первой установке добавить **публичный SSH-ключ Ganjali** (ed25519). Пароль root я не получаю и не использую.
-- [ ] IPv6 включён (бесплатно).
-- [ ] Прислать Infra: IPv4 и IPv6 сервера. Доступ к панели SCP не нужен.
-- [ ] Включить 2FA в CCP/SCP Netcup.
-- [ ] Billing address — **Азербайджан**. ⛔ **Если в корзине появился НДС (19 % или другой), не оплачивать.** Сообщить Infra/EM: бюджет считается без НДС.
-- ⚠️ Netcup может попросить подтвердить личность для клиента не из ЕС. Это нормально, на это может уйти 1–2 дня.
+### 4.3. VPS — Netcup
+- [ ] **VPS 500 G12.5**, срок **12 месяцев**, Location **Vienna (VIE)**, ОС **Debian 13 (trixie)**. Если образа Debian 13 нет, сообщить Infra: установим с ISO через SCP.
+- [ ] При заказе добавить **публичный SSH-ключ Ganjali** (ed25519). Пароль root я не получаю.
+- [ ] Billing address — **Азербайджан**. ⛔ **Если в корзине появился НДС, не оплачивать** и сообщить EM.
+- [ ] 2FA в CCP/SCP Netcup. Прислать Infra IPv4/IPv6 сервера: он нужен только для первичной настройки по SSH и нигде не публикуется.
+- ⚠️ Netcup может попросить подтвердить личность, это занимает 1–2 дня.
 
-### 3.4. Бэкапы — Backblaze B2 (решение EM)
-- [ ] Аккаунт B2: регион **EU Central**, 2FA, billing address — Азербайджан (⛔ при появлении НДС — стоп, см. 3.3).
-- [ ] Bucket `goyce-backup-<случайный суффикс>`: **Private**, шифрование SSE-B2 включить, **Object Lock не включать** (restic должен скрывать lock-файлы).
-- [ ] Lifecycle settings bucket'а: **Custom**:
-  - `fileNamePrefix`: пусто;
-  - `daysFromUploadingToHiding`: **пусто (никогда)** — нельзя, чтобы B2 сам скрывал актуальные файлы, это сломает репозиторий restic;
-  - `daysFromHidingToDeleting`: **30** — скрытые версии живут 30 дней. Это окно восстановления, если кто-то с ключом сервера «удалит» (скроет) бэкапы.
-- [ ] **Ключ сервера** `goyce-backup-append`: доступ только к этому bucket, capabilities **`listBuckets, listFiles, readFiles, writeFiles`, без `deleteFiles`**. В веб-консоли такой набор не выбрать, поэтому создаём через CLI `b2`; команду дам на I4. Ключ сам вводишь в `/etc/goyce/backup.env` на сервере.
-- [ ] **Админ-ключ** `goyce-backup-admin`: только этот bucket, все capabilities, включая `deleteFiles`. **Хранится только в менеджере паролей Ganjali, на сервер и в GitHub не попадает.**
+### 4.4. Бэкапы — Backblaze B2
+- [ ] Аккаунт B2: регион **EU Central**, 2FA, billing — Азербайджан (⛔ при появлении НДС — стоп).
+- [ ] Bucket `goyce-backup-<случайный суффикс>`: Private, SSE-B2 включено, **Object Lock не включать**.
+- [ ] Lifecycle: `daysFromUploadingToHiding` = **пусто**, `daysFromHidingToDeleting` = **30**.
+- [ ] **Ключ сервера** `goyce-backup-append`: только этот bucket, `listBuckets, listFiles, readFiles, writeFiles`, **без `deleteFiles`**. Создаётся через CLI `b2`, команду дам на I4. Ключ Ganjali сам вводит на сервере.
+- [ ] **Админ-ключ** `goyce-backup-admin` (с `deleteFiles`) — **только в менеджере паролей Ganjali**.
 
-### 3.5. Бесплатные сервисы
-- [ ] **Tailscale** (бесплатный личный план): аккаунт, 2FA. Позже, на I1, понадобится OAuth-клиент для GitHub Actions с тегом `tag:ci`.
-- [ ] **UptimeRobot** (Free): аккаунт, интеграция с e-mail и Telegram.
-- [ ] **Healthchecks.io** (Free): аккаунт, проект `goyce`, интеграция с Telegram.
-- [ ] **Telegram**: создать бота через @BotFather или использовать встроенные интеграции UptimeRobot и Healthchecks. Чат для алертов — личный или группа «goyce-alerts».
+### 4.5. Бесплатные сервисы
+- [ ] **Tailscale** (бесплатный личный план), 2FA. На I1 — ACL с тегами `tag:server`, `tag:ci`. На I3 — OAuth-клиент для GitHub Actions.
+- [ ] **UptimeRobot** и **Healthchecks.io** (Free), интеграции с e-mail и Telegram. Чат для алертов «goyce-alerts».
 
-### 3.6. Секреты, которые хранит только Ganjali
-- [ ] **Пароль репозитория restic** (≥ 32 символа) в менеджере паролей. Он нужен для восстановления. **Если он потерян, бэкапы не восстановить.** На сервере лежит в `/etc/goyce/restic.pass` с правами 600, вводит его Ganjali сам на I4.
-- [ ] **Админ-ключ B2** (3.4) — только в менеджере паролей.
+### 4.6. Секреты, которые хранит только Ganjali
+- [ ] Пароль репозитория restic (≥ 32 символа). **Если он потерян, бэкапы не восстановить.**
+- [ ] Админ-ключ B2.
+- [ ] Recovery-коды 2FA Cloudflare, Netcup, B2, Tailscale и GitHub.
 
-## 4. Доступы, которые нужно выдать
+## 5. Доступы
 
-| Доступ | Минимальные права | Где живёт | Когда |
+| Доступ | Минимальные права | Где живёт | Этап |
 |---|---|---|---|
-| SSH админа | Публичный ключ Ganjali в `root` до I1. После I1 — пользователь `ganjali` (sudo), root-вход и вход по паролю выключены | `~ganjali/.ssh/authorized_keys` | I1 |
-| SSH деплоя | Отдельный ed25519 только для пользователя `deploy` (без sudo, группа `docker`). В `authorized_keys`: `restrict,command="/usr/local/sbin/goyce-deploy-gate"` — ключ может только загрузить образ и задеплоить, shell не даёт. Без `from=` | `~deploy/.ssh/authorized_keys` (публичная часть), приватная — GitHub secret (см. 9.5) | I3 |
-| Tailscale | Сервер с тегом `tag:server`; ACL: `tag:ci` → `tag:server:22`, админ → всё | Tailscale admin | I1 |
-| Cloudflare API token | Только зона `goycheashig.az`: Zone Settings Edit, DNS Edit, SSL and Certificates Edit, Cache Rules Edit. Срок действия 90 дней | Локально у Infra на время настройки, в git не попадает. После I2 отозвать | I2 |
-| B2, сервер | Ключ на один bucket без `deleteFiles` | `/etc/goyce/backup.env`, 600 | I4 |
-| B2, админ | Ключ с `deleteFiles` для prune | Только менеджер паролей Ganjali | I4 |
-| GHCR push и pull | `GITHUB_TOKEN` в Actions (`packages: write` при сборке, `packages: read` при деплое). **На сервере кредов GHCR нет** | — | I3 |
-| GitHub Secrets | `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID/SECRET`. На GitHub Free в приватном репо это **repository secrets**, environment secrets недоступны (9.5) | Repo → Settings → Secrets | I3 |
-| Права в репозитории | Infra-агенту хватает push в ветки `infra/*` и PR. Мерж в `main` делает EM или Ganjali | — | сейчас |
+| SSH админа | До I1 — ключ Ganjali в `root`. После I1 — пользователь `ganjali` (sudo), root-вход и пароли выключены | `~ganjali/.ssh/authorized_keys` | I1 |
+| Публичный SSH (22) | Только на время первичной настройки, с rate limit. Закрывается после проверки входа через tailnet | UFW | I1 |
+| Tailscale | Сервер `tag:server`. ACL: `tag:ci` → `tag:server:22`, админ → `tag:server:*` | Tailscale admin | I1 |
+| SSH деплоя | Отдельный ed25519 для `deploy` (без sudo, группа `docker`). `restrict,command="/usr/local/sbin/goyce-deploy-gate"`: только `load`, `deploy <env> <tag>`, `status`. Без `from=` | Публичная часть на сервере; приватная — GitHub secret (10.5) | I3 |
+| Cloudflare Tunnel | Токен одного туннеля | `/etc/goyce/cloudflared.env`, 600 | I2 |
+| Cloudflare API token | Только зона `goycheashig.az` и аккаунт: DNS Edit, Zone Settings Edit, WAF/Firewall Edit, Cloudflare Tunnel Edit, Access: Apps and Policies Edit. Срок 90 дней | Локально у Infra на время I2, после I2 отзывается | I2 |
+| GHCR | `GITHUB_TOKEN` в Actions. **На сервере кредов нет** | — | I3 |
+| B2 | Ключ сервера (без `deleteFiles`) / админ-ключ | `/etc/goyce/backup.env`, 600 / менеджер паролей | I4 |
+| GitHub Secrets | `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID/SECRET` | Repository secrets (10.5) | I3 |
 
-Ничего из этого не передаётся в чате открытым текстом. Ключи и пароли Ganjali вводит сам в GitHub Secrets или в файлы на сервере.
+Ничего из этого не передаётся в чате открытым текстом.
 
-## 5. Стоимость (без НДС, решение EM)
+## 6. Стоимость (без НДС)
 
-Курс: **1 EUR ≈ 1,85 ₼** (справочный курс ЦБА, середина декабря 2026), 1 USD = 1,70 ₼.
+Курс 1 EUR ≈ 1,85 ₼ (ЦБА, середина декабря 2026), 1 USD = 1,70 ₼.
 
-| Позиция | €/год или $/год | ₼/год |
-|---|---:|---:|
-| Netcup VPS 500 G12.5, 12 мес (€6,94/мес) | €83,28 | 154 |
-| Backblaze B2: $6.95/TB/мес, первые 10 GB бесплатно; ≤ 100 GB | ≤ $8 | 0–14 |
-| Домен `goycheashig.az` (местный регистратор) | — | 45–60 |
-| Cloudflare, GitHub, GHCR, Tailscale, UptimeRobot, Healthchecks | 0 | 0 |
-| **Итого** | | **≈ 200–230** |
-| при курсе 2,00 € / ₼ | | ≈ 212–242 |
+| Позиция | ₼/год |
+|---|---:|
+| Netcup VPS 500 G12.5 (€6,94/мес × 12) | 154 |
+| Backblaze B2 ($6.95/TB/мес, первые 10 GB бесплатно; ≤ 100 GB) | 0–14 |
+| Домен `goycheashig.az` | 45–60 |
+| Cloudflare Free + Zero Trust Free, GitHub Free, GHCR, Tailscale, UptimeRobot, Healthchecks | 0 |
+| **Итого** | **≈ 200–230** |
 
-Резерв до 300 ₼ ≈ 70 ₼. Варианты: +100 GB Block Storage у Netcup (≈ 27 ₼/год), если EM выберет его на пороге 70 %; второй домен `goycheashiq.az` (45–60 ₼). **Оба сразу в резерв не помещаются.**
+Резерв ≈ 70 ₼ **не расходуем**, держим под диск до сигнала 70 %. Второй домен — только по решению Ganjali.
 
-## 6. Ресурсы одной VPS
+## 7. Ресурсы VPS
 
-### 6.1. Память (4 GB + 2 GB swap)
+### 7.1. Память (4 GB + 2 GB swap)
 
 | Компонент | `mem_limit` | Ожидаемо |
 |---|---:|---:|
 | ОС, Docker, tailscaled, fail2ban | — | ~450 MB |
+| cloudflared | 128 MB | ~40 MB |
 | Caddy | 128 MB | ~40 MB |
 | api prod | 512 MB | ~100–200 MB |
 | postgres prod (`shared_buffers=256MB`) | 1 GB | ~400–600 MB |
-| api staging | 256 MB | ~80 MB |
-| postgres staging (`shared_buffers=64MB`) | 256 MB | ~120 MB |
-| restic (только во время бэкапа ночью) | 768 MB | пик ~300–500 MB |
-| **Итого** | | **≈ 1,5–2,2 GB**, запас под кэш ФС |
+| api staging + postgres staging | 256 + 256 MB | ~200 MB |
+| restic (ночью) | 768 MB | пик ~300–500 MB |
+| **Постоянно** | | **≈ 1,3–1,6 GB** |
+| media-worker: clamscan (on-demand) | **1,6 GB** | пик **1,2–1,5 GB** |
+| media-worker: ffmpeg (on-demand) | 768 MB | ~200–500 MB |
 
-Staging ограничен лимитами и не может вытеснить прод. `oom_score_adj` у staging выше, чем у prod.
+⚠️ **ClamAV — главный риск по памяти.** Cisco рекомендует для ClamAV на Linux-сервере от 3 GiB RAM, а `clamscan` при каждом запуске загружает всю базу сигнатур (пик 1,2–1,5 GB). Схема для 4 GB описана в 8.6. Если её не хватит, следующий шаг — VPS 1000 G12.5 (8 GB, ≈ 270 ₼/год), это решение EM и Ganjali.
 
-### 6.2. Диск (64 GB)
+### 7.2. Диск (64 GB)
 
-| Что | Объём |
-|---|---:|
-| ОС и пакеты | ~4 GB |
-| Docker-образы: последние **5 тегов** приложения + caddy и postgres | ~1–2 GB |
-| Логи (ротация `max-size=10m`, `max-file=5`) и journald (лимит 500 MB) | ≤ 1 GB |
-| swap-файл | 2 GB |
-| Postgres (prod + staging) | ~1–2 GB |
-| restic cache | ~1 GB |
-| **Свободно под медиа** | **≈ 45 GB** |
-
-Медиа MVP до 30 GB помещается. Пороги заполнения диска (cron каждые 15 минут, проверка через Healthchecks):
+Свободно под медиа ≈ 43 GB (−2 GB под базу ClamAV и образ воркера). Медиа MVP до 30 GB помещается.
 
 | Заполнение | Действие |
 |---|---|
-| **70 %** (~45 GB) | Алерт «плановый», **решение EM**: +100 GB Netcup Block Storage (€0,012/GB/мес, монтируется в `/srv/media`, приложение не меняется) или перенос медиа в B2 через порт `FileStore` (задача Developer) |
-| 80 % | Алерт «срочно». Чистим старые образы и логи по runbook |
-| 90 % | Алерт «авария». Staging останавливается, чтобы освободить место для prod |
+| **70 %** | Плановый алерт, **решение EM**: +100 GB Netcup Block Storage или медиа в B2 через `FileStore` |
+| 80 % | Срочный алерт: чистка образов и логов по runbook |
+| 90 % | Авария: staging останавливается |
 
-Медиа staging — урезанный набор (≤ 2 GB), не копия prod.
+## 8. Технические решения по этапам
 
-## 7. Технические решения для I1–I5 (кратко, детали — в PR этапов)
+### 8.1. I1 — сервер (`infra/server/`)
+- Идемпотентные bash-скрипты: `bootstrap.sh` + модули `10-base`, `20-users`, `30-ssh`, `40-docker`, `50-tailscale`, `60-firewall`, `70-fail2ban`. Второй прогон печатает `changed=0`. Проверка — `infra/server/test/container-test.sh` на `debian:13`.
+- **Порядок закрытия SSH:** вход по ключу на публичный 22 → `tailscale up` → вход по tailnet → `SSH_PUBLIC=0` → порт 22 снаружи закрыт. Модуль файрвола откажется закрывать 22, если нет установленной SSH-сессии с адреса tailnet: так исключается потеря доступа.
+- UFW: входящие запрещены; разрешены только интерфейс `tailscale0` и `41641/udp` (прямые соединения Tailscale). Контейнеры публикуют порты только на `127.0.0.1` (`daemon.json` `"ip"`), так что iptables Docker не открывает порты в обход UFW.
+- Bash, а не Ansible: один сервер, без control node и коллекций, а bash проще передать заказчику (ТЗ §20.10).
 
-### 7.1. TLS: Cloudflare Origin Certificate + Full (strict)
-- Сертификат Origin CA на 15 лет для `goycheashig.az` и `*.goycheashig.az`. Caddy использует его как статический, автоматический ACME выключен.
-- **Почему не Let's Encrypt:** всё равно все запросы идут через прокси Cloudflare. Origin cert не нужно продлевать, не нужен API-токен Cloudflare на сервере (для DNS-01) и не нужна своя сборка Caddy с плагином.
-- Плюс **Authenticated Origin Pulls** (mTLS): Caddy принимает TLS только с клиентским сертификатом Cloudflare. UFW пускает на 80 и 443 только диапазоны IP Cloudflare, список обновляет скрипт по cron.
-- Минус: если выключить прокси («серое облако»), браузеры не будут доверять origin cert. В runbook будет описан откат: включить в Caddy автоматический Let's Encrypt одной строкой.
+**SSH: Tailscale, а не Cloudflare Access for SSH**
+| | Tailscale | Cloudflare Access for SSH |
+|---|---|---|
+| CI | Официальный `tailscale/github-action`, эфемерный узел `tag:ci`, ACL до порта 22 | `cloudflared access` на раннере + service token |
+| Админ | Клиент Tailscale, обычный `ssh` | `cloudflared` на машине и вход через браузер |
+| Независимость | **Отдельный канал**: сайт и SSH не зависят друг от друга. Сбой туннеля или ошибка в Zero Trust не отрезает доступ к серверу | Сайт, SSH и защита CMS зависят от одного аккаунта Cloudflare: его компрометация или блокировка отрезает всё сразу |
+| Ресурсы | tailscaled ~30–40 MB | 0 (cloudflared уже есть) |
 
-### 7.2. SSH: Tailscale
-- Публичный порт 22 **закрыт в UFW**. SSH доступен только по адресу в tailnet.
-- **Почему не allowlist по IP:** у раннеров GitHub Actions и у домашнего интернета в Баку адреса динамические. **Почему не Cloudflare Tunnel:** cloudflared пришлось бы ставить и на раннер, и на машину админа, а для SSH это сложнее.
-- CI подключается к tailnet через `tailscale/github-action` с эфемерным узлом `tag:ci`. ACL разрешает этому тегу только порт 22 сервера.
-- Аварийный доступ, если Tailscale не работает: VNC-консоль в SCP Netcup. Она описана в runbook.
+Выбор — **Tailscale**: два независимых канала (Cloudflare для веба, Tailscale для управления) — меньше общих точек отказа и компрометации. Аварийный доступ — VNC-консоль Netcup SCP.
 
-### 7.3. Конфигурация сервера: bash
-Идемпотентные bash-скрипты в `infra/` (`set -euo pipefail`, перед каждым изменением проверка «уже сделано?»). Ansible для одного сервера — лишняя зависимость (control node, Python, коллекции), а bash проще передать заказчику (ТЗ §20.10). Проверка идемпотентности: второй прогон выводит `0 changed`.
+### 8.2. I2 — Cloudflare Tunnel, WAF, Access (`infra/cloudflared/`, `infra/caddy/`)
+- **cloudflared** в контейнере, туннель с remotely-managed конфигом через токен. Ingress: `goycheashig.az`, `www`, `staging` → `http://caddy:8080` (общая docker-сеть `edge`); остальное — `http_status:404`. TLS терминирует Cloudflare, до origin трафик идёт внутри туннеля. Origin-сертификаты и Authenticated Origin Pulls больше не нужны.
+- **Caddy** слушает `:8080` только внутри docker-сети `edge`, на хосте порт не публикуется. Маршрутизирует prod и staging по Host. Заголовки: HSTS (`max-age=31536000; includeSubDomains`, preload — позже, по решению EM), CSP (согласуется с Developer по `docs/SECURITY.md`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. Staging закрыт basic auth и `X-Robots-Tag: noindex`.
+- **Zone settings:** SSL Full (strict) на краю, Always Use HTTPS, Min TLS 1.2, TLS 1.3 вкл., HSTS, Bot Fight Mode вкл., Browser Integrity Check вкл. Кэширование статики (`/assets/*`) — Cache Rule; `/api/*` не кэшируется.
+- **WAF на Free:** доступен **Cloudflare Free Managed Ruleset**, полный Managed Ruleset и OWASP — только с Pro. Плюс custom rules (Free — 5 правил): блок методов, кроме GET, HEAD, POST, PUT, PATCH, DELETE, и блок запросов к `/.env`, `/.git`, `/wp-*`.
+- **Rate limit на Free — 1 правило.** Одно правило на все чувствительные пути: `POST` к `/api/v1/auth/login`, `/api/v1/submissions`, `/api/v1/corrections`, `/api/v1/contact` — например, 10 запросов за 10 секунд с одного IP → block на 10 секунд. Точные лимиты по каждому эндпоинту и по аккаунту остаются в приложении (ARCHITECTURE §10), CF — внешний слой.
+- **Access:** self-hosted application `goycheashig.az/cms*` и `goycheashig.az/api/v1/cms/*` (и то же для staging). Policy Allow: e-mail из списка редакторов, вход по One-time PIN, сессия 12 часов. Вход в приложение (bcrypt + сессия) остаётся вторым фактором. **Запрос к Developer:** проверять JWT `Cf-Access-Jwt-Assertion` на `/api/v1/cms/*` (aud и подпись через JWKS команды) — защита от обхода, если Access случайно выключат.
+- Геоблок не включаем.
 
-### 7.4. CI/CD: без registry-кредов на сервере (решение EM)
-**Сборка** (`build.yml`): push в `main` и push тега `vX.Y.Z` → сборка → GHCR `:sha-<short>` (и `:vX.Y.Z` для тега). Используется только `GITHUB_TOKEN` с `packages: write`.
+### 8.3. I3 — деплой и hardening контейнеров (`infra/compose/`, `.github/workflows/deploy*`)
+**Доставка без кредов GHCR на сервере:**
+1. `deploy-build.yml`: сборка на push в `main` и на тег `vX.Y.Z` → GHCR `:sha-<short>` / `:vX.Y.Z` (`GITHUB_TOKEN`, `packages: write`).
+2. В том же workflow: **Trivy** по образу (`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`) и по `infra/compose/*.yml` и Dockerfile (misconfig). **SBOM** через **syft** (SPDX JSON) прикладывается к артефактам сборки, а для тега — к GitHub Release.
+3. `_deploy.yml` (reusable): на раннере `docker pull` через `GITHUB_TOKEN` → `tailscale/github-action` (`tag:ci`, эфемерный узел) → `docker save | gzip | ssh deploy@<tailnet-host> load` → `ssh deploy@… deploy <env> <tag>`.
+4. На сервере `goyce-deploy`: запоминает текущий тег → `docker compose up -d` → ждёт 200 от `/api/v1/health` до 60 с → при провале откатывается на предыдущий тег и падает с ошибкой. После успеха на сервере остаются **последние 5 тегов**; запущенные теги не удаляются никогда.
+5. `deploy-staging.yml` — автоматически после сборки `main`. `deploy-prod.yml` — `workflow_dispatch(tag)`: `github.triggering_actor == github.repository_owner`, тег `^v\d+\.\d+\.\d+$` существует, образ уже есть в GHCR.
 
-**Доставка на сервер** (общий reusable workflow `_deploy.yml`, вызывается из staging и prod):
-1. На раннере: `docker login ghcr.io` через `GITHUB_TOKEN` (`packages: read`) → `docker pull ghcr.io/ganjali717/aze-saz:<tag>`.
-2. Раннер подключается к tailnet (`tailscale/github-action`, эфемерный узел `tag:ci`).
-3. `docker save <image> | gzip | ssh deploy@<host> load`. Ключ `deploy` с forced command `goyce-deploy-gate`, который разрешает только операции `load`, `deploy <staging|prod> <tag>` и `status`.
-4. `ssh deploy@<host> deploy <env> <tag>` — на сервере `goyce-deploy`: запоминает текущий тег → `docker compose up -d` с новым тегом → ждёт 200 от `/api/v1/health` до 60 секунд → при провале возвращает предыдущий тег и завершается с ненулевым кодом, workflow падает и шлёт алерт.
-5. После успешного деплоя на сервере остаются **последние 5 тегов** образа приложения, более старые удаляются (`docker image rm`). Тег, который сейчас запущен в prod или staging, не удаляется никогда.
+**Hardening контейнеров** (общий фрагмент `x-hardening` в compose):
+- `user:` не root (api — `65532:65532` из distroless или non-root образа, Developer); postgres, caddy, cloudflared — штатные non-root пользователи, где их поддерживает образ.
+- `read_only: true` + `tmpfs` для `/tmp`; записываемые только тома данных (`/srv/media`, `pgdata`).
+- `cap_drop: [ALL]`, `cap_add` только по необходимости (например, postgres — минимальный набор, перечислю в PR).
+- `security_opt: [no-new-privileges:true]` (и глобально в `daemon.json`).
+- `mem_limit`, `cpus`, `pids_limit` у каждого сервиса (7.1), `restart: unless-stopped`, healthcheck.
+- Образы закреплены по digest, обновления — через Dependabot или Renovate (по согласованию с Developer).
+- Сети: `edge` (cloudflared ↔ caddy ↔ api), `db` (api ↔ postgres, `internal: true`); у postgres нет выхода в интернет. У caddy и api нет опубликованных портов вообще.
 
-**Staging** (`deploy-staging.yml`): автоматически после успешной сборки `main`.
+### 8.4. I4 — бэкапы (`infra/backup/`) — без изменений
+restic ≥ 0.17 (официальный бинарник с проверкой подписи) → B2, ключ сервера без `deleteFiles`, hide и lifecycle 30 дней, `backup-integrity` ежедневно, ручной prune раз в месяц с напоминанием на 35-й день. Процедура восстановления скрытых версий — `runbook-backup-restore.md` §4.
 
-**Prod** (`deploy-prod.yml`): только `workflow_dispatch` со входом `tag`. Проверки до деплоя:
-1. `github.triggering_actor == github.repository_owner`, иначе job падает.
-2. Тег соответствует `^v[0-9]+\.[0-9]+\.[0-9]+$` и существует в репозитории.
-3. Образ `:<tag>` уже есть в GHCR. Prod ничего не собирает.
+### 8.5. I5 — мониторинг, безопасность, runbook'и
+- **Доступность:** UptimeRobot (HTTPS health prod и staging, 5 минут), Healthchecks (бэкап, integrity, prune, диск 70/80/90 %), алерты на e-mail и в Telegram.
+- **Lynis:** аудит на I5, цель **hardening index ≥ 75**. Найденное исправляется в `infra/server/`, исключения обоснованы в runbook. Повторный запуск раз в месяц (cron → отчёт → Healthchecks).
+- **Контроль целостности:** **AIDE** (пакет Debian) по `/etc`, `/usr/local/sbin`, `/usr/bin`, `/usr/sbin`, `/opt/goyce`. Ежедневная проверка. После деплоя и после `bootstrap.sh` база AIDE обновляется (`aide --update`) — изменения вне деплоя дают алерт.
+- **Алерты безопасности** (скрипт по cron → Healthchecks/Telegram):
+  - всплеск неудачных входов SSH (fail2ban: > N банов за час) и CMS (по логам приложения, формат согласуется с Developer);
+  - вход в CMS с нового IP (лог приложения + Access audit logs из Zero Trust Free);
+  - изменения файлов вне деплоя (AIDE);
+  - вход по SSH на сервер (уведомление при каждой сессии `ganjali`).
+- **Аналитика:** Cloudflare Web Analytics (без cookie, 0 RAM).
+- **Runbook'и** (`runbook-incidents.md`): сайт лёг; диск полон; восстановление; ротация секретов; **взлом учётной записи** (Cloudflare, GitHub, Netcup, B2, Tailscale, редактор CMS); **дефейс**; **компрометация сервера — пересоздание с нуля** (новая VPS → `bootstrap.sh` → восстановление из B2 → ротация всех секретов → разбор); **утечка секрета** (по каждому секрету из раздела 5: где отозвать и как заменить).
 
-### 7.5. Мониторинг и аналитика
-- **UptimeRobot Free**: `https://goycheashig.az/api/v1/health` и `https://staging.goycheashig.az/api/v1/health` (staging с basic auth), интервал 5 минут, алерты на e-mail и в Telegram. ⚠️ При интервале 5 минут алерт может прийти чуть позже, чем через 5 минут после падения. Это измерю на I5. Если не уложимся, добавлю проверку через Healthchecks.
-- **Healthchecks.io Free**: heartbeat ежедневного бэкапа, еженедельного `restic check`, ежемесячного prune (ожидание 35 дней, раздел 7.6) и проверки диска с порогами 70/80/90 % (раздел 6.2).
-- **Аналитика: Cloudflare Web Analytics.** Не использует cookie и не занимает RAM на сервере. Umami потребовал бы ~200 MB и ещё одну БД. Статистику поиска и использования материалов (ТЗ §16) Cloudflare не даёт, нужна агрегированная статистика на стороне приложения, см. запрос к Developer.
+### 8.6. Медиа-воркер: ffmpeg + ClamAV (для M3.5, согласовать с Developer)
+- **Отдельный контейнер `media-worker`**, не в образе `api`: тяжёлые зависимости и база сигнатур не раздувают api, а лимиты и права у воркера свои. Образ собирает Developer, compose и лимиты — Infra.
+- **On-demand:** контейнер запускается на задачу (`docker compose run --rm` или короткоживущий процесс, который выбирает задачи из очереди и завершается), **постоянного `clamd` нет**.
+- **По одной задаче:** блокировка `flock`, чтобы два `clamscan` никогда не грузили базу параллельно. `mem_limit: 1.6g`, `cpus: 1`, `nice`, сеть только для `freshclam`.
+- **Staging не запускает ClamAV** (файлы помечаются как «не проверено»): двух сканеров память не выдержит.
+- **База сигнатур:** `freshclam` раз в сутки ночью (до бэкапа), отдельный том. Если пиков окажется слишком много, вариант — исключить часть баз (например, Windows-специфичные): это снижает память, но и покрытие, решение EM.
+- Только read-only доступ к входящим файлам, вывод в отдельный каталог; без root, `cap_drop: ALL`, `read_only`.
 
-### 7.6. Бэкапы: restic → B2 (append-only)
-- restic **≥ 0.17** — официальный бинарник из GitHub releases с проверкой SHA-256 и GPG-подписи (решение EM). Примечание: в Debian 13 есть пакет restic 0.18, он подписан архивом Debian и обновляется через unattended-upgrades. Если EM захочет, можно перейти на него.
-- Backend — **нативный `b2:`**. Если у ключа нет `deleteFiles`, restic вместо удаления файла скрывает его (hide). Поэтому lock-файлы снимаются, и `backup` работает штатно.
-- Ежедневно (cron, 03:30 UTC): `pg_dump -Fc` (после ADR-0002) → `restic backup /srv/media /var/backups/pg` → ping в Healthchecks. С ключом сервера **`forget` и `prune` не выполняются**.
-- Ежедневно после бэкапа — **`backup-integrity`**: ключом сервера (`listFiles`) ищем hide-маркеры **вне `locks/`** и сверяем число снапшотов со вчерашним. При штатной работе ключ сервера скрывает только lock-файлы, поэтому любое другое скрытие — алерт. Порядок действий — `runbook-backup-restore.md`, раздел 4.
-- Еженедельно: `restic check` (без `--read-data`) с ключом сервера, раз в месяц `--read-data-subset=10%`.
-- **Prune — отдельно и вручную, раз в месяц:** Ganjali на своём компьютере запускает `infra/backup-prune.sh`. Скрипт берёт админ-ключ B2 и пароль restic из менеджера паролей (через переменные окружения, не из файлов) и выполняет `restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune`. В конце он пингует Healthchecks; если prune не было 35 дней, приходит напоминание.
-  - **Почему не GitHub Action:** тогда админ-ключ и пароль restic лежали бы в GitHub Secrets вместе. Компрометация аккаунта GitHub означала бы и удаление бэкапов. Вариант с GitHub Action остаётся запасным, если ручной процесс не приживётся; это решение EM.
-- **Согласование с lifecycle B2:** правило только «скрытое удаляется через 30 дней». Актуальные файлы B2 сам не трогает, поэтому репозиторий restic не ломается. Prune админ-ключом удаляет файлы сразу. Скрытые lock-файлы и то, что мог «удалить» атакующий с ключом сервера, B2 удаляет через 30 дней; в этот срок их можно вернуть (unhide). Процедура — в `runbook-backup-restore.md`.
-- **Object Lock не используем:** он несовместим с тем, как restic удаляет lock-файлы и выполняет prune, а защиту от удаления даёт ключ без `deleteFiles` плюс окно 30 дней.
+## 9. Опционально: `goycheashiq.az` → 301
+Только по решению Ganjali. Резерв не расходуется. Реализация: отдельная зона Cloudflare Free + Redirect Rule, без нагрузки на сервер.
 
-## 8. Опционально: `goycheashiq.az` → 301 на `goycheashig.az`
-- Стоимость: ещё один домен .az, ≈ 45–60 ₼/год. Помещается в резерв (раздел 5), но тогда не остаётся места на Block Storage.
-- Реализация без нагрузки на сервер: отдельная зона в Cloudflare Free, фиктивная запись A `192.0.2.1` с прокси, плюс Redirect Rule `goycheashiq.az/*` и `www.goycheashiq.az/*` → `https://goycheashig.az/$1`, код 301. Трафик до VPS не доходит.
-- NS для второго домена Cloudflare выдаст при добавлении зоны.
-
-## 9. Решения EM (21.12.2026) и открытые вопросы
+## 10. Решения EM и открытые вопросы
 
 | # | Вопрос | Решение |
 |---|---|---|
-| 9.1 | Тариф VPS | **VPS 500 G12.5 (64 GB)**. Медиа на диске до 70 %, дальше решает EM |
-| 9.2 | Approve prod | **`workflow_dispatch`**, только существующий тег `v*`, запуск только владельцем (7.4) |
-| 9.3 | Бэкапы | **Backblaze B2**: ключ без `deleteFiles`, prune отдельным админ-ключом не с сервера, lifecycle согласован (3.4, 7.6) |
-| 9.4 | НДС | Бюджет без НДС, billing address — AZ. Если появится НДС — стоп до оплаты |
-| 9.5 | GHCR и деплой | Образ приватный, **на сервере кредов GHCR нет**: `docker save | ssh | docker load` (7.4). Ключ деплоя — отдельный ed25519 для `deploy`, без `from=`. ⚠️ **Отклонение:** EM решил хранить ключ в **GitHub Environment secret**, но в приватном репо на GitHub Free environment secrets недоступны (нужен Pro, Team или Enterprise). Ключ ляжет в **repository secret**: его сможет прочитать любой workflow репозитория, в том числе из ветки агента. Что снижает риск: forced command на сервере (ключ не даёт shell, только загрузку образа и деплой), доступ к серверу только через tailnet, на `main` пушит только владелец. Ждёт решения EM: принять риск, GitHub Pro ($4/мес ≈ 82 ₼/год, больше резерва) или сделать репо публичным |
-| 9.7 | ОС | **Debian 13 (trixie)**; проверка скриптов в контейнере `debian:13` |
-| 9.8 | Резерв ≈ 70 ₼ | Не расходуем, держим под диск до сигнала 70 %. Второй домен — только по решению Ganjali |
-| 9.6 | Объём медиа | MVP — до 30 GB |
+| 10.1 | VPS | VPS 500 G12.5 (64 GB); медиа до 70 % диска, дальше решает EM |
+| 10.2 | Домен | goycheashig.az, staging.goycheashig.az. **Открыто:** на кого оформить (FIN или VÖEN) |
+| 10.3 | Бэкапы | B2, ключ без `deleteFiles`, prune админ-ключом не с сервера, lifecycle 30 дней |
+| 10.4 | НДС | Бюджет без НДС; при появлении НДС — стоп до оплаты |
+| 10.5 | Деплой | Без кредов GHCR на сервере; 5 тегов; prod — dispatch владельцем. ⚠️ **Отклонение:** environment secrets в приватном репо на GitHub Free недоступны → ключ хранится в **repository secret**. Компенсация: forced command (без shell), доступ к SSH только через tailnet, на `main` пушит только владелец (CODEOWNERS). **Ждёт решения EM:** принять риск / GitHub Pro / публичный репозиторий |
+| 10.6 | ОС | Debian 13 (trixie) |
+| 10.7 | Резерв | ≈ 70 ₼ не расходуем, держим под диск |
+| 10.8 | Периметр | Cloudflare Tunnel (80/443 закрыты), WAF Free, Bot Fight, rate limit, Access на CMS; SSH — Tailscale (8.1) |
+| 10.9 | Структура | Всё в `infra/` (раздел 2), workflow — `.github/workflows/deploy*.yml` |
 
-**Открыто у Ganjali:** на кого оформить домен (FIN или VÖEN заказчика); согласие на хранение данных в ЕС; подтверждение PostgreSQL (ADR-0002). До ответа: скрипты I1 в `infra/`, Postgres не поднимается.
+**Открыто у Ganjali:** оформление домена; согласие на хранение данных в ЕС; подтверждение PostgreSQL (ADR-0002); список e-mail редакторов для Access.
 
-## 10. Запросы к Developer (через EM)
+## 11. Запросы к Developer и предложения EM
 
-- `GET /api/v1/health` должен отвечать быстро и без зависимостей. Когда появится Postgres, нужен отдельный `GET /api/v1/ready` с проверкой БД: health используем для отката, ready — для мониторинга.
-- Env-переменные для путей: `MEDIA_DIR` (по умолчанию `/srv/media`), `BASE_URL`, `DATABASE_URL`, `LOG_FORMAT=json`. Список — в `.env.example`.
-- Приложение пишет логи в stdout в JSON, без файлов внутри контейнера.
-- Заголовок `X-Robots-Tag: noindex` на staging ставлю в Caddy, но лучше, чтобы приложение по `ENV=staging` ещё и отдавало `robots.txt` с `Disallow: /`.
-- Агрегированная статистика поиска и просмотров для ТЗ §16 (без персональных данных) — со стороны приложения.
-- CSP: мой черновик — `default-src 'self'; img-src 'self' data:; media-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; frame-ancestors 'none'`. Нужно подтвердить, что шрифты будут локальными, а не с Google Fonts, и не нужен ли inline-скрипт.
+**Developer** (через EM):
+- `GET /api/v1/health` — быстрый, без зависимостей (для отката); `GET /api/v1/ready` — с проверкой БД (для мониторинга).
+- Образ api: **non-root** (UID 65532), работает с `read_only: true` (запись только в `MEDIA_DIR` и `/tmp`), без shell, если возможно (distroless или static).
+- Env: `MEDIA_DIR`, `BASE_URL`, `DATABASE_URL`, `LOG_FORMAT=json`, `ENV`, `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` (проверка JWT Access на `/api/v1/cms/*`).
+- Логи — JSON в stdout. События безопасности с полями для алертов I5: `auth.login.failed`, `auth.login.ok` (ip, user), `cms.access` (ip, user).
+- Доверие к IP клиента: брать `CF-Connecting-IP` **только** от Caddy или cloudflared из локальной сети, не от произвольного клиента.
+- `robots.txt` с `Disallow: /` при `ENV=staging`.
+- CSP и прочие заголовки — по `docs/SECURITY.md`; Caddy их выставляет, приложение не дублирует.
+- **media-worker** (M3.5): отдельный образ с ffmpeg и clamav, on-demand, контракт задач, лимиты по 8.6.
 
-## 11. Что дальше
-
-После «принято» и закупки по разделу 3 переходим к **I1** (hardening). До закупки параллельно готовлю в ветке скрипты `infra/` и проверяю их в контейнере `debian:13`.
+**EM** (документы, которые Infra сам не меняет):
+- ARCHITECTURE §3 и §11: `deploy/` → `infra/` (раздел 2); `minio` убрать из §11 до перехода медиа в S3; `worker` → `media-worker` on-demand.
+- ARCHITECTURE §10: HTTPS через Cloudflare Tunnel и Caddy; Access на CMS.
