@@ -1,0 +1,175 @@
+/* Design tokens and base styles, carried over verbatim from docs/design/prototype-v2.html. */
+:root {
+  --ink: #1b1916;
+  --ink2: #3a352f;
+  --muted: #7a7166;
+  --paper: #fbf7ef;
+  --parch: #f3ecdf;
+  --parch2: #e9dfcc;
+  --line: #ddd2bd;
+  --pom: #8f2d2a;
+  --pom2: #a9403a;
+  --gold: #b88a3e;
+  --gold2: #d9b36a;
+  --night: #16211f;
+  --teal: #24403b;
+  --teal2: #2f5650;
+  --ok: #3d6b4f;
+  --warn: #a5762a;
+  --r: 14px;
+  --serif: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --sans: Manrope, 'Segoe UI', Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--parch);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--serif);
+  font-weight: 600;
+  margin: 0 0 0.4em;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+h1 {
+  font-size: clamp(40px, 6vw, 74px);
+}
+h2 {
+  font-size: clamp(30px, 3.6vw, 44px);
+}
+h3 {
+  font-size: 24px;
+}
+h4 {
+  font-size: 19px;
+}
+p {
+  margin: 0 0 1em;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin: auto;
+  padding: 0 28px;
+}
+.eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--pom);
+}
+.muted {
+  color: var(--muted);
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 20px;
+  border-radius: 999px;
+  background: var(--pom);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13.5px;
+  transition: 0.18s;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--pom2);
+  transform: translateY(-1px);
+}
+.page {
+  animation: fade 0.3s;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .page {
+    animation: none;
+  }
+}
+
+/* M0 shell. Replaced by the real layout and pages in M2. */
+.shell {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  min-height: 100vh;
+}
+.shell-saz {
+  height: auto;
+  flex-shrink: 0;
+}
+.shell-tagline {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--muted);
+}
+.shell-status {
+  font-size: 13px;
+  font-weight: 700;
+}
+.shell-status[data-state='ok'] {
+  color: var(--ok);
+}
+.shell-status[data-state='down'] {
+  color: var(--pom);
+}
+.not-found {
+  padding: 100px 0;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  .shell {
+    flex-direction: column;
+    justify-content: center;
+    gap: 24px;
+    text-align: center;
+  }
+}
