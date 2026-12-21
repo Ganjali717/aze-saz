@@ -1,0 +1,232 @@
+// Package web serves the built SPA (frontend/dist) with a head rendered per
+// route (ARCHITECTURE §9, EM M4 «per-route head»): title, description,
+// canonical and Open Graph from the data, the route's own JS chunk and CSS
+// as preloads, and the hero image preload on the home page only.
+package web
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"html"
+	"io/fs"
+	"net/http"
+	"os"
+	"path"
+	"path/filepath"
+	"regexp"
+	"strings"
+)
+
+// chunk is one entry of Vite's build manifest (.vite/manifest.json).
+type chunk struct {
+	File           string   `json:"file"`
+	CSS            []string `json:"css"`
+	Imports        []string `json:"imports"`
+	Assets         []string `json:"assets"`
+	IsEntry        bool     `json:"isEntry"`
+	IsDynamicEntry bool     `json:"isDynamicEntry"`
+}
+
+// Head is what a route puts into <head>.
+type Head struct {
+	Title       string // without the brand; "" on the home page
+	Description string
+	Image       string // absolute og:image, optional
+	NoIndex     bool
+}
+
+// Resolver finds the head of a route; ok=false falls back to the default.
+type Resolver func(ctx context.Context, params map[string]string) (Head, bool)
+
+// Route maps a URL pattern to its page module and head.
+type Route struct {
+	Pattern string // "/ashiq/{slug}", "/" …
+	Module  string // "src/pages/AshiqPage.tsx"
+	Head    Resolver
+}
+
+// Site serves dist with per-route heads.
+type Site struct {
+	dir      string
+	files    http.Handler
+	before   string // index.html up to </head>
+	after    string // from </head>
+	brand    string // site name, taken from the built <title>
+	baseURL  string
+	manifest map[string]chunk
+	routes   []compiled
+	entry    chunk
+	hero     string // home hero image, preloaded on "/" only
+}
+
+type compiled struct {
+	re     *regexp.Regexp
+	names  []string
+	route  Route
+	static bool
+}
+
+var placeholder = regexp.MustCompile(`\{(\w+)\}`)
+
+// New loads dist (index.html and the Vite manifest).
+func New(dir, baseURL string, routes []Route) (*Site, error) {
+	raw, err := os.ReadFile(filepath.Join(dir, "index.html")) // #nosec G304 -- operator-configured WEB_DIR
+	if err != nil {
+		return nil, fmt.Errorf("web: %w", err)
+	}
+	idx := string(raw)
+	i := strings.Index(idx, "</head>")
+	if i < 0 {
+		return nil, errors.New("web: index.html has no </head>")
+	}
+	s := &Site{dir: dir, files: http.FileServer(http.Dir(dir)), before: idx[:i], after: idx[i:], baseURL: strings.TrimRight(baseURL, "/")}
+	if m := regexp.MustCompile(`<title>([^<]*)</title>`).FindStringSubmatch(idx); m != nil {
+		s.brand = strings.TrimSpace(strings.SplitN(html.UnescapeString(m[1]), " — ", 2)[0])
+		s.before = strings.Replace(s.before, m[0], "", 1)
+	}
+	mraw, err := os.ReadFile(filepath.Join(dir, ".vite", "manifest.json")) // #nosec G304 -- operator-configured WEB_DIR
+	if err != nil {
+		return nil, fmt.Errorf("web: build manifest: %w (vite build.manifest must be on)", err)
+	}
+	if err := json.Unmarshal(mraw, &s.manifest); err != nil {
+		return nil, fmt.Errorf("web: build manifest: %w", err)
+	}
+	for _, c := range s.manifest {
+		if c.IsEntry {
+			s.entry = c
+		}
+		for _, a := range c.Assets {
+			if strings.Contains(path.Base(a), "saz-940-") {
+				s.hero = a
+			}
+		}
+	}
+	for _, r := range routes {
+		var names []string
+		pat := regexp.QuoteMeta(r.Pattern)
+		pat = strings.ReplaceAll(pat, `\{`, "{")
+		pat = strings.ReplaceAll(pat, `\}`, "}")
+		pat = placeholder.ReplaceAllStringFunc(pat, func(m string) string {
+			names = append(names, m[1:len(m)-1])
+			return `([^/]+)`
+		})
+		s.routes = append(s.routes, compiled{re: regexp.MustCompile("^" + pat + "/?$"), names: names, route: r, static: len(names) == 0})
+	}
+	return s, nil
+}
+
+// ServeHTTP serves a file of dist when it exists, otherwise index.html with
+// the head of the route.
+func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		return
+	}
+	p := path.Clean("/" + r.URL.Path)
+	hidden := strings.Contains(p, "/.") // .vite/manifest.json and other dotfiles
+	if p != "/" && p != "/index.html" && !hidden {
+		if info, err := fs.Stat(os.DirFS(s.dir), strings.TrimPrefix(p, "/")); err == nil && !info.IsDir() {
+			if strings.HasPrefix(p, "/assets/") {
+				w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+			} else {
+				w.Header().Set("Cache-Control", "public, max-age=3600")
+			}
+			w.Header().Set("X-Content-Type-Options", "nosniff")
+			s.files.ServeHTTP(w, r)
+			return
+		}
+	}
+	head, module, status := s.resolve(r.Context(), p)
+	var b bytes.Buffer
+	b.WriteString(s.before)
+	s.writeHead(&b, p, head, module)
+	b.WriteString(s.after)
+	h := w.Header()
+	h.Set("Content-Type", "text/html; charset=utf-8")
+	h.Set("Cache-Control", "no-cache")
+	h.Set("X-Content-Type-Options", "nosniff")
+	w.WriteHeader(status)
+	if r.Method == http.MethodGet {
+		_, _ = w.Write(b.Bytes())
+	}
+}
+
+func (s *Site) resolve(ctx context.Context, p string) (Head, string, int) {
+	for _, c := range s.routes {
+		m := c.re.FindStringSubmatch(p)
+		if m == nil {
+			continue
+		}
+		params := map[string]string{}
+		for i, n := range c.names {
+			params[n] = m[i+1]
+		}
+		if c.route.Head == nil {
+			return Head{}, c.route.Module, http.StatusOK
+		}
+		h, ok := c.route.Head(ctx, params)
+		if !ok && !c.static {
+			// An unknown slug: the SPA shows its not-found page; search
+			// engines get a real 404.
+			return Head{Title: "404", NoIndex: true}, c.route.Module, http.StatusNotFound
+		}
+		return h, c.route.Module, http.StatusOK
+	}
+	return Head{Title: "404", NoIndex: true}, "src/pages/NotFoundPage.tsx", http.StatusNotFound
+}
+
+func (s *Site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
+	esc := html.EscapeString
+	title := s.brand
+	if h.Title != "" {
+		title = h.Title + " — " + s.brand
+	}
+	fmt.Fprintf(b, "    <title>%s</title>\n", esc(title))
+	if h.Description != "" {
+		fmt.Fprintf(b, "    <meta name=\"description\" content=\"%s\" />\n", esc(h.Description))
+		fmt.Fprintf(b, "    <meta property=\"og:description\" content=\"%s\" />\n", esc(h.Description))
+	}
+	fmt.Fprintf(b, "    <meta property=\"og:title\" content=\"%s\" />\n", esc(title))
+	fmt.Fprintf(b, "    <meta property=\"og:site_name\" content=\"%s\" />\n", esc(s.brand))
+	fmt.Fprintf(b, "    <link rel=\"canonical\" href=\"%s\" />\n", esc(s.baseURL+p))
+	fmt.Fprintf(b, "    <meta property=\"og:url\" content=\"%s\" />\n", esc(s.baseURL+p))
+	if h.Image != "" {
+		fmt.Fprintf(b, "    <meta property=\"og:image\" content=\"%s\" />\n", esc(h.Image))
+	}
+	if h.NoIndex {
+		b.WriteString("    <meta name=\"robots\" content=\"noindex\" />\n")
+	}
+	if p == "/" && s.hero != "" {
+		fmt.Fprintf(b, "    <link rel=\"preload\" as=\"image\" href=\"/%s\" fetchpriority=\"high\" />\n", esc(s.hero))
+	}
+	// The page's chunk, its imports and its CSS start with the entry
+	// instead of after it (one round trip less to the first paint).
+	seen := map[string]bool{}
+	for _, f := range s.entry.Imports {
+		seen[f] = true
+	}
+	var walk func(key string)
+	walk = func(key string) {
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		c, ok := s.manifest[key]
+		if !ok {
+			return
+		}
+		fmt.Fprintf(b, "    <link rel=\"modulepreload\" crossorigin href=\"/%s\" />\n", esc(c.File))
+		for _, css := range c.CSS {
+			fmt.Fprintf(b, "    <link rel=\"stylesheet\" crossorigin href=\"/%s\" />\n", esc(css))
+		}
+		for _, imp := range c.Imports {
+			walk(imp)
+		}
+	}
+	if module != "" {
+		walk(module)
+	}
+}

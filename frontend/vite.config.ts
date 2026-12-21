@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { brand } from './src/config/brand.ts';
+import { az } from './src/i18n/az.ts';
 import { appIcons } from './vite/icons.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -21,18 +22,35 @@ function brandTitle(): Plugin {
   };
 }
 
-// Preloads the home hero image (the LCP element) from index.html, so it is
-// fetched with the entry script instead of after the lazy HomePage chunk.
-// index.html serves every route for now; in M4 the Go server renders the
-// head per route and keeps this preload on "/" only.
-function heroPreload(): Plugin {
+// Per-route head (M4): the Go server renders <title>, description, Open
+// Graph and preloads into index.html per route, including the hero image on
+// "/" only. It reads the section titles from head.json, written here from
+// az.ts, so the strings keep living in one place.
+function headTitles(): Plugin {
+  const keys = {
+    ashiqs: 'ashiqs.title',
+    lineage: 'nav.ashiqs.lineage',
+    havas: 'havas.title',
+    notations: 'notations.title',
+    poems: 'poems.title',
+    library: 'library.title',
+    media: 'media.title',
+    archive: 'archive.title',
+    lessons: 'lessons.title',
+    news: 'news.title',
+    goyce: 'goyce.title',
+    about: 'about.title',
+    instruments: 'nav.ashiqs.instruments',
+    search: 'search.pageTitle',
+    cms: 'cms.title',
+  } as const;
   return {
-    name: 'hero-preload',
+    name: 'head-titles',
     apply: 'build',
-    transformIndexHtml(_html, ctx) {
-      const file = Object.keys(ctx.bundle ?? {}).find((f) => /^assets\/saz-940-[\w-]+\.webp$/.test(f));
-      if (!file) throw new Error('hero-preload: saz-940 image is not in the bundle');
-      return [{ tag: 'link', attrs: { rel: 'preload', as: 'image', href: `/${file}`, fetchpriority: 'high' }, injectTo: 'head' }];
+    generateBundle() {
+      const titles: Record<string, string> = { description: brand.fullName };
+      for (const [k, key] of Object.entries(keys)) titles[k] = az[key];
+      this.emitFile({ type: 'asset', fileName: 'head.json', source: JSON.stringify(titles, null, 2) });
     },
   };
 }
@@ -48,7 +66,7 @@ export default defineConfig({
   plugins: [
     react(),
     brandTitle(),
-    heroPreload(),
+    headTitles(),
     appIcons(faviconSvg, {
       name: brand.name,
       shortName: brand.name,
@@ -57,6 +75,8 @@ export default defineConfig({
     }),
   ],
   build: {
+    // .vite/manifest.json: the Go server preloads each route's chunk (M4).
+    manifest: true,
     rolldownOptions: {
       output: {
         codeSplitting: {
