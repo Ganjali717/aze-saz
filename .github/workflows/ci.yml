@@ -143,3 +143,49 @@ jobs:
         run: node scripts/check-bundle.mjs
       - name: saz.webp is in the bundle
         run: ls dist/assets | grep -E '^saz-.*\.webp$'
+
+  # Windows (EM, night run): scripts/dev-env.ps1 creates .env with every
+  # variable the dev stack needs and random secrets; the Git Bash fallback
+  # (scripts/dev-env.sh) does the same.
+  windows-dev-env:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: dev-env.ps1 creates .env
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD','AUTH_KEY','TURNSTILE_SECRET','VITE_TURNSTILE_SITEKEY'
+          function Read-Env { $m = @{}; Get-Content .env | Where-Object { $_ -match '^([A-Z_]+)=(.*)$' } | ForEach-Object { $m[$Matches[1]] = $Matches[2] }; $m }
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          if (-not (Test-Path .env)) { throw '.env was not created' }
+          $first = Read-Env
+          foreach ($n in $names) { if (-not $first[$n]) { throw "$n missing" } }
+          foreach ($n in 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD') { if ($first[$n] -notmatch '^[0-9a-f]{48}$') { throw "$n is not 24 random bytes" } }
+          if ($first['AUTH_KEY'] -notmatch '^[0-9a-f]{64}$') { throw 'AUTH_KEY is not 32 random bytes' }
+          if (($names[0..2] | ForEach-Object { $first[$_] } | Select-Object -Unique).Count -ne 3) { throw 'passwords repeat' }
+          if ([System.IO.File]::ReadAllBytes('.env')[0] -eq 0xEF) { throw '.env has a BOM' }
+          # A second run keeps every value.
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $second = Read-Env
+          foreach ($n in $names) { if ($first[$n] -ne $second[$n]) { throw "$n changed on re-run" } }
+          # A fresh .env gets new random values.
+          Remove-Item .env
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $third = Read-Env
+          if ($third['AUTH_KEY'] -eq $first['AUTH_KEY'] -or $third['DB_APP_PASSWORD'] -eq $first['DB_APP_PASSWORD']) { throw 'secrets are not random' }
+          Write-Host 'dev-env.ps1 ok'
+      - name: Git Bash fallback (dev-env.sh)
+        shell: bash
+        run: |
+          rm -f .env
+          sh scripts/dev-env.sh
+          for n in POSTGRES_PASSWORD DB_MIGRATOR_PASSWORD DB_APP_PASSWORD AUTH_KEY TURNSTILE_SECRET VITE_TURNSTILE_SITEKEY; do
+            grep -q "^$n=." .env || { echo "::error::$n missing"; exit 1; }
+          done
+          grep -Eq '^AUTH_KEY=[0-9a-f]{64}$' .env
+          echo 'dev-env.sh ok'
