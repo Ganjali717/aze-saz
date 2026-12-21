@@ -1,10 +1,16 @@
-// Package httpapi exposes the portal over HTTP: routing, handlers and middleware.
+// Package httpapi exposes the portal over HTTP: routing, handlers and
+// middleware. Handlers live one file per resource; shared code is in
+// router.go, middleware.go, params.go and respond.go.
 package httpapi
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
 )
 
 // BuildInfo identifies the running binary; values are injected with -ldflags.
@@ -12,6 +18,92 @@ type BuildInfo struct {
 	Version string `json:"version"`
 	Commit  string `json:"commit"`
 }
+
+// Options configures the API handler.
+type Options struct {
+	Logger       *slog.Logger
+	Build        BuildInfo
+	Catalog      *service.Catalog
+	Ready        func(context.Context) map[string]error
+	TrustedProxy config.TrustedProxy
+	SearchLimit  RateLimit
+}
+
+// DefaultSearchLimit allows a typing user plenty of headroom: the search
+// overlay queries as the user types.
+var DefaultSearchLimit = RateLimit{PerMinute: 60, Burst: 20}
+
+// cacheMode says how a route's responses may be cached.
+type cacheMode int
+
+const (
+	cachePublic cacheMode = iota // ETag + public Cache-Control
+	cacheNone                    // no-store (health, ready)
+)
+
+// Route is one entry of the route table; the OpenAPI contract test compares
+// this table with docs/api/openapi.yaml.
+type Route struct {
+	Method  string
+	Pattern string // path under /api/v1, with {params}
+	cache   cacheMode
+	limited bool
+	handler func(*api, http.ResponseWriter, *http.Request)
+}
+
+// Routes is the public API v1 (docs/api/ENDPOINTS.md §1–2).
+var Routes = []Route{
+	{Method: "GET", Pattern: "/health", cache: cacheNone, handler: (*api).health},
+	{Method: "GET", Pattern: "/ready", cache: cacheNone, handler: (*api).ready},
+	{Method: "GET", Pattern: "/meta", handler: (*api).meta},
+	{Method: "GET", Pattern: "/home", handler: (*api).home},
+
+	{Method: "GET", Pattern: "/ashiqs", handler: (*api).ashiqs},
+	{Method: "GET", Pattern: "/ashiqs/{slug}", handler: (*api).ashiq},
+	{Method: "GET", Pattern: "/ashiqs/{slug}/poems", handler: (*api).ashiqPoems},
+	{Method: "GET", Pattern: "/ashiqs/{slug}/havas", handler: (*api).ashiqHavas},
+	{Method: "GET", Pattern: "/ashiqs/{slug}/media", handler: (*api).ashiqMedia},
+	{Method: "GET", Pattern: "/ashiqs/{slug}/publications", handler: (*api).ashiqPublications},
+	{Method: "GET", Pattern: "/ashiqs/{slug}/sources", handler: (*api).ashiqSources},
+	{Method: "GET", Pattern: "/lineage", handler: (*api).lineage},
+
+	{Method: "GET", Pattern: "/havas", handler: (*api).havas},
+	{Method: "GET", Pattern: "/havas/{slug}", handler: (*api).hava},
+	{Method: "GET", Pattern: "/havas/{slug}/recordings", handler: (*api).havaRecordings},
+	{Method: "GET", Pattern: "/havas/{slug}/notations", handler: (*api).havaNotations},
+	{Method: "GET", Pattern: "/havas/{slug}/poems", handler: (*api).havaPoems},
+	{Method: "GET", Pattern: "/havas/{slug}/publications", handler: (*api).havaPublications},
+	{Method: "GET", Pattern: "/havas/{slug}/sources", handler: (*api).havaSources},
+
+	{Method: "GET", Pattern: "/poems", handler: (*api).poems},
+	{Method: "GET", Pattern: "/poems/{slug}", handler: (*api).poem},
+
+	{Method: "GET", Pattern: "/publications", handler: (*api).publications},
+	{Method: "GET", Pattern: "/publications/export", handler: (*api).publicationsExport},
+	{Method: "GET", Pattern: "/publications/{slug}", handler: (*api).publication},
+
+	{Method: "GET", Pattern: "/media", handler: (*api).media},
+	{Method: "GET", Pattern: "/media/{slug}", handler: (*api).mediaItem},
+	{Method: "GET", Pattern: "/notations", handler: (*api).notations},
+
+	{Method: "GET", Pattern: "/places", handler: (*api).places},
+	{Method: "GET", Pattern: "/places/{slug}", handler: (*api).place},
+	{Method: "GET", Pattern: "/archive", handler: (*api).archive},
+	{Method: "GET", Pattern: "/archive/{slug}", handler: (*api).archiveItem},
+	{Method: "GET", Pattern: "/lessons", handler: (*api).lessons},
+	{Method: "GET", Pattern: "/lessons/{slug}", handler: (*api).lesson},
+	{Method: "GET", Pattern: "/news", handler: (*api).news},
+	{Method: "GET", Pattern: "/news/{slug}", handler: (*api).newsItem},
+
+	{Method: "GET", Pattern: "/pages/{slug}", handler: (*api).page},
+	{Method: "GET", Pattern: "/sources/{id}", handler: (*api).source},
+	{Method: "GET", Pattern: "/search", limited: true, handler: (*api).search},
+	{Method: "GET", Pattern: "/glossary", handler: (*api).glossary},
+	{Method: "GET", Pattern: "/instruments", handler: (*api).instruments},
+	{Method: "GET", Pattern: "/instruments/{slug}", handler: (*api).instrument},
+}
+
+const apiPrefix = "/api/v1"
 
 // probeMethods are tried when a path has no route for the request method, to
 // tell 405 apart from 404.
@@ -22,27 +114,35 @@ var probeMethods = []string{
 const fallbackPattern = "/"
 
 type api struct {
-	mux   *http.ServeMux
-	build BuildInfo
+	mux     *http.ServeMux
+	opts    Options
+	catalog *service.Catalog
 }
 
 // New returns the root handler of the API with all middleware applied.
-func New(logger *slog.Logger, build BuildInfo) http.Handler {
-	a := &api{mux: http.NewServeMux(), build: build}
-
-	a.mux.HandleFunc("GET /api/v1/health", a.health)
+func New(opts Options) http.Handler {
+	if opts.SearchLimit == (RateLimit{}) {
+		opts.SearchLimit = DefaultSearchLimit
+	}
+	a := &api{mux: http.NewServeMux(), opts: opts, catalog: opts.Catalog}
+	searchLimiter := newLimiter(opts.Logger, opts.SearchLimit, opts.TrustedProxy)
+	for _, rt := range Routes {
+		handle := rt.handler
+		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handle(a, w, r) })
+		if rt.cache == cachePublic {
+			h = cached(h)
+		} else {
+			h = noStore(h)
+		}
+		if rt.limited {
+			h = searchLimiter.middleware(h)
+		}
+		a.mux.Handle(rt.Method+" "+apiPrefix+rt.Pattern, h)
+	}
 	a.mux.HandleFunc(fallbackPattern, a.fallback)
 
-	return recoverPanics(logger, logRequests(logger, a.mux))
-}
-
-type healthResponse struct {
-	Status string `json:"status"`
-	BuildInfo
-}
-
-func (a *api) health(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, http.StatusOK, healthResponse{Status: "ok", BuildInfo: a.build})
+	logger := opts.Logger
+	return requestID(recoverPanics(logger, logRequests(logger, limitBody(a.mux))))
 }
 
 // fallback answers every request no route matched. The SPA is not served by

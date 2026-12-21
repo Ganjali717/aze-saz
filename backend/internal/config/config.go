@@ -13,6 +13,7 @@ type Env string
 
 const (
 	EnvDevelopment Env = "development"
+	EnvStaging     Env = "staging"
 	EnvProduction  Env = "production"
 	EnvTest        Env = "test"
 )
@@ -20,6 +21,14 @@ const (
 // DefaultBaseURL is the public origin of the portal. It is the only place the
 // domain lives in the backend; deployments override it with BASE_URL.
 const DefaultBaseURL = "https://goycheashig.az"
+
+// TrustedProxy says which proxy header carries the client IP.
+type TrustedProxy string
+
+const (
+	ProxyNone       TrustedProxy = "none"       // client IP is the TCP peer
+	ProxyCloudflare TrustedProxy = "cloudflare" // CF-Connecting-IP, set by Cloudflare Tunnel
+)
 
 // LogFormat selects the slog handler.
 type LogFormat string
@@ -35,6 +44,11 @@ type Config struct {
 	Env       Env       // APP_ENV
 	BaseURL   string    // BASE_URL, public origin for SEO tags and sitemap.xml, no trailing slash
 	LogFormat LogFormat // LOG_FORMAT; defaults to json in production, text elsewhere
+	// MediaDir is the writable data directory for local files (FileStore,
+	// temporary transcoding files); /ready checks that it is writable.
+	MediaDir string // MEDIA_DIR
+	// TrustedProxy selects where the client IP for rate limits comes from.
+	TrustedProxy TrustedProxy // TRUSTED_PROXY
 }
 
 // Load reads the configuration from the process environment.
@@ -51,9 +65,9 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 		BaseURL: strings.TrimRight(valueOr(lookup, "BASE_URL", DefaultBaseURL), "/"),
 	}
 	switch cfg.Env {
-	case EnvDevelopment, EnvProduction, EnvTest:
+	case EnvDevelopment, EnvStaging, EnvProduction, EnvTest:
 	default:
-		return Config{}, fmt.Errorf("config: APP_ENV must be development, production or test, got %q", cfg.Env)
+		return Config{}, fmt.Errorf("config: APP_ENV must be development, staging, production or test, got %q", cfg.Env)
 	}
 	defaultFormat := LogText
 	if cfg.Env == EnvProduction {
@@ -65,6 +79,11 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	}
 	if err := validateBaseURL(cfg.BaseURL); err != nil {
 		return Config{}, err
+	}
+	cfg.MediaDir = valueOr(lookup, "MEDIA_DIR", "/srv/media")
+	cfg.TrustedProxy = TrustedProxy(valueOr(lookup, "TRUSTED_PROXY", string(ProxyNone)))
+	if cfg.TrustedProxy != ProxyNone && cfg.TrustedProxy != ProxyCloudflare {
+		return Config{}, fmt.Errorf("config: TRUSTED_PROXY must be none or cloudflare, got %q", cfg.TrustedProxy)
 	}
 	return cfg, nil
 }

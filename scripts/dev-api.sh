@@ -7,6 +7,9 @@ set -eu
 cd "$(dirname "$0")/../backend"
 
 BIN="${TMPDIR:-/tmp}/goyce-api-dev"
+# Dev data directory for /ready and the local FileStore.
+export MEDIA_DIR="${MEDIA_DIR:-${TMPDIR:-/tmp}/goyce-media}"
+mkdir -p "$MEDIA_DIR"
 INTERVAL="${DEV_POLL_INTERVAL:-1}"
 pid=""
 

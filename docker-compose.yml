@@ -11,6 +11,7 @@ services:
         required: false
     environment:
       API_ADDR: ":8080"
+      MEDIA_DIR: /tmp/goyce-media
     ports:
       - "8080:8080"
     volumes:

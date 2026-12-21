@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -13,6 +14,10 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
+	"github.com/Ganjali717/aze-saz/backend/internal/seed"
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 )
 
 // Set at build time: -ldflags "-X main.version=... -X main.commit=...".
@@ -39,9 +44,20 @@ func run() error {
 	logger := newLogger(cfg.LogFormat)
 	slog.SetDefault(logger)
 
+	st, err := openStore(cfg.Env, logger)
+	if err != nil {
+		return err
+	}
+
 	srv := &http.Server{
-		Addr:              cfg.Addr,
-		Handler:           httpapi.New(logger, httpapi.BuildInfo{Version: version, Commit: commit}),
+		Addr: cfg.Addr,
+		Handler: httpapi.New(httpapi.Options{
+			Logger:       logger,
+			Build:        httpapi.BuildInfo{Version: version, Commit: commit},
+			Catalog:      service.NewCatalog(st),
+			Ready:        readiness(st, cfg.MediaDir),
+			TrustedProxy: cfg.TrustedProxy,
+		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
@@ -72,9 +88,45 @@ func run() error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-func newLogger(format config.LogFormat) *slog.Logger {
-	if format == config.LogJSON {
-		return slog.New(slog.NewJSONHandler(os.Stdout, nil))
+// openStore returns the content store. Until the postgres adapter (M1.5) the
+// store lives in memory; sample data is loaded only in development and
+// staging, never in production.
+func openStore(env config.Env, logger *slog.Logger) (store.Store, error) {
+	if !seed.Enabled(env) {
+		logger.Warn("no content store configured yet: serving an empty catalog", "env", env)
+		return memory.New(store.Dataset{}), nil
 	}
-	return slog.New(slog.NewTextHandler(os.Stdout, nil))
+	d, err := seed.Load()
+	if err != nil {
+		return nil, err
+	}
+	logger.Info("sample data loaded", "ashiqs", len(d.Ashiqs), "havas", len(d.Havas))
+	return memory.New(d), nil
+}
+
+// readiness checks the store and that MEDIA_DIR is writable.
+func readiness(st store.Store, mediaDir string) func(context.Context) map[string]error {
+	return func(ctx context.Context) map[string]error {
+		return map[string]error{
+			"store":     st.Ping(ctx),
+			"media_dir": writable(mediaDir),
+		}
+	}
+}
+
+func writable(dir string) error {
+	f, err := os.CreateTemp(dir, ".ready-*")
+	if err != nil {
+		return fmt.Errorf("media dir not writable: %w", err)
+	}
+	name := f.Name()
+	return errors.Join(f.Close(), os.Remove(name))
+}
+
+func newLogger(format config.LogFormat) *slog.Logger {
+	var h slog.Handler = slog.NewTextHandler(os.Stdout, nil)
+	if format == config.LogJSON {
+		h = slog.NewJSONHandler(os.Stdout, nil)
+	}
+	return slog.New(httpapi.WithRequestID(h))
 }
