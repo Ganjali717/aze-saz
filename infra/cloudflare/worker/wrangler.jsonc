@@ -8,7 +8,12 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  // Invocation logs record the full request URL, i.e. the token — off (decision EM).
+  // Only our own console.log lines are kept; they never contain the path or <sig>.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 }
+  },
   "env": {
     "production": {
       "name": "goyce-media",

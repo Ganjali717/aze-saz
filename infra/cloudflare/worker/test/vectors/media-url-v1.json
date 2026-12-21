@@ -57,5 +57,61 @@
       "sig": "IJx1jlPhHB4ZC0cDJKIgtkrZGwU3TGBEaW9FKMg-cTM",
       "path": "/v1/0/1767225600/restricted/IJx1jlPhHB4ZC0cDJKIgtkrZGwU3TGBEaW9FKMg-cTM/aud/1a2b3c/track.m4a"
     }
+  ],
+  "attacks": [
+    {
+      "name": "escape prefix with ../ (normalized → other prefix, HMAC fails)",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/../other/seg_00001.ts",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/other/seg_00001.ts",
+      "expect": "reject"
+    },
+    {
+      "name": "escape prefix with encoded %2e%2e",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/%2e%2e/other/seg_00001.ts",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/other/seg_00001.ts",
+      "expect": "reject"
+    },
+    {
+      "name": "escape prefix with double-encoded %252e%252e",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/%252e%252e/other/seg_00001.ts",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/%252e%252e/other/seg_00001.ts",
+      "expect": "reject"
+    },
+    {
+      "name": "sibling prefix: string-prefix confusion hls/9e8d7cX/",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7cX/seg_00001.ts",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7cX/seg_00001.ts",
+      "expect": "reject"
+    },
+    {
+      "name": "widen scope: depth 2 → 1 with the same signature",
+      "path_raw": "/v1/1/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/master.m3u8",
+      "path_seen": "/v1/1/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/master.m3u8",
+      "expect": "reject"
+    },
+    {
+      "name": "encoded slash %2F inside a segment",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls%2F9e8d7c/master.m3u8",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls%2F9e8d7c/master.m3u8",
+      "expect": "reject"
+    },
+    {
+      "name": "backslash separator",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c\\..\\other/seg_00001.ts",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/other/seg_00001.ts",
+      "expect": "reject"
+    },
+    {
+      "name": "empty segment //",
+      "path_raw": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls//9e8d7c/master.m3u8",
+      "path_seen": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls//9e8d7c/master.m3u8",
+      "expect": "reject"
+    },
+    {
+      "name": "depth equal to segment count (scope = whole key as prefix)",
+      "path_raw": "/v1/3/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/master.m3u8",
+      "path_seen": "/v1/3/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/master.m3u8",
+      "expect": "reject"
+    }
   ]
 }

@@ -2,7 +2,7 @@
 
 > Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
 
-> Статус: **I0, I1 и PLAN v6 приняты EM 21.12.2026.** Версия 7: подготовка I2 — чек-лист токенов, бакетов R2, Zero Trust, DNS и DNSSEC (раздел 13); зона `goycheashig.az` создана в Cloudflare и ждёт активации у регистратора. Перед каждым этапом сверяться с `docs/em/DECISIONS.md`.
+> Статус: **I0, I1 и PLAN v6 приняты EM 21.12.2026.** Версия 8: решения EM по I2-prep (токен в пути, нормализация, токен вне логов, team name `goycheashig`, R2 — ждём Ganjali, рекомендация EEUR) и бюджет запросов Worker'а (13.7). Перед каждым этапом сверяться с `docs/em/DECISIONS.md`.
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -379,9 +379,9 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 ### 13.0. Что уже готово в репозитории (ветка `infra/i2-prep`)
 | Что | Где | Проверено |
 |---|---|---|
-| Media-Worker: HMAC v1, Range, кэш на краю по ключу без токена, заголовки, CORS | `infra/cloudflare/worker/` | 24 теста vitest, `tsc`, `wrangler deploy --dry-run` для staging и prod |
+| Media-Worker: HMAC v1 (токен в пути — принято EM), нормализация пути до проверки, Range, кэш на краю по ключу без токена, заголовки, CORS, токен не пишется в логи | `infra/cloudflare/worker/` | 35 тестов vitest (вкл. 9 векторов атак на префикс и тест на утечку в лог), `tsc`, `wrangler deploy --dry-run` |
 | Контракт подписи и общий тест-вектор Go ↔ Worker | `docs/infra/media-url-signing.md`, `infra/cloudflare/worker/test/vectors/media-url-v1.json` | эталонная Go-функция проходит все векторы |
-| Правила зоны как код: WAF custom (3), rate limit (1), cache (4), заголовки `cdn.*` (1), www → apex (1), настройки зоны, Bot Fight Mode | `infra/cloudflare/rules/*.json`, `apply.sh` | JSON валиден, dry run, shellcheck |
+| Правила зоны как код: WAF custom (4 из 5, включая фильтр путей `media.*` до Worker'а), rate limit (1), cache (4), заголовки `cdn.*` (1), www → apex (1), настройки зоны, Bot Fight Mode | `infra/cloudflare/rules/*.json`, `apply.sh` | JSON валиден, dry run, shellcheck |
 | Tunnel: ingress-конфиг (locally managed) и скрипт создания туннеля + DNS | `infra/cloudflared/config.yml`, `create-tunnel.sh` | `cloudflared tunnel ingress validate` — OK (cloudflared 2026.12.2); посторонний хост → 404 |
 | Workflow | `deploy-worker.yml`, `deploy-worker-checks.yml`, `deploy-cloudflare-config.yml` | actionlint; actions закреплены по SHA, как в `security.yml` |
 
@@ -402,7 +402,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 |---|---|---|---|---|---|
 | 5 | `goyce-r2-app-prod` | Object Read & Write | `goyce-masters`, `goyce-public`, `goyce-protected` | 12 месяцев | Сервер `/etc/goyce/r2.env` (600) |
 | 6 | `goyce-r2-app-staging` | Object Read & Write | `*-staging` (три бакета) | 12 месяцев | Сервер `/etc/goyce/r2-staging.env` (600) |
-| 7 | `goyce-r2-presign-prod` (+ `-staging`) | **Object Read only** | `goyce-masters` (+ `goyce-restricted`, если будет) | 12 месяцев | Сервер `/etc/goyce/r2-presign.env` (600) |
+| 7 | `goyce-r2-presign-prod` (+ `-staging`) | **Object Read only** | `goyce-masters` (+ `goyce-restricted`, если будет); `goyce-protected` — только если EM примет presign-режим (13.7) | 12 месяцев | Сервер `/etc/goyce/r2-presign.env` (600) |
 | 8 | `goyce-r2-backup` | **Object Read only** | `goyce-masters` | 12 месяцев | Сервер `/etc/goyce/backup.env` (600) |
 
 **Собственные секреты** (генерирует Ganjali: `openssl rand 32 | basenc --base64url | tr -d '=\n'`):
@@ -413,7 +413,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 Токены B2, Tailscale, ключ деплоя — по своим этапам (I3, I4; §5).
 
 ### 13.2. Бакеты R2 (R2 можно включить до активации зоны)
-⚠️ **Jurisdiction задаётся при создании бакета и потом не меняется.** Если Ganjali подтвердит требование хранить данные в ЕС — создаём с **Jurisdiction: EU**; иначе — без jurisdiction, **Location hint: Eastern Europe (EEUR)**. До ответа Ganjali бакеты не создаём.
+⚠️ **Jurisdiction задаётся при создании бакета и потом не меняется.** **Рекомендация EM:** без jurisdiction, **Location hint: Eastern Europe (EEUR)**; Jurisdiction EU — только если Ganjali подтвердит такое требование. **До ответа Ganjali бакеты не создаём** (решение EM).
 
 | Бакет | Среда | Что лежит | Публичный доступ (r2.dev) | Custom domain | CORS (GET, HEAD) |
 |---|---|---|---|---|---|
@@ -428,7 +428,7 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 Во всех бакетах: Object lifecycle → **Abort incomplete multipart uploads after 1 day**; удаление по сроку — нет. Storage class — Standard (Infrequent Access не входит в бесплатный лимит).
 
 ### 13.3. Zero Trust и Access
-- **Team name:** `goyce` (→ `goyce.cloudflareaccess.com`); если занято — `goycheashig`, затем `goyce-portal`. Меняется потом с трудом — выбрать один раз.
+- **Team name: `goycheashig`** (→ `goycheashig.cloudflareaccess.com`), запасной — `goyce-portal` (решение EM). Меняется потом с трудом.
 - **Login methods:** только **One-time PIN** (e-mail). Сторонние IdP не подключаем.
 - **Приложения** (Access → Applications → Add → Self-hosted):
   | Приложение | Destinations | Session | Policy |
@@ -462,3 +462,45 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 4. Access-приложения (13.3) → проверка: `/cms` без входа — страница Access.
 5. Приёмка I2: SSL Labs ≥ A, securityheaders.com ≥ A, `nmap` снаружи — ни одного открытого порта, `www` → 301 на апекс, кэш `/api/v1/*` — `cf-cache-status: HIT` после второго запроса.
 6. DNSSEC — по 13.5.
+
+### 13.7. Бюджет запросов Worker (Workers Free: 100 000 в сутки, сброс в 00:00 UTC = 04:00 Баку)
+
+**Что считается:** каждый запрос к `media.*`, **дошедший до Worker'а**, — в том числе ответы из кэша и 403. Запросы, заблокированные WAF (custom rules выполняются до Worker'а), квоту не тратят. `open` через `cdn.*` Worker'а не касается вовсе.
+
+**Сколько запросов на минуту воспроизведения**
+| Формат | Как грузит плеер | Запросов / мин | На «просмотр» |
+|---|---|---:|---:|
+| Аудио AAC 128k `.m4a` целиком, faststart (≈ 0,94 MB/мин) | Chrome/Firefox: один `Range: bytes=0-` на весь файл + по запросу на перемотку; Safari: проба `bytes=0-1` и дальше кусками | 0,3–2 | трек 4 мин: **2–8** (берём 8) |
+| HLS 480p/720p, сегменты **6 с** | 10 сегментов/мин + мастер- и вариант-плейлисты, init-сегмент, переключение качества (~4 на просмотр) | ≈ 10,8 | 5 мин: **≈ 54** |
+| HLS, сегменты **10 с** | 6 сегментов/мин + те же ~4 | ≈ 6,8 | 5 мин: **≈ 34** |
+
+**Сценарии** (portal_only-просмотров в сутки; % от 100 000)
+| Сценарий | 100/сутки | 500/сутки | 2000/сутки |
+|---|---:|---:|---:|
+| Только аудио | 800 (0,8 %) | 4 000 (4 %) | 16 000 (16 %) |
+| Только видео, 6 с | 5 400 (5,4 %) | 27 000 (27 %) | **108 000 (108 %) ❌** |
+| Только видео, 10 с | 3 400 (3,4 %) | 17 000 (17 %) | 68 000 (68 %) |
+| Смесь 70 % аудио / 30 % видео, 6 с | 2 180 (2,2 %) | 10 900 (10,9 %) | 43 600 (43,6 %) |
+| Смесь 70/30, видео 10 с | 1 580 (1,6 %) | 7 900 (7,9 %) | 31 600 (31,6 %) |
+
+Не входит в расчёт и добавляется сверху: portal_only-**изображения** (каждая картинка на странице — запрос), боты, долетевшие до Worker'а. Это аргумент держать превью и постеры как `open` (решение по контенту — EM и редакция).
+
+**Меры** (в порядке эффекта; предложения на решение EM):
+1. **Открытое видео — только через `cdn.*`**, без Worker'а (уже в схеме). Квоту тратит только portal_only.
+2. **HLS-сегменты 10 с** вместо 6 (−37 % запросов на видео). Цена: чуть дольше старт и реакция ABR. Предлагаю 10 с для всех роликов (длина сегмента задаётся в M3.5 у Developer).
+3. **Аудио — обычный AAC с Range, без HLS** (уже в схеме): 2–8 запросов на трек вместо ~25 у HLS.
+4. **WAF-фильтр до Worker'а** (добавлен, правило 4 из 5): в Worker не попадают запросы к `media.*` без `/v1/…/portal_only/…` и с query string. Мусор от сканеров квоту не тратит.
+5. **Алерт на 70 %** (остаётся, решение EM) + ежедневная статистика (I5).
+
+**Запасной вариант без Workers Paid — «presign-режим»** (для случая, когда квоты всё равно не хватит):
+- Флаг api `MEDIA_PROTECTED_MODE=worker|presign`. В режиме `presign` api отдаёт для portal_only **presigned R2 URL** (SigV4, TTL ≤ 15 мин) прямо на `<account>.r2.cloudflarestorage.com` — так же, как уже делаем для restricted. Worker и зона не участвуют, квота Workers не тратится.
+- HLS в этом режиме: api сам отдаёт плейлисты (маленькие текстовые файлы — правила CDN не нарушают), подставляя presigned URL для каждого сегмента; сегменты идут напрямую из R2.
+- Чего теряем: кэш на краю (каждый сегмент — операция чтения R2: 108 000 в сутки ≈ 3,3 млн в месяц, **в бесплатные 10 млн укладывается**), заголовки CORP и CSP от Worker'а (часть заменяется `response-content-type` / `response-content-disposition` в presign и CORS бакета), домен ссылки — не наш.
+- Переключение: при **90 %** дневной квоты скрипт мониторинга (I5) переводит флаг в `presign` до 00:00 UTC, потом обратно; плюс ручное переключение по runbook. Presign-ключ получает доступ только на чтение и к `goyce-protected` (13.1, токен 7).
+- Реализация: api-часть — Developer (тот же код, что для restricted), мониторинг и переключатель — Infra. **Решение EM:** включать ли автоматическое переключение или только ручное.
+
+### 13.8. Токены медиа не попадают в логи (решение EM)
+- **Worker:** invocation logs выключены (`wrangler.jsonc`), собственные логи — только вердикт и длина пути; тест проверяет, что ни `<sig>`, ни `/v1/…` в лог не попадают.
+- **Caddy / VPS:** `media.*` до VPS не доходит. Caddy логирует метод, путь и статус, тела ответов api (где лежат подписанные URL) — нет. Запрос к Developer: api не пишет сгенерированные URL в свои логи (только `key` и `exp`).
+- **cloudflared:** `loglevel: info` — URL запросов пишутся только на `debug`.
+- **Cloudflare:** Logpush на Free нет. В дашборде (Security Events) пути заблокированных запросов видны владельцу аккаунта — токен живёт ≤ 15 мин и открывает один объект или ролик; остаточный риск принимаем.

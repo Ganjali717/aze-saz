@@ -30,8 +30,26 @@ export interface ParsedMediaPath {
   scope: string;
 }
 
+/**
+ * Explicit rejection of path tricks, checked before anything else (decision EM:
+ * normalize before the signature check). The runtime's WHATWG URL parser already
+ * collapses "..", "%2e" and "\\"; whatever survives that is refused here:
+ * any percent-encoding (covers %2e, %2f, %5c and double encoding %25xx),
+ * backslashes, empty segments, "." and ".." segments.
+ * Keys never need any of these (content-hash keys, [A-Za-z0-9._-] segments).
+ */
+export function hasPathTricks(pathname: string): boolean {
+  return (
+    pathname.includes("%") ||
+    pathname.includes("\\") ||
+    pathname.includes("//") ||
+    /(^|\/)\.{1,2}(\/|$)/.test(pathname)
+  );
+}
+
 /** Parses and syntactically validates a request path. Returns null on any defect. */
 export function parseMediaPath(pathname: string): ParsedMediaPath | null {
+  if (hasPathTricks(pathname)) return null;
   const m = PATH_RE.exec(pathname);
   if (!m) return null;
   const depth = Number(m[1]);
@@ -41,6 +59,8 @@ export function parseMediaPath(pathname: string): ParsedMediaPath | null {
   // Every segment must start with an alphanumeric: rules out "", ".", "..", "%2e".
   if (!segments.every((s) => SEGMENT_RE.test(s))) return null;
   if (depth > MAX_DEPTH || depth >= segments.length) return null;
+  // The scope is derived from the (already normalized, validated) key itself,
+  // so a key outside the signed prefix yields a different scope and fails HMAC.
   const scope = depth === 0 ? key : segments.slice(0, depth).join("/") + "/";
   return { depth, exp: Number(m[2]), rights: m[3], sig: m[4], key, scope };
 }
