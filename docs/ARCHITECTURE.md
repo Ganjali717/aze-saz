@@ -7,7 +7,7 @@
 
 1. **API-first, модульный монолит.** Один бинарник Go отдаёт REST API `/api/v1`, `sitemap.xml` и собранный SPA. Микросервисы не нужны.
 2. **Гексагональная структура.** `domain` (модель и правила) → `service` (use-cases, workflow, права) → `ports` (интерфейсы хранилища, поиска, файлов) → `adapters`. Домен не знает про HTTP и БД.
-3. **БД пока не выбрана.** Все обращения идут через интерфейсы `store`. Сейчас пишем адаптер `memory` с сидом из прототипа. Рекомендация — PostgreSQL 16 (ADR-0002). Схему SQL ведём как черновик в `backend/migrations/`.
+3. **БД — PostgreSQL 18 (ADR-0002).** Все обращения идут через интерфейсы `store`. В M1 пишем адаптер `memory` с сидом из прототипа и контрактные тесты стора, в M1.5 — адаптер `postgres` (pgx/v5, sqlc, goose), тесты те же.
 4. **Ничего не выдумываем.** Неизвестное поле — `null`, UI показывает «Məlumat yoxdur — elmi redaksiya ilə doldurulacaq» (ТЗ §20.4).
 5. **Факт ≠ устная традиция.** У каждой сущности и связи есть `sourceStatus` (ТЗ §14).
 6. **i18n с первого дня.** Основной язык AZ; EN/RU — тот же код, позже добавляется только контент.
@@ -24,11 +24,11 @@
 │  httpapi: public API · CMS API · auth · SEO meta/sitemap   │
 │  service: catalog · search · workflow · rights · audit     │
 │  ports:   Store · SearchIndex · FileStore · Sessions       │
-│  adapters: memory (сейчас) │ postgres (потом) │ s3/minio   │
+│  adapters: memory (M1) │ postgres (M1.5) │ files: local│r2 │
 └───────┬──────────────────────────┬─────────────────────────┘
         │                          │
-   PostgreSQL (ADR-0002)     S3-совместимое хранилище: оригинал + веб-копия
-                             (ffmpeg-воркер — фаза 3)
+   PostgreSQL 18 (ADR-0002)  Cloudflare R2: goyce-masters (оригиналы) + goyce-web
+   + карантин на VPS         (веб-версии) → Worker media.goycheashig.az (§8)
 ```
 
 ## 3. Структура репозитория
@@ -127,7 +127,7 @@ goyce-portal/
 
 ## 6. API (v1, черновик)
 
-Публичная часть: `GET /home`, `/ashiqs`, `/ashiqs/{slug}` (с раскрытыми связями), `/lineage`, `/havas`, `/havas/{slug}`, `/poems`, `/poems/{slug}`, `/publications`, `/publications/{slug}`, `/media`, `/media/{slug}`, `/media/{slug}/stream` (Range, проверка прав), `/places`, `/news`, `/news/{slug}`, `/lessons`, `/archive`, `/search?q=&type=`, `/meta` (enum'ы и подписи); `POST /submissions`, `POST /corrections`, `POST /contact`.
+Публичная часть: `GET /home`, `/ashiqs`, `/ashiqs/{slug}` (с раскрытыми связями), `/lineage`, `/havas`, `/havas/{slug}`, `/poems`, `/poems/{slug}`, `/publications`, `/publications/{slug}`, `/media`, `/media/{slug}`, `/media/{slug}/stream` и `/media/{slug}/download` (проверка прав, ответ — подписанный URL Worker'а, не байты, §8), `/places`, `/news`, `/news/{slug}`, `/lessons`, `/archive`, `/search?q=&type=`, `/meta` (enum'ы и подписи); `POST /submissions`, `POST /corrections`, `POST /contact`.
 
 Авторизация: `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`.
 
@@ -137,11 +137,42 @@ CMS (нужна сессия и роль): `GET/POST /cms/{kind}`, `GET/PUT /cms
 
 ## 7. Поиск
 
-v1 — сервис `search` поверх порта `SearchIndex`. Нормализация AZ: `ə→e, ı→i, İ→i, ö→o, ü→u, ş→s, ç→c, ğ→g`, нижний регистр, плюс альтернативные написания из `altNames`. В Postgres это колонка `search_norm` + `pg_trgm` + FTS. При росте архива — Meilisearch за тем же портом.
+v1 — сервис `search` поверх порта `SearchIndex`. Нормализация AZ: `ə→e, ı→i, İ→i, ö→o, ü→u, ş→s, ç→c, ğ→g`, нижний регистр, плюс альтернативные написания из `altNames`. В Postgres это колонка `search_norm` с GIN-индексом `gin_trgm_ops`; значение вычисляет Go при записи (одна реализация нормализации, контрактный тест на совпадение, ADR-0002). При росте архива — Meilisearch за тем же портом.
 
 ## 8. Медиа
 
-Хранилище S3-совместимое (MinIO на той же VM или R2/Hetzner Object Storage). Оригинал лежит отдельно от веб-копии (ТЗ §8): аудио — AAC/MP3, видео — MP4/H.264. Стриминг идёт через API с поддержкой HTTP Range и проверкой прав: `restricted` — только CMS, `portal_only` — без кнопки скачивания и без прямой ссылки. До фазы 3 используется локальный `FileStore` и демо-плеер.
+**Почему не с VPS.** Раздача видео и больших файлов с сервера через CDN Cloudflare на тарифе Free нарушает их Service-Specific Terms (CDN). Поэтому медиафайлы хранятся и раздаются из Cloudflare R2, а VPS держит только БД, карантин и временные файлы перекодирования.
+
+**Хранилище.**
+
+| Бакет | Что лежит | Доступ |
+|---|---|---|
+| `goyce-masters` | архивные оригиналы (ТЗ §8) | private, наружу не отдаётся никогда; бэкап в B2 (Infra) |
+| `goyce-web` | веб-версии для проигрывания и просмотра | private, только через Worker |
+
+Для staging — отдельные бакеты. Порт `FileStore` в Go: реализация `local` (разработка) и `r2` (S3 API).
+
+**Раздача.** `media.goycheashig.az` — Cloudflare Worker с привязкой к `goyce-web`:
+
+1. Публичный эндпоинт API (`/media/{slug}/stream`, `/download`, аналогично для нот и PDF) проверяет права и выдаёт **подписанный URL**: HMAC-токен с ключом объекта, правом (`stream` или `download`) и сроком `exp` не больше 15 минут.
+2. Worker проверяет подпись и срок, отдаёт объект из R2 с поддержкой `Range` и кэшем на краю.
+3. Права решает только Go API:
+   - `open` — токены на `stream` и `download`;
+   - `portal_only` — только `stream`, без скачивания и без постоянной ссылки;
+   - `restricted`, `pending`, `unknown` — публичный токен не выдаётся никогда, доступ только из CMS;
+   - PDF при скачивании отдаётся с `Content-Disposition: attachment`.
+4. Ссылки на `goyce-masters` в публичный API не попадают.
+
+**Загрузка и обработка (этап M3.5).** Пайплайн: карантин на VPS → проверки → перекодирование → R2.
+
+- Проверки: allowlist типов, magic bytes (а не расширение), лимиты размера, `qpdf --check` для PDF, ClamAV по требованию.
+- Перекодирование — фоновая очередь, `nice`, одна задача за раз:
+  - аудио — AAC 128k в `.m4a` с `faststart`, плюс `peaks.json` для waveform;
+  - видео — HLS 480p и 720p, сегменты по 6 с;
+  - изображения — AVIF и WebP 320/640/1280 px, EXIF удаляется.
+- После успешной обработки оригинал уходит в `goyce-masters`, веб-версии — в `goyce-web`, временные файлы удаляются.
+
+До M3.5 используется локальный `FileStore` и демо-плеер.
 
 ## 9. SEO
 
@@ -153,12 +184,17 @@ HTTPS через Caddy. Пароли — bcrypt. Сессия в HttpOnly + Secu
 
 ## 11. Развёртывание (позже)
 
-Одна VM: `docker compose` с сервисами `caddy`, `api`, `postgres`, `minio`, `worker`. Бэкапы через restic: БД (pg_dump ежедневно) и медиа уходят на внешнее хранилище; восстановление документировано и проверено (ТЗ §20.9). CI: lint, тесты, сборка образа.
+Одна VM: `docker compose` с сервисами `caddy`, `api`, `postgres`, `worker` (перекодирование); медиа — в Cloudflare R2 (§8). Детали — в `docs/infra/PLAN.md`. Бэкапы через restic: БД (pg_dump ежедневно) и медиа уходят на внешнее хранилище; восстановление документировано и проверено (ТЗ §20.9). CI: lint, тесты, сборка образа.
 
 ## 12. Открытые вопросы
 
-- Выбор БД (ADR-0002) — по умолчанию Postgres.
 - Хостинг: нужно ли размещать данные в Азербайджане (требования владельца или госструктуры)?
-- Окончательное имя и домен.
+- Окончательное имя бренда (домен решён: goycheashig.az, staging — staging.goycheashig.az).
 - Объём медиаархива (влияет на хранилище и CDN).
 - Нужна ли публичная регистрация пользователей в v1 (по ТЗ — нет).
+
+## 13. Производительность
+
+- **Frontend:** разбиение кода по маршрутам, CMS — отдельный бандл, `hls.js` подгружается лениво. Бюджет: initial JS ≤ 180 KB gzip. Lighthouse CI (mobile): LCP < 2.5 с, CLS < 0.1, INP < 200 мс.
+- **API:** `ETag` и `Cache-Control` на публичных GET (край Cloudflare кэширует их, правила — у Infra); p95 < 100 мс на origin; keyset-пагинация для списков.
+- **Нагрузка:** перед запуском k6-тест на staging (200 VU, Infra I5), p95 — в мониторинге.

@@ -24,7 +24,8 @@ make dev
 - SPA: http://localhost:5173
 - API: http://localhost:5173/api/v1/health (proxied by Vite) or http://localhost:8080/api/v1/health
 
-The first start installs npm packages into a Docker volume, so it takes a minute.
+The first start creates `.env` with random dev database passwords and installs
+npm packages into a Docker volume, so it takes a minute.
 Go code is rebuilt and restarted on save; the frontend uses Vite HMR. File
 watching polls, so it also works on macOS and Windows bind mounts.
 
