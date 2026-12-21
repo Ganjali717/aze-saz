@@ -12,6 +12,13 @@ services:
     environment:
       API_ADDR: ":8080"
       MEDIA_DIR: /tmp/goyce-media
+      # M1.5: the API reads PostgreSQL. dev-api.sh builds DATABASE_URL and
+      # MIGRATE_DATABASE_URL from DB_HOST and the role passwords in .env
+      # (scripts/dev-env.sh), then runs migrate → seed → serve.
+      DB_HOST: postgres
+    depends_on:
+      postgres:
+        condition: service_healthy
     ports:
       - "8080:8080"
     volumes:

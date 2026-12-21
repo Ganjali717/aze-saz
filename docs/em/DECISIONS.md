@@ -197,3 +197,29 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - таблицы путей в `service/sitemap.go` дублируют `paths.ts` и `features/about/pages.ts`, синхронность проверяет тест на ключевые URL;
   - заголовок `X-Robots-Tag` для staging не ставил: это заголовки, решение за Infra/EM.
 - **[Dev, ждёт EM]** Вне EM-списка: Vite dev-прокси пропускает `/robots.txt` и `/sitemap.xml` к API.
+
+## 2026-12-21 — M1.5 PostgreSQL (решения Developer)
+
+- Сделано по плану M1.5 и ответам EM:
+  - схема `items` + `item_fields` + типизированные таблицы, FK ON DELETE CASCADE, `COLLATE "C"`;
+  - `item_fields` переписываются в той же транзакции, что и запись;
+  - `api migrate up|down|status` под ролью `goyce_migrator` (`MIGRATE_DATABASE_URL`), `api seed` и API под `goyce_app` (`DATABASE_URL`);
+  - sqlc 1.31.1 с sha256 и `sqlc diff` в CI;
+  - Postgres в CI — service-контейнер Docker, без testcontainers;
+  - storetest проходит на обоих адаптерах.
+- **[Dev, ждёт EM]** Выбор хранилища в `serve`:
+  - задан `DATABASE_URL` → PostgreSQL;
+  - не задан → сид в памяти (только development и staging), так `make dev-local` работает без Docker;
+  - production без `DATABASE_URL` — ошибка конфигурации на старте.
+- **[Dev, ждёт EM]** `api seed` работает под `goyce_app` (ему хватает DML) и только в development и staging. Upsert идемпотентен; записи, которых нет в сиде, не удаляются.
+- **[Dev, ждёт EM]** DSN не попадают в логи:
+  - `Config.String()` печатает только set/unset;
+  - ошибки подключения содержат user@host/db без пароля;
+  - `WithRedaction` маскирует пароль в `postgres://user:***@` и `password=***`;
+  - всё покрыто тестами.
+- **[Dev, ждёт EM]** CI-задание `postgres`:
+  - контейнер с `POSTGRES_HOST_AUTH_METHOD=trust` (одноразовый, localhost), пароли ролей генерируются на каждый запуск и маскируются;
+  - роли создаёт тот же `scripts/postgres-init/01-roles.sh`, что и в dev;
+  - шаг падает, если какой-то тест Postgres пропущен.
+- **[Dev, ждёт EM]** Помимо требований, добавлен тест паритета: `service.Catalog` на PostgreSQL и в памяти отдаёт одинаковый JSON на реальном сиде (home, списки, фильтры, текст, профиль, lineage, sitemap, search). Ручная сверка 40 эндпоинтов API — 0 расхождений.
+- **[Dev, ждёт EM]** Dev-стек: `docker compose` передаёт API оба DSN, `dev-api.sh` выполняет migrate → seed → serve при каждом перезапуске. `make migrate`, `make seed`, `make test-pg`, `make sqlc`.
