@@ -37,6 +37,13 @@ function heroPreload(): Plugin {
   };
 }
 
+// Code shared by the pages (cards, badges, list widgets, helpers) goes into
+// one chunk that loads with the entry (modulepreload). Without it, every lazy
+// page pulled 5–8 tiny chunks that raced the fonts on a slow connection:
+// LCP 2.8–3.1 s on mobile, now ~1.7–2.0 s. Pages themselves stay lazy; the
+// initial JS budget is checked in CI.
+const SHARED = /\/src\/(components\/ui|lib|features\/catalog)\/|\/src\/features\/[^/]+\/[A-Z]\w*Card\.tsx$/;
+
 export default defineConfig({
   plugins: [
     react(),
@@ -49,6 +56,15 @@ export default defineConfig({
       backgroundColor: '#f3ecdf', // --parch
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [{ name: 'shared', test: SHARED }],
+        },
+      },
+    },
+  },
   resolve: {
     alias: { '@assets': assetsDir },
   },

@@ -6,3 +6,8 @@ export const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) 
 export const SectionStubPage = lazy(() =>
   import('../pages/SectionStubPage').then((m) => ({ default: m.SectionStubPage })),
 );
+export const AshiqsPage = lazy(() => import('../pages/AshiqsPage').then((m) => ({ default: m.AshiqsPage })));
+export const AshiqPage = lazy(() => import('../pages/AshiqPage').then((m) => ({ default: m.AshiqPage })));
+export const LineagePage = lazy(() => import('../pages/LineagePage').then((m) => ({ default: m.LineagePage })));
+export const InstrumentsPage = lazy(() => import('../pages/InstrumentsPage').then((m) => ({ default: m.InstrumentsPage })));
+export const InstrumentPage = lazy(() => import('../pages/InstrumentPage').then((m) => ({ default: m.InstrumentPage })));

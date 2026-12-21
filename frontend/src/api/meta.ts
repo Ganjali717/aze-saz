@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from './client';
+import { queries } from './queries';
 
 // Subset of the Meta schema (docs/api/openapi.yaml) the UI uses.
 export interface Option {
@@ -42,9 +42,5 @@ export interface Meta {
 // Reference data changes only on deploy or editorial edits, so it is cached
 // for the whole session and shared by the header, filters and cards.
 export function useMeta() {
-  return useQuery({
-    queryKey: ['meta'],
-    queryFn: ({ signal }) => apiGet<Meta>('/meta', signal),
-    staleTime: Infinity,
-  });
+  return useQuery(queries.meta());
 }

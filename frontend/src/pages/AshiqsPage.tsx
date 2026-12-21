@@ -1,0 +1,16 @@
+import { PageHead } from '../components/ui/PageHead';
+import { AshiqList } from '../features/ashiqs/AshiqList';
+import { useI18n } from '../i18n/context';
+import '../features/catalog/catalog.css';
+
+export function AshiqsPage() {
+  const { t } = useI18n();
+  return (
+    <div className="page">
+      <PageHead crumbs={[{ label: t('nav.ashiqs') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs')}>
+        <p className="phead-lead">{t('ashiqs.lead')}</p>
+      </PageHead>
+      <AshiqList />
+    </div>
+  );
+}

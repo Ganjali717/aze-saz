@@ -2,11 +2,16 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { I18nProvider } from '../i18n/I18nProvider';
+import { isNotFound } from '../lib/apiErrors';
+import { prefetchForPath } from './prefetch';
 
 function createQueryClient() {
-  return new QueryClient({
-    defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
+  const client = new QueryClient({
+    // A 404 is an answer, not a failure: never retried.
+    defaultOptions: { queries: { staleTime: 60_000, retry: (n, err) => n < 1 && !isNotFound(err) } },
   });
+  prefetchForPath(client, window.location.pathname);
+  return client;
 }
 
 // All app-wide context providers, outermost first.
