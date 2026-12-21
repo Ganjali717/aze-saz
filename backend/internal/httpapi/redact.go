@@ -12,24 +12,34 @@ import (
 //   - goyce-media-v1 paths /v1/<depth>/<exp>/<rights>/<sig>/<key>
 //     (docs/infra/media-url-signing.md): the 43-character signature segment;
 //   - R2/S3 presigned URLs: the value of every X-Amz-* query parameter.
+//
+// Database passwords never reach the logs either (DECISIONS, M1.5 plan):
+//   - URL DSNs postgres://user:password@host/db: the password;
+//   - keyword DSNs host=… password=…: the password value.
 var (
 	mediaSignature = regexp.MustCompile(`(/v1/\d{1,2}/\d{10}/[A-Za-z_]+/)[A-Za-z0-9_-]{43}(/|$)`)
 	amzParam       = regexp.MustCompile(`(?i)(X-Amz-[A-Za-z-]+=)[^&\s"']*`)
+	dsnURLPassword = regexp.MustCompile(`(?i)(postgres(?:ql)?://[^:/@\s"']*:)[^@\s"']*@`)
+	dsnKVPassword  = regexp.MustCompile(`(?i)(\bpassword\s*=\s*)('[^']*'|[^\s"']+)`)
 )
 
 const redacted = "[REDACTED]"
 
-// Redact masks media signatures and presigned parameters in s.
+// Redact masks media signatures, presigned parameters and database
+// passwords in s.
 func Redact(s string) string {
 	s = mediaSignature.ReplaceAllString(s, "${1}"+redacted+"${2}")
-	return amzParam.ReplaceAllString(s, "${1}"+redacted)
+	s = amzParam.ReplaceAllString(s, "${1}"+redacted)
+	s = dsnURLPassword.ReplaceAllString(s, "${1}"+redacted+"@")
+	return dsnKVPassword.ReplaceAllString(s, "${1}"+redacted)
 }
 
 // redactingHandler applies Redact to the message and every string-like
 // attribute, including errors, Stringers and nested groups.
 type redactingHandler struct{ slog.Handler }
 
-// WithRedaction wraps h so no record it handles can carry a signed media URL.
+// WithRedaction wraps h so no record it handles can carry a signed media URL
+// or a database password.
 func WithRedaction(h slog.Handler) slog.Handler { return redactingHandler{h} }
 
 func (h redactingHandler) Handle(ctx context.Context, r slog.Record) error {

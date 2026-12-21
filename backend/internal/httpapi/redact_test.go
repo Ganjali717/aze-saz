@@ -35,6 +35,11 @@ func TestRedact(t *testing.T) {
 		{"lower-case parameter", "?x-amz-signature=abc", "?x-amz-signature=[REDACTED]"},
 		{"ordinary API path stays", "/api/v1/havas/goyce-gulu?limit=5", "/api/v1/havas/goyce-gulu?limit=5"},
 		{"short segment is not a signature", "/v1/2/1767225600/portal_only/short/key", "/v1/2/1767225600/portal_only/short/key"},
+		{"URL DSN", "connect postgres://goyce_app:s3cr%40t@db:5432/goyce?sslmode=disable", "connect postgres://goyce_app:[REDACTED]@db:5432/goyce?sslmode=disable"},
+		{"postgresql scheme", "postgresql://goyce_migrator:pw@localhost/goyce", "postgresql://goyce_migrator:[REDACTED]@localhost/goyce"},
+		{"URL DSN without password stays", "postgres://goyce_app@db/goyce", "postgres://goyce_app@db/goyce"},
+		{"keyword DSN", "host=db user=goyce_app password=s3cret dbname=goyce", "host=db user=goyce_app password=[REDACTED] dbname=goyce"},
+		{"quoted keyword password", "password='a b c' host=db", "password=[REDACTED] host=db"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -70,5 +75,19 @@ func TestLogsNeverCarrySignedURLs(t *testing.T) {
 	}
 	if strings.Count(out, redacted) < 6 {
 		t.Fatalf("expected every attribute to be redacted:\n%s", out)
+	}
+}
+
+func TestLogsNeverCarryDatabasePasswords(t *testing.T) {
+	var buf bytes.Buffer
+	log := slog.New(WithRedaction(slog.NewJSONHandler(&buf, nil)))
+	log.Error("db failed postgres://goyce_app:s3cret@db/goyce",
+		"err", errors.New("dial postgres://goyce_migrator:hunter2@db/goyce: refused"),
+		"dsn", "host=db password=hunter3")
+	out := buf.String()
+	for _, secret := range []string{"s3cret", "hunter2", "hunter3"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("log carries %q: %s", secret, out)
+		}
 	}
 }
