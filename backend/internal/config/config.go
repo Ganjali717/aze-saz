@@ -2,6 +2,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"os"
@@ -49,6 +50,25 @@ type Config struct {
 	MediaDir string // MEDIA_DIR
 	// TrustedProxy selects where the client IP for rate limits comes from.
 	TrustedProxy TrustedProxy // TRUSTED_PROXY
+	// DatabaseURL is the PostgreSQL DSN of the application role goyce_app
+	// (DML only). Empty in development/staging means "serve the sample data
+	// from memory"; production requires it. Never logged.
+	DatabaseURL string // DATABASE_URL
+	// MigrateDatabaseURL is the DSN of goyce_migrator, the schema owner; only
+	// `api migrate` uses it (ADR-0002). Never logged.
+	MigrateDatabaseURL string // MIGRATE_DATABASE_URL
+}
+
+// String keeps DSNs out of any accidental %v/%+v of the config.
+func (c Config) String() string {
+	set := func(s string) string {
+		if s == "" {
+			return "unset"
+		}
+		return "set"
+	}
+	return fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s}",
+		c.Addr, c.Env, c.BaseURL, c.LogFormat, c.MediaDir, c.TrustedProxy, set(c.DatabaseURL), set(c.MigrateDatabaseURL))
 }
 
 // Load reads the configuration from the process environment.
@@ -84,6 +104,11 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.TrustedProxy = TrustedProxy(valueOr(lookup, "TRUSTED_PROXY", string(ProxyNone)))
 	if cfg.TrustedProxy != ProxyNone && cfg.TrustedProxy != ProxyCloudflare {
 		return Config{}, fmt.Errorf("config: TRUSTED_PROXY must be none or cloudflare, got %q", cfg.TrustedProxy)
+	}
+	cfg.DatabaseURL = valueOr(lookup, "DATABASE_URL", "")
+	cfg.MigrateDatabaseURL = valueOr(lookup, "MIGRATE_DATABASE_URL", "")
+	if cfg.Env == EnvProduction && cfg.DatabaseURL == "" {
+		return Config{}, errors.New("config: DATABASE_URL is required when APP_ENV=production")
 	}
 	return cfg, nil
 }

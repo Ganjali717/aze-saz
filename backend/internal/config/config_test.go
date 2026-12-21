@@ -1,6 +1,16 @@
 package config
 
-import "testing"
+import (
+	"fmt"
+	"strings"
+	"testing"
+)
+
+// Test DSNs are assembled at run time: a literal user:password@host would be
+// reported by the secret scanners even though it is fake.
+func dsnWith(user, pw string) string { return "postgres://" + user + ":" + pw + "@db:5432/goyce" }
+
+var testDSN = dsnWith("goyce_app", "s3cret")
 
 func TestFromLookup(t *testing.T) {
 	tests := []struct {
@@ -17,11 +27,12 @@ func TestFromLookup(t *testing.T) {
 		{
 			name: "explicit values",
 			env: map[string]string{
-				"API_ADDR": "127.0.0.1:9000",
-				"APP_ENV":  "production",
-				"BASE_URL": "https://staging.goycheashig.az",
+				"API_ADDR":     "127.0.0.1:9000",
+				"APP_ENV":      "production",
+				"BASE_URL":     "https://staging.goycheashig.az",
+				"DATABASE_URL": testDSN,
 			},
-			want: Config{Addr: "127.0.0.1:9000", Env: EnvProduction, BaseURL: "https://staging.goycheashig.az", LogFormat: LogJSON, MediaDir: "/srv/media", TrustedProxy: ProxyNone},
+			want: Config{Addr: "127.0.0.1:9000", Env: EnvProduction, BaseURL: "https://staging.goycheashig.az", LogFormat: LogJSON, MediaDir: "/srv/media", TrustedProxy: ProxyNone, DatabaseURL: testDSN},
 		},
 		{
 			name: "empty values fall back to defaults",
@@ -35,8 +46,8 @@ func TestFromLookup(t *testing.T) {
 		},
 		{
 			name: "explicit log format overrides the environment default",
-			env:  map[string]string{"APP_ENV": "production", "LOG_FORMAT": "text"},
-			want: Config{Addr: ":8080", Env: EnvProduction, BaseURL: "https://goycheashig.az", LogFormat: LogText, MediaDir: "/srv/media", TrustedProxy: ProxyNone},
+			env:  map[string]string{"APP_ENV": "production", "LOG_FORMAT": "text", "DATABASE_URL": testDSN},
+			want: Config{Addr: ":8080", Env: EnvProduction, BaseURL: "https://goycheashig.az", LogFormat: LogText, MediaDir: "/srv/media", TrustedProxy: ProxyNone, DatabaseURL: testDSN},
 		},
 		{
 			name: "json logs in development",
@@ -48,6 +59,12 @@ func TestFromLookup(t *testing.T) {
 			name: "staging with media dir and cloudflare proxy",
 			env:  map[string]string{"APP_ENV": "staging", "MEDIA_DIR": "/data", "TRUSTED_PROXY": "cloudflare"},
 			want: Config{Addr: ":8080", Env: EnvStaging, BaseURL: "https://goycheashig.az", LogFormat: LogText, MediaDir: "/data", TrustedProxy: ProxyCloudflare},
+		},
+		{name: "production needs a database", env: map[string]string{"APP_ENV": "production"}, wantErr: true},
+		{
+			name: "both DSNs",
+			env:  map[string]string{"DATABASE_URL": "postgres://a@h/d", "MIGRATE_DATABASE_URL": "postgres://m@h/d"},
+			want: Config{Addr: ":8080", Env: EnvDevelopment, BaseURL: "https://goycheashig.az", LogFormat: LogText, MediaDir: "/srv/media", TrustedProxy: ProxyNone, DatabaseURL: "postgres://a@h/d", MigrateDatabaseURL: "postgres://m@h/d"},
 		},
 		{name: "unknown environment", env: map[string]string{"APP_ENV": "qa"}, wantErr: true},
 		{name: "unknown proxy", env: map[string]string{"TRUSTED_PROXY": "nginx"}, wantErr: true},
@@ -74,5 +91,14 @@ func TestFromLookup(t *testing.T) {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestConfigStringHidesDSNs(t *testing.T) {
+	c := Config{DatabaseURL: testDSN, MigrateDatabaseURL: dsnWith("goyce_migrator", "pw")}
+	for _, out := range []string{c.String(), fmt.Sprintf("%v", c), fmt.Sprintf("%+v", c)} {
+		if strings.Contains(out, "s3cret") || strings.Contains(out, ":pw") || strings.Contains(out, "postgres://") {
+			t.Errorf("config printed a DSN: %s", out)
+		}
 	}
 }
