@@ -21,7 +21,7 @@ function PassportTable({ items }: { items: HavaCardData[] }) {
   const { t } = useI18n();
   const { option } = useLabels();
   return (
-    <div className="table-wrap">
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={t('nav.havas.passports')}>
       <table className="passports">
         <caption className="sr-only">{t('nav.havas.passports')}</caption>
         <thead>

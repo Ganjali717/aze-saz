@@ -29,7 +29,7 @@ export function Hero({ havaOfWeek }: { havaOfWeek: HavaCard | null | undefined }
             </Link>
           </div>
         </div>
-        <Link className="hero-saz" to={sazTarget} aria-label={t('home.hero.sazLink')}>
+        <Link className="hero-saz" to={sazTarget} aria-label={`${t('home.hero.touch')}: ${t('home.hero.sazLink')}`}>
           <span className="ring r1" aria-hidden="true" />
           <span className="ring r2" aria-hidden="true" />
           <span className="ring r3" aria-hidden="true" />
