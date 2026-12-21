@@ -91,3 +91,15 @@ sudoedit /etc/goyce/r2.env
 Endpoint S3 — `https://<CF_ACCOUNT_ID>.r2.cloudflarestorage.com` — не секрет, его пропишет Infra.
 
 Ни один токен R2 **не нужен в GitHub**: Worker получает доступ к `goyce-protected` через binding, без ключей. Токены Cloudflare API (`goyce-cf-config`, `goyce-cf-workers`, purge) — после Active, PLAN §13.1.
+
+## 7. Сработал бюджет-алерт $1 — чьи это расходы
+
+Аккаунт Cloudflare **общий** с другими проектами (aequiforce.com, union-passport.*, birfarmer.com), алерт тоже общий. Поэтому сначала выясняем, чей это расход, а потом действуем.
+
+1. **Billing → Billable Usage** (или Billing → Invoices & documents → текущий период): разбивка **по продуктам** (R2, Workers, Zero Trust и т. д.).
+2. Если это **R2:** R2 → Overview → **Metrics по бакетам**. Портал — только бакеты `goyce-*`. Смотреть объём (GB-месяц) и операции Class A и B.
+3. Если это **Workers:** Workers & Pages → список → портал — только `goyce-media` и `goyce-media-staging`. На Free плане Workers не тарифицируются; расход здесь означает, что аккаунт перешёл на Workers Paid — сообщить EM.
+4. Если это **трафик или зона:** Analytics по зонам — портал только `goycheashig.az`.
+5. Итог:
+   - **расход не портала** — к этому проекту не относится, Ganjali разбирается в своём проекте;
+   - **расход портала** (`goyce-*`, `goycheashig.az`) — написать EM: продукт, сумма, бакет или Worker, с какой даты. Ориентир по бюджету — PLAN §6 (R2 до ≈ 12 ₼/год). Резкий рост операций R2 — смотреть `runbook-media-quota.md` (возможно, включён presign-режим или идёт атака).
