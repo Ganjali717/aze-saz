@@ -105,9 +105,13 @@ FROM items i JOIN media_assets t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'media' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertMediaAsset :exec
-INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript)
-VALUES (@id, @title, @media_type, @media_kind, @duration_sec, @recorded_at, @transcript)
+INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url)
+VALUES (@id, @title, @media_type, @media_kind, @duration_sec, @recorded_at, @transcript, @license, @license_url, @author, @source_url)
 ON CONFLICT (id) DO UPDATE SET
+    license = EXCLUDED.license,
+    license_url = EXCLUDED.license_url,
+    author = EXCLUDED.author,
+    source_url = EXCLUDED.source_url,
     title = EXCLUDED.title,
     media_type = EXCLUDED.media_type,
     media_kind = EXCLUDED.media_kind,

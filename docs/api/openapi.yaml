@@ -1432,6 +1432,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/media/{id}/file:
+    post:
+      operationId: cmsMediaUpload
+      summary: Upload a file to the quarantine; the pipeline processes it (M3.5, up to 2 GB).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/job:
+    get:
+      operationId: cmsMediaJob
+      summary: Processing state and stored files of a media item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/original:
+    get:
+      operationId: cmsMediaOriginal
+      summary: 5-minute presigned URL of the master file (restricted material; audited).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     session:

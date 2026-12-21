@@ -63,6 +63,17 @@ type Config struct {
 	// TurnstileSecret is the Cloudflare Turnstile secret for the public
 	// forms (development: Cloudflare's documented test secret). Never logged.
 	TurnstileSecret string // TURNSTILE_SECRET
+	// Media (M3.5). S3 with a configurable endpoint (dev: SeaweedFS,
+	// production: R2). Keys and the HMAC secret are never logged.
+	S3Endpoint      string // S3_ENDPOINT
+	S3Region        string // S3_REGION (R2: auto)
+	S3AccessKey     string // S3_ACCESS_KEY_ID
+	S3SecretKey     string // S3_SECRET_ACCESS_KEY
+	QuarantineDir   string // QUARANTINE_DIR, never served
+	MediaPublicBase string // MEDIA_PUBLIC_BASE: URL prefix of goyce-public
+	MediaSignedBase string // MEDIA_SIGNED_BASE: origin of signed portal_only URLs
+	MediaHMACSecret string // MEDIA_HMAC_SECRET (base64url, ≥ 32 bytes)
+	ClamdAddr       string // CLAMD_ADDR, host:port of clamd (optional)
 }
 
 // String keeps DSNs out of any accidental %v/%+v of the config.
@@ -75,7 +86,8 @@ func (c Config) String() string {
 	}
 	return fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s AuthKey:%s TurnstileSecret:%s}",
 		c.Addr, c.Env, c.BaseURL, c.LogFormat, c.MediaDir, c.TrustedProxy, set(c.DatabaseURL), set(c.MigrateDatabaseURL),
-		set(c.AuthKey), set(c.TurnstileSecret))
+		set(c.AuthKey), set(c.TurnstileSecret)) + fmt.Sprintf(" {S3Endpoint:%s S3AccessKey:%s S3SecretKey:%s MediaHMACSecret:%s}",
+		c.S3Endpoint, set(c.S3AccessKey), set(c.S3SecretKey), set(c.MediaHMACSecret))
 }
 
 // Load reads the configuration from the process environment.
@@ -116,6 +128,15 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.MigrateDatabaseURL = valueOr(lookup, "MIGRATE_DATABASE_URL", "")
 	cfg.AuthKey = valueOr(lookup, "AUTH_KEY", "")
 	cfg.TurnstileSecret = valueOr(lookup, "TURNSTILE_SECRET", "")
+	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
+	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")
+	cfg.S3AccessKey = valueOr(lookup, "S3_ACCESS_KEY_ID", "")
+	cfg.S3SecretKey = valueOr(lookup, "S3_SECRET_ACCESS_KEY", "")
+	cfg.QuarantineDir = valueOr(lookup, "QUARANTINE_DIR", cfg.MediaDir+"/quarantine")
+	cfg.MediaPublicBase = valueOr(lookup, "MEDIA_PUBLIC_BASE", "")
+	cfg.MediaSignedBase = valueOr(lookup, "MEDIA_SIGNED_BASE", "")
+	cfg.MediaHMACSecret = valueOr(lookup, "MEDIA_HMAC_SECRET", "")
+	cfg.ClamdAddr = valueOr(lookup, "CLAMD_ADDR", "")
 	if cfg.Env == EnvProduction && cfg.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required when APP_ENV=production")
 	}

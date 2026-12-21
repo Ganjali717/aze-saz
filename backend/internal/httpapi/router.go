@@ -36,6 +36,8 @@ type Options struct {
 	Turnstile  Turnstile
 	LoginLimit RateLimit
 	FormLimit  RateLimit
+	// Media is nil without object storage (S3_ENDPOINT): no uploads.
+	Media *MediaOptions
 }
 
 // DefaultSearchLimit allows a typing user plenty of headroom: the search
@@ -159,6 +161,7 @@ func New(opts Options) http.Handler {
 	}
 	a.registerCMS()
 	a.registerForms()
+	a.registerMedia()
 	// Site-level SEO files live at the root, outside /api/v1 and the OpenAPI
 	// contract. Cached like public API responses.
 	a.mux.Handle("GET /robots.txt", http.HandlerFunc(a.robots))

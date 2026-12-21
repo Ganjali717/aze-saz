@@ -221,6 +221,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/items/{kind}/{id}/relations": "/cms/items/ashiq/ashiq-x/relations",
 		"/cms/users/{id}":                  "/cms/users/00000000-0000-4000-8000-000000000099",
 		"/cms/submissions/{id}":            "/cms/submissions/00000000-0000-4000-8000-000000000099",
+		"/cms/media/{id}/file":             "/cms/media/media-x/file",
+		"/cms/media/{id}/job":              "/cms/media/media-x/job",
+		"/cms/media/{id}/original":         "/cms/media/media-x/original",
 	}
 	// What each route needs; "" = any signed-in editor.
 	need := map[string]cms.Action{
@@ -239,6 +242,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/items/{kind}/{id}":           cms.ActRead,
 		"GET /cms/featured":                    cms.ActRead,
 		"GET /cms/session":                     "",
+		"POST /cms/media/{id}/file":            "edit-media",
+		"GET /cms/media/{id}/job":              cms.ActRead,
+		"GET /cms/media/{id}/original":         cms.ActRestrictedURL,
 		"POST /cms/logout":                     "",
 	}
 	sessions := map[cms.Role][2]string{}
@@ -273,6 +279,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 			allowed := cms.Can(role, act)
 			if act == "edit" {
 				allowed = cms.CanEditKind(role, domain.KindAshiq)
+			}
+			if act == "edit-media" {
+				allowed = cms.CanEditKind(role, domain.KindMedia)
 			}
 			s := sessions[role]
 			rec := e.do(rt.Method, url, "{}", s[0], s[1])

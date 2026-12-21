@@ -54,6 +54,9 @@ var CMSRoutes = []CMSRoute{
 	{Method: "PUT", Pattern: "/cms/users/{id}", handler: (*api).cmsUpdateUser},
 	{Method: "GET", Pattern: "/cms/submissions", handler: (*api).cmsSubmissions},
 	{Method: "PUT", Pattern: "/cms/submissions/{id}", handler: (*api).cmsSetSubmission},
+	{Method: "POST", Pattern: "/cms/media/{id}/file", handler: (*api).cmsMediaUpload},
+	{Method: "GET", Pattern: "/cms/media/{id}/job", handler: (*api).cmsMediaJob},
+	{Method: "GET", Pattern: "/cms/media/{id}/original", handler: (*api).cmsMediaPresign},
 }
 
 // DefaultLoginLimit is a coarse per-address limit in front of the

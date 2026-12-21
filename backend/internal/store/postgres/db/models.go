@@ -153,6 +153,34 @@ type MediaAsset struct {
 	DurationSec *int32
 	RecordedAt  *string
 	Transcript  *string
+	License     *string
+	LicenseUrl  *string
+	Author      *string
+	SourceUrl   *string
+}
+
+type MediaFile struct {
+	MediaID     string
+	Role        string
+	Variant     string
+	Bucket      string
+	ObjectKey   string
+	Mime        string
+	Bytes       int64
+	Width       *int32
+	Height      *int32
+	DurationSec *float32
+	Peaks       []byte
+	CreatedAt   time.Time
+}
+
+type MediaJob struct {
+	MediaID      string
+	Status       string
+	Error        *string
+	Quarantine   *string
+	OriginalName *string
+	UpdatedAt    time.Time
 }
 
 type News struct {

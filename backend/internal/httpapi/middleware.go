@@ -24,6 +24,8 @@ import (
 // stages) set their own lower limits.
 const maxBodyBytes = 1 << 20
 
+var uploadPath = regexp.MustCompile(`^/api/v1/cms/media/[^/]+/file$`)
+
 type ctxKey int
 
 const requestIDKey ctxKey = iota
@@ -117,6 +119,11 @@ func recoverPanics(logger *slog.Logger, next http.Handler) http.Handler {
 
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The CMS media upload sets its own, larger limit (2 GB).
+		if r.Method == http.MethodPost && uploadPath.MatchString(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
 		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
 		next.ServeHTTP(w, r)
 	})
