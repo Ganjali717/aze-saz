@@ -4,6 +4,7 @@
 # The tunnel ID is taken from the credentials file; `run` needs no secret on the command line.
 credentials-file: /etc/cloudflared/credentials.json
 no-autoupdate: true
+loglevel: info                  # request URLs are logged only at debug
 metrics: 127.0.0.1:20241        # inside the container only; used by the healthcheck
 
 originRequest:

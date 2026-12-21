@@ -249,3 +249,44 @@ describe("handler", () => {
     expect(evil.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });
+
+// --- Prefix escape and path tricks (shared attack vectors) -----------------------
+describe("attack vectors: every one is refused", () => {
+  it.each(vectors.attacks)("$name", async (a) => {
+    const { run, calls } = setup(FILES);
+    // 1. Through the full handler, as the runtime would deliver it.
+    const res = await run(a.path_raw);
+    expect(res.status).toBe(403);
+    expect(calls.get + calls.head).toBe(0);
+    // 2. The normalized path on its own never yields an "ok" verdict.
+    const key = await importSecret(MATERIAL);
+    expect(await checkToken(key, parseMediaPath(a.path_seen), NOW, 900)).not.toBe("ok");
+  });
+
+  it("raw path tricks are refused before parsing", () => {
+    for (const p of ["/v1/a/%2e%2e/b", "/v1/a/%252e/b", "/v1/a\\b", "/v1//a", "/v1/a/./b", "/v1/a/../b", "/v1/a/.."]) {
+      expect(parseMediaPath(p)).toBeNull();
+    }
+  });
+});
+
+// --- Token must never reach logs ----------------------------------------------------
+describe("logging", () => {
+  it("denials and successes never log the signature or the path", async () => {
+    const lines: string[] = [];
+    const orig = console.log;
+    console.log = (...args: unknown[]) => void lines.push(args.map(String).join(" "));
+    try {
+      const { run } = setup(FILES);
+      const c = byName("file, audio");
+      await run(c.path);
+      await run(c.path.replace("/portal_only/", "/open/"));
+      for (const a of vectors.attacks) await run(a.path_raw);
+    } finally {
+      console.log = orig;
+    }
+    const all = lines.join("\n");
+    for (const c of vectors.cases) expect(all).not.toContain(c.sig);
+    expect(all).not.toContain("/v1/");
+  });
+});
