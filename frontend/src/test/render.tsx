@@ -41,7 +41,7 @@ export const sampleMeta: Meta = {
     ],
     pub_type: [{ slug: 'kitab', label: { az: 'Kitab', en: null, ru: null } }],
   },
-  alphabet: [],
+  alphabet: ['A', 'B', 'Ə'],
   periods: [],
   havaGroups: [],
 };

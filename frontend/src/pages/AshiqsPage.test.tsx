@@ -1,0 +1,82 @@
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ashiqCard, page } from '../test/fixtures';
+import { mockApi } from '../test/mockApi';
+import { renderWithApp, sampleMeta } from '../test/render';
+import { AshiqsPage } from './AshiqsPage';
+
+const list = page([ashiqCard('asiq-b', 'Aşıq B.', { period: 'Müasir' }), ashiqCard('asiq-e', 'Aşıq Ə.')], {
+  total: 2,
+  facets: {
+    role: [{ value: 'ustad', count: 2 }],
+    period: [
+      { value: 'Müasir', count: 1 },
+      { value: 'XIX əsr', count: 1 },
+    ],
+    letter: [
+      { value: 'B', count: 1 },
+      { value: 'Ə', count: 1 },
+    ],
+  },
+  nextCursor: 'c1',
+});
+
+const meta = { alphabet: ['A', 'B', 'Ə'], periods: ['XIX əsr', 'Müasir'] };
+
+describe('AshiqsPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('renders the list in API order with facets, alphabet and "show more"', async () => {
+    const calls = mockApi({
+      '/ashiqs?limit=24': list,
+      '/ashiqs?limit=24&cursor=c1': page([ashiqCard('asiq-h', 'Aşıq H.')]),
+      '/places': page([]),
+    });
+    renderWithApp(<AshiqsPage />, { route: '/ashiqlar', meta: { ...sampleMeta, ...meta } });
+    const titles = async () => (await screen.findAllByRole('article')).map((a) => within(a).getByRole('heading').textContent);
+    expect(await titles()).toEqual(['Aşıq B.', 'Aşıq Ə.']);
+    expect(screen.getByText(/Cəmi: 2/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'A (0)' }).hasAttribute('disabled')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Daha çox göstər' }));
+    await waitFor(async () => {
+      expect(await titles()).toEqual(['Aşıq B.', 'Aşıq Ə.', 'Aşıq H.']);
+    });
+    expect(calls).toContain('/ashiqs?limit=24&cursor=c1');
+  });
+
+  it('puts a facet into the URL and the API query', async () => {
+    const calls = mockApi({ '/ashiqs?limit=24': list, '/ashiqs?role=ustad&limit=24': page([ashiqCard('asiq-e', 'Aşıq Ə.')]), '/places': page([]) });
+    renderWithApp(<AshiqsPage />, { route: '/ashiqlar' });
+    const roles = await screen.findByRole('group', { name: 'Rol' });
+    await userEvent.click(within(roles).getByRole('button', { name: /Ustad/ }));
+    await waitFor(() => {
+      expect(screen.getByTestId('location').textContent).toBe('/ashiqlar?role=ustad');
+    });
+    expect(calls).toContain('/ashiqs?role=ustad&limit=24');
+    expect(within(roles).getByRole('button', { name: /Ustad/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('groups by period with view=period, in /meta order', async () => {
+    mockApi({ '/ashiqs?limit=24': list, '/places': page([]) });
+    renderWithApp(<AshiqsPage />, { route: '/ashiqlar?view=period', meta: { ...sampleMeta, ...meta } });
+    const groups = await screen.findAllByRole('heading', { level: 2 });
+    expect(groups.map((h) => h.textContent)).toEqual(['XIX əsr', 'Müasir']);
+  });
+
+  it('shows the empty state with a reset', async () => {
+    mockApi({ '/ashiqs?letter=A&limit=24': page([]), '/places': page([]) });
+    renderWithApp(<AshiqsPage />, { route: '/ashiqlar?letter=A' });
+    expect((await screen.findByText('Bu filtrlərlə heç nə tapılmadı.')).closest('[role=status]')).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Filtrləri sıfırla' })[0] as HTMLElement);
+    expect(screen.getByTestId('location').textContent).toBe('/ashiqlar');
+  });
+
+  it('shows an API error with retry', async () => {
+    mockApi({ '/ashiqs': { status: 500 }, '/places': page([]) });
+    renderWithApp(<AshiqsPage />, { route: '/ashiqlar' });
+    expect((await screen.findByRole('alert')).textContent).toContain('Siyahı yüklənmədi.');
+  });
+});

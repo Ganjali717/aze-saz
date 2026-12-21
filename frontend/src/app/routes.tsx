@@ -1,17 +1,21 @@
 import type { RouteObject } from 'react-router-dom';
 import { Layout } from '../components/layout/Layout';
-import { HomePage, NotFoundPage, SectionStubPage } from './lazyPages';
+import {
+  AshiqPage,
+  AshiqsPage,
+  HomePage,
+  InstrumentPage,
+  InstrumentsPage,
+  LineagePage,
+  NotFoundPage,
+  SectionStubPage,
+} from './lazyPages';
 
 const stub = <SectionStubPage />;
 
 // Section routes are stubs until their M2.x stage replaces them.
 // Paths mirror app/paths.ts.
 const sectionPaths = [
-  'ashiqlar',
-  'ashiqlar/ustad-sagird',
-  'ashiq/:slug',
-  'ashiq-aletleri',
-  'ashiq-aletleri/:slug',
   'havalar',
   'hava/:slug',
   'notlar',
@@ -40,6 +44,11 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: 'ashiqlar', element: <AshiqsPage /> },
+      { path: 'ashiqlar/ustad-sagird', element: <LineagePage /> },
+      { path: 'ashiq/:slug', element: <AshiqPage /> },
+      { path: 'ashiq-aletleri', element: <InstrumentsPage /> },
+      { path: 'ashiq-aletleri/:slug', element: <InstrumentPage /> },
       ...sectionPaths.map((path) => ({ path, element: stub })),
       { path: '*', element: <NotFoundPage /> },
     ],

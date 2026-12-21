@@ -2,8 +2,7 @@ import sazUrl from '@assets/saz.webp';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { apiGet } from '../../api/client';
-import type { Instrument } from '../../api/types';
+import { queries } from '../../api/queries';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 
@@ -20,11 +19,7 @@ const HOTSPOTS: Record<string, { x: number; y: number }> = {
 };
 
 function useSaz() {
-  return useQuery({
-    queryKey: ['instrument', 'saz'],
-    queryFn: ({ signal }) => apiGet<Instrument>('/instruments/saz', signal),
-    staleTime: Infinity,
-  });
+  return useQuery(queries.instrument('saz'));
 }
 
 // «Saz necə qurulub?»: parts as a tab list (arrow keys move between them),
