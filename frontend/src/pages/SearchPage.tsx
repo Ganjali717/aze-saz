@@ -7,7 +7,9 @@ export function SearchPage() {
   const { t } = useI18n();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('search.label') }]} eyebrow={t('search.eyebrow')} title={t('search.label')} head={{ noindex: true }} />
+      <PageHead crumbs={[{ label: t('search.label') }]} eyebrow={t('search.eyebrow')} title={t('search.pageTitle')} head={{ noindex: true }}>
+        <p className="phead-lead">{t('search.lead')}</p>
+      </PageHead>
       <SearchView />
     </div>
   );

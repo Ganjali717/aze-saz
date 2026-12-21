@@ -11,7 +11,7 @@ export function NewsListPage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.news') }]} eyebrow={t('home.news.eyebrow')} title={t('nav.news')} head={{ description: t('news.lead') }}>
+      <PageHead crumbs={[{ label: t('news.title') }]} eyebrow={t('news.eyebrow')} title={t('news.title')} head={{ description: t('news.lead') }}>
         <p className="phead-lead">{t('news.lead')}</p>
       </PageHead>
       <SimpleCatalog<News>

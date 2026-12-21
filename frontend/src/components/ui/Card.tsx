@@ -55,7 +55,7 @@ export function Card({ to, glyph, tone, tags, status, isSample, title, titleLeve
             <span>{foot}</span>
             {action && (
               <span className="link" aria-hidden="true">
-                {action} →
+                {action}
               </span>
             )}
           </div>

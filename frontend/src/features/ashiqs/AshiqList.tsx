@@ -1,5 +1,7 @@
+import { Link } from 'react-router-dom';
 import { useMeta } from '../../api/meta';
 import type { AshiqCard as AshiqCardData } from '../../api/types';
+import { paths } from '../../app/paths';
 import { toneAt } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
@@ -87,8 +89,11 @@ export function AshiqList() {
               set('view', 'period');
             }}
           >
-            {t('nav.ashiqs.periods')}
+            {t('ashiqs.viewPeriod')}
           </button>
+          <Link className="chip" to={paths.lineage()}>
+            {t('ashiqs.viewLineage')}
+          </Link>
         </div>
       </div>
       <AlphabetBar

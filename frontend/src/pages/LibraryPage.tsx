@@ -12,7 +12,7 @@ export function LibraryPage() {
   const { taxonomy, option } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.library') }]} eyebrow={t('library.eyebrow')} title={t('nav.library')} head={{ description: t('library.lead') }}>
+      <PageHead crumbs={[{ label: t('library.title') }]} eyebrow={t('library.eyebrow')} title={t('library.title')} head={{ description: t('library.lead') }}>
         <p className="phead-lead">{t('library.lead')}</p>
       </PageHead>
       <SimpleCatalog<Publication>

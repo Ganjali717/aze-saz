@@ -20,7 +20,7 @@ export function LessonCard({ lesson, tone }: { lesson: Lesson; tone: ArtTone }) 
       title={lesson.title}
       titleLevel="h4"
       text={<p>{t('lessons.steps', )}: {lesson.steps.length}</p>}
-      action={t('lessons.open')}
+      action={t('card.start')}
     />
   );
 }

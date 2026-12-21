@@ -715,3 +715,15 @@ mark {
   justify-content: center;
   gap: 12px;
 }
+
+/* Editorial page: source-status legend. */
+.source-policy {
+  margin-top: 28px;
+}
+.source-policy h2 {
+  font-size: 24px;
+  margin-bottom: 14px;
+}
+.source-policy li > :first-child {
+  flex: none;
+}

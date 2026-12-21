@@ -20,7 +20,7 @@ export function NotationsPage() {
   const list = useCatalog<Notation>('/notations', values);
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: t('nav.havas.notations') }]} eyebrow={t('havas.eyebrow')} title={t('nav.havas.notations')} head={{ description: t('notations.lead') }}>
+      <PageHead crumbs={[{ label: t('havas.title'), to: paths.havas() }, { label: t('notations.title') }]} eyebrow={t('notations.eyebrow')} title={t('notations.title')} head={{ description: t('notations.lead') }}>
         <p className="phead-lead">{t('notations.lead')}</p>
       </PageHead>
       <CatalogShell
