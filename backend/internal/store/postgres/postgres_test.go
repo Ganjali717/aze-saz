@@ -192,11 +192,17 @@ func TestMigrateDownAndUp(t *testing.T) {
 	ctx := context.Background()
 	url := dsn(t)
 	fresh(t, store.Dataset{})
-	res, err := postgres.Migrate(ctx, url, "down")
-	if err != nil || res.To != 0 {
-		t.Fatalf("down: %+v %v", res, err)
+	// Every migration rolls back, one step at a time, down to an empty schema.
+	for {
+		res, err := postgres.Migrate(ctx, url, "down")
+		if err != nil || res.To != res.From-1 {
+			t.Fatalf("down: %+v %v", res, err)
+		}
+		if res.To == 0 {
+			break
+		}
 	}
-	res, err = postgres.Migrate(ctx, url, "up")
+	res, err := postgres.Migrate(ctx, url, "up")
 	if err != nil || res.From != 0 || res.To < 1 || len(res.Applied) == 0 {
 		t.Fatalf("up: %+v %v", res, err)
 	}

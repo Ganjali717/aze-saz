@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres/db"
@@ -15,7 +16,7 @@ func editorial(i db.Item) domain.Editorial {
 	return domain.Editorial{
 		Workflow: domain.Workflow(i.Workflow), SourceStatus: domain.SourceStatus(i.SourceStatus),
 		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote,
-		IsSample: i.IsSample, UpdatedAt: i.UpdatedAt.UTC(),
+		IsSample: i.IsSample, UpdatedAt: i.UpdatedAt.UTC(), IsDraft: i.Workflow != string(domain.WfPublished),
 	}
 }
 
@@ -88,6 +89,7 @@ func fetchHavas(ctx context.Context, q *db.Queries, ids []string) (map[string]do
 			Editorial: editorial(r.Item), ID: h.ID, Slug: r.Item.Slug, Name: h.Name, SortKey: r.Item.SortKey,
 			AltNames: h.AltNames, Group: h.HavaGroup, Features: features(h.Features), DurationSec: toInt(h.DurationSec),
 			Mode: h.Mode, Meter: h.Meter, Origin: h.Origin, Description: h.Description,
+			Tuning: h.Tuning, PoemForm: h.PoemForm, Region: h.Region,
 		}, nil
 	})
 }
@@ -155,7 +157,7 @@ func fetchPlaces(ctx context.Context, q *db.Queries, ids []string) (map[string]d
 		return p.ID, domain.Place{
 			Editorial: editorial(r.Item), ID: p.ID, Slug: r.Item.Slug, Name: p.Name, SortKey: r.Item.SortKey,
 			HistName: p.HistoricalName, ModernName: p.ModernName, Level: domain.PlaceLevel(p.Level),
-			ParentID: p.ParentID, MapX: p.MapX, MapY: p.MapY,
+			ParentID: p.ParentID, MapX: p.MapX, MapY: p.MapY, AltNames: p.AltNames, Lat: p.Lat, Lon: p.Lon,
 		}, nil
 	})
 }
@@ -197,10 +199,17 @@ func fetchPages(ctx context.Context, q *db.Queries, ids []string) (map[string]do
 	rows, err := q.GetPages(ctx, ids)
 	return byID(rows, err, func(r db.GetPagesRow) (string, domain.Page, error) {
 		p := r.Page
-		return p.ID, domain.Page{
+		page := domain.Page{
 			Editorial: editorial(r.Item), ID: p.ID, Slug: r.Item.Slug, Section: domain.PageSection(p.Section),
 			Title: p.Title, SortKey: r.Item.SortKey, Order: int(p.PageOrder), Lead: p.Lead, Body: p.Body,
-		}, nil
+		}
+		if err := json.Unmarshal(p.Facts, &page.Facts); err != nil {
+			return "", page, fmt.Errorf("page %s facts: %w", p.ID, err)
+		}
+		if err := json.Unmarshal(p.Lists, &page.Lists); err != nil {
+			return "", page, fmt.Errorf("page %s lists: %w", p.ID, err)
+		}
+		return p.ID, page, nil
 	})
 }
 
@@ -238,6 +247,18 @@ func fetchInstruments(ctx context.Context, q *db.Queries, ids []string) (map[str
 			Editorial: editorial(r.Item), ID: i.ID, Slug: r.Item.Slug, Name: i.Name, SortKey: r.Item.SortKey,
 			AltNames: i.AltNames, Tradition: i.Tradition, Strings: toInt(i.NumStrings), Frets: toInt(i.NumFrets),
 			Parts: parts, Images: i.Images,
+		}, nil
+	})
+}
+
+func fetchImages(ctx context.Context, q *db.Queries, ids []string) (map[string]domain.Image, error) {
+	rows, err := q.GetImages(ctx, ids)
+	return byID(rows, err, func(r db.GetImagesRow) (string, domain.Image, error) {
+		im := r.Image
+		return im.ID, domain.Image{
+			Editorial: editorial(r.Item), ID: im.ID, Slug: r.Item.Slug, Title: im.Title, SortKey: r.Item.SortKey,
+			File: im.File, URL: im.Url, PageURL: im.PageUrl, Author: im.Author, Licenses: im.Licenses,
+			Taken: im.Taken, Subject: im.Subject,
 		}, nil
 	})
 }

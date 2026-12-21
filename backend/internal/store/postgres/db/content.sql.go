@@ -168,7 +168,7 @@ func (q *Queries) GetGlossaryTerms(ctx context.Context, ids []string) ([]GetGlos
 }
 
 const getHavas = `-- name: GetHavas :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.name, t.alt_names, t.hava_group, t.features, t.duration_sec, t.mode, t.meter, t.origin, t.description
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.name, t.alt_names, t.hava_group, t.features, t.duration_sec, t.mode, t.meter, t.origin, t.description, t.tuning, t.poem_form, t.region
 FROM items i JOIN havas t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'hava' AND i.id = ANY($1::text[])
 `
@@ -211,6 +211,63 @@ func (q *Queries) GetHavas(ctx context.Context, ids []string) ([]GetHavasRow, er
 			&i.Hava.Meter,
 			&i.Hava.Origin,
 			&i.Hava.Description,
+			&i.Hava.Tuning,
+			&i.Hava.PoemForm,
+			&i.Hava.Region,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getImages = `-- name: GetImages :many
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.title, t.file, t.url, t.page_url, t.author, t.licenses, t.taken, t.subject
+FROM items i JOIN images t ON t.kind = i.kind AND t.id = i.id
+WHERE i.kind = 'image' AND i.id = ANY($1::text[])
+`
+
+type GetImagesRow struct {
+	Item  Item
+	Image Image
+}
+
+func (q *Queries) GetImages(ctx context.Context, ids []string) ([]GetImagesRow, error) {
+	rows, err := q.db.Query(ctx, getImages, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []GetImagesRow{}
+	for rows.Next() {
+		var i GetImagesRow
+		if err := rows.Scan(
+			&i.Item.Kind,
+			&i.Item.ID,
+			&i.Item.Slug,
+			&i.Item.Workflow,
+			&i.Item.SourceStatus,
+			&i.Item.Rights,
+			&i.Item.SourceIds,
+			&i.Item.EditorNote,
+			&i.Item.IsSample,
+			&i.Item.UpdatedAt,
+			&i.Item.SortKey,
+			&i.Item.SearchNorm,
+			&i.Image.Kind,
+			&i.Image.ID,
+			&i.Image.Title,
+			&i.Image.File,
+			&i.Image.Url,
+			&i.Image.PageUrl,
+			&i.Image.Author,
+			&i.Image.Licenses,
+			&i.Image.Taken,
+			&i.Image.Subject,
 		); err != nil {
 			return nil, err
 		}
@@ -478,7 +535,7 @@ func (q *Queries) GetNotations(ctx context.Context, ids []string) ([]GetNotation
 }
 
 const getPages = `-- name: GetPages :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.section, t.title, t.page_order, t.lead, t.body
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.section, t.title, t.page_order, t.lead, t.body, t.facts, t.lists
 FROM items i JOIN pages t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'page' AND i.id = ANY($1::text[])
 `
@@ -517,6 +574,8 @@ func (q *Queries) GetPages(ctx context.Context, ids []string) ([]GetPagesRow, er
 			&i.Page.PageOrder,
 			&i.Page.Lead,
 			&i.Page.Body,
+			&i.Page.Facts,
+			&i.Page.Lists,
 		); err != nil {
 			return nil, err
 		}
@@ -530,7 +589,7 @@ func (q *Queries) GetPages(ctx context.Context, ids []string) ([]GetPagesRow, er
 
 const getPlaces = `-- name: GetPlaces :many
 
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.name, t.historical_name, t.modern_name, t.level, t.parent_id, t.map_x, t.map_y
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.name, t.historical_name, t.modern_name, t.level, t.parent_id, t.map_x, t.map_y, t.alt_names, t.lat, t.lon
 FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'place' AND i.id = ANY($1::text[])
 `
@@ -573,6 +632,9 @@ func (q *Queries) GetPlaces(ctx context.Context, ids []string) ([]GetPlacesRow, 
 			&i.Place.ParentID,
 			&i.Place.MapX,
 			&i.Place.MapY,
+			&i.Place.AltNames,
+			&i.Place.Lat,
+			&i.Place.Lon,
 		); err != nil {
 			return nil, err
 		}
@@ -847,9 +909,12 @@ func (q *Queries) UpsertGlossaryTerm(ctx context.Context, arg UpsertGlossaryTerm
 }
 
 const upsertHava = `-- name: UpsertHava :exec
-INSERT INTO havas (id, name, alt_names, hava_group, features, duration_sec, mode, meter, origin, description)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO havas (id, name, alt_names, hava_group, features, duration_sec, mode, meter, origin, description, tuning, poem_form, region)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
 ON CONFLICT (id) DO UPDATE SET
+    tuning = EXCLUDED.tuning,
+    poem_form = EXCLUDED.poem_form,
+    region = EXCLUDED.region,
     name = EXCLUDED.name,
     alt_names = EXCLUDED.alt_names,
     hava_group = EXCLUDED.hava_group,
@@ -872,6 +937,9 @@ type UpsertHavaParams struct {
 	Meter       *string
 	Origin      *string
 	Description *string
+	Tuning      *string
+	PoemForm    *string
+	Region      *string
 }
 
 func (q *Queries) UpsertHava(ctx context.Context, arg UpsertHavaParams) error {
@@ -886,6 +954,50 @@ func (q *Queries) UpsertHava(ctx context.Context, arg UpsertHavaParams) error {
 		arg.Meter,
 		arg.Origin,
 		arg.Description,
+		arg.Tuning,
+		arg.PoemForm,
+		arg.Region,
+	)
+	return err
+}
+
+const upsertImage = `-- name: UpsertImage :exec
+INSERT INTO images (id, title, file, url, page_url, author, licenses, taken, subject)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (id) DO UPDATE SET
+    title = EXCLUDED.title,
+    file = EXCLUDED.file,
+    url = EXCLUDED.url,
+    page_url = EXCLUDED.page_url,
+    author = EXCLUDED.author,
+    licenses = EXCLUDED.licenses,
+    taken = EXCLUDED.taken,
+    subject = EXCLUDED.subject
+`
+
+type UpsertImageParams struct {
+	ID       string
+	Title    string
+	File     string
+	Url      string
+	PageUrl  *string
+	Author   *string
+	Licenses []string
+	Taken    *string
+	Subject  *string
+}
+
+func (q *Queries) UpsertImage(ctx context.Context, arg UpsertImageParams) error {
+	_, err := q.db.Exec(ctx, upsertImage,
+		arg.ID,
+		arg.Title,
+		arg.File,
+		arg.Url,
+		arg.PageUrl,
+		arg.Author,
+		arg.Licenses,
+		arg.Taken,
+		arg.Subject,
 	)
 	return err
 }
@@ -1051,9 +1163,11 @@ func (q *Queries) UpsertNotation(ctx context.Context, arg UpsertNotationParams) 
 }
 
 const upsertPage = `-- name: UpsertPage :exec
-INSERT INTO pages (id, section, title, page_order, lead, body)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO pages (id, section, title, page_order, lead, body, facts, lists)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (id) DO UPDATE SET
+    facts = EXCLUDED.facts,
+    lists = EXCLUDED.lists,
     section = EXCLUDED.section,
     title = EXCLUDED.title,
     page_order = EXCLUDED.page_order,
@@ -1068,6 +1182,8 @@ type UpsertPageParams struct {
 	PageOrder int32
 	Lead      *string
 	Body      *string
+	Facts     []byte
+	Lists     []byte
 }
 
 func (q *Queries) UpsertPage(ctx context.Context, arg UpsertPageParams) error {
@@ -1078,15 +1194,20 @@ func (q *Queries) UpsertPage(ctx context.Context, arg UpsertPageParams) error {
 		arg.PageOrder,
 		arg.Lead,
 		arg.Body,
+		arg.Facts,
+		arg.Lists,
 	)
 	return err
 }
 
 const upsertPlace = `-- name: UpsertPlace :exec
-INSERT INTO places (id, name, historical_name, modern_name, level, parent_id, map_x, map_y)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO places (id, name, historical_name, modern_name, level, parent_id, map_x, map_y, alt_names, lat, lon)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
+    alt_names = EXCLUDED.alt_names,
+    lat = EXCLUDED.lat,
+    lon = EXCLUDED.lon,
     historical_name = EXCLUDED.historical_name,
     modern_name = EXCLUDED.modern_name,
     level = EXCLUDED.level,
@@ -1104,6 +1225,9 @@ type UpsertPlaceParams struct {
 	ParentID       *string
 	MapX           *float64
 	MapY           *float64
+	AltNames       []string
+	Lat            *float64
+	Lon            *float64
 }
 
 func (q *Queries) UpsertPlace(ctx context.Context, arg UpsertPlaceParams) error {
@@ -1116,6 +1240,9 @@ func (q *Queries) UpsertPlace(ctx context.Context, arg UpsertPlaceParams) error 
 		arg.ParentID,
 		arg.MapX,
 		arg.MapY,
+		arg.AltNames,
+		arg.Lat,
+		arg.Lon,
 	)
 	return err
 }

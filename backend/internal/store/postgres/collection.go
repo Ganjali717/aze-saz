@@ -69,18 +69,18 @@ func (c *collection[T]) List(ctx context.Context, q store.Query) (store.Page[T],
 	if err := c.validate(q); err != nil {
 		return store.Page[T]{}, err
 	}
-	all := q.Visibility == store.AllStates
+	wf := workflows(q.Visibility)
 	patterns := likePatterns(q.Text)
 	keys := filterKeys(q.Filters, "")
 
 	total, err := c.q.CountItems(ctx, db.CountItemsParams{
-		Kind: string(c.kind), AllStates: all, Patterns: patterns, FilterKeys: keys,
+		Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: keys,
 	})
 	if err != nil {
 		return store.Page[T]{}, err
 	}
 	params := db.ListItemIDsParams{
-		Kind: string(c.kind), AllStates: all, Patterns: patterns, FilterKeys: keys,
+		Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: keys,
 	}
 	if q.After != nil {
 		params.HasAfter, params.AfterKey, params.AfterID = true, q.After.Key, q.After.ID
@@ -109,7 +109,7 @@ func (c *collection[T]) List(ctx context.Context, q store.Query) (store.Page[T],
 
 	for _, f := range q.Facets {
 		counts, err := c.q.FacetCounts(ctx, db.FacetCountsParams{
-			Facet: f, Kind: string(c.kind), AllStates: all, Patterns: patterns, FilterKeys: filterKeys(q.Filters, f),
+			Facet: f, Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: filterKeys(q.Filters, f),
 		})
 		if err != nil {
 			return store.Page[T]{}, err
@@ -143,7 +143,7 @@ func (c *collection[T]) ordered(ctx context.Context, ids []string) ([]T, error) 
 
 func (c *collection[T]) BySlug(ctx context.Context, slug string, v store.Visibility) (T, error) {
 	var zero T
-	id, err := c.q.ItemIDBySlug(ctx, db.ItemIDBySlugParams{Kind: string(c.kind), Slug: slug, AllStates: v == store.AllStates})
+	id, err := c.q.ItemIDBySlug(ctx, db.ItemIDBySlugParams{Kind: string(c.kind), Slug: slug, Workflows: workflows(v)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, store.ErrNotFound
 	}
@@ -164,7 +164,7 @@ func (c *collection[T]) ByIDs(ctx context.Context, ids []string, v store.Visibil
 	if len(ids) == 0 {
 		return []T{}, nil
 	}
-	visible, err := c.q.VisibleItemIDs(ctx, db.VisibleItemIDsParams{Ids: ids, Kind: string(c.kind), AllStates: v == store.AllStates})
+	visible, err := c.q.VisibleItemIDs(ctx, db.VisibleItemIDsParams{Ids: ids, Kind: string(c.kind), Workflows: workflows(v)})
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,7 @@ func (c *collection[T]) ByIDs(ctx context.Context, ids []string, v store.Visibil
 
 func (c *collection[T]) Neighbours(ctx context.Context, slug string, v store.Visibility) (T, T, error) {
 	var zero T
-	n, err := c.q.Neighbours(ctx, db.NeighboursParams{Kind: string(c.kind), Slug: slug, AllStates: v == store.AllStates})
+	n, err := c.q.Neighbours(ctx, db.NeighboursParams{Kind: string(c.kind), Slug: slug, Workflows: workflows(v)})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return zero, zero, store.ErrNotFound
 	}
@@ -188,4 +188,14 @@ func (c *collection[T]) Neighbours(ctx context.Context, slug string, v store.Vis
 		return zero, zero, errors.Join(err, errors.New("postgres: neighbours vanished"))
 	}
 	return items[0], items[1], nil
+}
+
+// workflows lists the workflow states v admits, as the queries take them.
+func workflows(v store.Visibility) []string {
+	ws := v.Workflows()
+	out := make([]string, len(ws))
+	for i, w := range ws {
+		out[i] = string(w)
+	}
+	return out
 }

@@ -7,10 +7,13 @@ FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'place' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertPlace :exec
-INSERT INTO places (id, name, historical_name, modern_name, level, parent_id, map_x, map_y)
-VALUES (@id, @name, @historical_name, @modern_name, @level, @parent_id, @map_x, @map_y)
+INSERT INTO places (id, name, historical_name, modern_name, level, parent_id, map_x, map_y, alt_names, lat, lon)
+VALUES (@id, @name, @historical_name, @modern_name, @level, @parent_id, @map_x, @map_y, @alt_names, @lat, @lon)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
+    alt_names = EXCLUDED.alt_names,
+    lat = EXCLUDED.lat,
+    lon = EXCLUDED.lon,
     historical_name = EXCLUDED.historical_name,
     modern_name = EXCLUDED.modern_name,
     level = EXCLUDED.level,
@@ -47,9 +50,12 @@ FROM items i JOIN havas t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'hava' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertHava :exec
-INSERT INTO havas (id, name, alt_names, hava_group, features, duration_sec, mode, meter, origin, description)
-VALUES (@id, @name, @alt_names, @hava_group, @features, @duration_sec, @mode, @meter, @origin, @description)
+INSERT INTO havas (id, name, alt_names, hava_group, features, duration_sec, mode, meter, origin, description, tuning, poem_form, region)
+VALUES (@id, @name, @alt_names, @hava_group, @features, @duration_sec, @mode, @meter, @origin, @description, @tuning, @poem_form, @region)
 ON CONFLICT (id) DO UPDATE SET
+    tuning = EXCLUDED.tuning,
+    poem_form = EXCLUDED.poem_form,
+    region = EXCLUDED.region,
     name = EXCLUDED.name,
     alt_names = EXCLUDED.alt_names,
     hava_group = EXCLUDED.hava_group,
@@ -172,9 +178,11 @@ FROM items i JOIN pages t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'page' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertPage :exec
-INSERT INTO pages (id, section, title, page_order, lead, body)
-VALUES (@id, @section, @title, @page_order, @lead, @body)
+INSERT INTO pages (id, section, title, page_order, lead, body, facts, lists)
+VALUES (@id, @section, @title, @page_order, @lead, @body, @facts, @lists)
 ON CONFLICT (id) DO UPDATE SET
+    facts = EXCLUDED.facts,
+    lists = EXCLUDED.lists,
     section = EXCLUDED.section,
     title = EXCLUDED.title,
     page_order = EXCLUDED.page_order,
@@ -223,3 +231,21 @@ ON CONFLICT (id) DO UPDATE SET
     num_frets = EXCLUDED.num_frets,
     parts = EXCLUDED.parts,
     images = EXCLUDED.images;
+
+-- name: GetImages :many
+SELECT sqlc.embed(i), sqlc.embed(t)
+FROM items i JOIN images t ON t.kind = i.kind AND t.id = i.id
+WHERE i.kind = 'image' AND i.id = ANY(@ids::text[]);
+
+-- name: UpsertImage :exec
+INSERT INTO images (id, title, file, url, page_url, author, licenses, taken, subject)
+VALUES (@id, @title, @file, @url, @page_url, @author, @licenses, @taken, @subject)
+ON CONFLICT (id) DO UPDATE SET
+    title = EXCLUDED.title,
+    file = EXCLUDED.file,
+    url = EXCLUDED.url,
+    page_url = EXCLUDED.page_url,
+    author = EXCLUDED.author,
+    licenses = EXCLUDED.licenses,
+    taken = EXCLUDED.taken,
+    subject = EXCLUDED.subject;

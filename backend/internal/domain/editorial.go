@@ -64,7 +64,14 @@ type Editorial struct {
 	EditorNote   *string      `json:"-"`
 	IsSample     bool         `json:"isSample"`
 	UpdatedAt    time.Time    `json:"updatedAt"`
+	// IsDraft is set by the stores on read for an unpublished item. Only the
+	// preview of development and staging returns such items (badge
+	// «Yoxlanılır»); production never sees them.
+	IsDraft bool `json:"isDraft,omitempty"`
 }
+
+// MarkDraft sets IsDraft from the workflow. Stores call it on read.
+func (e *Editorial) MarkDraft() { e.IsDraft = e.Workflow != WfPublished }
 
 // Published reports whether the item is visible on the public portal.
 func (e Editorial) Published() bool { return e.Workflow == WfPublished }
@@ -87,6 +94,7 @@ const (
 	KindPage        Kind = "page"
 	KindInstrument  Kind = "instrument"
 	KindGlossary    Kind = "glossary"
+	KindImage       Kind = "image"
 )
 
 // Ref points at one content item.

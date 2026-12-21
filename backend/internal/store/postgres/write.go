@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -24,6 +25,80 @@ type LoadStats struct {
 // derived values, the typed rows, item_fields (rewritten per item), relations,
 // taxonomies and the featured slots. Running it again changes nothing.
 func Load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset) (LoadStats, error) {
+	return load(ctx, pool, d, true)
+}
+
+// Import upserts the items and relations of a partial dataset (research
+// packages, M1.6) in one transaction. Unlike Load it leaves the featured
+// slots alone, and slugs of existing items are kept so public URLs do not
+// change when a package renames an item.
+func Import(ctx context.Context, pool *pgxpool.Pool, d store.Dataset) (LoadStats, error) {
+	return load(ctx, pool, d, false)
+}
+
+// Lookup answers the importer's questions about stored items
+// (research.Lookup).
+type Lookup struct{ Pool *pgxpool.Pool }
+
+func (l Lookup) ExistingSlugs(ctx context.Context, kind domain.Kind, ids []string) (map[string]string, error) {
+	return ExistingSlugs(ctx, l.Pool, kind, ids)
+}
+
+func (l Lookup) SlugOwners(ctx context.Context, kind domain.Kind, slugs []string) (map[string]string, error) {
+	return SlugOwners(ctx, l.Pool, kind, slugs)
+}
+
+func (l Lookup) ExistingRefs(ctx context.Context, refs []domain.Ref) (map[domain.Ref]bool, error) {
+	return ExistingRefs(ctx, l.Pool, refs)
+}
+
+// ExistingSlugs returns the slugs of the items of kind among ids that are
+// already stored, keyed by id.
+func ExistingSlugs(ctx context.Context, pool *pgxpool.Pool, kind domain.Kind, ids []string) (map[string]string, error) {
+	rows, err := db.New(pool).ItemSlugs(ctx, db.ItemSlugsParams{Kind: string(kind), Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r.Slug
+	}
+	return out, nil
+}
+
+// SlugOwners returns the ids owning the given slugs of kind, keyed by slug
+// as stored (slugs compare case-insensitively).
+func SlugOwners(ctx context.Context, pool *pgxpool.Pool, kind domain.Kind, slugs []string) (map[string]string, error) {
+	rows, err := db.New(pool).SlugOwners(ctx, db.SlugOwnersParams{Kind: string(kind), Slugs: slugs})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
+		out[strings.ToLower(r.Slug)] = r.ID
+	}
+	return out, nil
+}
+
+// ExistingRefs returns the stored (kind, id) pairs among refs; the importer
+// drops relations whose ends do not exist.
+func ExistingRefs(ctx context.Context, pool *pgxpool.Pool, refs []domain.Ref) (map[domain.Ref]bool, error) {
+	keys := make([]string, len(refs))
+	for i, r := range refs {
+		keys[i] = string(r.Kind) + "/" + r.ID
+	}
+	rows, err := db.New(pool).ExistingRefs(ctx, keys)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[domain.Ref]bool, len(rows))
+	for _, r := range rows {
+		out[domain.Ref{Kind: domain.Kind(r.Kind), ID: r.ID}] = true
+	}
+	return out, nil
+}
+
+func load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured bool) (LoadStats, error) {
 	var stats LoadStats
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -56,6 +131,9 @@ func Load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset) (LoadStats, 
 				return fmt.Errorf("relation %s: %w", r.ID, err)
 			}
 			stats.Relations++
+		}
+		if !featured {
+			return nil
 		}
 		f := db.UpsertFeaturedParams{AshiqIds: nonNil(d.Featured.AshiqIDs), HavaIds: nonNil(d.Featured.HavaIDs)}
 		if w := d.Featured.HavaOfWeek; w != nil {
@@ -123,7 +201,7 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 	for _, p := range d.Places {
 		check("place", p.ID, q.UpsertPlace(ctx, db.UpsertPlaceParams{
 			ID: p.ID, Name: p.Name, HistoricalName: p.HistName, ModernName: p.ModernName, Level: string(p.Level),
-			ParentID: p.ParentID, MapX: p.MapX, MapY: p.MapY,
+			ParentID: p.ParentID, MapX: p.MapX, MapY: p.MapY, AltNames: nonNil(p.AltNames), Lat: p.Lat, Lon: p.Lon,
 		}))
 	}
 	for _, a := range d.Ashiqs {
@@ -137,6 +215,7 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		check("hava", h.ID, q.UpsertHava(ctx, db.UpsertHavaParams{
 			ID: h.ID, Name: h.Name, AltNames: nonNil(h.AltNames), HavaGroup: h.Group, Features: featureStrings(h.Features),
 			DurationSec: toInt32(h.DurationSec), Mode: h.Mode, Meter: h.Meter, Origin: h.Origin, Description: h.Description,
+			Tuning: h.Tuning, PoemForm: h.PoemForm, Region: h.Region,
 		}))
 	}
 	for _, p := range d.Poems {
@@ -180,8 +259,19 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		}))
 	}
 	for _, p := range d.Pages {
+		facts, err := json.Marshal(nonNil(p.Facts))
+		check("page", p.ID, err)
+		lists, err := json.Marshal(nonNil(p.Lists))
+		check("page", p.ID, err)
 		check("page", p.ID, q.UpsertPage(ctx, db.UpsertPageParams{
 			ID: p.ID, Section: string(p.Section), Title: p.Title, PageOrder: clampInt32(p.Order), Lead: p.Lead, Body: p.Body,
+			Facts: facts, Lists: lists,
+		}))
+	}
+	for _, im := range d.Images {
+		check("image", im.ID, q.UpsertImage(ctx, db.UpsertImageParams{
+			ID: im.ID, Title: im.Title, File: im.File, Url: im.URL, PageUrl: im.PageURL, Author: im.Author,
+			Licenses: nonNil(im.Licenses), Taken: im.Taken, Subject: im.Subject,
 		}))
 	}
 	for _, s := range d.Sources {
