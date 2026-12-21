@@ -1,3 +1,17 @@
 module github.com/Ganjali717/aze-saz/backend
 
-go 1.26
+go 1.26.0
+
+toolchain go1.26.12
+
+require (
+	github.com/getkin/kin-openapi v0.154.0
+	golang.org/x/text v0.45.0
+)
+
+require (
+	github.com/go-openapi/jsonpointer v0.22.5 // indirect
+	github.com/go-openapi/swag/jsonname v0.25.5 // indirect
+	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
+	go.yaml.in/yaml/v4 v4.0.0 // indirect
+)

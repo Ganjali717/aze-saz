@@ -1,0 +1,37 @@
+[
+  {
+    "id": "news-1",
+    "order": 1,
+    "title": "Portalın vizual prototipi hazırlandı",
+    "category": "layihe-xeberleri",
+    "lead": "Ana səhifə, aşıq profili, hava pasportu və arxiv bölmələrinin interaktiv maketi təqdim olunur."
+  },
+  {
+    "id": "news-2",
+    "order": 2,
+    "title": "Elmi seminar: aşıq havalarının kataloqlaşdırılması",
+    "category": "elmi-tedbirler",
+    "lead": "Seminarda 76 havalıq ilkin siyahının elmi yoxlanma metodikası müzakirə ediləcək (nümunə xəbər)."
+  },
+  {
+    "id": "news-3",
+    "order": 3,
+    "title": "Ustad aşıqların xatirə konserti",
+    "category": "konsertler",
+    "lead": "Konsert proqramı və iştirakçılar sonradan elan olunacaq (nümunə xəbər)."
+  },
+  {
+    "id": "news-4",
+    "order": 4,
+    "title": "Elmi kitabxanaya yeni biblioqrafik qeydlər əlavə edildi",
+    "category": "yeni-nesrler",
+    "lead": "Monoqrafiya və məqalələr kataloqa daxil edilib (nümunə xəbər)."
+  },
+  {
+    "id": "news-5",
+    "order": 5,
+    "title": "Yubiley tədbirləri planı",
+    "category": "yubileyler",
+    "lead": "Yubiley tədbirlərinin təqvimi elmi redaksiya ilə razılaşdırılır (nümunə xəbər)."
+  }
+]

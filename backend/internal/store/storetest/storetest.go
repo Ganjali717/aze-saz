@@ -1,0 +1,231 @@
+package storetest
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+)
+
+// Open builds an adapter loaded with d.
+type Open func(t *testing.T, d store.Dataset) store.Store
+
+// Run executes the store contract against an adapter.
+func Run(t *testing.T, open Open) {
+	ctx := context.Background()
+	s := open(t, Fixture())
+
+	t.Run("fields match the contract", func(t *testing.T) {
+		got := map[string][]string{
+			"ashiq": s.Ashiqs().Fields(), "hava": s.Havas().Fields(), "poem": s.Poems().Fields(),
+			"publication": s.Publications().Fields(), "media": s.Media().Fields(),
+			"notation": s.Notations().Fields(), "place": s.Places().Fields(), "archive": s.Archive().Fields(),
+			"lesson": s.Lessons().Fields(), "news": s.News().Fields(), "page": s.Pages().Fields(),
+			"source": s.Sources().Fields(), "glossary": s.Glossary().Fields(), "instrument": s.Instruments().Fields(),
+		}
+		for kind, want := range store.CollectionFields {
+			if !slices.Equal(got[kind], want) {
+				t.Errorf("%s fields = %v, want %v", kind, got[kind], want)
+			}
+		}
+	})
+
+	t.Run("public list hides unpublished and sorts by the Azerbaijani alphabet", func(t *testing.T) {
+		page, err := s.Ashiqs().List(ctx, store.Query{})
+		mustNoErr(t, err)
+		if got, want := ashiqNames(page.Items), []string{"Alı", "Bilal", "Ələsgər", "Vəli"}; !slices.Equal(got, want) {
+			t.Fatalf("items = %v, want %v", got, want)
+		}
+		if page.Total != 4 || page.Next != nil {
+			t.Fatalf("total = %d, next = %v", page.Total, page.Next)
+		}
+	})
+
+	t.Run("all states include drafts", func(t *testing.T) {
+		page, err := s.Ashiqs().List(ctx, store.Query{Visibility: store.AllStates})
+		mustNoErr(t, err)
+		if page.Total != 6 {
+			t.Fatalf("total = %d, want 6", page.Total)
+		}
+	})
+
+	t.Run("filters", func(t *testing.T) {
+		tests := []struct {
+			name    string
+			filters map[string]string
+			want    []string
+		}{
+			{"role", map[string]string{store.FieldRole: "ustad"}, []string{"Alı", "Vəli"}},
+			{"genre and period", map[string]string{store.FieldGenre: "gerayli", store.FieldPeriod: "XX əsr"}, []string{"Ələsgər"}},
+			{"letter Ə is not E", map[string]string{store.FieldLetter: "Ə"}, []string{"Ələsgər"}},
+			{"village", map[string]string{store.FieldPlace: "kend-a"}, []string{"Ələsgər", "Vəli"}},
+			{"mahal matches its villages", map[string]string{store.FieldPlace: "goyce"}, []string{"Alı", "Ələsgər", "Vəli"}},
+			{"no match", map[string]string{store.FieldRole: "nobody"}, nil},
+		}
+		for _, tt := range tests {
+			t.Run(tt.name, func(t *testing.T) {
+				page, err := s.Ashiqs().List(ctx, store.Query{Filters: tt.filters})
+				mustNoErr(t, err)
+				if got := ashiqNames(page.Items); !slices.Equal(got, tt.want) {
+					t.Fatalf("items = %v, want %v", got, tt.want)
+				}
+			})
+		}
+	})
+
+	t.Run("unknown filter or facet is rejected", func(t *testing.T) {
+		_, err := s.Ashiqs().List(ctx, store.Query{Filters: map[string]string{"workflow": "draft"}})
+		if !errors.Is(err, store.ErrBadQuery) {
+			t.Fatalf("filter err = %v, want ErrBadQuery", err)
+		}
+		_, err = s.Ashiqs().List(ctx, store.Query{Facets: []string{"nope"}})
+		if !errors.Is(err, store.ErrBadQuery) {
+			t.Fatalf("facet err = %v, want ErrBadQuery", err)
+		}
+	})
+
+	t.Run("facets ignore their own filter and count only published", func(t *testing.T) {
+		page, err := s.Ashiqs().List(ctx, store.Query{
+			Filters: map[string]string{store.FieldRole: "ustad"},
+			Facets:  []string{store.FieldRole, store.FieldPeriod},
+		})
+		mustNoErr(t, err)
+		wantRole := []store.FacetValue{{Value: "ustad", Count: 2}, {Value: "ifaci", Count: 1}, {Value: "senetkar", Count: 1}}
+		if !slices.Equal(page.Facets[store.FieldRole], wantRole) {
+			t.Errorf("role facet = %v, want %v", page.Facets[store.FieldRole], wantRole)
+		}
+		wantPeriod := []store.FacetValue{{Value: "XIX əsr", Count: 2}}
+		if !slices.Equal(page.Facets[store.FieldPeriod], wantPeriod) {
+			t.Errorf("period facet = %v, want %v", page.Facets[store.FieldPeriod], wantPeriod)
+		}
+	})
+
+	t.Run("text search is folded and covers alternative names", func(t *testing.T) {
+		for _, q := range []string{"goycegulu", "GÖYÇƏ", "gulu goyce"} {
+			page, err := s.Havas().List(ctx, store.Query{Text: search.Fold(q)})
+			mustNoErr(t, err)
+			if page.Total != 1 || page.Items[0].Slug != "goyce-gulu" {
+				t.Errorf("query %q: got %d items", q, page.Total)
+			}
+		}
+	})
+
+	t.Run("relation based filter", func(t *testing.T) {
+		page, err := s.Havas().List(ctx, store.Query{Filters: map[string]string{store.FieldPerformer: "asiq-bilal"}})
+		mustNoErr(t, err)
+		if page.Total != 1 || page.Items[0].ID != "h-goyce" {
+			t.Fatalf("performer filter: %+v", page.Items)
+		}
+	})
+
+	t.Run("keyset pagination walks every item once", func(t *testing.T) {
+		var got []string
+		q := store.Query{Limit: 3}
+		for pages := 0; ; pages++ {
+			if pages > 3 {
+				t.Fatal("pagination does not terminate")
+			}
+			page, err := s.Ashiqs().List(ctx, q)
+			mustNoErr(t, err)
+			if page.Total != 4 {
+				t.Fatalf("total = %d on every page, want 4", page.Total)
+			}
+			got = append(got, ashiqNames(page.Items)...)
+			if page.Next == nil {
+				break
+			}
+			q.After = page.Next
+		}
+		if want := []string{"Alı", "Bilal", "Ələsgər", "Vəli"}; !slices.Equal(got, want) {
+			t.Fatalf("walked %v, want %v", got, want)
+		}
+	})
+
+	t.Run("by slug hides unpublished", func(t *testing.T) {
+		if _, err := s.Ashiqs().BySlug(ctx, "asiq-qaralama", store.PublicOnly); !errors.Is(err, store.ErrNotFound) {
+			t.Fatalf("draft by slug: err = %v, want ErrNotFound", err)
+		}
+		if _, err := s.Ashiqs().BySlug(ctx, "asiq-qaralama", store.AllStates); err != nil {
+			t.Fatalf("draft with AllStates: %v", err)
+		}
+		if _, err := s.Ashiqs().BySlug(ctx, "missing", store.AllStates); !errors.Is(err, store.ErrNotFound) {
+			t.Fatalf("missing: err = %v", err)
+		}
+	})
+
+	t.Run("by ids keeps order and drops unpublished", func(t *testing.T) {
+		items, err := s.Havas().ByIDs(ctx, []string{"h-ruhani", "h-hidden", "nope", "h-goyce"}, store.PublicOnly)
+		mustNoErr(t, err)
+		var ids []string
+		for _, h := range items {
+			ids = append(ids, h.ID)
+		}
+		if want := []string{"h-ruhani", "h-goyce"}; !slices.Equal(ids, want) {
+			t.Fatalf("ids = %v, want %v", ids, want)
+		}
+	})
+
+	t.Run("neighbours wrap around within published items", func(t *testing.T) {
+		prev, next, err := s.Ashiqs().Neighbours(ctx, "asiq-ali", store.PublicOnly)
+		mustNoErr(t, err)
+		if prev.Name != "Vəli" || next.Name != "Bilal" {
+			t.Fatalf("prev = %q, next = %q", prev.Name, next.Name)
+		}
+		if _, _, err := s.Ashiqs().Neighbours(ctx, "asiq-qaralama", store.PublicOnly); !errors.Is(err, store.ErrNotFound) {
+			t.Fatalf("unpublished neighbours: err = %v", err)
+		}
+	})
+
+	t.Run("relations keep the three ashiq-hava types apart", func(t *testing.T) {
+		to := domain.Ref{Kind: domain.KindHava, ID: "h-goyce"}
+		rels, err := s.Relations(ctx, store.RelationQuery{To: &to, Types: domain.AshiqHavaTypes})
+		mustNoErr(t, err)
+		var types []domain.RelationType
+		for _, r := range rels {
+			types = append(types, r.Type)
+		}
+		if want := []domain.RelationType{domain.RelAttributed, domain.RelPerformed}; !slices.Equal(types, want) {
+			t.Fatalf("types = %v, want %v", types, want)
+		}
+	})
+
+	t.Run("taxonomies are ordered with Digər last", func(t *testing.T) {
+		terms, err := s.Taxonomies(ctx, domain.TaxPoemGenre)
+		mustNoErr(t, err)
+		var slugs []string
+		for _, x := range terms {
+			slugs = append(slugs, x.Slug)
+		}
+		if want := []string{"gerayli", "qosma", "diger"}; !slices.Equal(slugs, want) {
+			t.Fatalf("slugs = %v, want %v", slugs, want)
+		}
+	})
+
+	t.Run("featured and ping", func(t *testing.T) {
+		f, err := s.Featured(ctx)
+		mustNoErr(t, err)
+		if !slices.Equal(f.HavaIDs, []string{"h-goyce", "h-hidden"}) {
+			t.Fatalf("featured = %+v", f)
+		}
+		mustNoErr(t, s.Ping(ctx))
+	})
+}
+
+func ashiqNames(items []domain.Ashiq) []string {
+	var out []string
+	for _, a := range items {
+		out = append(out, a.Name)
+	}
+	return out
+}
+
+func mustNoErr(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}

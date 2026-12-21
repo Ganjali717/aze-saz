@@ -1,0 +1,11 @@
+[
+  { "input": "Ələsgər", "letter": "Ə" },
+  { "input": "İsmayıl", "letter": "İ" },
+  { "input": "Ismayil", "letter": "I" },
+  { "input": "ısmayıl", "letter": "I" },
+  { "input": "xəlil", "letter": "X" },
+  { "input": "Çobanoğlu", "letter": "Ç" },
+  { "input": "Ə.", "letter": "Ə" },
+  { "input": "12 hava", "letter": "" },
+  { "input": "", "letter": "" }
+]

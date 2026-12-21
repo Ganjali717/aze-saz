@@ -1,0 +1,11 @@
+[
+  { "input": "Qoşma", "fold": "qosma" },
+  { "input": "QOŞMA", "fold": "qosma" },
+  { "input": "qosma", "fold": "qosma" },
+  { "input": "Göyçə gülü", "fold": "goyce gulu" },
+  { "input": "  Yanıq   Kərəmi ", "fold": "yaniq keremi" },
+  { "input": "İSMAYIL", "fold": "ismayil" },
+  { "input": "Ağ Çöl Üzü Şən Ədəb", "fold": "ag col uzu sen edeb" },
+  { "input": "Göyc\u0327ə", "fold": "goyce" },
+  { "input": "Göyçəgülü", "fold": "goycegulu" }
+]

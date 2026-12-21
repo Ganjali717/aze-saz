@@ -1,0 +1,146 @@
+[
+  {
+    "id": "poem-1",
+    "title": "Qoşma — nümunə mətn 1",
+    "genre": "qosma",
+    "topic": "Təbiət",
+    "isEpic": false,
+    "author": "ashiq-2",
+    "hava": "hava-necefi"
+  },
+  {
+    "id": "poem-2",
+    "title": "Qoşma — nümunə mətn 2",
+    "genre": "qosma",
+    "topic": "Məhəbbət",
+    "isEpic": false,
+    "author": "ashiq-3",
+    "hava": "hava-yaniq-kerem"
+  },
+  {
+    "id": "poem-3",
+    "title": "Gəraylı — nümunə mətn 1",
+    "genre": "gerayli",
+    "topic": "Məhəbbət",
+    "isEpic": false,
+    "author": "ashiq-4",
+    "hava": "hava-yaniq-kerem"
+  },
+  {
+    "id": "poem-4",
+    "title": "Gəraylı — nümunə mətn 2",
+    "genre": "gerayli",
+    "topic": "Hikmət",
+    "isEpic": false,
+    "author": "ashiq-5",
+    "hava": "hava-dilqemi"
+  },
+  {
+    "id": "poem-5",
+    "title": "Təcnis — nümunə mətn 1",
+    "genre": "tecnis",
+    "topic": "Hikmət",
+    "isEpic": false,
+    "author": "ashiq-6",
+    "hava": "hava-dilqemi"
+  },
+  {
+    "id": "poem-6",
+    "title": "Təcnis — nümunə mətn 2",
+    "genre": "tecnis",
+    "topic": "Vətən",
+    "isEpic": false,
+    "author": "ashiq-7",
+    "hava": "hava-ruhani"
+  },
+  {
+    "id": "poem-7",
+    "title": "Ustadnamə — nümunə mətn 1",
+    "genre": "ustadname",
+    "topic": "Vətən",
+    "isEpic": false,
+    "author": "ashiq-8",
+    "hava": "hava-ruhani"
+  },
+  {
+    "id": "poem-8",
+    "title": "Ustadnamə — nümunə mətn 2",
+    "genre": "ustadname",
+    "topic": "Təbiət",
+    "isEpic": false,
+    "author": "ashiq-9",
+    "hava": "hava-bas-saritel"
+  },
+  {
+    "id": "poem-9",
+    "title": "Dodaqdəyməz — nümunə mətn 1",
+    "genre": "dodaqdeymez",
+    "topic": "Təbiət",
+    "isEpic": false,
+    "author": "ashiq-1",
+    "hava": "hava-bas-saritel"
+  },
+  {
+    "id": "poem-10",
+    "title": "Dodaqdəyməz — nümunə mətn 2",
+    "genre": "dodaqdeymez",
+    "topic": "Məhəbbət",
+    "isEpic": false,
+    "author": "ashiq-2",
+    "hava": "hava-mensuri"
+  },
+  {
+    "id": "poem-11",
+    "title": "Divani — nümunə mətn 1",
+    "genre": "divani",
+    "topic": "Məhəbbət",
+    "isEpic": false,
+    "author": "ashiq-3",
+    "hava": "hava-mensuri"
+  },
+  {
+    "id": "poem-12",
+    "title": "Divani — nümunə mətn 2",
+    "genre": "divani",
+    "topic": "Hikmət",
+    "isEpic": false,
+    "author": "ashiq-4",
+    "hava": "hava-celili"
+  },
+  {
+    "id": "poem-13",
+    "title": "Dastan — nümunə mətn 1",
+    "genre": "dastan",
+    "topic": "Hikmət",
+    "isEpic": true,
+    "author": "ashiq-5",
+    "hava": "hava-celili"
+  },
+  {
+    "id": "poem-14",
+    "title": "Dastan — nümunə mətn 2",
+    "genre": "dastan",
+    "topic": "Vətən",
+    "isEpic": true,
+    "author": "ashiq-6",
+    "hava": "hava-qaraci"
+  },
+  {
+    "id": "poem-15",
+    "title": "Rəvayət — nümunə mətn 1",
+    "genre": "revayet",
+    "topic": "Vətən",
+    "isEpic": false,
+    "author": "ashiq-7",
+    "hava": "hava-qaraci"
+  },
+  {
+    "id": "poem-16",
+    "title": "Rəvayət — nümunə mətn 2",
+    "genre": "revayet",
+    "topic": "Təbiət",
+    "isEpic": false,
+    "author": "ashiq-8",
+    "hava": "hava-dubeyt"
+  }
+]

@@ -27,8 +27,8 @@
 │  adapters: memory (M1) │ postgres (M1.5) │ files: local│r2 │
 └───────┬──────────────────────────┬─────────────────────────┘
         │                          │
-   PostgreSQL 18 (ADR-0002)  Cloudflare R2: goyce-masters (оригиналы) + goyce-web
-   + карантин на VPS         (веб-версии) → Worker media.goycheashig.az (§8)
+   PostgreSQL 18 (ADR-0002)  Cloudflare R2 (§8): goyce-masters (оригиналы),
+   + карантин на VPS         goyce-public → cdn., goyce-protected → Worker media.
 ```
 
 ## 3. Структура репозитория
@@ -44,9 +44,10 @@ goyce-portal/
       service/           catalog, search, workflow, rights, audit, submissions
       store/             интерфейсы (ports)
       store/memory/      in-memory адаптер
+      store/storetest/   контрактные тесты стора, общие для memory и postgres
       store/postgres/    (позже)
       seed/              сид из прототипа: JSON + go:embed
-      search/            нормализация AZ, ранжирование
+      search/            AZ-текст (NFC, регистр, алфавит, slug, Fold) и сервис поиска
       files/             FileStore (local сейчас, S3 потом)
       auth/              пароли (bcrypt), сессии, роли
       httpapi/           router.go, middleware.go, respond.go + файл на ресурс (ashiq.go, hava.go, …)
@@ -62,6 +63,7 @@ goyce-portal/
     i18n/                az.ts (основной), en.ts, ru.ts
     styles/              tokens.css (:root), fonts.css, global.css
     config/brand.ts      имя бренда и siteUrl
+  testdata/az/         общие тест-векторы AZ-текста для Go и фронта
   assets/              saz.webp (из прототипа; во фронте через alias @assets)
   scripts/             dev-api.sh, dev-web.sh — запуск для разработки
   docker-compose.yml   только для локальной разработки (api + web), `make dev`
@@ -89,10 +91,13 @@ goyce-portal/
 |---|---|
 | `workflow` | `draft` → `in_edit` → `in_review` → `approved` → `published`; плюс `archived` |
 | `sourceStatus` | `confirmed` · `checking` · `oral` · `disputed` |
-| `rights` | `open` · `portal_only` · `restricted` · `pending` · `unknown` · `biblio_only` |
+| `rights` | `open` · `portal_only` · `abstract_open` (метаданные и xülasə публичны, полный текст — нет) · `restricted` · `pending` · `unknown` · `biblio_only` |
+| `isSample` | `true` у данных-образцов из прототипа: в UI бейдж «Nümunə» |
 | `sourceIds[]`, `editorNote`, `createdBy`, `updatedBy`, `updatedAt` | |
 
-Сущности (ТЗ §13): `Ashiq`, `Hava`, `Poem` (включая дастаны: `isEpic`, `chapters`), `Publication` (метаданные по типу в `meta`), `MediaAsset` (`original` — только во внутреннем доступе, `web` — для проигрывания), `Notation`, `Place` (историческое и современное имя, координаты опционально, `mapX/mapY` для схемы), `Source`, `News`, `Lesson`, `ArchiveItem`, `User`, `AuditEntry`, `Submission`.
+Сущности (ТЗ §13, ТЗ v2): `Ashiq` (`displayName` «Aşıq X», `name` «X», `sortKey`, `letter`), `Hava`, `Poem` (включая дастаны: `isEpic`, `chapters`), `Publication` (метаданные по типу в `meta`), `MediaAsset` (ключи объектов в R2 — только во внутренней модели, §8), `Notation`, `Place` (иерархия `parentId` + `level`: `mahal` → `rayon` → `kend`; уровень может отсутствовать, цепочка его пропускает; историческое и современное имя, `mapX/mapY` для схемы), `Instrument` (каталог «Aşıq alətləri»: части, строй, изображения), `Page` (`section`: `goyce`, `haqqinda`), `GlossaryTerm`, `Source`, `News`, `Lesson`, `ArchiveItem`, `User`, `AuditEntry`, `Submission`, `FeaturedSlots` (ручной выбор для главной).
+
+**Справочники** вместо зашитых enum'ов: `taxonomies(kind, slug, label{az,en,ru}, order, isOther)` для `poem_genre`, `pub_type`, `archive_type`, `news_category`, `media_type`, `lesson_category`. В каждом есть «Digər» (`isOther=true`, всегда последним). `/meta` отдаёт их клиенту.
 
 Тексты стихов хранятся в четырёх слоях: `original`, `transcription`, `normalized`, `published`, плюс `variants[]` по источникам (ТЗ §6).
 
@@ -108,6 +113,8 @@ goyce-portal/
 | `recording_of` | media → hava (вариант исполнения) |
 | `about` | publication → ashiq/hava/poem |
 | `located_in` | ashiq/archive → place |
+| `plays` | ashiq → instrument |
+| `played_on` | hava/media → instrument («ifa edildiyi alət») |
 
 Связь со статусом `oral` в графе рисуется пунктиром (как в прототипе).
 
@@ -133,44 +140,50 @@ goyce-portal/
 
 CMS (нужна сессия и роль): `GET/POST /cms/{kind}`, `GET/PUT /cms/{kind}/{id}`, `POST /cms/{kind}/{id}/transition`, `GET/POST /cms/relations`, `GET /cms/audit`, `GET/PATCH /cms/submissions`, `GET/POST /cms/users` (только super_admin), `POST /cms/files` (загрузка с проверкой MIME, размера и расширения).
 
-Списки возвращают `{ items, total, facets }` и принимают `limit`/`offset`. Ошибки — `{ error: { code, message } }`.
+Публичная часть M1 — 41 маршрут; полный инвентарь — `docs/api/ENDPOINTS.md`, контракт с типами — `docs/api/openapi.yaml` (тест сверяет его с роутером и с реальными ответами).
 
-## 7. Поиск
+Списки возвращают `{ items, total, facets, nextCursor }` и принимают `limit` и непрозрачный `cursor`: keyset-пагинация по `(sort_key, id)`, без `offset`. Фасет не учитывает собственный фильтр. Ошибки — `{ error: { code, message } }`. Публичные GET отдают `ETag` и `Cache-Control: public, max-age=60, stale-while-revalidate=300`, ошибки — `no-store`. Неизвестный или повторённый query-параметр — 400. У каждого запроса `X-Request-ID`, он же в логах.
 
-v1 — сервис `search` поверх порта `SearchIndex`. Нормализация AZ: `ə→e, ı→i, İ→i, ö→o, ü→u, ş→s, ç→c, ğ→g`, нижний регистр, плюс альтернативные написания из `altNames`. В Postgres это колонка `search_norm` с GIN-индексом `gin_trgm_ops`; значение вычисляет Go при записи (одна реализация нормализации, контрактный тест на совпадение, ADR-0002). При росте архива — Meilisearch за тем же портом.
+## 7. Поиск и азербайджанский текст
+
+**Правила текста** — одна реализация в `backend/internal/search`, общие тест-векторы с фронтом в `testdata/az/*.json`:
+- Unicode NFC на входе (API, CMS, поиск, сид);
+- регистр по азербайджанским правилам: i ↔ İ, ı ↔ I (`x/text/cases` + `language.Azerbaijani`; на фронте `toLocaleUpperCase('az')`, `<html lang="az">`);
+- порядок — таблица алфавита из 32 букв `A B C Ç D E Ə F G Ğ H X I İ J K Q L M N O Ö P R S Ş T U Ü V Y Z`, не locale и не collation БД; ключ сортировки `sortKey` вычисляется в Go (в M1.5 хранится колонкой);
+- ашуги сортируются и группируются по букве `name`, без титула «Aşıq»;
+- нормализация для поиска (`Fold`): нижний регистр, `ə→e, ı→i, ö→o, ü→u, ş→s, ç→c, ğ→g`; поиск идёт и по `altNames`;
+- slug — та же транслитерация, всё, кроме `[a-z0-9]`, — дефис.
+
+**Глобальный поиск** (`/search`, ТЗ v2): категории `ashiq`, `hava`, `sheir`, `kitab`, `meqale`, `muhit`, `yer`; `media` и `ders` — только в «Hamısı». kitab = Kitab, Monoqrafiya, Dissertasiya, Arxiv mənbəsi, Biblioqrafik qeyd; məqalə = Məqalə, Konfrans materialı; mühit = страницы `section=goyce`. Внутри группы: точное совпадение названия, затем начало названия, затем начало слова, затем остальное. Второй слой rate limit (после Cloudflare) — на сервере.
+
+В Postgres (M1.5) — колонка `search_norm` с GIN-индексом `gin_trgm_ops`; значение вычисляет Go при записи (ADR-0002). При росте архива — Meilisearch за тем же портом.
 
 ## 8. Медиа
 
 **Почему не с VPS.** Раздача видео и больших файлов с сервера через CDN Cloudflare на тарифе Free нарушает их Service-Specific Terms (CDN). Поэтому медиафайлы хранятся и раздаются из Cloudflare R2, а VPS держит только БД, карантин и временные файлы перекодирования.
 
-**Хранилище.**
+**Хранилище** (SECURITY.md ред. 2 §4):
 
-| Бакет | Что лежит | Доступ |
+| Бакет | Что лежит | Как отдаётся |
 |---|---|---|
-| `goyce-masters` | архивные оригиналы (ТЗ §8) | private, наружу не отдаётся никогда; бэкап в B2 (Infra) |
-| `goyce-web` | веб-версии для проигрывания и просмотра | private, только через Worker |
+| `goyce-masters` | архивные оригиналы (ТЗ §8) | наружу никогда; бэкап в B2 (Infra) |
+| `goyce-public` | веб-версии с `rights=open` | `cdn.goycheashig.az` из кэша на краю, без токена |
+| `goyce-protected` | веб-версии с `rights=portal_only` | Worker на `media.goycheashig.az`, только с HMAC-токеном от API |
 
-Для staging — отдельные бакеты. Порт `FileStore` в Go: реализация `local` (разработка) и `r2` (S3 API).
+`restricted` публичных копий не имеет: редактор получает presigned URL R2 на 5 минут из CMS API после входа и RBAC, мимо CDN и VPS; каждая выдача пишется в аудит. Смена `rights` — перенос объекта между бакетами и purge старого URL. Ключи объектов — хэш содержимого. Для staging — отдельные бакеты. Порт `FileStore` в Go: реализация `local` (разработка) и `r2` (S3 API).
 
-**Раздача.** `media.goycheashig.az` — Cloudflare Worker с привязкой к `goyce-web`:
+**Подпись для `portal_only`** — контракт `goyce-media-v1` в `docs/infra/media-url-signing.md`: токен в **пути**, не в query (`/v1/<depth>/<exp>/<rights>/<sig>/<key>`), чтобы относительные пути HLS-плейлистов наследовали подпись; срок ≤ 15 минут; Worker отклоняет `rights` ≠ `portal_only`. Go-реализация проходит общий тест-вектор `infra/cloudflare/worker/test/vectors/media-url-v1.json` (M3.5).
 
-1. Публичный эндпоинт API (`/media/{slug}/stream`, `/download`, аналогично для нот и PDF) проверяет права и выдаёт **подписанный URL**: HMAC-токен с ключом объекта, правом (`stream` или `download`) и сроком `exp` не больше 15 минут.
-2. Worker проверяет подпись и срок, отдаёт объект из R2 с поддержкой `Range` и кэшем на краю.
-3. Права решает только Go API:
-   - `open` — токены на `stream` и `download`;
-   - `portal_only` — только `stream`, без скачивания и без постоянной ссылки;
-   - `restricted`, `pending`, `unknown` — публичный токен не выдаётся никогда, доступ только из CMS;
-   - PDF при скачивании отдаётся с `Content-Disposition: attachment`.
-4. Ссылки на `goyce-masters` в публичный API не попадают.
+Права решает только Go API: `open` — ссылка на `cdn.`; `portal_only` — подписанный путь на `media.`, без скачивания; `abstract_open`, `restricted`, `pending`, `unknown`, `biblio_only` — публичной ссылки на файл нет. PDF при скачивании — `Content-Disposition: attachment`. Ссылки на `goyce-masters` в публичный API не попадают.
 
 **Загрузка и обработка (этап M3.5).** Пайплайн: карантин на VPS → проверки → перекодирование → R2.
 
-- Проверки: allowlist типов, magic bytes (а не расширение), лимиты размера, `qpdf --check` для PDF, ClamAV по требованию.
+- Проверки: allowlist типов, magic bytes (а не расширение), лимиты размера, `qpdf --check` для PDF; ClamAV по требованию — только для файлов, которые хранятся без перекодирования (PDF, документы, архивные оригиналы). Карантин — отдельный том `QUARANTINE_DIR`.
 - Перекодирование — фоновая очередь, `nice`, одна задача за раз:
   - аудио — AAC 128k в `.m4a` с `faststart`, плюс `peaks.json` для waveform;
   - видео — HLS 480p и 720p, сегменты по 6 с;
   - изображения — AVIF и WebP 320/640/1280 px, EXIF удаляется.
-- После успешной обработки оригинал уходит в `goyce-masters`, веб-версии — в `goyce-web`, временные файлы удаляются.
+- После успешной обработки оригинал уходит в `goyce-masters`, веб-версии — в `goyce-public` или `goyce-protected` по `rights` (для `restricted` веб-версий нет), временные файлы удаляются.
 
 До M3.5 используется локальный `FileStore` и демо-плеер.
 

@@ -1,23 +1,24 @@
 # Инвентарь API v1 — по прототипу v2 и ТЗ
 
-> Базовый путь: `/api/v1`. Списки возвращают `{items, total, facets}` и принимают `limit` и `offset`. Ошибки — `{error:{code,message}}`.
-> Публичное API отдаёт только `published`. Этот файл — источник для `docs/api/openapi.yaml`.
+> Базовый путь: `/api/v1`. Списки возвращают `{items, total, facets, nextCursor}` и принимают `limit` (1–100, по умолчанию 20) и непрозрачный `cursor` из `nextCursor` предыдущей страницы — keyset-пагинация, `offset` нет (решение EM). Ошибки — `{error:{code,message}}`.
+> Публичное API отдаёт только `published`. Неизвестный query-параметр, повтор параметра или значение длиннее 200 символов — 400.
+> Этот файл — инвентарь; контракт с типами — `docs/api/openapi.yaml`. Новые маршруты получают следующие свободные номера, чтобы ссылки на существующие (#40–43 и т.д.) не менялись.
 
 ## Итог
 
 | Группа | Маршрутов | Этап |
 |---|---|---|
 | Система | 3 | M0–M1 |
-| Публичное чтение | 36 | M1 |
+| Публичное чтение | 38 (36 + `/instruments*`) | M1 |
 | Медиа и файлы (стрим, скачивание) | 4 | M3.5 |
 | Публичные формы | 3 | M1 (без файлов), M3.5 (с файлами) |
 | Auth | 5 | M3 |
-| CMS | 20 | M3 |
-| **MVP всего** | **71** | |
+| CMS | 22 (20 + `/cms/featured` GET и PUT) | M3 |
+| **MVP всего** | **75** (M1 — 41) | |
 | Позже (подписка, .ics, настройки, импорт/экспорт) | 8 | после MVP |
 | Не API: `/sitemap.xml`, `/robots.txt`, SPA + SEO-мета | 3 | M4 |
 
-CMS-маршруты для контента обобщённые: `/cms/{kind}`. 7 маршрутов обслуживают 12 типов контента: ashiq, hava, poem, publication, media, notation, place, source, news, lesson, archive, page. Валидация, обязательные поля и права зависят от `kind`.
+CMS-маршруты для контента обобщённые: `/cms/{kind}`. 7 маршрутов обслуживают 13 типов контента: ashiq, hava, poem, publication, media, notation, place, source, news, lesson, archive, page, instrument. Валидация, обязательные поля и права зависят от `kind`.
 
 ## 1. Система (3)
 
@@ -25,7 +26,7 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 |---|---|---|---|
 | 1 | GET | `/health` | liveness ✅ уже есть |
 | 2 | GET | `/ready` | readiness (БД, диск) |
-| 3 | GET | `/meta` | enum'ы и подписи: статусы источника и прав, workflow, роли, жанры, периоды, типы; меню и счётчики для quick-карточек |
+| 3 | GET | `/meta` | enum'ы с подписями (статусы источника и прав, workflow, роли, уровни мест, категории поиска), справочники `taxonomies` (poem_genre, pub_type, archive_type, news_category, media_type, lesson_category; «Digər» последним), алфавит из 32 букв, периоды, группы хав |
 
 ## 2. Публичное чтение (36)
 
@@ -33,14 +34,14 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 4 | GET | `/home` | избранный ашуг, «хава недели», 4 издания, 3 медиа, 3 новости, счётчики разделов |
+| 4 | GET | `/home` | только ручной выбор редакции (`featured_slots`): 3 ашуга, 6 хав, «хава недели» с окном `from`/`to`; плюс 4 издания, 3 медиа, 3 новости и счётчики разделов |
 
 **Ашуги**
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 5 | GET | `/ashiqs` | `q, role, period, place, letter, genre, sort`; фасеты с количеством; буквы алфавита, по которым есть записи |
-| 6 | GET | `/ashiqs/{slug}` | профиль: шапка, факты, учитель и ученики, счётчики вкладок |
+| 5 | GET | `/ashiqs` | `q, role, period, place, letter, genre`; сортировка по `name` (без «Aşıq») по азербайджанскому алфавиту; фасеты с количеством, фасет `letter` — буквы для алфавитной панели; `place` со slug mahal находит и его сёла |
+| 6 | GET | `/ashiqs/{slug}` | профиль: шапка, цепочка мест «kənd, rayon, mahal» (пропущенный уровень не показывается), учитель и ученики, инструменты, счётчики вкладок |
 | 7 | GET | `/ashiqs/{slug}/poems` | вкладка «Şeirlər» |
 | 8 | GET | `/ashiqs/{slug}/havas` | вкладка «Havalar» с **типом связи**: created / performed / attributed |
 | 9 | GET | `/ashiqs/{slug}/media` | вкладка «Audio-video» |
@@ -52,7 +53,7 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 13 | GET | `/havas` | `q, has, group, performer`; фасеты |
+| 13 | GET | `/havas` | `q, group, feature, performer`; фасеты |
 | 14 | GET | `/havas/{slug}` | паспорт: имена, классификация, связь со школой, музыкальные данные, происхождение (факты / гипотезы / версии), связанные ашуги, prev/next |
 | 15 | GET | `/havas/{slug}/recordings` | варианты исполнения (аудио и видео) с правами |
 | 16 | GET | `/havas/{slug}/notations` | ноты |
@@ -79,7 +80,7 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 25 | GET | `/media` | `type, kind`; фасеты |
+| 25 | GET | `/media` | `q, type, kind, ashiq`; фасеты |
 | 26 | GET | `/media/{slug}` | метаданные, участник, права, транскрипт |
 | 27 | GET | `/notations` | страница «Notlar» |
 
@@ -87,7 +88,7 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 28 | GET | `/places` | карта: точки и период |
+| 28 | GET | `/places` | `level, parent`; иерархия mahal → rayon → kənd с цепочкой; данные для карты (в UI карта пока «Tezliklə») |
 | 29 | GET | `/places/{slug}` | историческое и современное имя, ашуги места, источники |
 | 30 | GET | `/archive` | `type` |
 | 31 | GET | `/archive/{slug}` | карточка с prev/next |
@@ -100,10 +101,12 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 
 | # | Метод | Путь | Что отдаёт |
 |---|---|---|---|
-| 36 | GET | `/pages/{slug}` | контентные страницы: Göyçə (coğrafiya, mühit, məclis, folklor) и Haqqında (missiya, redaksiya, tərəfdaşlar, hüquq): партнёры и состав редакции тоже здесь |
+| 36 | GET | `/pages/{slug}` | контентные страницы: Göyçə (`goyce-umumi-melumat`, `goyce-medeni-muhit`, `goyce-asiq-meclisleri`) и Haqqında (missiya, elmi redaksiya, tərəfdaşlar, material təqdim etmək, əlaqə, hüquqi məlumatlar). «Aşıq alətləri» — не страницы, а каталог #72–73 |
 | 37 | GET | `/sources/{id}` | модалка источника |
-| 38 | GET | `/search` | `q, type, limit`; группы по типу и счётчики. Один эндпоинт и для оверлея Ctrl+K, и для страницы поиска |
-| 39 | GET | `/glossary` | терминологический словарь (ТЗ §14) |
+| 38 | GET | `/search` | `q` (≥ 2 букв), `type`, `limit`; группы и счётчики. Категории ТЗ v2: `ashiq, hava, sheir, kitab, meqale, muhit, yer`; `media` и `ders` — только в «Hamısı» (без `type`). kitab = Kitab, Monoqrafiya, Dissertasiya, Arxiv mənbəsi, Biblioqrafik qeyd; məqalə = Məqalə, Konfrans materialı; mühit = страницы Göyçə. Один эндпоинт для оверлея Ctrl+K и страницы поиска; rate limit |
+| 39 | GET | `/glossary` | `letter`; терминологический словарь (ТЗ §14) |
+| 72 | GET | `/instruments` | каталог «Aşıq alətləri» (DECISIONS 2026-12-21 §3) |
+| 73 | GET | `/instruments/{slug}` | инструмент: части (связь со схемой саза на главной), строй, изображения, источники |
 
 ## 3. Медиа и файлы (4) — с проверкой прав, M3.5
 
@@ -156,6 +159,8 @@ CMS-маршруты для контента обобщённые: `/cms/{kind}`
 | 69 | GET | `/cms/users` | только super_admin |
 | 70 | POST | `/cms/users` | только super_admin |
 | 71 | PATCH | `/cms/users/{id}` | роль, active, сброс TOTP; только super_admin |
+| 74 | GET | `/cms/featured` | выбор для главной; science_editor, super_admin |
+| 75 | PUT | `/cms/featured` | порядок задаётся вручную; запись в audit |
 
 ## 7. Позже, после MVP (8)
 

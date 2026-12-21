@@ -1,0 +1,68 @@
+[
+  {
+    "id": "page-goyce-umumi",
+    "slug": "goyce-umumi-melumat",
+    "section": "goyce",
+    "order": 1,
+    "title": "Göyçə haqqında ümumi məlumat",
+    "lead": "Tarixi coğrafiya, mədəni mühit, aşıq məclisləri və aşıqla əlaqəli məkanlar."
+  },
+  {
+    "id": "page-goyce-muhit",
+    "slug": "goyce-medeni-muhit",
+    "section": "goyce",
+    "order": 2,
+    "title": "Mədəni mühit",
+    "lead": "Aşıq sənətinin yaşadığı ictimai və mədəni kontekst."
+  },
+  {
+    "id": "page-goyce-meclis",
+    "slug": "goyce-asiq-meclisleri",
+    "section": "goyce",
+    "order": 3,
+    "title": "Aşıq məclisləri",
+    "lead": "Toy, el şənlikləri və deyişmə ənənələri haqqında materiallar."
+  },
+  {
+    "id": "page-missiya",
+    "slug": "missiya",
+    "section": "haqqinda",
+    "order": 1,
+    "title": "Məqsəd və missiya"
+  },
+  {
+    "id": "page-redaksiya",
+    "slug": "elmi-redaksiya",
+    "section": "haqqinda",
+    "order": 2,
+    "title": "Elmi redaksiya"
+  },
+  {
+    "id": "page-terefdaslar",
+    "slug": "terefdaslar",
+    "section": "haqqinda",
+    "order": 3,
+    "title": "Tərəfdaşlar"
+  },
+  {
+    "id": "page-teqdim",
+    "slug": "material-teqdim-etmek",
+    "section": "haqqinda",
+    "order": 4,
+    "title": "Material təqdim etmək"
+  },
+  {
+    "id": "page-elaqe",
+    "slug": "elaqe",
+    "section": "haqqinda",
+    "order": 5,
+    "title": "Əlaqə"
+  },
+  {
+    "id": "page-huquq",
+    "slug": "huquqi-melumatlar",
+    "section": "haqqinda",
+    "order": 6,
+    "title": "Hüquqi məlumatlar"
+  }
+]

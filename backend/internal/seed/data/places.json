@@ -1,0 +1,63 @@
+[
+  {
+    "id": "place-goyce",
+    "slug": "goyce",
+    "name": "Göyçə",
+    "level": "mahal",
+    "isSample": false
+  },
+  {
+    "id": "place-a",
+    "slug": "kend-a",
+    "name": "Kənd A",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 210,
+    "mapY": 150
+  },
+  {
+    "id": "place-b",
+    "slug": "kend-b",
+    "name": "Kənd B",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 330,
+    "mapY": 95
+  },
+  {
+    "id": "place-c",
+    "slug": "kend-c",
+    "name": "Kənd C",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 520,
+    "mapY": 120
+  },
+  {
+    "id": "place-d",
+    "slug": "kend-d",
+    "name": "Kənd D",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 600,
+    "mapY": 250
+  },
+  {
+    "id": "place-e",
+    "slug": "kend-e",
+    "name": "Kənd E",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 470,
+    "mapY": 345
+  },
+  {
+    "id": "place-f",
+    "slug": "kend-f",
+    "name": "Kənd F",
+    "level": "kend",
+    "parent": "place-goyce",
+    "mapX": 230,
+    "mapY": 320
+  }
+]

@@ -1,0 +1,2171 @@
+openapi: 3.0.3
+info:
+  title: Göyçə Aşıq Mühiti — public API
+  version: 1.0.0-m1
+  description: 'Public read API, stage M1 (docs/api/ENDPOINTS.md §1–2). Only published content is returned. Unknown facts
+    are null. Lists use keyset pagination: pass `nextCursor` back as `cursor`. Successful GETs carry ETag and Cache-Control;
+    errors are never cached.'
+servers:
+- url: /api/v1
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Liveness; no dependencies.
+      tags:
+      - system
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+  /ready:
+    get:
+      operationId: ready
+      summary: 'Readiness: store and MEDIA_DIR.'
+      tags:
+      - system
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+        '503':
+          description: A check failed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ready'
+  /meta:
+    get:
+      operationId: meta
+      summary: Enums with labels, reference lists (taxonomies), alphabet, periods.
+      tags:
+      - system
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Meta'
+        '400': &id001
+          $ref: '#/components/responses/BadRequest'
+  /home:
+    get:
+      operationId: home
+      summary: 'Home page: editors'' featured ashiqs and havas, hava of the week, latest items, counts.'
+      tags:
+      - home
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Home'
+        '400': *id001
+  /ashiqs:
+    get:
+      operationId: listAshiqs
+      summary: Ashiqs sorted by name in the Azerbaijani alphabet; `letter` facet drives the alphabet panel.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: role
+        in: query
+        description: ustad | senetkar | ifaci
+        schema: &id002
+          type: string
+      - name: period
+        in: query
+        description: Period label, e.g. "XIX əsr"
+        schema: *id002
+      - name: place
+        in: query
+        description: Place slug; a mahal also matches its villages
+        schema: *id002
+      - name: genre
+        in: query
+        description: poem_genre slug
+        schema: *id002
+      - name: letter
+        in: query
+        description: Alphabet letter (Ə, İ, I … are distinct)
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AshiqCardList'
+        '400': *id001
+  /ashiqs/{slug}:
+    get:
+      operationId: getAshiq
+      summary: Ashiq profile with teachers, students, place chain and tab counters.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AshiqDetail'
+        '400': *id001
+        '404': &id003
+          $ref: '#/components/responses/NotFound'
+  /ashiqs/{slug}/poems:
+    get:
+      operationId: listAshiqPoems
+      summary: Poems authored by the ashiq. Unpaginated; same envelope as lists.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoemCardList'
+        '400': *id001
+        '404': *id003
+  /ashiqs/{slug}/havas:
+    get:
+      operationId: listAshiqHavas
+      summary: 'Havas with the relation type: created, performed and attributed stay distinct. Unpaginated; same envelope
+        as lists.'
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedHavaList'
+        '400': *id001
+        '404': *id003
+  /ashiqs/{slug}/media:
+    get:
+      operationId: listAshiqMedia
+      summary: Recordings the ashiq takes part in. Unpaginated; same envelope as lists.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardList'
+        '400': *id001
+        '404': *id003
+  /ashiqs/{slug}/publications:
+    get:
+      operationId: listAshiqPublications
+      summary: Publications about the ashiq. Unpaginated; same envelope as lists.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationList'
+        '400': *id001
+        '404': *id003
+  /ashiqs/{slug}/sources:
+    get:
+      operationId: listAshiqSources
+      summary: Sources of the record. Unpaginated; same envelope as lists.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceList'
+        '400': *id001
+        '404': *id003
+  /lineage:
+    get:
+      operationId: lineage
+      summary: Teacher and family graph; oral edges are drawn dashed.
+      tags:
+      - ashiqs
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lineage'
+        '400': *id001
+  /havas:
+    get:
+      operationId: listHavas
+      summary: Havas with linked ashiqs.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: group
+        in: query
+        description: Hava group
+        schema: *id002
+      - name: feature
+        in: query
+        description: audio | video | notation | scholarly
+        schema: *id002
+      - name: performer
+        in: query
+        description: Ashiq slug (created, performed or attributed)
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HavaCardList'
+        '400': *id001
+  /havas/{slug}:
+    get:
+      operationId: getHava
+      summary: Hava passport with prev/next.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HavaDetail'
+        '400': *id001
+        '404': *id003
+  /havas/{slug}/recordings:
+    get:
+      operationId: listHavaRecordings
+      summary: Performances (audio and video). Unpaginated; same envelope as lists.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardList'
+        '400': *id001
+        '404': *id003
+  /havas/{slug}/notations:
+    get:
+      operationId: listHavaNotations
+      summary: Scores. Unpaginated; same envelope as lists.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotationCardList'
+        '400': *id001
+        '404': *id003
+  /havas/{slug}/poems:
+    get:
+      operationId: listHavaPoems
+      summary: Poems sung to the hava. Unpaginated; same envelope as lists.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoemCardList'
+        '400': *id001
+        '404': *id003
+  /havas/{slug}/publications:
+    get:
+      operationId: listHavaPublications
+      summary: Publications about the hava. Unpaginated; same envelope as lists.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationList'
+        '400': *id001
+        '404': *id003
+  /havas/{slug}/sources:
+    get:
+      operationId: listHavaSources
+      summary: Sources of the record. Unpaginated; same envelope as lists.
+      tags:
+      - havas
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceList'
+        '400': *id001
+        '404': *id003
+  /poems:
+    get:
+      operationId: listPoems
+      summary: Poems and epics.
+      tags:
+      - poems
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: genre
+        in: query
+        description: poem_genre slug
+        schema: *id002
+      - name: topic
+        in: query
+        description: Poem topic
+        schema: *id002
+      - name: author
+        in: query
+        description: Ashiq slug
+        schema: *id002
+      - name: hava
+        in: query
+        description: Hava slug
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoemCardList'
+        '400': *id001
+  /poems/{slug}:
+    get:
+      operationId: getPoem
+      summary: Poem with its four text layers and variants.
+      tags:
+      - poems
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PoemCard'
+        '400': *id001
+        '404': *id003
+  /publications:
+    get:
+      operationId: listPublications
+      summary: Scholarly library.
+      tags:
+      - library
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: type
+        in: query
+        description: Taxonomy slug of the type
+        schema: *id002
+      - name: field
+        in: query
+        description: Discipline
+        schema: *id002
+      - name: rights
+        in: query
+        description: Rights status
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationList'
+        '400': *id001
+  /publications/export:
+    get:
+      operationId: exportPublications
+      summary: Bibliography of the filtered library as plain text (format=txt; BibTeX, RIS, CSV later).
+      tags:
+      - library
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - name: format
+        in: query
+        schema:
+          type: string
+          enum:
+          - txt
+      - name: type
+        in: query
+        description: Taxonomy slug of the type
+        schema: *id002
+      - name: field
+        in: query
+        description: Discipline
+        schema: *id002
+      - name: rights
+        in: query
+        description: Rights status
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            text/plain:
+              schema:
+                type: string
+        '400': *id001
+  /publications/{slug}:
+    get:
+      operationId: getPublication
+      summary: Library record with type-specific metadata.
+      tags:
+      - library
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicationDetail'
+        '400': *id001
+        '404': *id003
+  /media:
+    get:
+      operationId: listMedia
+      summary: Media archive.
+      tags:
+      - media
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: type
+        in: query
+        description: Taxonomy slug of the type
+        schema: *id002
+      - name: kind
+        in: query
+        description: audio | video | image
+        schema: *id002
+      - name: ashiq
+        in: query
+        description: Ashiq slug
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCardList'
+        '400': *id001
+  /media/{slug}:
+    get:
+      operationId: getMedia
+      summary: Media record. Playback URLs come from /media/{slug}/stream (M3.5).
+      tags:
+      - media
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MediaCard'
+        '400': *id001
+        '404': *id003
+  /notations:
+    get:
+      operationId: listNotations
+      summary: Scores (Notlar page).
+      tags:
+      - media
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: hava
+        in: query
+        description: Hava slug
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotationCardList'
+        '400': *id001
+  /places:
+    get:
+      operationId: listPlaces
+      summary: Places with their chain (village, rayon, mahal; missing levels are skipped).
+      tags:
+      - goyce
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: level
+        in: query
+        description: mahal | rayon | kend
+        schema: *id002
+      - name: parent
+        in: query
+        description: Parent place slug
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceCardList'
+        '400': *id001
+  /places/{slug}:
+    get:
+      operationId: getPlace
+      summary: Place with children, ashiqs and sources.
+      tags:
+      - goyce
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceDetail'
+        '400': *id001
+        '404': *id003
+  /archive:
+    get:
+      operationId: listArchive
+      summary: Archive records.
+      tags:
+      - archive
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: type
+        in: query
+        description: Taxonomy slug of the type
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveItemList'
+        '400': *id001
+  /archive/{slug}:
+    get:
+      operationId: getArchiveItem
+      summary: Archive record with prev/next.
+      tags:
+      - archive
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArchiveDetail'
+        '400': *id001
+        '404': *id003
+  /lessons:
+    get:
+      operationId: listLessons
+      summary: Lessons (progress is kept in the browser).
+      tags:
+      - learning
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: category
+        in: query
+        description: Taxonomy slug of the category
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonList'
+        '400': *id001
+  /lessons/{slug}:
+    get:
+      operationId: getLesson
+      summary: Lesson with steps.
+      tags:
+      - learning
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lesson'
+        '400': *id001
+        '404': *id003
+  /news:
+    get:
+      operationId: listNews
+      summary: News, newest first.
+      tags:
+      - news
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: category
+        in: query
+        description: Taxonomy slug of the category
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsList'
+        '400': *id001
+  /news/{slug}:
+    get:
+      operationId: getNews
+      summary: News item with prev/next and other news.
+      tags:
+      - news
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewsDetail'
+        '400': *id001
+        '404': *id003
+  /pages/{slug}:
+    get:
+      operationId: getPage
+      summary: Text pages of the Göyçə and Haqqında sections.
+      tags:
+      - pages
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+        '400': *id001
+        '404': *id003
+  /sources/{id}:
+    get:
+      operationId: getSource
+      summary: Source modal.
+      tags:
+      - pages
+      parameters:
+      - $ref: '#/components/parameters/id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Source'
+        '400': *id001
+        '404': *id003
+  /search:
+    get:
+      operationId: search
+      summary: 'One search for the Ctrl+K overlay and the search page. Categories: ashiq, hava, sheir, kitab, meqale, muhit,
+        yer; media and ders appear only without `type` ("Hamısı"). Rate limited per client.'
+      tags:
+      - search
+      parameters:
+      - name: q
+        in: query
+        required: true
+        schema:
+          type: string
+          minLength: 2
+          maxLength: 200
+      - name: type
+        in: query
+        schema:
+          type: string
+          enum:
+          - ashiq
+          - hava
+          - sheir
+          - kitab
+          - meqale
+          - muhit
+          - yer
+      - name: limit
+        in: query
+        description: Hits per group (default 5 without type, 20 with type).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResult'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+        '400': *id001
+  /glossary:
+    get:
+      operationId: listGlossary
+      summary: Terminology dictionary (TZ §14).
+      tags:
+      - pages
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: letter
+        in: query
+        description: Alphabet letter (Ə, İ, I … are distinct)
+        schema: *id002
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlossaryTermList'
+        '400': *id001
+  /instruments:
+    get:
+      operationId: listInstruments
+      summary: Aşıq alətləri catalogue.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstrumentList'
+        '400': *id001
+  /instruments/{slug}:
+    get:
+      operationId: getInstrument
+      summary: Instrument with parts linked to the saz diagram.
+      tags:
+      - ashiqs
+      parameters:
+      - $ref: '#/components/parameters/slug'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Instrument'
+        '400': *id001
+        '404': *id003
+components:
+  parameters:
+    q:
+      name: q
+      in: query
+      description: Free text, folded by Azerbaijani rules ("qosma" finds "Qoşma").
+      schema:
+        type: string
+        maxLength: 200
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    cursor:
+      name: cursor
+      in: query
+      description: Opaque keyset cursor from `nextCursor` of the previous page.
+      schema: *id002
+    slug:
+      name: slug
+      in: path
+      required: true
+      schema: *id002
+    id:
+      name: id
+      in: path
+      required: true
+      schema: *id002
+  responses:
+    BadRequest:
+      description: Invalid parameters (unknown, repeated, too long, out of range)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    NotFound:
+      description: No published resource with this slug
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    TooManyRequests:
+      description: Rate limited
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+      headers:
+        Retry-After:
+          schema: &id005
+            type: integer
+  schemas:
+    ArchiveDetail:
+      allOf:
+      - $ref: '#/components/schemas/ArchiveItem'
+      - type: object
+        properties:
+          prev:
+            allOf:
+            - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+          next:
+            allOf:
+            - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+        required:
+        - prev
+        - next
+    ArchiveItem:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          type: *id002
+          glyph: *id002
+          description: &id004
+            type: string
+            nullable: true
+          date: *id004
+        required:
+        - id
+        - slug
+        - title
+        - type
+        - glyph
+        - description
+        - date
+    ArchiveItemList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArchiveItem'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Ashiq:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          displayName: *id002
+          name: *id002
+          letter: *id002
+          altNames:
+            type: array
+            items: *id002
+          role:
+            type: string
+            enum:
+            - ustad
+            - senetkar
+            - ifaci
+          period: *id002
+          placeId: *id004
+          genres:
+            type: array
+            items: *id002
+          glyph: *id002
+          birthYear: &id006
+            type: integer
+            nullable: true
+          deathYear: *id006
+          bio: *id004
+          portrait: *id004
+        required:
+        - id
+        - slug
+        - displayName
+        - name
+        - letter
+        - altNames
+        - role
+        - period
+        - placeId
+        - genres
+        - glyph
+        - birthYear
+        - deathYear
+        - bio
+        - portrait
+    AshiqCard:
+      allOf:
+      - $ref: '#/components/schemas/Ashiq'
+      - type: object
+        properties:
+          places:
+            type: array
+            items:
+              $ref: '#/components/schemas/PlaceRef'
+        required:
+        - places
+    AshiqCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AshiqCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    AshiqDetail:
+      allOf:
+      - $ref: '#/components/schemas/AshiqCard'
+      - type: object
+        properties:
+          teachers:
+            type: array
+            items:
+              $ref: '#/components/schemas/LinkedAshiq'
+          students:
+            type: array
+            items:
+              $ref: '#/components/schemas/LinkedAshiq'
+          family:
+            type: array
+            items:
+              $ref: '#/components/schemas/LinkedAshiq'
+          instruments:
+            type: array
+            items:
+              $ref: '#/components/schemas/NamedRef'
+          counts:
+            type: object
+            properties:
+              poems: *id005
+              havas: *id005
+              media: *id005
+              publications: *id005
+              sources: *id005
+              links: *id005
+            required:
+            - poems
+            - havas
+            - media
+            - publications
+            - sources
+            - links
+        required:
+        - teachers
+        - students
+        - family
+        - instruments
+        - counts
+    AshiqRef:
+      type: object
+      properties:
+        slug: *id002
+        displayName: *id002
+        glyph: *id002
+        sourceStatus: &id007
+          type: string
+          enum:
+          - confirmed
+          - checking
+          - oral
+          - disputed
+        isSample: &id008
+          type: boolean
+      required:
+      - slug
+      - displayName
+      - glyph
+      - sourceStatus
+      - isSample
+    Editorial:
+      type: object
+      properties:
+        sourceStatus: *id007
+        rights:
+          type: string
+          enum:
+          - open
+          - portal_only
+          - abstract_open
+          - restricted
+          - pending
+          - unknown
+          - biblio_only
+        isSample: *id008
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+      - sourceStatus
+      - rights
+      - isSample
+      - updatedAt
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: *id002
+            message: *id002
+          required:
+          - code
+          - message
+      required:
+      - error
+    FacetValue:
+      type: object
+      properties:
+        value: *id002
+        count: *id005
+      required:
+      - value
+      - count
+    Facets:
+      type: object
+      additionalProperties:
+        type: array
+        items:
+          $ref: '#/components/schemas/FacetValue'
+    GlossaryTerm:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          term: *id002
+          definition: *id004
+        required:
+        - id
+        - slug
+        - term
+        - definition
+    GlossaryTermList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GlossaryTerm'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Hava:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          name: *id002
+          altNames:
+            type: array
+            items: *id002
+          group: *id002
+          features:
+            type: array
+            items:
+              type: string
+              enum:
+              - audio
+              - video
+              - notation
+              - scholarly
+          durationSec: *id006
+          mode: *id004
+          meter: *id004
+          origin: *id004
+          description: *id004
+        required:
+        - id
+        - slug
+        - name
+        - altNames
+        - group
+        - features
+        - durationSec
+        - mode
+        - meter
+        - origin
+        - description
+    HavaCard:
+      allOf:
+      - $ref: '#/components/schemas/Hava'
+      - type: object
+        properties:
+          ashiqs:
+            type: array
+            items:
+              $ref: '#/components/schemas/LinkedAshiq'
+        required:
+        - ashiqs
+    HavaCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/HavaCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    HavaDetail:
+      allOf:
+      - $ref: '#/components/schemas/HavaCard'
+      - type: object
+        properties:
+          instruments:
+            type: array
+            items:
+              $ref: '#/components/schemas/NamedRef'
+          counts:
+            type: object
+            properties:
+              recordings: *id005
+              notations: *id005
+              poems: *id005
+              publications: *id005
+              sources: *id005
+            required:
+            - recordings
+            - notations
+            - poems
+            - publications
+            - sources
+          prev:
+            allOf:
+            - $ref: '#/components/schemas/HavaRef'
+            nullable: true
+          next:
+            allOf:
+            - $ref: '#/components/schemas/HavaRef'
+            nullable: true
+        required:
+        - instruments
+        - counts
+        - prev
+        - next
+    HavaRef:
+      type: object
+      properties:
+        slug: *id002
+        name: *id002
+      required:
+      - slug
+      - name
+    Health:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+        version: *id002
+        commit: *id002
+      required:
+      - status
+      - version
+      - commit
+    Home:
+      type: object
+      properties:
+        ashiqs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AshiqCard'
+        havas:
+          type: array
+          items:
+            $ref: '#/components/schemas/HavaCard'
+        havaOfWeek:
+          allOf:
+          - $ref: '#/components/schemas/HavaCard'
+          nullable: true
+        publications:
+          type: array
+          items:
+            $ref: '#/components/schemas/Publication'
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaCard'
+        news:
+          type: array
+          items:
+            $ref: '#/components/schemas/News'
+        counts:
+          type: object
+          additionalProperties: *id005
+      required:
+      - ashiqs
+      - havas
+      - havaOfWeek
+      - publications
+      - media
+      - news
+      - counts
+    Instrument:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          name: *id002
+          altNames:
+            type: array
+            items: *id002
+          tradition: *id004
+          strings: *id006
+          frets: *id006
+          parts:
+            type: array
+            items:
+              type: object
+              properties:
+                key: *id002
+                name: *id002
+                description: *id004
+              required:
+              - key
+              - name
+              - description
+          images:
+            type: array
+            items: *id002
+        required:
+        - id
+        - slug
+        - name
+        - altNames
+        - tradition
+        - strings
+        - frets
+        - parts
+        - images
+    InstrumentList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Instrument'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Lesson:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          category: *id002
+          level: *id002
+          steps:
+            type: array
+            items: *id002
+        required:
+        - id
+        - slug
+        - title
+        - category
+        - level
+        - steps
+    LessonList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Lesson'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Lineage:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AshiqCard'
+        edges:
+          type: array
+          items:
+            type: object
+            properties:
+              from: *id002
+              to: *id002
+              type:
+                type: string
+                enum:
+                - teacher_of
+                - family_of
+              status: *id007
+            required:
+            - from
+            - to
+            - type
+            - status
+      required:
+      - nodes
+      - edges
+    LinkedAshiq:
+      allOf:
+      - $ref: '#/components/schemas/AshiqRef'
+      - type: object
+        properties:
+          relation:
+            type: string
+            enum:
+            - teacher_of
+            - family_of
+            - created
+            - performed
+            - attributed
+            - author_of
+            - sung_to
+            - participant
+            - recording_of
+            - about
+            - located_in
+            - plays
+            - played_on
+          relationStatus: *id007
+        required:
+        - relation
+        - relationStatus
+    LinkedHava:
+      allOf:
+      - $ref: '#/components/schemas/Hava'
+      - type: object
+        properties:
+          relation:
+            type: string
+            enum:
+            - created
+            - performed
+            - attributed
+          relationStatus: *id007
+        required:
+        - relation
+        - relationStatus
+    LinkedHavaList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LinkedHava'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    LocalizedText:
+      type: object
+      properties:
+        az: *id002
+        en: *id004
+        ru: *id004
+      required:
+      - az
+      - en
+      - ru
+    MediaAsset:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          type: *id002
+          kind:
+            type: string
+            enum:
+            - audio
+            - video
+            - image
+          durationSec: *id006
+          recordedAt: *id004
+          transcript: *id004
+        required:
+        - id
+        - slug
+        - title
+        - type
+        - kind
+        - durationSec
+        - recordedAt
+        - transcript
+    MediaCard:
+      allOf:
+      - $ref: '#/components/schemas/MediaAsset'
+      - type: object
+        properties:
+          ashiqs:
+            type: array
+            items:
+              $ref: '#/components/schemas/AshiqRef'
+          havas:
+            type: array
+            items:
+              $ref: '#/components/schemas/HavaRef'
+        required:
+        - ashiqs
+        - havas
+    MediaCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Meta:
+      type: object
+      properties:
+        sourceStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        rights:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        workflows:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        ashiqRoles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        havaFeatures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        mediaKinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        placeLevels:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        searchCategories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        alphabet:
+          type: array
+          items: *id002
+          minItems: 32
+          maxItems: 32
+        taxonomies:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/Taxonomy'
+        periods:
+          type: array
+          items: *id002
+        havaGroups:
+          type: array
+          items: *id002
+      required:
+      - sourceStatuses
+      - rights
+      - workflows
+      - ashiqRoles
+      - havaFeatures
+      - mediaKinds
+      - placeLevels
+      - searchCategories
+      - alphabet
+      - taxonomies
+      - periods
+      - havaGroups
+    NamedRef:
+      type: object
+      properties:
+        slug: *id002
+        title: *id002
+      required:
+      - slug
+      - title
+    News:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          category: *id002
+          date: *id004
+          lead: *id002
+          body: *id004
+        required:
+        - id
+        - slug
+        - title
+        - category
+        - date
+        - lead
+        - body
+    NewsDetail:
+      allOf:
+      - $ref: '#/components/schemas/News'
+      - type: object
+        properties:
+          prev:
+            allOf:
+            - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+          next:
+            allOf:
+            - $ref: '#/components/schemas/NamedRef'
+            nullable: true
+          other:
+            type: array
+            items:
+              $ref: '#/components/schemas/News'
+        required:
+        - prev
+        - next
+        - other
+    NewsList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/News'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Notation:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          havaId: *id002
+          note: *id004
+        required:
+        - id
+        - slug
+        - title
+        - havaId
+        - note
+    NotationCard:
+      allOf:
+      - $ref: '#/components/schemas/Notation'
+      - type: object
+        properties:
+          hava:
+            allOf:
+            - $ref: '#/components/schemas/HavaRef'
+            nullable: true
+        required:
+        - hava
+    NotationCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotationCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Option:
+      type: object
+      properties:
+        value: *id002
+        label: *id002
+      required:
+      - value
+      - label
+    Page:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          section:
+            type: string
+            enum:
+            - goyce
+            - haqqinda
+          title: *id002
+          order: *id005
+          lead: *id004
+          body: *id004
+        required:
+        - id
+        - slug
+        - section
+        - title
+        - order
+        - lead
+        - body
+    Place:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          name: *id002
+          historicalName: *id004
+          modernName: *id004
+          level:
+            type: string
+            enum:
+            - mahal
+            - rayon
+            - kend
+          parentId: *id004
+          mapX: &id009
+            type: number
+            nullable: true
+          mapY: *id009
+        required:
+        - id
+        - slug
+        - name
+        - historicalName
+        - modernName
+        - level
+        - parentId
+        - mapX
+        - mapY
+    PlaceCard:
+      allOf:
+      - $ref: '#/components/schemas/Place'
+      - type: object
+        properties:
+          chain:
+            type: array
+            items:
+              $ref: '#/components/schemas/PlaceRef'
+        required:
+        - chain
+    PlaceCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PlaceCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    PlaceDetail:
+      allOf:
+      - $ref: '#/components/schemas/PlaceCard'
+      - type: object
+        properties:
+          children:
+            type: array
+            items:
+              $ref: '#/components/schemas/PlaceRef'
+          ashiqs:
+            type: array
+            items:
+              $ref: '#/components/schemas/AshiqRef'
+          sources:
+            type: array
+            items:
+              $ref: '#/components/schemas/Source'
+        required:
+        - children
+        - ashiqs
+        - sources
+    PlaceRef:
+      type: object
+      properties:
+        slug: *id002
+        name: *id002
+        level:
+          type: string
+          enum:
+          - mahal
+          - rayon
+          - kend
+      required:
+      - slug
+      - name
+      - level
+    Poem:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          genre: *id002
+          topic: *id004
+          isEpic: *id008
+          chapters:
+            type: array
+            items: *id002
+          text:
+            $ref: '#/components/schemas/PoemText'
+        required:
+        - id
+        - slug
+        - title
+        - genre
+        - topic
+        - isEpic
+        - chapters
+        - text
+    PoemCard:
+      allOf:
+      - $ref: '#/components/schemas/Poem'
+      - type: object
+        properties:
+          author:
+            allOf:
+            - $ref: '#/components/schemas/AshiqRef'
+            nullable: true
+          hava:
+            allOf:
+            - $ref: '#/components/schemas/HavaRef'
+            nullable: true
+        required:
+        - author
+        - hava
+    PoemCardList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PoemCard'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    PoemText:
+      type: object
+      properties:
+        original: *id004
+        transcription: *id004
+        normalized: *id004
+        published: *id004
+        variants:
+          type: array
+          items:
+            type: object
+            properties:
+              sourceId: *id002
+              text: *id002
+            required:
+            - sourceId
+            - text
+      required:
+      - original
+      - transcription
+      - normalized
+      - published
+      - variants
+    Publication:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          slug: *id002
+          title: *id002
+          type: *id002
+          authors:
+            type: array
+            items: *id002
+          year: *id006
+          field: *id004
+          abstract: *id004
+          meta:
+            type: object
+        required:
+        - id
+        - slug
+        - title
+        - type
+        - authors
+        - year
+        - field
+        - abstract
+        - meta
+    PublicationDetail:
+      allOf:
+      - $ref: '#/components/schemas/Publication'
+      - type: object
+        properties:
+          about:
+            type: array
+            items:
+              $ref: '#/components/schemas/Ref'
+          sources:
+            type: array
+            items:
+              $ref: '#/components/schemas/Source'
+        required:
+        - about
+        - sources
+    PublicationList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Publication'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Ready:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - ok
+          - unavailable
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum:
+            - ok
+            - fail
+      required:
+      - status
+      - checks
+    Ref:
+      type: object
+      properties:
+        kind: &id010
+          type: string
+          enum:
+          - ashiq
+          - hava
+          - poem
+          - publication
+          - media
+          - notation
+          - place
+          - source
+          - news
+          - lesson
+          - archive
+          - page
+          - instrument
+          - glossary
+        id: *id002
+      required:
+      - kind
+      - id
+    SearchHit:
+      type: object
+      properties:
+        kind: *id010
+        slug: *id002
+        title: *id002
+        subtitle: *id004
+        isSample: *id008
+      required:
+      - kind
+      - slug
+      - title
+      - subtitle
+      - isSample
+    SearchResult:
+      type: object
+      properties:
+        query: *id002
+        type: *id004
+        total: *id005
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              category:
+                type: string
+                enum:
+                - ashiq
+                - hava
+                - sheir
+                - kitab
+                - meqale
+                - muhit
+                - yer
+                - media
+                - ders
+              total: *id005
+              items:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SearchHit'
+            required:
+            - category
+            - total
+            - items
+      required:
+      - query
+      - type
+      - total
+      - groups
+    Source:
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id: *id002
+          title: *id002
+          type: *id004
+          citation: *id004
+          url: *id004
+        required:
+        - id
+        - title
+        - type
+        - citation
+        - url
+    SourceList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
+        total: *id005
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor: *id004
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
+    Taxonomy:
+      type: object
+      properties:
+        kind: *id002
+        slug: *id002
+        label:
+          $ref: '#/components/schemas/LocalizedText'
+        order: *id005
+        isOther: *id008
+      required:
+      - kind
+      - slug
+      - label
+      - order
+      - isOther
