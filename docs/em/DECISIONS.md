@@ -110,3 +110,9 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - версия: 1.31.1;
   - URL: `https://github.com/sqlc-dev/sqlc/releases/download/v1.31.1/sqlc_1.31.1_linux_amd64.tar.gz`;
   - sha256: `497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354` (повторно проверен 2026-12-21).
+
+## 2026-12-21 — приёмка M2.1.1 (PR #25)
+
+- **Dependabot и мажорные версии:** `ignore` с `version-update:semver-major` отключает только version updates. Security-PR приходят и на мажорную версию, если это минимальная версия с исправлением. Условие: в настройках репозитория включены Dependabot security updates (проверяет Ganjali).
+- **Maskable-иконка:** `icon-maskable-512.png` из знака C. Фон `#8f2d2a` на всю площадь, значимая часть в центральных 80% (safe zone). В manifest — отдельная запись `purpose: "maskable"`, не `"any maskable"`. Покрыто тестом.
+- `--muted` темнее прототипа и иконки в PR #25 — приняты.
