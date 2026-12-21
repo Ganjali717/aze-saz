@@ -128,5 +128,5 @@ func newLogger(format config.LogFormat) *slog.Logger {
 	if format == config.LogJSON {
 		h = slog.NewJSONHandler(os.Stdout, nil)
 	}
-	return slog.New(httpapi.WithRequestID(h))
+	return slog.New(httpapi.WithRequestID(httpapi.WithRedaction(h)))
 }

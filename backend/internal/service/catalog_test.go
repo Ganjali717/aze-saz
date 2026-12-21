@@ -259,3 +259,46 @@ func placeNames(refs []PlaceRef) []string {
 	}
 	return out
 }
+
+// TestEveryPublicationHasASearchCategory: each publication type, "Digər"
+// included, lands in exactly one of kitab and məqalə (DECISIONS, M1 acceptance).
+func TestEveryPublicationHasASearchCategory(t *testing.T) {
+	c := seeded(t)
+	terms, err := c.s.Taxonomies(ctx, domain.TaxPubType)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, term := range terms {
+		if term.IsOther && isMeqale(term.Slug) {
+			t.Errorf("Digər must be kitab")
+		}
+	}
+	counted := map[string]int{}
+	for _, cat := range []string{"kitab", "meqale"} {
+		r := must[SearchResult](t)(c.Search(ctx, "numune", cat, 50))
+		for _, h := range r.Groups[0].Items {
+			counted[h.Slug]++
+		}
+	}
+	all := must[List[domain.Publication]](t)(c.Publications(ctx, ListParams{Q: "numune"}))
+	for _, p := range all.Items {
+		if counted[p.Slug] != 1 {
+			t.Errorf("%s (%s) is in %d categories, want 1", p.Slug, p.Type, counted[p.Slug])
+		}
+	}
+}
+
+func TestDigerPublicationIsKitab(t *testing.T) {
+	c := fixture(t, func(d *store.Dataset) {
+		d.Publications = append(d.Publications, domain.Publication{
+			Editorial: domain.Editorial{Workflow: domain.WfPublished, SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{"src-1"}},
+			ID:        "p-other", Slug: "diger-qeyd", Title: "Digər qeyd", SortKey: "x", Type: "diger", Authors: []string{},
+		})
+	})
+	if r := must[SearchResult](t)(c.Search(ctx, "diger qeyd", "kitab", 10)); r.Total != 1 {
+		t.Fatalf("kitab: %d hits, want the Digər publication", r.Total)
+	}
+	if r := must[SearchResult](t)(c.Search(ctx, "diger qeyd", "meqale", 10)); r.Total != 0 {
+		t.Fatalf("məqalə: %d hits, want 0", r.Total)
+	}
+}

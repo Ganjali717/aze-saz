@@ -40,12 +40,12 @@ var searchCategories = []categoryDef{
 	{CatYer, "Yer adı", false}, {CatMedia, "Media", true}, {CatDers, "Dərs", true},
 }
 
-// Publication types per category. Confirmed by the customer (DECISIONS §4);
-// "Digər" belongs to neither and is found only through "Hamısı" of the library.
-var (
-	kitabTypes  = []string{"kitab", "monoqrafiya", "dissertasiya", "arxiv-menbesi", "biblioqrafik-qeyd"}
-	meqaleTypes = []string{"meqale", "konfrans-materiali"}
-)
+// Publication types per category (DECISIONS). Məqalə is the explicit list;
+// kitab is every other type, "Digər" and future types included, so no
+// publication ever falls out of the search categories.
+var meqaleTypes = []string{"meqale", "konfrans-materiali"}
+
+func isMeqale(pubType string) bool { return slices.Contains(meqaleTypes, pubType) }
 
 func searchCategoryOptions() []Option {
 	out := make([]Option, 0, len(searchCategories))
@@ -135,15 +135,12 @@ func (c *Catalog) searchCategory(ctx context.Context, cat SearchCategory, folded
 			return SearchHit{Kind: domain.KindPoem, Slug: p.Slug, Title: p.Title, Subtitle: p.Topic, IsSample: p.IsSample}
 		})
 	case CatKitab, CatMeqale:
-		types := kitabTypes
-		if cat == CatMeqale {
-			types = meqaleTypes
-		}
+		wantMeqale := cat == CatMeqale
 		all, err := hits(ctx, c.s.Publications(), q, func(p domain.Publication) SearchHit {
 			sub := p.Type
 			return SearchHit{Kind: domain.KindPublication, Slug: p.Slug, Title: p.Title, Subtitle: &sub, IsSample: p.IsSample}
 		})
-		return slices.DeleteFunc(all, func(h SearchHit) bool { return !slices.Contains(types, *h.Subtitle) }), err
+		return slices.DeleteFunc(all, func(h SearchHit) bool { return isMeqale(*h.Subtitle) != wantMeqale }), err
 	case CatMuhit:
 		q.Filters = map[string]string{store.FieldSection: string(domain.SectionGoyce)}
 		return hits(ctx, c.s.Pages(), q, func(p domain.Page) SearchHit {
