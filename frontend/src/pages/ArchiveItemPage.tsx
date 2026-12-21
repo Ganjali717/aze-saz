@@ -1,0 +1,53 @@
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
+import { queries } from '../api/queries';
+import { paths } from '../app/paths';
+import { RightsBadge, SampleBadge, StatusBadge } from '../components/ui/Badges';
+import { DetailState } from '../components/ui/DetailState';
+import { PageHead } from '../components/ui/PageHead';
+import { PrevNext } from '../components/ui/PrevNext';
+import { useI18n } from '../i18n/context';
+import { formatDate } from '../lib/format';
+import { useLabels } from '../lib/labels';
+import '../features/catalog/catalog.css';
+
+export function ArchiveItemPage() {
+  const { t, lang } = useI18n();
+  const { taxonomy, option } = useLabels();
+  const { slug = '' } = useParams();
+  const q = useQuery(queries.archive(slug));
+  return (
+    <DetailState query={q}>
+      {(a) => (
+        <article>
+          <PageHead crumbs={[{ label: t('nav.archive.digital'), to: paths.archive() }, { label: a.title }]} eyebrow={taxonomy('archive_type', a.type)} title={a.title}>
+            <div className="phead-badges">
+              <StatusBadge status={a.sourceStatus} />
+              <RightsBadge rights={a.rights} />
+              {a.isSample && <SampleBadge />}
+            </div>
+          </PageHead>
+          <div className="wrap prof">
+            <div className="prof-main">
+              <div className="archive-art art-parch pattern" aria-hidden="true">
+                <span className="glyph">{a.glyph}</span>
+              </div>
+              {a.description ? <div className="prose">{a.description}</div> : <p className="muted">{t('archive.descriptionPending')}</p>}
+              <PrevNext prev={a.prev} next={a.next} to={paths.archiveItem} label={t('archive.prevNext')} />
+            </div>
+            <aside className="prof-side" aria-label={t('profile.facts')}>
+              <dl className="kv">
+                <dt>{t('library.type')}</dt>
+                <dd>{taxonomy('archive_type', a.type)}</dd>
+                <dt>{t('archive.date')}</dt>
+                <dd>{formatDate(a.date, lang) ?? t('profile.yearsUnknown')}</dd>
+                <dt>{t('library.rights')}</dt>
+                <dd>{option('rights', a.rights)}</dd>
+              </dl>
+            </aside>
+          </div>
+        </article>
+      )}
+    </DetailState>
+  );
+}

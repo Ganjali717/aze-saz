@@ -1,0 +1,191 @@
+// M2.5 section pages: every list renders a fixture, an empty state and an
+// API error; every detail renders, and answers 404 for an unknown slug.
+import { screen, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { ArchiveDetail, Lesson, MediaDetail, NewsDetail, Page, PlaceDetail, Place, PublicationDetail } from '../api/types';
+import { editorial, page } from '../test/fixtures';
+import { mockApi } from '../test/mockApi';
+import { renderWithApp } from '../test/render';
+import { AboutPage } from './AboutPage';
+import { ArchiveItemPage } from './ArchiveItemPage';
+import { ArchivePage } from './ArchivePage';
+import { GoycePage } from './GoycePage';
+import { LessonPage } from './LessonPage';
+import { LessonsPage } from './LessonsPage';
+import { LibraryPage } from './LibraryPage';
+import { MediaListPage } from './MediaListPage';
+import { MediaPage } from './MediaPage';
+import { NewsItemPage } from './NewsItemPage';
+import { NewsListPage } from './NewsListPage';
+import { PlacePage } from './PlacePage';
+import { PublicationPage } from './PublicationPage';
+
+const pub: PublicationDetail = { ...editorial, id: 'p1', slug: 'p1', title: 'Monoqrafiya A', type: 'monoqrafiya', authors: ['Müəllif A.'], year: null, field: 'Folklorşünaslıq', abstract: null, meta: {}, about: [], sources: [] };
+const media: MediaDetail = { ...editorial, id: 'm1', slug: 'm1', title: 'Konsert A', type: 'konsert', kind: 'video', durationSec: 95, recordedAt: null, transcript: null, ashiqs: [{ slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true }], havas: [] };
+const arch: ArchiveDetail = { ...editorial, id: 'a1', slug: 'a1', title: 'Əlyazma A', type: 'elyazmalar', glyph: '✎', description: null, date: null, prev: null, next: { slug: 'a2', title: 'Əlyazma B' } };
+const lesson: Lesson = { ...editorial, id: 'l1', slug: 'l1', title: 'Dərs A', category: 'sazin-esaslari', level: null, steps: ['Birinci', 'İkinci'] };
+const news: NewsDetail = { ...editorial, id: 'n1', slug: 'n1', title: 'Xəbər A', category: 'konsertler', date: '2026-12-01', lead: 'Qısa məzmun.', body: null, prev: null, next: null, other: [] };
+
+const lists: [string, ReactElement, string, unknown, string][] = [
+  ['LibraryPage', <LibraryPage key="l" />, '/publications?limit=24', pub, 'Monoqrafiya A'],
+  ['MediaListPage', <MediaListPage key="m" />, '/media?limit=24', media, 'Konsert A'],
+  ['ArchivePage', <ArchivePage key="a" />, '/archive?limit=24', arch, 'Əlyazma A'],
+  ['LessonsPage', <LessonsPage key="le" />, '/lessons?limit=24', lesson, 'Dərs A'],
+  ['NewsListPage', <NewsListPage key="n" />, '/news?limit=24', news, 'Xəbər A'],
+];
+
+describe.each(lists)('%s', (_name, ui, api, item, title) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('renders items with the card standard', async () => {
+    mockApi({ [api]: page([item]) });
+    renderWithApp(ui);
+    const card = (await screen.findAllByRole('article'))[0] as HTMLElement;
+    expect(within(card).getByRole('heading').textContent).toBe(title);
+    expect(within(card).getAllByRole('listitem').map((l) => l.textContent).slice(2)).toEqual(['Mənbə yoxlanılır', 'Nümunə']);
+  });
+  it('shows the empty state', async () => {
+    mockApi({ [api]: page([]) });
+    renderWithApp(ui);
+    expect(await screen.findByText('Bu filtrlərlə heç nə tapılmadı.')).toBeTruthy();
+  });
+  it('shows an API error', async () => {
+    mockApi({ [api]: { status: 500 } });
+    renderWithApp(ui);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+  });
+});
+
+const details: [string, string, ReactElement, string, unknown, string][] = [
+  ['PublicationPage', '/kitabxana/:slug', <PublicationPage key="p" />, '/publications/p1', pub, 'Xülasə elmi redaksiya tərəfindən hazırlanır.'],
+  ['MediaPage', '/media/:slug', <MediaPage key="m" />, '/media/m1', media, '1:35'],
+  ['ArchiveItemPage', '/arxiv/:slug', <ArchiveItemPage key="a" />, '/archive/a1', arch, 'Əlyazma B →'],
+  ['LessonPage', '/tedris/:slug', <LessonPage key="l" />, '/lessons/l1', lesson, 'İkinci'],
+  ['NewsItemPage', '/xeberler/:slug', <NewsItemPage key="n" />, '/news/n1', news, 'Qısa məzmun.'],
+];
+
+describe.each(details)('%s', (_name, route, element, api, data, expected) => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const ui = (
+    <Routes>
+      <Route path={route} element={element} />
+    </Routes>
+  );
+  const url = route.replace(':slug', api.split('/').pop() ?? '');
+  it('renders the record', async () => {
+    mockApi({ [api]: data });
+    renderWithApp(ui, { route: url });
+    expect(await screen.findByText(expected)).toBeTruthy();
+  });
+  it('shows 404 for an unknown slug', async () => {
+    mockApi({});
+    renderWithApp(ui, { route: url });
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+  });
+});
+
+const place = (slug: string, name: string, level: Place['level'], parentId: string | null): Place => ({
+  ...editorial,
+  id: `place-${slug}`,
+  slug,
+  name,
+  historicalName: null,
+  modernName: null,
+  level,
+  parentId,
+  mapX: null,
+  mapY: null,
+  chain: [],
+});
+
+describe('GoycePage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const ui = (
+    <Routes>
+      <Route path="/goyce" element={<GoycePage />} />
+      <Route path="/goyce/:section" element={<GoycePage />} />
+    </Routes>
+  );
+
+  it('shows the mahal → rayon → kənd tree', async () => {
+    mockApi({ '/places': page([place('goyce', 'Göyçə', 'mahal', null), place('rayon-a', 'Rayon A', 'rayon', 'place-goyce'), place('kend-a', 'Kənd A', 'kend', 'place-rayon-a')]) });
+    renderWithApp(ui, { route: '/goyce/rayonlar' });
+    const tree = await screen.findByRole('list', { name: 'Göyçənin rayonları' });
+    const kend = within(tree).getByRole('link', { name: 'Kənd A' });
+    expect(kend.closest('ul')?.closest('li')?.querySelector('a')?.textContent).toBe('Rayon A');
+    expect(screen.getByRole('link', { name: 'Göyçənin rayonları' }).getAttribute('aria-current')).toBe('page');
+  });
+
+  it('keeps the map closed («Tezliklə»)', () => {
+    renderWithApp(ui, { route: '/goyce/xerite' });
+    expect(screen.getByText('İnteraktiv xəritə hazırlanır və növbəti mərhələdə açılacaq.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: /İnteraktiv xəritə/ })).toBeTruthy(); // sub-nav entry stays
+  });
+
+  it('shows the general text page by default, or says it is pending', async () => {
+    const p: Page = { ...editorial, id: 'pg', slug: 'goyce-umumi-melumat', section: 'goyce', title: 'Göyçə haqqında ümumi məlumat', order: 1, lead: null, body: null };
+    mockApi({ '/pages/goyce-umumi-melumat': p });
+    renderWithApp(ui, { route: '/goyce' });
+    expect(await screen.findByText('Mətn elmi redaksiya tərəfindən hazırlanır.')).toBeTruthy();
+  });
+
+  it('answers 404 for an unknown sub-section', () => {
+    renderWithApp(ui, { route: '/goyce/yoxdur' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404');
+  });
+});
+
+describe('PlacePage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  it('lists the ashiqs of a village with its chain', async () => {
+    const detail: PlaceDetail = {
+      ...place('kend-a', 'Kənd A', 'kend', 'place-goyce'),
+      chain: [
+        { slug: 'kend-a', name: 'Kənd A', level: 'kend' },
+        { slug: 'goyce', name: 'Göyçə', level: 'mahal' },
+      ],
+      children: [],
+      ashiqs: [{ slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true }],
+      sources: [],
+    };
+    mockApi({ '/places/kend-a': detail });
+    renderWithApp(
+      <Routes>
+        <Route path="/yer/:slug" element={<PlacePage />} />
+      </Routes>,
+      { route: '/yer/kend-a' },
+    );
+    expect((await screen.findByRole('link', { name: 'Aşıq Ə.' })).getAttribute('href')).toBe('/ashiq/asiq-e');
+    expect(screen.getAllByRole('link', { name: 'Göyçə' }).some((a) => a.getAttribute('href') === '/yer/goyce')).toBe(true);
+  });
+});
+
+describe('AboutPage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const ui = (
+    <Routes>
+      <Route path="/haqqinda/:page" element={<AboutPage />} />
+    </Routes>
+  );
+  it('maps the short URL to the editors\' page slug', async () => {
+    const calls = mockApi({ '/pages/elmi-redaksiya': { ...editorial, id: 'x', slug: 'elmi-redaksiya', section: 'haqqinda', title: 'Elmi redaksiya', order: 2, lead: 'Redaksiya heyəti.', body: null } });
+    renderWithApp(ui, { route: '/haqqinda/redaksiya' });
+    expect(await screen.findByText('Redaksiya heyəti.')).toBeTruthy();
+    expect(calls).toContain('/pages/elmi-redaksiya');
+  });
+  it('answers 404 for an unknown page', () => {
+    renderWithApp(ui, { route: '/haqqinda/yoxdur' });
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404');
+  });
+});
