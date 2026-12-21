@@ -823,6 +823,12 @@ func (c *Catalog) Glossary(ctx context.Context, p ListParams) (List[domain.Gloss
 	return page(sp, err, same[domain.GlossaryTerm])
 }
 
+// Images lists the licensed Wikimedia pictures.
+func (c *Catalog) Images(ctx context.Context, p ListParams) (List[domain.Image], error) {
+	sp, err := c.s.Images().List(ctx, query(p))
+	return page(sp, err, same[domain.Image])
+}
+
 // Instruments lists the instrument catalogue.
 func (c *Catalog) Instruments(ctx context.Context, p ListParams) (List[domain.Instrument], error) {
 	sp, err := c.s.Instruments().List(ctx, query(p))

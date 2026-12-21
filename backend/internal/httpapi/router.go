@@ -102,6 +102,7 @@ var Routes = []Route{
 	{Method: "GET", Pattern: "/sources/{id}", handler: (*api).source},
 	{Method: "GET", Pattern: "/search", limited: true, handler: (*api).search},
 	{Method: "GET", Pattern: "/glossary", handler: (*api).glossary},
+	{Method: "GET", Pattern: "/images", handler: (*api).images},
 	{Method: "GET", Pattern: "/instruments", handler: (*api).instruments},
 	{Method: "GET", Pattern: "/instruments/{slug}", handler: (*api).instrument},
 }

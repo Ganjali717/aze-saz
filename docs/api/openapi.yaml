@@ -824,6 +824,29 @@ paths:
               schema:
                 $ref: '#/components/schemas/GlossaryTermList'
         '400': *id001
+  /images:
+    get:
+      operationId: listImages
+      summary: Licensed historical pictures of Göyçə (Wikimedia references).
+      tags:
+      - pages
+      parameters:
+      - $ref: '#/components/parameters/q'
+      - $ref: '#/components/parameters/limit'
+      - $ref: '#/components/parameters/cursor'
+      - name: subject
+        in: query
+        description: Ashiq slug, or "place" for pictures of places
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImageList'
+        '400': *id001
   /instruments:
     get:
       operationId: listInstruments
@@ -1122,6 +1145,11 @@ components:
           - unknown
           - biblio_only
         isSample: *id008
+        isDraft:
+          description: Present and true only on development and staging, for an
+            unpublished item (imported research data); the UI shows «Yoxlanılır».
+            Production never returns unpublished items.
+          type: boolean
         updatedAt:
           type: string
           format: date-time
@@ -1157,6 +1185,70 @@ components:
         type: array
         items:
           $ref: '#/components/schemas/FacetValue'
+    Image:
+      description: A licensed picture hosted on Wikimedia. Always shown with
+        author, licence and source page.
+      allOf:
+      - $ref: '#/components/schemas/Editorial'
+      - type: object
+        properties:
+          id:
+            type: string
+          slug:
+            type: string
+          title:
+            type: string
+          file:
+            type: string
+          url:
+            type: string
+            pattern: ^https://upload\.wikimedia\.org/
+          pageUrl:
+            type: string
+            nullable: true
+          author:
+            type: string
+            nullable: true
+          licenses:
+            type: array
+            items:
+              type: string
+          taken:
+            type: string
+            nullable: true
+          subject:
+            type: string
+            nullable: true
+        required:
+        - id
+        - slug
+        - title
+        - file
+        - url
+        - pageUrl
+        - author
+        - licenses
+        - taken
+        - subject
+    ImageList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Image'
+        total:
+          type: integer
+        facets:
+          $ref: '#/components/schemas/Facets'
+        nextCursor:
+          type: string
+          nullable: true
+      required:
+      - items
+      - total
+      - facets
+      - nextCursor
     GlossaryTerm:
       allOf:
       - $ref: '#/components/schemas/Editorial'
@@ -1213,6 +1305,18 @@ components:
           meter: *id004
           origin: *id004
           description: *id004
+          tuning:
+            description: Saz tuning (kök / pərdə).
+            type: string
+            nullable: true
+          poemForm:
+            description: Verse form sung on the tune.
+            type: string
+            nullable: true
+          region:
+            description: Region the tune is tied to, e.g. Göyçə.
+            type: string
+            nullable: true
         required:
         - id
         - slug
@@ -1225,6 +1329,9 @@ components:
         - meter
         - origin
         - description
+        - tuning
+        - poemForm
+        - region
     HavaCard:
       allOf:
       - $ref: '#/components/schemas/Hava'
@@ -1788,6 +1895,47 @@ components:
           order: *id005
           lead: *id004
           body: *id004
+          facts:
+            description: Short statements, each with its own sources (footnotes).
+            type: array
+            items:
+              type: object
+              properties:
+                topic:
+                  type: string
+                  nullable: true
+                text:
+                  type: string
+                sources:
+                  type: array
+                  items:
+                    type: string
+              required:
+              - topic
+              - text
+              - sources
+          lists:
+            description: Named lists of the page; the UI titles them by key.
+            type: array
+            items:
+              type: object
+              properties:
+                key:
+                  type: string
+                title:
+                  type: string
+                items:
+                  type: array
+                  items:
+                    type: string
+                source:
+                  type: string
+                  nullable: true
+              required:
+              - key
+              - title
+              - items
+              - source
         required:
         - id
         - slug
@@ -1796,6 +1944,8 @@ components:
         - order
         - lead
         - body
+        - facts
+        - lists
     Place:
       allOf:
       - $ref: '#/components/schemas/Editorial'
@@ -1817,6 +1967,18 @@ components:
             type: number
             nullable: true
           mapY: *id009
+          altNames:
+            type: array
+            items:
+              type: string
+          lat:
+            description: Latitude (WGS84, Wikidata).
+            type: number
+            nullable: true
+          lon:
+            description: Longitude (WGS84, Wikidata).
+            type: number
+            nullable: true
         required:
         - id
         - slug
@@ -1827,6 +1989,9 @@ components:
         - parentId
         - mapX
         - mapY
+        - altNames
+        - lat
+        - lon
     PlaceCard:
       allOf:
       - $ref: '#/components/schemas/Place'

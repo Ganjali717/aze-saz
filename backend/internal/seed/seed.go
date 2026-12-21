@@ -148,6 +148,7 @@ func (l *loader) load() (store.Dataset, error) {
 		d.Places = append(d.Places, domain.Place{
 			Editorial: p.editorial(), ID: p.ID, Slug: slugOr(p.Slug, p.Name), Name: p.Name,
 			SortKey: search.SortKey(p.Name), Level: p.Level, ParentID: p.Parent, MapX: p.MapX, MapY: p.MapY,
+			AltNames: []string{},
 		})
 	}
 
@@ -305,6 +306,7 @@ func (l *loader) load() (store.Dataset, error) {
 		d.Pages = append(d.Pages, domain.Page{
 			Editorial: p.editorial(), ID: p.ID, Slug: slugOr(p.Slug, p.Title), Section: p.Section,
 			Title: p.Title, SortKey: fmt.Sprintf("%s-%04d", p.Section, p.Order), Order: p.Order, Lead: p.Lead,
+			Facts: []domain.PageFact{}, Lists: []domain.PageList{},
 		})
 	}
 
