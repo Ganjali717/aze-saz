@@ -5,8 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
+	"slices"
+	"strings"
+	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
@@ -17,7 +22,9 @@ const usage = `usage:
   api migrate up      apply all pending migrations   (MIGRATE_DATABASE_URL, role goyce_migrator)
   api migrate down    roll back the last migration
   api migrate status  print the schema version
-  api seed            load the sample data            (DATABASE_URL; development and staging only)`
+  api seed            load the sample data            (DATABASE_URL; development and staging only)
+  api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
+                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data`
 
 // migrateCmd runs goose migrations as the schema owner. It logs only
 // versions: never the DSN.
@@ -71,5 +78,47 @@ func seedCmd(ctx context.Context, cfg config.Config, logger *slog.Logger) error 
 		return fmt.Errorf("seed: %w", err)
 	}
 	logger.Info("sample data loaded", "items", stats.Items, "fields", stats.Fields, "relations", stats.Relations, "taxonomies", stats.Taxonomies)
+	return nil
+}
+
+// importCmd upserts research packages (research/*/data) as drafts. Like
+// seed it runs only in development and staging and logs only counts.
+func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs []string) error {
+	if len(dirs) == 0 {
+		return errors.New(usage)
+	}
+	if !seed.Enabled(cfg.Env) {
+		return fmt.Errorf("import: research packages are not imported when APP_ENV=%s", cfg.Env)
+	}
+	if cfg.DatabaseURL == "" {
+		return errors.New("import: DATABASE_URL is not set")
+	}
+	d, rep, err := research.Read(time.Now(), dirs...)
+	if err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
+	pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	if err := research.Reconcile(ctx, &d, &rep, postgres.Lookup{Pool: pool}); err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
+	stats, err := postgres.Import(ctx, pool, d)
+	if err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
+	args := []any{"packages", strings.Join(rep.Packages, ","), "items", stats.Items, "fields", stats.Fields, "relations", stats.Relations}
+	for _, k := range slices.Sorted(maps.Keys(rep.Imported)) {
+		args = append(args, string(k), rep.Imported[k])
+	}
+	logger.Info("research imported as drafts", args...)
+	logger.Info("research left out",
+		"candidates", rep.SkippedCandidates, "duplicate_publications", rep.SkippedDuplicates,
+		"unusable_images", rep.SkippedImages, "invalid_relations", rep.SkippedRelations,
+		"relations_to_candidates", rep.CandidateRelations, "relations_missing_ends", rep.MissingRelationEnds,
+		"dropped_source_ids", rep.DroppedSourceIDs, "unknown_genres", rep.UnknownGenres,
+		"pub_types_to_diger", rep.UnknownPubTypes, "renamed_slugs", rep.RenamedSlugs)
 	return nil
 }
