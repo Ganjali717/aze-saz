@@ -1,0 +1,1159 @@
+[
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-allahverdi"
+    },
+    "status": "checking",
+    "note": "Ağ Aşıq Alını ~17 yaşında şəyirdliyə götürüb (Allahverdi məqaləsi)",
+    "sourceId": "src-wiki-ag-asiq-allahverdi",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-ali"
+    },
+    "id": "rel-wiki-001"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-ali"
+    },
+    "status": "checking",
+    "note": "'Ələsgər Alının şəyirdi olmuşdur'",
+    "sourceId": "src-wiki-asiq-elesger",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "id": "rel-wiki-002"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-ali"
+    },
+    "status": "checking",
+    "note": "'Aşıq Alının və qızılvəngli Aşıq Qulunun şəyirdi olub'",
+    "sourceId": "src-wiki-asiq-veli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-veli"
+    },
+    "id": "rel-wiki-003"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "Dədə Ələsgərə 10 il şəyirdlik; Wikidata P1066 də təsdiqləyir",
+    "sourceId": "src-wiki-asiq-necef-daskendli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-daskendli"
+    },
+    "id": "rel-wiki-004"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "'Aşıq Ələsgərə 4 il şəyird olur'",
+    "sourceId": "src-wiki-asiq-esed",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "id": "rel-wiki-005"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "'Aşıq Ələsgərin son şəyirdlərindən'",
+    "sourceId": "src-wiki-asiq-agayar",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-agayar"
+    },
+    "id": "rel-wiki-006"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "'Aşıq Ələsgərin ən sevimli şəyirdi' (Qurban məqaləsi)",
+    "sourceId": "src-wiki-asiq-qurban",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-qurban"
+    },
+    "id": "rel-wiki-007"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "'aşıqlıq sənətini atasından öyrənmişdir'",
+    "sourceId": "src-wiki-asiq-talib",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-talib"
+    },
+    "id": "rel-wiki-008"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-qurban"
+    },
+    "status": "checking",
+    "note": "'Aşıq Qurbanın şagirdlərindən biri də Aşıq Talıb olmuşdur'",
+    "sourceId": "src-wiki-asiq-qurban",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-talib"
+    },
+    "id": "rel-wiki-009"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-talib"
+    },
+    "status": "checking",
+    "note": "30-cu illərin II yarısında Aşıq Talıb və Aşıq Nəcəf şagirdliyə götürür",
+    "sourceId": "src-wiki-asiq-cahad",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-cahad"
+    },
+    "id": "rel-wiki-010"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-agkilseli"
+    },
+    "status": "checking",
+    "note": "Mətndə sadəcə 'Aşıq Nəcəf'; 'ustadının oğlu və qardaşı oğlu' ifadəsinə görə Ağkilsəli Nəcəf ehtimal olunur — redaksiya yoxlamalıdır",
+    "sourceId": "src-wiki-asiq-cahad",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-cahad"
+    },
+    "id": "rel-wiki-011"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "Havacatı Aşıq Əsəddən öyrənib (tam şəyirdlik deyil)",
+    "sourceId": "src-wiki-asiq-cahad",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-cahad"
+    },
+    "id": "rel-wiki-012"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-talib"
+    },
+    "status": "checking",
+    "note": "'uzun illər Aşıq Talıb və Aşıq Nəcəfin yanında şəyirdlik etmiş'",
+    "sourceId": "src-wiki-asiq-eli-imamquliyev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-imamquliyev"
+    },
+    "id": "rel-wiki-013"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-agkilseli"
+    },
+    "status": "checking",
+    "note": "Mətndə 'Aşıq Nəcəf' — Ağkilsəli (qohum) ehtimal olunur, redaksiya yoxlamalıdır",
+    "sourceId": "src-wiki-asiq-eli-imamquliyev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-imamquliyev"
+    },
+    "id": "rel-wiki-014"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-islam-yarpizli"
+    },
+    "status": "checking",
+    "note": "İslam Yarpızlı Abbasəli Xəlilovun ustadı",
+    "sourceId": "src-wiki-asiq-abbaseli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-abbaseli"
+    },
+    "id": "rel-wiki-015"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-islam-yarpizli"
+    },
+    "status": "checking",
+    "note": "saz havalarını və ifaçılığı öyrədib; Muxayıl el şairi kimi tanınıb",
+    "sourceId": "src-wiki-asiq-islam-yarpizli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-muxayil-goyceli"
+    },
+    "id": "rel-wiki-016"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "'Aşıq Əsədin şəyirdi olmuşdur'",
+    "sourceId": "src-wiki-asiq-ziyad",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-ziyad"
+    },
+    "id": "rel-wiki-017"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "1903–1910 qardaşı Əsəddən öyrənib",
+    "sourceId": "src-wiki-asiq-mehemmed-rzayev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-mehemmed-rzayev"
+    },
+    "id": "rel-wiki-018"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "1949-dan əvvəl Aşıq Əsədin yetirməsi",
+    "sourceId": "src-wiki-murad-niyazli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-murad-niyazli"
+    },
+    "id": "rel-wiki-019"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-mehemmed-rzayev"
+    },
+    "status": "checking",
+    "note": "1954–1959 Məhəmməd Rzayevin yetirməsi",
+    "sourceId": "src-wiki-murad-niyazli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-murad-niyazli"
+    },
+    "id": "rel-wiki-020"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-sirin"
+    },
+    "status": "checking",
+    "note": "12 yaşından atası Aşıq Şirindən dərs alıb; Wikidata P1066",
+    "sourceId": "src-wiki-asiq-idris",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-idris"
+    },
+    "id": "rel-wiki-021"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "1978-dən şəyird",
+    "sourceId": "src-wiki-asiq-nuriddin",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-nuriddin"
+    },
+    "id": "rel-wiki-022"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "12 yaşından xalası oğlu Aşıq Niftalının yanında şagirdlik",
+    "sourceId": "src-wiki-kerim-pasayev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-kerim-pasayev"
+    },
+    "id": "rel-wiki-023"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Qulu (Qızılvəngli)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-veli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-veli",
+    "id": "rel-wiki-024"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Qulu (Qızılvəngli)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-niftali",
+    "id": "rel-wiki-025"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Qəhrəman Alırza oğlu (İnəkdağı)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-behbud"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-behbud",
+    "id": "rel-wiki-026"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq İsa (Ardanış)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-behmen-ardanisli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-behmen-ardanisli",
+    "id": "rel-wiki-027"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Abbasəli Nəzərov (Daşkənd, 1919–1992)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "id": "rel-wiki-028"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Hüseyn (Bala Məzrə)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "id": "rel-wiki-029"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Mehdi (Qannı)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "id": "rel-wiki-030"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Mehdi"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-fetulla"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-fetulla",
+    "id": "rel-wiki-031"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Surxay"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-muxayil-goyceli"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-muxayil-goyceli",
+    "id": "rel-wiki-032"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq İbrahim Alışan oğlu"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-oruc"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-oruc",
+    "id": "rel-wiki-033"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Temir"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-savad"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-savad",
+    "id": "rel-wiki-034"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Qasım"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-museyib"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-museyib",
+    "id": "rel-wiki-035"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Dünyamalı"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-imran"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-imran",
+    "id": "rel-wiki-036"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Hüseyn Quliyev (Gədəbəy)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-imran"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-imran",
+    "id": "rel-wiki-037"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Məhərrəm Hacıyev (Göyçə)"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-imran"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-imran",
+    "id": "rel-wiki-038"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Hüseyn Dəmirçi"
+    },
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-imran"
+    },
+    "status": "checking",
+    "note": "Ustadın ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-imran",
+    "id": "rel-wiki-039"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-abbaseli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-abbaseli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Novruz (qardaşı)"
+    },
+    "id": "rel-wiki-040"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-islam-yarpizli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-islam-yarpizli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Abbasəli Nəzərov (Daşkənd, 1919–1992)"
+    },
+    "id": "rel-wiki-041"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-daskendli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-necef-daskendli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Zülfüqar (Əlimərdanlı)"
+    },
+    "id": "rel-wiki-042"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-daskendli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-necef-daskendli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Mehdi (Cil)"
+    },
+    "id": "rel-wiki-043"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-imamquliyev"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-eli-imamquliyev",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Ədalət Nəsibov"
+    },
+    "id": "rel-wiki-044"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-musa-agkilseli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-musa-agkilseli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Hüseyn Cavan"
+    },
+    "id": "rel-wiki-045"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-cahad"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-cahad",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Bəhmən (Kəlbəcər, Keşdək)"
+    },
+    "id": "rel-wiki-046"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Balakişi (Qannı)"
+    },
+    "id": "rel-wiki-047"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Səlim (Qaraqoyunlu)"
+    },
+    "id": "rel-wiki-048"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-haci-goyceli"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-haci-goyceli",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq İslam (Aşağı Şorca)"
+    },
+    "id": "rel-wiki-049"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-niftali",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Məhəmmədəli"
+    },
+    "id": "rel-wiki-050"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-niftali",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Kərim"
+    },
+    "id": "rel-wiki-051"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-niftali",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Mikayıl"
+    },
+    "id": "rel-wiki-052"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-niftali",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Sultanəli"
+    },
+    "id": "rel-wiki-053"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-oruc"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-oruc",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Şahsuvar"
+    },
+    "id": "rel-wiki-054"
+  },
+  {
+    "type": "teacher_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-oruc"
+    },
+    "status": "checking",
+    "note": "Şəyirdin ayrıca məqaləsi yoxdur — yeni aşıq qeydi üçün namizəd",
+    "sourceId": "src-wiki-asiq-oruc",
+    "to": {
+      "kind": "ashiq",
+      "id": null,
+      "candidate": "Aşıq Nurəddin"
+    },
+    "id": "rel-wiki-055"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-sair-almemmed"
+    },
+    "status": "checking",
+    "note": "ata → oğul",
+    "sourceId": "src-wiki-asiq-elesger",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "id": "rel-wiki-056"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-sair-almemmed"
+    },
+    "status": "checking",
+    "note": "ata → oğul",
+    "sourceId": "src-wiki-coban-mehemmed",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-coban-mehemmed"
+    },
+    "id": "rel-wiki-057"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "qardaş",
+    "sourceId": "src-wiki-coban-mehemmed",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-coban-mehemmed"
+    },
+    "id": "rel-wiki-058"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "ata → oğul",
+    "sourceId": "src-wiki-asiq-talib",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-talib"
+    },
+    "id": "rel-wiki-059"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "əmi → qardaşı oğlu (Məşədi Salehin oğlu); həm də kürəkən (qızı Gülnisənin əri)",
+    "sourceId": "src-wiki-asiq-qurban",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-qurban"
+    },
+    "id": "rel-wiki-060"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "əmi → qardaşı oğlu (Məşədi Salehin kiçik oğlu)",
+    "sourceId": "src-wiki-asiq-musa-agkilseli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-musa-agkilseli"
+    },
+    "id": "rel-wiki-061"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "əmi → qardaşı oğlu (Məşədi Salehin oğlu)",
+    "sourceId": "src-wiki-novres-iman",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-novres-iman"
+    },
+    "id": "rel-wiki-062"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "əmi → qardaşı oğlu (Xəlilin oğlu)",
+    "sourceId": "src-wiki-asiq-necef-agkilseli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-necef-agkilseli"
+    },
+    "id": "rel-wiki-063"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-elesger"
+    },
+    "status": "checking",
+    "note": "qardaşı nəvəsi (Məşədi Salehin nəvəsi)",
+    "sourceId": "src-wiki-asiq-eli-imamquliyev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-imamquliyev"
+    },
+    "id": "rel-wiki-064"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-qurban"
+    },
+    "status": "checking",
+    "note": "qardaş (Məşədi Salehin oğulları)",
+    "sourceId": "src-wiki-asiq-musa-agkilseli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-musa-agkilseli"
+    },
+    "id": "rel-wiki-065"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-qurban"
+    },
+    "status": "checking",
+    "note": "qardaş (Məşədi Salehin oğulları)",
+    "sourceId": "src-wiki-novres-iman",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-novres-iman"
+    },
+    "id": "rel-wiki-066"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-musa-agkilseli"
+    },
+    "status": "checking",
+    "note": "qardaş (Məşədi Salehin oğulları)",
+    "sourceId": "src-wiki-novres-iman",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-novres-iman"
+    },
+    "id": "rel-wiki-067"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-novres-iman"
+    },
+    "status": "checking",
+    "note": "dayı → bacısı oğlu",
+    "sourceId": "src-wiki-asiq-eli-imamquliyev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-imamquliyev"
+    },
+    "id": "rel-wiki-068"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "qardaş",
+    "sourceId": "src-wiki-asiq-mehemmed-rzayev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-mehemmed-rzayev"
+    },
+    "id": "rel-wiki-069"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-esed"
+    },
+    "status": "checking",
+    "note": "qayınata → kürəkən (qızı Sürayə)",
+    "sourceId": "src-wiki-asiq-ziyad",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-ziyad"
+    },
+    "id": "rel-wiki-070"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-sirin"
+    },
+    "status": "checking",
+    "note": "ata → oğul",
+    "sourceId": "src-wiki-asiq-idris",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-idris"
+    },
+    "id": "rel-wiki-071"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-veli"
+    },
+    "status": "checking",
+    "note": "ata → oğul",
+    "sourceId": "src-wiki-asiq-oruc",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-oruc"
+    },
+    "id": "rel-wiki-072"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-abbaseli"
+    },
+    "status": "checking",
+    "note": "əmioğlu",
+    "sourceId": "src-wiki-asiq-eli-sairov",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-eli-sairov"
+    },
+    "id": "rel-wiki-073"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-islam-yarpizli"
+    },
+    "status": "checking",
+    "note": "dayıoğlu (Muxayıl İslamın dayısı Budağın oğlu)",
+    "sourceId": "src-wiki-muxayil-goyceli",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-muxayil-goyceli"
+    },
+    "id": "rel-wiki-074"
+  },
+  {
+    "type": "family_of",
+    "from": {
+      "kind": "ashiq",
+      "id": "ashiq-niftali"
+    },
+    "status": "checking",
+    "note": "xalaoğlu",
+    "sourceId": "src-wiki-kerim-pasayev",
+    "to": {
+      "kind": "ashiq",
+      "id": "ashiq-kerim-pasayev"
+    },
+    "id": "rel-wiki-075"
+  }
+]
