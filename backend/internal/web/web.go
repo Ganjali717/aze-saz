@@ -215,15 +215,19 @@ func (s *Site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 		}
 		seen[key] = true
 		c, ok := s.manifest[key]
-		if !ok {
+		// The entry and its CSS are already in index.html; linking its CSS
+		// again after the page's would flip the cascade.
+		if !ok || c.IsEntry {
 			return
+		}
+		// Dependencies first, as Vite loads them: a page's own CSS must come
+		// after the shared CSS it overrides.
+		for _, imp := range c.Imports {
+			walk(imp)
 		}
 		fmt.Fprintf(b, "    <link rel=\"modulepreload\" crossorigin href=\"/%s\" />\n", esc(c.File))
 		for _, css := range c.CSS {
 			fmt.Fprintf(b, "    <link rel=\"stylesheet\" crossorigin href=\"/%s\" />\n", esc(css))
-		}
-		for _, imp := range c.Imports {
-			walk(imp)
 		}
 	}
 	if module != "" {

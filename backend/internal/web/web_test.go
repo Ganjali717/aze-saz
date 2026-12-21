@@ -24,9 +24,9 @@ func dist(t *testing.T) string {
 	must("index.html", `<!doctype html><html><head><meta charset="utf-8" /><title>Brand X — Tagline</title><script type="module" src="/assets/index-1.js"></script></head><body><div id="root"></div></body></html>`)
 	must("assets/index-1.js", "console.log(1)")
 	must(".vite/manifest.json", `{
- "index.html": {"file": "assets/index-1.js", "isEntry": true, "imports": ["_shared.js"]},
+ "index.html": {"file": "assets/index-1.js", "isEntry": true, "imports": ["_shared.js"], "css": ["assets/index-1.css"]},
  "_shared.js": {"file": "assets/shared-1.js"},
- "src/pages/HomePage.tsx": {"file": "assets/HomePage-1.js", "isDynamicEntry": true, "imports": ["_shared.js"], "css": ["assets/HomePage-1.css"], "assets": ["assets/saz-940-abc.webp"]},
+ "src/pages/HomePage.tsx": {"file": "assets/HomePage-1.js", "isDynamicEntry": true, "imports": ["_shared.js", "index.html"], "css": ["assets/HomePage-1.css"], "assets": ["assets/saz-940-abc.webp"]},
  "src/pages/AshiqPage.tsx": {"file": "assets/AshiqPage-1.js", "isDynamicEntry": true, "imports": ["_shared.js", "_tabs.js"]},
  "_tabs.js": {"file": "assets/tabs-1.js"}
 }`)
@@ -106,5 +106,18 @@ func TestStaticFilesAndTraversal(t *testing.T) {
 		if strings.Contains(rec.Body.String(), "module ") {
 			t.Fatalf("%s escaped dist", p)
 		}
+	}
+}
+
+// The page imports the entry (as Vite's real manifest does): the entry's CSS
+// is already in index.html and must not be linked again after the page's own,
+// which would flip the cascade (found by the M2.9 Playwright run).
+func TestEntryCSSNotRelinked(t *testing.T) {
+	b := get(site(t), "/").Body.String()
+	if strings.Contains(b, "assets/index-1.css") {
+		t.Error("entry CSS linked again by the route head")
+	}
+	if strings.Contains(b, `modulepreload" crossorigin href="/assets/index-1.js"`) {
+		t.Error("entry chunk modulepreloaded")
 	}
 }

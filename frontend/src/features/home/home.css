@@ -42,6 +42,12 @@
   place-items: center;
   height: 460px;
 }
+.hero-saz-link {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
 .hero-saz .ring {
   position: absolute;
   border: 1px solid #b88a3e66;
@@ -75,7 +81,7 @@
   filter: drop-shadow(0 34px 30px #000c) drop-shadow(0 0 40px #d9b36a22);
   transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.hero-saz:focus-visible .saz {
+.hero-saz-link:focus-visible .saz {
   transform: rotate(-10deg) scale(1.03);
 }
 .hero-saz .hint {
@@ -422,7 +428,7 @@
 
 /* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
 @media (hover: hover) {
-  .hero-saz:hover .saz {
+  .hero-saz-link:hover .saz {
     transform: rotate(-10deg) scale(1.03);
   }
   .gsearch-quick a:hover {
