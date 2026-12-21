@@ -5,12 +5,13 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 
-.PHONY: help dev dev-local down test lint build clean
+.PHONY: help dev dev-local down db-reset test lint build clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
 
-dev: ## Run api + web in Docker (http://localhost:5173)
+dev: ## Run api + web + postgres in Docker (http://localhost:5173)
+	sh scripts/dev-env.sh
 	docker compose up
 
 dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
@@ -22,6 +23,10 @@ dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
 
 down: ## Stop the Docker dev stack
 	docker compose down
+
+db-reset: ## Drop the dev Postgres volume (roles are re-created on next start)
+	docker compose rm -sfv postgres
+	docker volume rm -f goyce-portal-dev_pg-data
 
 test: ## Run backend tests (race detector) and the frontend type check
 	cd backend && go test -race -count=1 ./...

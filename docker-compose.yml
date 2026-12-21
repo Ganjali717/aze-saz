@@ -35,7 +35,29 @@ services:
     depends_on:
       - api
 
+  # PostgreSQL 18 (ADR-0002). The API connects to it from M1.5. The three
+  # database passwords come only from .env, which `make dev` generates with
+  # random values (scripts/dev-env.sh); without .env this service does not start.
+  postgres:
+    image: postgres:18-alpine
+    env_file:
+      - path: .env
+        required: true
+    environment:
+      DB_NAME: goyce
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./scripts/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d goyce"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
+  pg-data:
   go-mod:
   go-build:
   web-node-modules:
