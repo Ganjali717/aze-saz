@@ -29,7 +29,7 @@ Stop with `Ctrl+C` or `make down`.
 
 ### Without Docker
 
-Needs Go 1.24+ and Node 22 (`nvm use` reads `.nvmrc`):
+Needs Go 1.26+ and Node 22 (`nvm use` reads `.nvmrc`):
 
 ```sh
 make dev-local

@@ -13,7 +13,7 @@ help: ## Show available targets
 dev: ## Run api + web in Docker (http://localhost:5173)
 	docker compose up
 
-dev-local: ## Run api + web natively (needs Go 1.24+ and Node 22)
+dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
 	cd frontend && npm ci --no-audit --no-fund
 	@trap 'trap - INT TERM; kill 0' INT TERM; \
 	  sh scripts/dev-api.sh & \
