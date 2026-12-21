@@ -1,0 +1,34 @@
+// media.goycheashig.az — portal_only media from R2 (goyce-protected) behind HMAC tokens.
+// Secrets (never in git): MEDIA_HMAC_SECRET — `wrangler secret put` from CI (deploy-worker.yml).
+// Account ID comes from the CLOUDFLARE_ACCOUNT_ID env in CI.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "goyce-media",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 },
+  "env": {
+    "production": {
+      "name": "goyce-media",
+      "routes": [{ "pattern": "media.goycheashig.az", "custom_domain": true }],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "goyce-protected" }],
+      "vars": {
+        "ALLOWED_ORIGINS": "https://goycheashig.az,https://www.goycheashig.az",
+        "MAX_TTL_SECONDS": "900",
+        "CACHE_MAX_BYTES": "104857600"
+      }
+    },
+    "staging": {
+      "name": "goyce-media-staging",
+      "routes": [{ "pattern": "media-staging.goycheashig.az", "custom_domain": true }],
+      "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "goyce-protected-staging" }],
+      "vars": {
+        "ALLOWED_ORIGINS": "https://staging.goycheashig.az",
+        "MAX_TTL_SECONDS": "900",
+        "CACHE_MAX_BYTES": "104857600"
+      }
+    }
+  }
+}

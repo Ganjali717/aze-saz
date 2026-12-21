@@ -1,0 +1,21 @@
+{
+  "_phase": "http_request_firewall_custom",
+  "_note": "WAF custom rules. Free plan: max 5 rules. Hosts use ${DOMAIN}.",
+  "rules": [
+    {
+      "description": "goyce: block unexpected HTTP methods",
+      "expression": "not http.request.method in {\"GET\" \"HEAD\" \"POST\" \"PUT\" \"PATCH\" \"DELETE\" \"OPTIONS\"}",
+      "action": "block"
+    },
+    {
+      "description": "goyce: block scanner probes (.env, .git, wp-*, php)",
+      "expression": "http.request.uri.path contains \"/.env\" or http.request.uri.path contains \"/.git\" or starts_with(http.request.uri.path, \"/wp-\") or ends_with(http.request.uri.path, \".php\") or http.request.uri.path contains \"phpmyadmin\"",
+      "action": "block"
+    },
+    {
+      "description": "goyce: media hosts are read-only",
+      "expression": "http.host in {\"cdn.${DOMAIN}\" \"media.${DOMAIN}\" \"cdn-staging.${DOMAIN}\" \"media-staging.${DOMAIN}\"} and not http.request.method in {\"GET\" \"HEAD\" \"OPTIONS\"}",
+      "action": "block"
+    }
+  ]
+}

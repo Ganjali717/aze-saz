@@ -2,7 +2,7 @@
 
 > Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
 
-> Статус: **I0, I1 и PLAN v5 приняты EM 21.12.2026.** Версия 6: restricted — presigned R2 URL из CMS API; токен purge ротируется вместе с ключом деплоя; PostgreSQL 18 (ADR-0002); имя портала — только из конфига; сверка с `docs/SECURITY.md` (раздел 12).
+> Статус: **I0, I1 и PLAN v6 приняты EM 21.12.2026.** Версия 7: подготовка I2 — чек-лист токенов, бакетов R2, Zero Trust, DNS и DNSSEC (раздел 13); зона `goycheashig.az` создана в Cloudflare и ждёт активации у регистратора. Перед каждым этапом сверяться с `docs/em/DECISIONS.md`.
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -78,14 +78,16 @@ infra/
   compose/     docker-compose.prod.yml, docker-compose.staging.yml, общие лимиты и security-опции
   caddy/       Caddyfile (prod + staging), сниппеты заголовков безопасности
   cloudflared/ конфиг ingress; токен туннеля — только на сервере, в git не попадает
-  cloudflare/  worker/ (wrangler: media-Worker, тесты), rules/ (cache, WAF, rate limit — описание и скрипты применения через API)
+  cloudflare/  worker/ (wrangler: media-Worker, тесты, тест-векторы подписи), rules/ (WAF, rate limit, cache, заголовки, редиректы, настройки зоны — JSON + apply.sh)
   backup/      restic (БД): backup.sh, integrity-check.sh, restore.sh, prune.sh (prune запускается у Ganjali); rclone (R2 masters → B2)
 .github/workflows/
   deploy-build.yml    сборка → GHCR, Trivy, SBOM (syft)
   deploy-staging.yml  автоматически после сборки main
   deploy-prod.yml     workflow_dispatch(tag), только владелец
   _deploy.yml         reusable: tailnet → docker save | ssh load → deploy → health → откат
-  deploy-worker.yml   wrangler deploy media-Worker (staging авто, prod — dispatch владельцем)
+  deploy-worker.yml   wrangler deploy media-Worker (staging авто, prod — dispatch владельцем с тега)
+  deploy-worker-checks.yml  тесты Worker на PR (без секретов)
+  deploy-cloudflare-config.yml  применение infra/cloudflare/rules (dispatch владельцем из main, по умолчанию dry run)
   loadtest.yml        k6 на staging, ручной запуск (I5)
 docs/infra/
   PLAN.md, runbook-server.md, runbook-backup-restore.md, runbook-incidents.md
@@ -370,10 +372,93 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 - **Заголовки медиа** (§5.6, §5.3): у `cdn.*` (custom domain R2) заголовки ставит **Response Header Transform Rule** зоны: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`. Worker на `media.*` ставит их сам. Для PDF `Content-Disposition: attachment` задаётся метаданными объекта при загрузке в R2 (FileStore, Developer).
 - **Заголовки сайта** (§4): ставятся **в одном месте — в Caddy**; api их не дублирует. CSP согласуем с Developer.
 
-**Расхождения, которые нужно поправить в SECURITY.md (документ EM, сам не меняю):**
-| SECURITY.md | Сейчас по решениям EM |
-|---|---|
-| §4 «Права на медиа»: бакеты `masters` и `web`, всё через Worker | `goyce-masters`, `goyce-public` (open, `cdn.*`, без Worker), `goyce-protected` (portal_only, Worker `media.*`); restricted — presigned R2 URL из CMS API (10.10, 10.15) |
-| §5 п. 4: ClamAV на все файлы в карантине | ClamAV только на то, что хранится и отдаётся без перекодирования: PDF, документы, архивные оригиналы (10.14) |
-| §6: секреты «в GitHub Environments», ротация 12 месяцев | Repository secrets на Free (10.5); ключ деплоя и токены purge — 6 месяцев, остальные — 12 месяцев и сразу при подозрении на утечку |
-| §5 п. 1: карантин `MEDIA_DIR/quarantine` | В PLAN — `QUARANTINE_DIR` (`/srv/quarantine`), отдельный том. Предлагаю в SECURITY.md формулировку «отдельный каталог карантина вне раздаваемых путей» |
+**Расхождения закрыты** в SECURITY.md ред. 2 (PR #13, `docs/em/DECISIONS.md` от 21.12.2026). Сверка I2/I3 с ред. 2: противоречий нет.
+
+## 13. Подготовка I2 (зона в статусе Pending)
+
+### 13.0. Что уже готово в репозитории (ветка `infra/i2-prep`)
+| Что | Где | Проверено |
+|---|---|---|
+| Media-Worker: HMAC v1, Range, кэш на краю по ключу без токена, заголовки, CORS | `infra/cloudflare/worker/` | 24 теста vitest, `tsc`, `wrangler deploy --dry-run` для staging и prod |
+| Контракт подписи и общий тест-вектор Go ↔ Worker | `docs/infra/media-url-signing.md`, `infra/cloudflare/worker/test/vectors/media-url-v1.json` | эталонная Go-функция проходит все векторы |
+| Правила зоны как код: WAF custom (3), rate limit (1), cache (4), заголовки `cdn.*` (1), www → apex (1), настройки зоны, Bot Fight Mode | `infra/cloudflare/rules/*.json`, `apply.sh` | JSON валиден, dry run, shellcheck |
+| Tunnel: ingress-конфиг (locally managed) и скрипт создания туннеля + DNS | `infra/cloudflared/config.yml`, `create-tunnel.sh` | `cloudflared tunnel ingress validate` — OK (cloudflared 2026.12.2); посторонний хост → 404 |
+| Workflow | `deploy-worker.yml`, `deploy-worker-checks.yml`, `deploy-cloudflare-config.yml` | actionlint; actions закреплены по SHA, как в `security.yml` |
+
+### 13.1. API-токены — чек-лист для Ganjali
+**Правило:** токены и ключи **никогда не идут через чат**. Ganjali создаёт их сам и вводит сразу туда, где они живут: в GitHub (Settings → Secrets and variables → Actions) или в файл на сервере (`sudo install -m 600 /dev/null <файл>` → `sudoedit <файл>`). Для одноразового использования в терминале — `read -rs CF_API_TOKEN; export CF_API_TOKEN`.
+Не-секретные идентификаторы — в **GitHub Variables**: `CF_ACCOUNT_ID`, `CF_ZONE_ID`.
+
+**Cloudflare API tokens** (My Profile → API Tokens → Create Custom Token; названия прав в интерфейсе — как ниже или очень близко):
+| # | Имя токена | Права (минимальные) | Ресурсы | Срок | Куда кладётся |
+|---|---|---|---|---|---|
+| 1 | `goyce-cf-config` | Zone → Zone Settings: Edit; Zone → Zone WAF: Edit; Zone → Cache Rules: Edit; Zone → Transform Rules: Edit; Zone → Single Redirect: Edit; Zone → Bot Management: Edit; Zone → DNS: Edit; Account → Cloudflare Tunnel: Edit | Зона `goycheashig.az`; аккаунт проекта | **30 дней** (на время I2; потом — новый по необходимости) | GitHub secret `CF_CONFIG_TOKEN`; для `create-tunnel.sh` — только в переменной окружения в терминале сервера, на диск не пишется |
+| 2 | `goyce-cf-workers` | Account → Workers Scripts: Edit; Account → Workers R2 Storage: Read; Zone → Workers Routes: Edit (если деплой custom domain потребует — ещё Zone → DNS: Edit) | Аккаунт; зона `goycheashig.az` | 12 месяцев | GitHub secret `CF_WORKERS_TOKEN` |
+| 3 | `goyce-cf-purge-ci` | Zone → Cache Purge: Purge | Зона `goycheashig.az` | **6 месяцев** (ротация с ключом деплоя) | GitHub secret `CF_PURGE_TOKEN` |
+| 4 | `goyce-cf-purge-server` | Zone → Cache Purge: Purge | Зона `goycheashig.az` | **6 месяцев** | Сервер `/etc/goyce/app.env` (600) |
+
+**R2 API tokens** (R2 → Manage R2 API Tokens → Create; дают Access Key ID + Secret для S3 API, «Apply to specific buckets only»):
+| # | Имя | Права | Бакеты | Срок | Куда |
+|---|---|---|---|---|---|
+| 5 | `goyce-r2-app-prod` | Object Read & Write | `goyce-masters`, `goyce-public`, `goyce-protected` | 12 месяцев | Сервер `/etc/goyce/r2.env` (600) |
+| 6 | `goyce-r2-app-staging` | Object Read & Write | `*-staging` (три бакета) | 12 месяцев | Сервер `/etc/goyce/r2-staging.env` (600) |
+| 7 | `goyce-r2-presign-prod` (+ `-staging`) | **Object Read only** | `goyce-masters` (+ `goyce-restricted`, если будет) | 12 месяцев | Сервер `/etc/goyce/r2-presign.env` (600) |
+| 8 | `goyce-r2-backup` | **Object Read only** | `goyce-masters` | 12 месяцев | Сервер `/etc/goyce/backup.env` (600) |
+
+**Собственные секреты** (генерирует Ganjali: `openssl rand 32 | basenc --base64url | tr -d '=\n'`):
+| # | Имя | Куда |
+|---|---|---|
+| 9 | `MEDIA_HMAC_SECRET_STAGING` / `MEDIA_HMAC_SECRET_PROD` | GitHub secrets (Worker получает их через `wrangler secret put`) **и** сервер `/etc/goyce/app.env` (staging/prod соответственно) |
+
+Токены B2, Tailscale, ключ деплоя — по своим этапам (I3, I4; §5).
+
+### 13.2. Бакеты R2 (R2 можно включить до активации зоны)
+⚠️ **Jurisdiction задаётся при создании бакета и потом не меняется.** Если Ganjali подтвердит требование хранить данные в ЕС — создаём с **Jurisdiction: EU**; иначе — без jurisdiction, **Location hint: Eastern Europe (EEUR)**. До ответа Ganjali бакеты не создаём.
+
+| Бакет | Среда | Что лежит | Публичный доступ (r2.dev) | Custom domain | CORS (GET, HEAD) |
+|---|---|---|---|---|---|
+| `goyce-masters` | prod | оригиналы, restricted | **выкл** | нет | `https://goycheashig.az` (presigned из CMS) |
+| `goyce-public` | prod | веб-версии `open` | **выкл** | `cdn.goycheashig.az` (после Active) | `https://goycheashig.az` (hls.js) |
+| `goyce-protected` | prod | веб-версии `portal_only` | **выкл** | нет (отдаёт Worker) | не нужен (CORS ставит Worker) |
+| `goyce-masters-staging` | staging | — | выкл | нет | `https://staging.goycheashig.az` |
+| `goyce-public-staging` | staging | — | выкл | `cdn-staging.goycheashig.az` | `https://staging.goycheashig.az` |
+| `goyce-protected-staging` | staging | — | выкл | нет | — |
+| `goyce-restricted` (+ `-staging`) | опционально | веб-версии restricted для редакторов | выкл | нет | как у masters — **решают Developer и EM в M3.5** |
+
+Во всех бакетах: Object lifecycle → **Abort incomplete multipart uploads after 1 day**; удаление по сроку — нет. Storage class — Standard (Infrequent Access не входит в бесплатный лимит).
+
+### 13.3. Zero Trust и Access
+- **Team name:** `goyce` (→ `goyce.cloudflareaccess.com`); если занято — `goycheashig`, затем `goyce-portal`. Меняется потом с трудом — выбрать один раз.
+- **Login methods:** только **One-time PIN** (e-mail). Сторонние IdP не подключаем.
+- **Приложения** (Access → Applications → Add → Self-hosted):
+  | Приложение | Destinations | Session | Policy |
+  |---|---|---|---|
+  | `goyce-cms` | `goycheashig.az/cms`, `goycheashig.az/api/v1/cms` | 12 часов | `editors` |
+  | `goyce-cms-staging` | `staging.goycheashig.az/cms`, `staging.goycheashig.az/api/v1/cms` | 12 часов | `editors` |
+  Путь в Access покрывает и все вложенные пути. Cookie: HttpOnly, SameSite=Lax, binding cookie — вкл.
+- **Policy `editors`:** Action **Allow**; Include → **Emails** — список адресов редакторов от Ganjali (список ведёт только он). Других правил (страна, IP) не добавляем: геоблок не включаем.
+- **Для Developer:** `CF_ACCESS_TEAM_DOMAIN` и `CF_ACCESS_AUD` (Application Audience Tag каждого приложения) — в `/etc/goyce/app.env`, api проверяет JWT `Cf-Access-Jwt-Assertion` на `/api/v1/cms/*`.
+- Можно настроить до Active (приложение сохранится), работать начнёт после активации зоны.
+
+### 13.4. DNS после статуса Active — что кликнуть
+1. **DNS → Records:** удалить всё, что Cloudflare импортировал при добавлении зоны (парковочные A/AAAA/MX регистратора). **A/AAAA-записей с IP сервера не создаём никогда.**
+2. **Tunnel CNAME** (`@`, `www`, `staging` → `<tunnel-id>.cfargotunnel.com`, Proxied) создаёт `infra/cloudflared/create-tunnel.sh` на сервере; в DNS только проверить, что они есть и оранжевые.
+3. **`cdn.*`:** R2 → `goyce-public` → Settings → Custom Domains → Connect → `cdn.goycheashig.az`; то же для `cdn-staging.goycheashig.az` → `goyce-public-staging`. Запись создаётся автоматически.
+4. **`media.*`:** запись создаёт `wrangler deploy` (custom domain `media.goycheashig.az`, `media-staging.goycheashig.az`); проверить, что тип — Worker.
+5. **Защита от подделки почты** (домен пока не отправляет письма): TXT `@` → `v=spf1 -all`; TXT `_dmarc` → `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s`; MX `@` → `.` с приоритетом 0 (null MX), если интерфейс примет. Когда понадобится отправка писем (уведомления CMS) — меняем по решению EM.
+6. Проверка: `dig +short goycheashig.az` → только IP Cloudflare; `dig +short staging.goycheashig.az` → то же.
+
+### 13.5. DNSSEC — только если регистратор `.az` принимает DS
+Зона `.az` подписана DNSSEC с 2016 года, но это не значит, что конкретный регистратор умеет передавать DS-запись в реестр.
+1. Спросить регистратора: «Можно ли добавить DS-запись (алгоритм 13, digest type 2) для goycheashig.az?».
+2. **Если да:** Cloudflare → DNS → Settings → DNSSEC → Enable → скопировать DS (Key Tag, Algorithm 13, Digest Type 2, Digest) → ввести у регистратора → через 1–24 ч проверить `dig +dnssec goycheashig.az` / dnsviz.net. Статус в Cloudflare станет Active.
+3. **Если нет:** DNSSEC не включаем, пропускаем.
+⚠️ Если DS уже стоит у регистратора: **никогда** не выключать DNSSEC в Cloudflare и не менять NS, пока DS не удалён у регистратора и не прошло 48 ч — иначе домен перестанет резолвиться.
+
+### 13.6. Порядок I2 после Active
+1. `deploy-cloudflare-config.yml` — dry run → проверить вывод → apply.
+2. Бакеты R2 (13.2) и custom domain `cdn.*`; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
+3. На сервере (I1 выполнен): `create-tunnel.sh` → compose с `cloudflared` и `caddy` (заглушка `/api/v1/health`).
+4. Access-приложения (13.3) → проверка: `/cms` без входа — страница Access.
+5. Приёмка I2: SSL Labs ≥ A, securityheaders.com ≥ A, `nmap` снаружи — ни одного открытого порта, `www` → 301 на апекс, кэш `/api/v1/*` — `cf-cache-status: HIT` после второго запроса.
+6. DNSSEC — по 13.5.

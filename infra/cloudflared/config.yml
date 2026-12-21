@@ -1,0 +1,21 @@
+# cloudflared ingress — locally managed tunnel (config in git, credentials on the server only).
+# Mounted read-only into the cloudflared container at /etc/cloudflared/config.yml.
+# Credentials: /etc/goyce/cloudflared/credentials.json (mode 600) → /etc/cloudflared/credentials.json.
+# The tunnel ID is taken from the credentials file; `run` needs no secret on the command line.
+credentials-file: /etc/cloudflared/credentials.json
+no-autoupdate: true
+metrics: 127.0.0.1:20241        # inside the container only; used by the healthcheck
+
+originRequest:
+  connectTimeout: 10s
+  keepAliveTimeout: 90s
+  httpHostHeader: ""            # keep the original Host: Caddy routes prod/staging by it
+
+ingress:
+  - hostname: goycheashig.az
+    service: http://caddy:8080
+  - hostname: www.goycheashig.az   # normally redirected at the edge (50-redirects.json)
+    service: http://caddy:8080
+  - hostname: staging.goycheashig.az
+    service: http://caddy:8080
+  - service: http_status:404       # anything else: never reaches Caddy

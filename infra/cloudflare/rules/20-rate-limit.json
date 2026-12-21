@@ -1,0 +1,17 @@
+{
+  "_phase": "http_ratelimit",
+  "_note": "Free plan: 1 rule, period 10 s, mitigation 10 s, counting by IP (+colo). Fine-grained limits stay in the API (SECURITY.md §4).",
+  "rules": [
+    {
+      "description": "goyce: auth and public forms",
+      "expression": "http.request.uri.path in {\"/api/v1/auth/login\" \"/api/v1/submissions\" \"/api/v1/corrections\" \"/api/v1/contact\"}",
+      "action": "block",
+      "ratelimit": {
+        "characteristics": ["ip.src", "cf.colo.id"],
+        "period": 10,
+        "requests_per_period": 5,
+        "mitigation_timeout": 10
+      }
+    }
+  ]
+}
