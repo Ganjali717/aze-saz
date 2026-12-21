@@ -10,7 +10,7 @@ export function HomePage() {
   const apiStatus = health.isPending ? t('api.checking') : health.isError ? t('api.down') : t('api.ok');
 
   return (
-    <main className="page wrap shell">
+    <div className="page wrap shell">
       <img className="shell-saz" src={sazUrl} alt={t('home.sazAlt')} width={140} />
       <div>
         <p className="eyebrow">{t('home.eyebrow')}</p>
@@ -22,6 +22,6 @@ export function HomePage() {
           {health.data && ` · ${health.data.version} (${health.data.commit})`}
         </p>
       </div>
-    </main>
+    </div>
   );
 }

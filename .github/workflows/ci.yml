@@ -58,6 +58,16 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx tsc -b
       - run: npx eslint . --max-warnings=0
+      - run: npx vitest run
+      - name: fonts.css is up to date
+        run: npm run fonts && git diff --exit-code -- src/styles/fonts.css
+      - name: Fonts cover the Azerbaijani alphabet
+        run: |
+          python3 -m venv "$RUNNER_TEMP/glyphs"
+          "$RUNNER_TEMP/glyphs/bin/pip" install --quiet --require-hashes -r scripts/glyphs-requirements.txt
+          "$RUNNER_TEMP/glyphs/bin/python" -I scripts/check-glyphs.py
       - run: npx vite build
+      - name: Initial JS budget
+        run: node scripts/check-bundle.mjs
       - name: saz.webp is in the bundle
         run: ls dist/assets | grep -E '^saz-.*\.webp$'

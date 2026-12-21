@@ -5,7 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 COMMIT  ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 
-.PHONY: help dev dev-local down db-reset test lint build clean
+.PHONY: help dev dev-local down db-reset test lint glyphs build clean
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
@@ -28,9 +28,12 @@ db-reset: ## Drop the dev Postgres volume (roles are re-created on next start)
 	docker compose rm -sfv postgres
 	docker volume rm -f goyce-portal-dev_pg-data
 
-test: ## Run backend tests (race detector) and the frontend type check
+test: ## Run backend tests (race detector), frontend type check and vitest
 	cd backend && go test -race -count=1 ./...
-	cd frontend && npm run typecheck
+	cd frontend && npm run typecheck && npm test
+
+glyphs: ## Check every bundled font face draws all 14 Azerbaijani letters (needs fonttools, brotli)
+	cd frontend && python3 -I scripts/check-glyphs.py
 
 lint: ## gofmt, go vet, eslint, tsc
 	@unformatted="$$(cd backend && gofmt -l .)"; \

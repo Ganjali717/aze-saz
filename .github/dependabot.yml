@@ -36,3 +36,10 @@ updates:
       interval: weekly
     commit-message:
       prefix: build(deps)
+
+  - package-ecosystem: pip
+    directory: /frontend/scripts
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: build(deps)
