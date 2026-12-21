@@ -1,7 +1,9 @@
 package web
 
 import (
+	"compress/gzip"
 	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -119,5 +121,81 @@ func TestEntryCSSNotRelinked(t *testing.T) {
 	}
 	if strings.Contains(b, `modulepreload" crossorigin href="/assets/index-1.js"`) {
 		t.Error("entry chunk modulepreloaded")
+	}
+}
+
+// The API serves dist with no proxy in front (local demo, CI): text assets
+// and the HTML go out gzipped when the client asks, raw otherwise.
+func TestGzip(t *testing.T) {
+	d := dist(t)
+	big := strings.Repeat("console.log('saz');\n", 200)
+	if err := os.WriteFile(filepath.Join(d, "assets", "big-1.js"), []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(d, "https://example.az", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := func(p, enc string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		r := httptest.NewRequest("GET", p, nil)
+		if enc != "" {
+			r.Header.Set("Accept-Encoding", enc)
+		}
+		s.ServeHTTP(rec, r)
+		return rec
+	}
+	rec := req("/assets/big-1.js", "gzip, br")
+	if rec.Header().Get("Content-Encoding") != "gzip" || !strings.Contains(rec.Header().Get("Content-Type"), "javascript") {
+		t.Fatalf("js not gzipped: %v", rec.Header())
+	}
+	zr, err := gzip.NewReader(rec.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := io.ReadAll(zr); string(got) != big {
+		t.Error("gzip body differs from the file")
+	}
+	if rec := req("/assets/big-1.js", ""); rec.Header().Get("Content-Encoding") != "" || rec.Body.String() != big {
+		t.Error("raw body expected without Accept-Encoding")
+	}
+	if rec := req("/assets/big-1.js", "gzip;q=0"); rec.Header().Get("Content-Encoding") != "" {
+		t.Error("gzip;q=0 must not be gzipped")
+	}
+	if rec := req("/", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
+		t.Errorf("html not gzipped: %v", rec.Header())
+	}
+	if _, ok := s.gz["/.vite/manifest.json"]; ok {
+		t.Error("dot directory precompressed")
+	}
+}
+
+// Route.Fonts preload the faces of the route's LCP text on that route only;
+// a font the build no longer has stops the start.
+func TestRouteFonts(t *testing.T) {
+	d := dist(t)
+	for _, n := range []string{"serif-az-600-normal-Ab1-cD2e.woff2", "serif-az-600-normal-extra-Zz9xY1q.woff2"} {
+		if err := os.WriteFile(filepath.Join(d, "assets", n), []byte("wOF2"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	routes := []Route{
+		{Pattern: "/", Module: "src/pages/HomePage.tsx", Fonts: []string{"serif-az-600-normal"}},
+		{Pattern: "/ashiq/{slug}", Module: "src/pages/AshiqPage.tsx", Head: func(context.Context, map[string]string) (Head, bool) { return Head{Title: "A"}, true }},
+	}
+	s, err := New(d, "https://example.az", routes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/serif-az-600-normal-Ab1-cD2e.woff2" />`
+	if b := get(s, "/").Body.String(); !strings.Contains(b, want) || strings.Contains(b, "extra-Zz9xY1q") {
+		t.Errorf("home font preload wrong:\n%s", b)
+	}
+	if b := get(s, "/ashiq/x").Body.String(); strings.Contains(b, `as="font"`) {
+		t.Error("font preloaded on another route")
+	}
+	routes[0].Fonts = []string{"gone-700-normal"}
+	if _, err := New(d, "https://example.az", routes); err == nil {
+		t.Error("missing font accepted")
 	}
 }

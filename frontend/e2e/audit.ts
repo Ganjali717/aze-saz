@@ -15,6 +15,12 @@ export interface LayoutReport {
 // (WCAG 2.5.8 inline exception).
 export function audit(page: Page, minTarget: boolean): Promise<LayoutReport> {
   return page.evaluate((min) => {
+    // Blocks with content-visibility: auto are not laid out until they near
+    // the viewport, and their boxes read as placeholders. Measure the layout
+    // a reader scrolling the page gets: every block rendered.
+    const all = document.createElement('style');
+    all.textContent = '* { content-visibility: visible !important; }';
+    document.head.append(all);
     const W = document.documentElement.clientWidth;
     const desc = (el: Element) => {
       const t = el.textContent.trim().replace(/\s+/g, ' ').slice(0, 30);

@@ -454,3 +454,12 @@
     box-shadow: 0 0 0 10px #b88a3e44;
   }
 }
+
+/* Below-the-fold blocks skip style, layout and paint until they near the
+   viewport (M4: the home LCP heading waited behind ~850 ms of layout of the
+   whole page on a mid-range phone). No visual change; `auto` keeps the real
+   height once rendered, the estimate only sizes blocks not yet rendered. */
+.home > .blk ~ .blk {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
+}

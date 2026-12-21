@@ -56,7 +56,11 @@ func openWeb(dir, baseURL string, c *service.Catalog) (*web.Site, error) {
 	}
 	page := func(name string) string { return "src/pages/" + name + ".tsx" }
 	routes := []web.Route{
-		{Pattern: "/", Module: page("HomePage"), Head: static("")},
+		// The hero heading is the home LCP element: Cormorant 600 (Latin and
+		// the Azerbaijani letters ə, ğ…) and its italic 500 emphasis.
+		{Pattern: "/", Module: page("HomePage"), Head: static(""), Fonts: []string{
+			"cormorant-garamond-latin-600-normal", "cormorant-garamond-az-600-normal", "cormorant-garamond-latin-500-italic",
+		}},
 		{Pattern: "/ashiqlar", Module: page("AshiqsPage"), Head: static("ashiqs")},
 		{Pattern: "/ashiqlar/ustad-sagird", Module: page("LineagePage"), Head: static("lineage")},
 		{Pattern: "/ashiq/{slug}", Module: page("AshiqPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
