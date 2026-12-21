@@ -1,0 +1,261 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/seed"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/storetest"
+)
+
+var ctx = context.Background()
+
+func seeded(t *testing.T) *Catalog {
+	t.Helper()
+	d, err := seed.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return NewCatalog(memory.New(d))
+}
+
+func fixture(t *testing.T, mutate func(*store.Dataset)) *Catalog {
+	t.Helper()
+	d := storetest.Fixture()
+	if mutate != nil {
+		mutate(&d)
+	}
+	return NewCatalog(memory.New(d))
+}
+
+func must[T any](t *testing.T) func(T, error) T {
+	return func(v T, err error) T {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+}
+
+func TestAshiqProfileExpandsRelations(t *testing.T) {
+	c := seeded(t)
+	d := must[AshiqDetail](t)(c.Ashiq(ctx, "asiq-m"))
+
+	if got := placeNames(d.Places); !slices.Equal(got, []string{"Kənd B", "Göyçə"}) {
+		t.Errorf("place chain = %v, want [Kənd B Göyçə] (rayon level skipped)", got)
+	}
+	if len(d.Teachers) != 1 || d.Teachers[0].Slug != "asiq-e" || d.Teachers[0].Relation != domain.RelTeacherOf {
+		t.Errorf("teachers = %+v", d.Teachers)
+	}
+	var students []string
+	for _, s := range d.Students {
+		students = append(students, s.Slug)
+	}
+	if !slices.Equal(students, []string{"asiq-i", "asiq-q"}) {
+		t.Errorf("students = %v", students)
+	}
+	if d.Counts.Havas != 3 || d.Counts.Sources != 1 || d.Counts.Links != 3 {
+		t.Errorf("counts = %+v", d.Counts)
+	}
+
+	havas := must[[]LinkedHava](t)(c.AshiqHavas(ctx, "asiq-m"))
+	for _, h := range havas {
+		if h.Relation != domain.RelAttributed || h.RelationStatus != domain.SrcChecking {
+			t.Errorf("hava %s: relation %s/%s, want attributed/checking", h.Slug, h.Relation, h.RelationStatus)
+		}
+	}
+}
+
+func TestAshiqHavaTypesStayDistinct(t *testing.T) {
+	c := fixture(t, nil)
+	card := must[HavaDetail](t)(c.Hava(ctx, "goyce-gulu"))
+	got := map[string]domain.RelationType{}
+	for _, a := range card.Ashiqs {
+		got[a.Slug] = a.Relation
+	}
+	want := map[string]domain.RelationType{"asiq-veli": domain.RelAttributed, "asiq-bilal": domain.RelPerformed}
+	if len(got) != len(want) || got["asiq-veli"] != want["asiq-veli"] || got["asiq-bilal"] != want["asiq-bilal"] {
+		t.Fatalf("ashiqs = %v, want %v", got, want)
+	}
+}
+
+func TestUnpublishedNeverLeaks(t *testing.T) {
+	c := fixture(t, nil)
+
+	if _, err := c.Ashiq(ctx, "asiq-qaralama"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("draft profile: err = %v, want ErrNotFound", err)
+	}
+	if _, err := c.Hava(ctx, "gizli-hava"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("approved-but-unpublished hava: err = %v, want ErrNotFound", err)
+	}
+	// h-ruhani is linked only to a draft ashiq: the card shows no ashiq.
+	ruhani := must[HavaDetail](t)(c.Hava(ctx, "ruhani"))
+	if len(ruhani.Ashiqs) != 0 {
+		t.Errorf("ruhani ashiqs = %+v, want none (only a draft created it)", ruhani.Ashiqs)
+	}
+	list := must[List[AshiqCard]](t)(c.Ashiqs(ctx, ListParams{}))
+	for _, a := range list.Items {
+		if !a.Published() {
+			t.Errorf("list contains unpublished %s", a.Slug)
+		}
+	}
+	home := must[Home](t)(c.Home(ctx))
+	for _, h := range home.Havas {
+		if h.ID == "h-hidden" {
+			t.Error("home shows an unpublished featured hava")
+		}
+	}
+	lineage := must[Lineage](t)(c.Lineage(ctx))
+	for _, e := range lineage.Edges {
+		if e.From == "asiq-qaralama" || e.To == "asiq-qaralama" {
+			t.Error("lineage has an edge to a draft")
+		}
+	}
+}
+
+func TestHomeUsesManualSelection(t *testing.T) {
+	c := seeded(t)
+	h := must[Home](t)(c.Home(ctx))
+	if len(h.Ashiqs) != 3 || len(h.Havas) != 6 {
+		t.Fatalf("home: %d ashiqs, %d havas, want 3 and 6", len(h.Ashiqs), len(h.Havas))
+	}
+	if h.HavaOfWeek == nil || h.HavaOfWeek.Slug != "goyce-gulu" {
+		t.Fatalf("hava of the week = %+v", h.HavaOfWeek)
+	}
+	if h.Counts["ashiqs"] != 9 || h.Counts["instruments"] != 2 {
+		t.Errorf("counts = %v", h.Counts)
+	}
+}
+
+func TestHavaOfWeekWindow(t *testing.T) {
+	from, to := "2027-01-01", "2027-01-07"
+	c := fixture(t, func(d *store.Dataset) {
+		d.Featured.HavaOfWeek = &domain.HavaOfWeek{HavaID: "h-goyce", From: &from, To: &to}
+	})
+	for day, want := range map[string]bool{"2026-12-31": false, "2027-01-01": true, "2027-01-07": true, "2027-01-08": false} {
+		now, _ := time.Parse("2006-01-02", day)
+		c.now = func() time.Time { return now }
+		h := must[Home](t)(c.Home(ctx))
+		if got := h.HavaOfWeek != nil; got != want {
+			t.Errorf("%s: shown = %v, want %v", day, got, want)
+		}
+	}
+}
+
+func TestAlphabetPanelAndSort(t *testing.T) {
+	c := fixture(t, nil)
+	list := must[List[AshiqCard]](t)(c.Ashiqs(ctx, ListParams{}))
+	var names, letters []string
+	for _, a := range list.Items {
+		names = append(names, a.Name)
+	}
+	for _, f := range list.Facets["letter"] {
+		letters = append(letters, f.Value)
+	}
+	if !slices.Equal(names, []string{"Alı", "Bilal", "Ələsgər", "Vəli"}) {
+		t.Errorf("order = %v", names)
+	}
+	slices.Sort(letters)
+	if !slices.Equal(letters, []string{"A", "B", "V", "Ə"}) {
+		t.Errorf("letters = %v", letters)
+	}
+}
+
+func TestPlaceChainSkipsMissingLevel(t *testing.T) {
+	c := seeded(t)
+	p := must[PlaceDetail](t)(c.Place(ctx, "kend-a"))
+	if got := placeNames(p.Chain); !slices.Equal(got, []string{"Kənd A", "Göyçə"}) {
+		t.Errorf("chain = %v", got)
+	}
+	g := must[PlaceDetail](t)(c.Place(ctx, "goyce"))
+	if len(g.Children) != 6 || len(g.Ashiqs) != 9 || g.IsSample {
+		t.Errorf("goyce: %d children, %d ashiqs, isSample %v", len(g.Children), len(g.Ashiqs), g.IsSample)
+	}
+}
+
+func TestSearch(t *testing.T) {
+	c := seeded(t)
+	tests := []struct {
+		name, q, cat string
+		wantGroup    SearchCategory
+		wantMin      int
+		wantFirst    string
+	}{
+		{"folded genre", "qosma", "sheir", CatSheir, 2, "Qoşma — nümunə mətn 1"},
+		{"hava by alt name", "goycegulu", "hava", CatHava, 1, "Göyçə gülü"},
+		{"exact match first", "göyçə", "yer", CatYer, 1, "Göyçə"},
+		{"kitab covers monographs", "tedqiqatlar", "kitab", CatKitab, 1, "Göyçə aşıq məktəbi: tədqiqatlar (kataloq nümunəsi)"},
+		{"meqale covers conference papers", "meruze", "meqale", CatMeqale, 1, "Aşıq irsinin rəqəmsallaşdırılması (məruzə nümunəsi)"},
+		{"muhit is Göyçə pages", "meclis", "muhit", CatMuhit, 1, "Aşıq məclisləri"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := must[SearchResult](t)(c.Search(ctx, tt.q, tt.cat, 10))
+			if len(r.Groups) != 1 || r.Groups[0].Category != tt.wantGroup {
+				t.Fatalf("groups = %+v", r.Groups)
+			}
+			g := r.Groups[0]
+			if g.Total < tt.wantMin || g.Items[0].Title != tt.wantFirst {
+				t.Fatalf("total %d, first %q", g.Total, g.Items[0].Title)
+			}
+		})
+	}
+
+	t.Run("articles are not books", func(t *testing.T) {
+		r := must[SearchResult](t)(c.Search(ctx, "meruze", "kitab", 10))
+		if r.Total != 0 {
+			t.Fatalf("kitab found a conference paper: %+v", r.Groups)
+		}
+	})
+	t.Run("all includes media and lessons", func(t *testing.T) {
+		r := must[SearchResult](t)(c.Search(ctx, "numune", "", 3))
+		var cats []SearchCategory
+		for _, g := range r.Groups {
+			cats = append(cats, g.Category)
+			if len(g.Items) > 3 {
+				t.Errorf("%s: %d items, limit 3", g.Category, len(g.Items))
+			}
+		}
+		if len(cats) != 9 || !slices.Contains(cats, CatMedia) || !slices.Contains(cats, CatDers) {
+			t.Errorf("categories = %v", cats)
+		}
+	})
+	t.Run("too short", func(t *testing.T) {
+		if _, err := c.Search(ctx, " ə ", "", 5); !errors.Is(err, ErrBadQuery) {
+			t.Fatalf("err = %v", err)
+		}
+	})
+	t.Run("media is all-only", func(t *testing.T) {
+		if ValidSearchCategory("media") || ValidSearchCategory("ders") || !ValidSearchCategory("yer") {
+			t.Fatal("category validation")
+		}
+	})
+}
+
+func TestMetaTaxonomiesEndWithDiger(t *testing.T) {
+	m := must[Meta](t)(seeded(t).Meta(ctx))
+	for _, k := range domain.TaxonomyKinds {
+		terms := m.Taxonomies[k]
+		if len(terms) < 2 || !terms[len(terms)-1].IsOther || terms[len(terms)-1].Label.AZ != "Digər" {
+			t.Errorf("%s: last term is not Digər: %+v", k, terms)
+		}
+	}
+	if len(m.Alphabet) != 32 || len(m.Periods) == 0 {
+		t.Errorf("alphabet %d, periods %v", len(m.Alphabet), m.Periods)
+	}
+}
+
+func placeNames(refs []PlaceRef) []string {
+	var out []string
+	for _, r := range refs {
+		out = append(out, r.Name)
+	}
+	return out
+}
