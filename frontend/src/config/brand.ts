@@ -1,9 +1,12 @@
 // The only place the visible brand and the public domain live in the frontend.
-// The name is a working title and may change (candidate: "Ustadnamə"); never
-// hard-code the name or the domain anywhere else. The backend's counterpart is
-// BASE_URL in internal/config.
+// Never hard-code the name, tagline, domain or credit anywhere else. The
+// backend's counterpart is BASE_URL in internal/config.
+// Logo: header mark = assets/brand/logo-mark.svg (variant A "Saz və göl");
+// favicon / app icon = public/favicon.svg (variant C "Səkkizguşə").
 export const brand = {
-  name: 'Göyçə Aşıq Məktəbi',
-  tagline: 'SÖZ · SAZ · YADDAŞ',
+  name: 'Göyçə Aşıq Mühiti',
+  tagline: 'Mədəni irs portalı',
+  fullName: 'Göyçə Aşıq Mühiti — Mədəni İrs Portalı',
   siteUrl: 'https://goycheashig.az',
+  credit: { label: 'Hazırladı', name: 'G. İmanov' } as { label: string; name: string; url?: string },
 } as const;
