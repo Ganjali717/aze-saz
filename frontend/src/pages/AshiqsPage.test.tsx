@@ -62,7 +62,8 @@ describe('AshiqsPage', () => {
   it('groups by period with view=period, in /meta order', async () => {
     mockApi({ '/ashiqs?limit=24': list, '/places': page([]) });
     renderWithApp(<AshiqsPage />, { route: '/ashiqlar?view=period', meta: { ...sampleMeta, ...meta } });
-    const groups = await screen.findAllByRole('heading', { level: 2 });
+    await screen.findByRole('heading', { level: 2, name: 'XIX əsr' });
+    const groups = screen.getAllByRole('heading', { level: 2 }).filter((h) => !['Filtrlər', 'Nəticələr'].includes(h.textContent));
     expect(groups.map((h) => h.textContent)).toEqual(['XIX əsr', 'Müasir']);
   });
 

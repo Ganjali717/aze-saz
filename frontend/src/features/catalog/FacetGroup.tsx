@@ -1,5 +1,6 @@
 import { useId } from 'react';
 import type { FacetValue } from '../../api/types';
+import { useFilterChip } from './filterContext';
 
 // One single-select filter (the API takes one value per parameter). Values
 // with zero hits stay visible but disabled, so the list of options is stable.
@@ -17,6 +18,7 @@ export function FacetGroup({
   onChange: (value: string | undefined) => void;
 }) {
   const id = useId();
+  useFilterChip(selected ? { title, label: label(selected), clear: () => { onChange(undefined); } } : undefined);
   // Keep the selected value even if the API reports it with 0 hits.
   const list = selected && !values.some((v) => v.value === selected) ? [...values, { value: selected, count: 0 }] : values;
   if (list.length === 0) return null;

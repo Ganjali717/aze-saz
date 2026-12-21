@@ -26,7 +26,7 @@ describe('PoemsPage', () => {
     const card = (await screen.findAllByRole('article'))[0] as HTMLElement;
     expect(within(card).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Qoşma', 'Vətən', 'Mənbə yoxlanılır', 'Nümunə']);
     await userEvent.click(screen.getByRole('button', { name: 'Mövzu üzrə axtarış' }));
-    const groups = await screen.findAllByRole('heading', { level: 2 });
+    const groups = (await screen.findAllByRole('heading', { level: 2 })).filter((h) => !['Filtrlər', 'Nəticələr'].includes(h.textContent));
     expect(groups.map((g) => g.textContent)).toEqual(['Hikmət', 'Vətən']);
   });
 

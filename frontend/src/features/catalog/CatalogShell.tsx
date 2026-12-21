@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n/context';
-import { filtersOpenByDefault } from './layout';
+import { FilterLayout } from './FilterLayout';
 import { SearchField } from './SearchField';
 
 export interface ViewOption {
@@ -55,23 +55,9 @@ export function CatalogShell({
         )}
       </div>
       {strip}
-      <div className="layout">
-        <details className="side" open={filtersOpenByDefault()}>
-          <summary>{t('list.filters')}</summary>
-          {facets}
-          {active && (
-            <button type="button" className="link" onClick={onReset}>
-              {t('list.reset')}
-            </button>
-          )}
-        </details>
-        <div className="results">
-          <p className="results-meta" role="status">
-            {summary}
-          </p>
-          {children}
-        </div>
-      </div>
+      <FilterLayout facets={facets} active={active} onReset={onReset} summary={summary}>
+        {children}
+      </FilterLayout>
     </div>
   );
 }
