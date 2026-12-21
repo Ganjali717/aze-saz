@@ -69,7 +69,7 @@ goyce-portal/
                        прод: docker-compose, Caddyfile, скрипты сервера, бэкапы
   docs/
     ARCHITECTURE.md, SECURITY.md, adr/
-    api/openapi.yaml     контракт API, обновляется в PR с эндпоинтами
+    api/                 ENDPOINTS.md (инвентарь API), openapi.yaml (контракт, обновляется в PR с эндпоинтами)
     agents/              DEVELOPER.md, INFRA.md — брифы агентов
     spec/                TZ-v1.0.docx, TZ-v1.0.txt
     design/              prototype-v2.html

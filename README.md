@@ -5,6 +5,7 @@ Göyçə Aşıq Məktəbi — rəqəmsal mədəni irs portalı (işçi ad).
 - Rollar və iş qaydası: `AGENTS.md`
 - Arxitektura: `docs/ARCHITECTURE.md`
 - Təhlükəsizlik: `docs/SECURITY.md`
+- API inventarı: `docs/api/ENDPOINTS.md`
 - Qərarlar: `docs/adr/`
 - Təsdiqlənmiş maket: `docs/design/prototype-v2.html`
 - Texniki tapşırıq: `docs/spec/TZ-v1.0.docx`

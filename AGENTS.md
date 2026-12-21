@@ -47,7 +47,11 @@ Rules of the road:
 - Frontend: `app/` (App, routes, providers), `features/<domain>/` (api, hooks, components), `components/ui` and `components/layout`, `lib/`, `styles/tokens.css` for design tokens. Pages stay thin and only compose features.
 - Tests are written with the code; `make test` and `make lint` pass before every PR.
 
+## Monthly maintenance
+
+Once a month Developer opens a `chore: deps` PR: check the pinned scanner versions in `.github/workflows/security.yml` (gitleaks, govulncheck, gosec) and the Go minor version, and review open Dependabot PRs.
+
 ## Reference
 
-- [Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/) · [Security](docs/SECURITY.md)
+- [Architecture](docs/ARCHITECTURE.md) · [ADRs](docs/adr/) · [Security](docs/SECURITY.md) · [API inventory](docs/api/ENDPOINTS.md)
 - [Spec (TZ v1.0)](docs/spec/) · [Prototype v2](docs/design/prototype-v2.html) · [Infra plan](docs/infra/PLAN.md)
