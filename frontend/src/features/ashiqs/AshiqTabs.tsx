@@ -68,7 +68,7 @@ function PoemsTab({ slug }: { slug: string }) {
             {p.hava && (
               <>
                 {' · '}
-                {t('profile.sungTo')}: <Link to={paths.hava(p.hava.slug)}>{p.hava.name}</Link>
+                {t('profile.sungTo')} <Link to={paths.hava(p.hava.slug)}>{p.hava.name}</Link>
               </>
             )}
           </span>

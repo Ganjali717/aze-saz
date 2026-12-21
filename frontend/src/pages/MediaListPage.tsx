@@ -1,5 +1,4 @@
 import type { MediaCard as MediaCardData } from '../api/types';
-import { paths } from '../app/paths';
 import { PageHead } from '../components/ui/PageHead';
 import { toneAt } from '../components/ui/tone';
 import { SimpleCatalog } from '../features/catalog/SimpleCatalog';
@@ -13,7 +12,7 @@ export function MediaListPage() {
   const { taxonomy, option } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.archive'), to: paths.media() }, { label: t('nav.archive.media') }]} eyebrow={t('nav.archive')} title={t('nav.archive.media')} head={{ description: t('media.lead') }}>
+      <PageHead crumbs={[{ label: t('media.title') }]} eyebrow={t('media.eyebrow')} title={t('media.title')} head={{ description: t('media.lead') }}>
         <p className="phead-lead">{t('media.lead')}</p>
       </PageHead>
       <SimpleCatalog<MediaCardData>

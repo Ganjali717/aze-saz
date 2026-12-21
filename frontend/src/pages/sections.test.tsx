@@ -133,7 +133,7 @@ describe('GoycePage', () => {
     const p: Page = { ...editorial, id: 'pg', slug: 'goyce-umumi-melumat', section: 'goyce', title: 'Göyçə haqqında ümumi məlumat', order: 1, lead: null, body: null };
     mockApi({ '/pages/goyce-umumi-melumat': p });
     renderWithApp(ui, { route: '/goyce' });
-    expect(await screen.findByText('Mətn elmi redaksiya tərəfindən hazırlanır.')).toBeTruthy();
+    expect(await screen.findByText('Məzmun elmi redaksiya tərəfindən mənbələr əsasında hazırlanacaq.')).toBeTruthy();
   });
 
   it('answers 404 for an unknown sub-section', () => {

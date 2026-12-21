@@ -28,7 +28,7 @@ describe('AshiqPage', () => {
     mockApi({ '/ashiqs/asiq-m': detail });
     renderWithApp(ui, { route: '/ashiq/asiq-m' });
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Aşıq M.');
-    const facts = screen.getByRole('complementary', { name: 'Əsas məlumatlar' });
+    const facts = screen.getByRole('complementary', { name: 'Qısa məlumat' });
     expect(within(facts).getByText('Məlum deyil')).toBeTruthy(); // life years are null
     expect(within(facts).getByRole('link', { name: /Aşıq Ə\./ }).getAttribute('href')).toBe('/ashiq/asiq-e');
     expect(within(facts).getByRole('link', { name: /Aşıq İ\./ }).getAttribute('href')).toBe('/ashiq/asiq-i');

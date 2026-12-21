@@ -51,7 +51,7 @@ describe('text contrast (WCAG AA)', () => {
     expect(contrast(token('muted'), token(bg))).toBeGreaterThanOrEqual(4.5);
   });
 
-  it.each(['.credit', '.site-footer'])('%s on --night', (sel) => {
+  it.each(['.credit', '.credit-name', '.site-footer'])('%s on --night', (sel) => {
     expect(contrast(ruleColor(sel), token('night'))).toBeGreaterThanOrEqual(4.5);
   });
 

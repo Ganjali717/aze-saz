@@ -21,7 +21,7 @@ export function ArchiveCard({ item, tone }: { item: ArchiveItem; tone: ArtTone }
       title={item.title}
       titleLevel="h4"
       text={item.description && <p>{item.description}</p>}
-      action={t('card.view')}
+      action={t('card.enlarge')}
     />
   );
 }

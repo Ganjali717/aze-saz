@@ -10,7 +10,8 @@ import (
 // reported by the secret scanners even though it is fake.
 func dsnWith(user, pw string) string { return "postgres://" + user + ":" + pw + "@db:5432/goyce" }
 
-var testDSN = dsnWith("goyce_app", "s3cret")
+// Test DSNs carry only the *** placeholder as the password (EM, M2.7).
+var testDSN = dsnWith("goyce_app", "***")
 
 func TestFromLookup(t *testing.T) {
 	tests := []struct {
@@ -95,9 +96,9 @@ func TestFromLookup(t *testing.T) {
 }
 
 func TestConfigStringHidesDSNs(t *testing.T) {
-	c := Config{DatabaseURL: testDSN, MigrateDatabaseURL: dsnWith("goyce_migrator", "pw")}
+	c := Config{DatabaseURL: testDSN, MigrateDatabaseURL: dsnWith("goyce_migrator", "***")}
 	for _, out := range []string{c.String(), fmt.Sprintf("%v", c), fmt.Sprintf("%+v", c)} {
-		if strings.Contains(out, "s3cret") || strings.Contains(out, ":pw") || strings.Contains(out, "postgres://") {
+		if strings.Contains(out, "***") || strings.Contains(out, "postgres://") {
 			t.Errorf("config printed a DSN: %s", out)
 		}
 	}

@@ -4,6 +4,8 @@ import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
 import { aboutPageSlug } from '../features/about/pages';
 import { TextPage } from '../features/about/TextPage';
+import { StatusBadge } from '../components/ui/Badges';
+import { brand } from '../config/brand';
 import { useI18n } from '../i18n/context';
 import '../features/catalog/catalog.css';
 
@@ -17,7 +19,11 @@ export function AboutPage() {
   if (!aboutPages.includes(current)) return <NotFoundBlock />;
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.about'), to: paths.about('missiya') }, { label: t(`nav.about.${current}`) }]} eyebrow={t('nav.about')} title={t(`nav.about.${current}`)} />
+      <PageHead crumbs={[{ label: t('about.title'), to: paths.about('missiya') }, { label: t(`nav.about.${current}`) }]} eyebrow={t('about.title')} title={t(`nav.about.${current}`)}>
+        <p className="phead-lead">
+          {brand.name} {t('about.lead')}
+        </p>
+      </PageHead>
       <div className="wrap layout section-pad">
         <nav className="side subnav" aria-label={t('nav.about')}>
           <ul>
@@ -32,9 +38,33 @@ export function AboutPage() {
         </nav>
         <div className="results">
           <TextPage slug={aboutPageSlug[current]} />
+          {current === 'redaksiya' && <SourcePolicy />}
           {(current === 'teqdim' || current === 'elaqe') && <p className="notice notice--info">{t('about.formSoon')}</p>}
         </div>
       </div>
     </div>
+  );
+}
+
+// Source-status legend of the editorial page (prototype «Mənbə siyasəti»).
+function SourcePolicy() {
+  const { t } = useI18n();
+  const rows = [
+    ['confirmed', t('about.policy.confirmed')],
+    ['checking', t('about.policy.checking')],
+    ['oral', t('about.policy.oral')],
+  ] as const;
+  return (
+    <section className="panel source-policy" aria-labelledby="source-policy">
+      <h2 id="source-policy">{t('about.policy.title')}</h2>
+      <ul className="rows">
+        {rows.map(([status, text]) => (
+          <li key={status}>
+            <StatusBadge status={status} />
+            <span>{text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

@@ -91,7 +91,7 @@ export function SearchView() {
             type="search"
             autoComplete="off"
             enterKeyHint="search"
-            placeholder={t('search.placeholderLong')}
+            placeholder={t('search.pagePlaceholder')}
             value={text}
             onChange={(e) => {
               setText(e.target.value);

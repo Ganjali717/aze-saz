@@ -9,9 +9,9 @@ import { Header } from './Header';
 import { Topbar } from './Topbar';
 
 describe('Topbar', () => {
-  it('shows the full portal name from brand.ts', () => {
+  it('shows the portal descriptor of prototype v2', () => {
     renderWithApp(<Topbar />);
-    expect(screen.getByText(brand.fullName)).toBeTruthy();
+    expect(screen.getByText('Rəqəmsal mədəni irs portalı')).toBeTruthy();
   });
 
   it('offers only the languages enabled by the feature flag', () => {
@@ -25,6 +25,21 @@ describe('Topbar', () => {
 });
 
 describe('Header', () => {
+  it('has the editor entry and the Ctrl+K search hint of prototype v2', () => {
+    renderWithApp(<Header />);
+    expect(screen.getByRole('link', { name: 'Redaktor girişi' }).getAttribute('href')).toBe('/redaksiya');
+    const box = screen.getByRole('searchbox', { name: 'Axtarış' });
+    expect(box.getAttribute('placeholder')).toBe('Aşıq, hava, şeir, kitab, media, kənd...');
+    expect(box.getAttribute('title')).toBe('Axtarış (Ctrl+K)');
+  });
+
+  it('Ctrl+K reaches the search (menu on narrow screens, where the box is hidden)', async () => {
+    renderWithApp(<Header />);
+    await userEvent.keyboard('{Control>}k{/Control}');
+    // jsdom has no layout, so the header box counts as hidden.
+    expect(screen.getByRole('dialog', { name: 'Menyu' }).hidden).toBe(false);
+  });
+
   it('marks the active section', () => {
     renderWithApp(<Header />, { route: '/hava/goyce-gulu' });
     const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
@@ -99,8 +114,12 @@ describe('Footer', () => {
   it('has © with the full name and the credit from brand.ts', () => {
     renderWithApp(<Footer />);
     expect(screen.getByText(`© 2026 ${brand.fullName}`)).toBeTruthy();
-    const credit = screen.getByText(`${brand.credit.label}:`, { exact: false });
-    expect(credit.textContent).toBe(`${brand.credit.label}: ${brand.credit.name}`);
-    expect(within(credit).queryByRole('link')).toBeNull();
+    const name = screen.getByText(brand.credit.name);
+    expect(name.className).toBe('credit-name');
+    const credit = name.parentElement;
+    expect(credit?.className).toBe('credit');
+    expect(credit?.textContent).toBe('Developed by Ganjali Imanov');
+    expect(within(credit as HTMLElement).queryByRole('link')).toBeNull();
+    expect(screen.getByRole('link', { name: 'İstifadə şərtləri · Məxfilik siyasəti' }).getAttribute('href')).toBe('/haqqinda/huquq');
   });
 });

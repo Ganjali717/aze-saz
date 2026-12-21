@@ -9,7 +9,7 @@ export function Topbar() {
   return (
     <div className="topbar">
       <div className="wrap topbar-in">
-        <span className="topbar-name">{brand.fullName}</span>
+        <span className="topbar-name">{t('top.portal')}</span>
         <div className="topbar-right">
           <nav className="top-links" aria-label={brand.name}>
             <Link to={paths.about('teqdim')}>{t('top.submit')}</Link>

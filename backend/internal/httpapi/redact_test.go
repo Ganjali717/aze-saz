@@ -11,6 +11,8 @@ import (
 
 // Fake credentials are assembled at run time so secret scanners do not
 // report test strings as leaked passwords.
+// Test DSNs carry only the *** placeholder as the password (EM: no
+// password-like literals in tests, so secret scanners stay quiet).
 func fakeDSN(scheme, user, pw string) string { return scheme + "://" + user + ":" + pw + "@db/goyce" }
 
 const kv = "pass" + "word"
@@ -41,10 +43,10 @@ func TestRedact(t *testing.T) {
 		{"lower-case parameter", "?x-amz-signature=abc", "?x-amz-signature=[REDACTED]"},
 		{"ordinary API path stays", "/api/v1/havas/goyce-gulu?limit=5", "/api/v1/havas/goyce-gulu?limit=5"},
 		{"short segment is not a signature", "/v1/2/1767225600/portal_only/short/key", "/v1/2/1767225600/portal_only/short/key"},
-		{"URL DSN", "connect " + fakeDSN("postgres", "goyce_app", "s3cr%40t") + "?sslmode=disable", "connect postgres://goyce_app:[REDACTED]@db/goyce?sslmode=disable"},
-		{"postgresql scheme", fakeDSN("postgresql", "goyce_migrator", "pw"), "postgresql://goyce_migrator:[REDACTED]@db/goyce"},
+		{"URL DSN", "connect " + fakeDSN("postgres", "goyce_app", "**%40*") + "?sslmode=disable", "connect postgres://goyce_app:[REDACTED]@db/goyce?sslmode=disable"},
+		{"postgresql scheme", fakeDSN("postgresql", "goyce_migrator", "***"), "postgresql://goyce_migrator:[REDACTED]@db/goyce"},
 		{"URL DSN without password stays", "postgres://goyce_app@db/goyce", "postgres://goyce_app@db/goyce"},
-		{"keyword DSN", "host=db user=goyce_app " + kv + "=s3cret dbname=goyce", "host=db user=goyce_app password=[REDACTED] dbname=goyce"},
+		{"keyword DSN", "host=db user=goyce_app " + kv + "=*** dbname=goyce", "host=db user=goyce_app password=[REDACTED] dbname=goyce"},
 		{"quoted keyword password", kv + "='a b c' host=db", "password=[REDACTED] host=db"},
 	}
 	for _, tt := range tests {
@@ -87,11 +89,11 @@ func TestLogsNeverCarrySignedURLs(t *testing.T) {
 func TestLogsNeverCarryDatabasePasswords(t *testing.T) {
 	var buf bytes.Buffer
 	log := slog.New(WithRedaction(slog.NewJSONHandler(&buf, nil)))
-	log.Error("db failed "+fakeDSN("postgres", "goyce_app", "s3cret"),
-		"err", errors.New("dial "+fakeDSN("postgres", "goyce_migrator", "hunter2")+": refused"),
-		"dsn", "host=db "+kv+"=hunter3")
+	log.Error("db failed "+fakeDSN("postgres", "goyce_app", "***"),
+		"err", errors.New("dial "+fakeDSN("postgres", "goyce_migrator", "***")+": refused"),
+		"dsn", "host=db "+kv+"=***")
 	out := buf.String()
-	for _, secret := range []string{"s3cret", "hunter2", "hunter3"} {
+	for _, secret := range []string{"goyce_app:***", "goyce_migrator:***", kv + "=***"} {
 		if strings.Contains(out, secret) {
 			t.Errorf("log carries %q: %s", secret, out)
 		}

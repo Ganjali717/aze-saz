@@ -85,7 +85,9 @@ export function GoycePage() {
   if (!goyceSections.includes(current)) return <NotFoundBlock />;
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.goyce'), to: paths.goyce() }, { label: t(`nav.goyce.${current}`) }]} eyebrow={t('goyce.eyebrow')} title={t('nav.goyce')} />
+      <PageHead crumbs={[{ label: t('goyce.title'), to: paths.goyce() }, { label: t(`nav.goyce.${current}`) }]} eyebrow={t('goyce.eyebrow')} title={t('goyce.title')} head={{ description: t('goyce.lead') }}>
+        <p className="phead-lead">{t('goyce.lead')}</p>
+      </PageHead>
       <div className="wrap layout section-pad">
         <nav className="side subnav" aria-label={t('nav.goyce')}>
           <ul>
