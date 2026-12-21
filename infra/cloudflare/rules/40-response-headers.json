@@ -1,0 +1,19 @@
+{
+  "_phase": "http_response_headers_transform",
+  "_note": "cdn.* is served straight from R2 (no Worker, no Caddy), so its security headers are set here. The site's headers are set by Caddy only. Free plan: max 10 rules.",
+  "rules": [
+    {
+      "description": "goyce: security headers for cdn.*",
+      "expression": "http.host in {\"cdn.${DOMAIN}\" \"cdn-staging.${DOMAIN}\"}",
+      "action": "rewrite",
+      "action_parameters": {
+        "headers": {
+          "X-Content-Type-Options": { "operation": "set", "value": "nosniff" },
+          "Content-Security-Policy": { "operation": "set", "value": "default-src 'none'; sandbox" },
+          "Referrer-Policy": { "operation": "set", "value": "no-referrer" },
+          "Strict-Transport-Security": { "operation": "set", "value": "max-age=31536000; includeSubDomains" }
+        }
+      }
+    }
+  ]
+}

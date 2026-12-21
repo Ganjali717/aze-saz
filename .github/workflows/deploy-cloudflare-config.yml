@@ -1,0 +1,34 @@
+# Applies zone configuration from infra/cloudflare/rules (WAF custom rules, rate limit,
+# cache rules, response headers, redirects, zone settings, Bot Fight Mode).
+# Manual only, from main, repository owner only. Default is a dry run.
+# Secret: CF_CONFIG_TOKEN (PLAN §13.1). Variable: CF_ZONE_ID.
+name: deploy-cloudflare-config
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Really apply (otherwise dry run)"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency: { group: deploy-cloudflare-config, cancel-in-progress: false }
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Guard — ref and actor
+        env:
+          REF: ${{ github.ref }}
+          ACTOR: ${{ github.triggering_actor }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          [[ "$REF" == refs/heads/main && "$ACTOR" == "$OWNER" ]] || { echo "::error::refused: ref=$REF actor=$ACTOR"; exit 1; }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Apply
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_CONFIG_TOKEN }}
+          CF_ZONE_ID: ${{ vars.CF_ZONE_ID }}
+          APPLY: ${{ inputs.apply && '1' || '0' }}
+        run: infra/cloudflare/rules/apply.sh

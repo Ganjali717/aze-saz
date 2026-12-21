@@ -1,0 +1,25 @@
+{
+  "_note": "PATCH /zones/{zone}/settings/{id} one by one. HSTS preload stays off until EM decides (SECURITY.md §3).",
+  "settings": {
+    "ssl": "strict",
+    "always_use_https": "on",
+    "automatic_https_rewrites": "on",
+    "min_tls_version": "1.2",
+    "tls_1_3": "on",
+    "0rtt": "off",
+    "http3": "on",
+    "browser_check": "on",
+    "email_obfuscation": "off",
+    "rocket_loader": "off",
+    "security_header": {
+      "strict_transport_security": {
+        "enabled": true,
+        "max_age": 31536000,
+        "include_subdomains": true,
+        "preload": false,
+        "nosniff": true
+      }
+    }
+  },
+  "bot_management": { "fight_mode": true }
+}

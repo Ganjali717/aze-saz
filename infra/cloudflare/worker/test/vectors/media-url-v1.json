@@ -1,0 +1,61 @@
+{
+  "version": "goyce-media-v1",
+  "hmac_test_material_b64url": "dGVzdC1vbmx5LXNlY3JldC0wMTIzNDU2Nzg5YWJjZGVm",
+  "cases": [
+    {
+      "name": "file, audio",
+      "key": "aud/7f3a9c/track.m4a",
+      "depth": 0,
+      "exp": 1767225600,
+      "rights": "portal_only",
+      "scope": "aud/7f3a9c/track.m4a",
+      "canonical": "goyce-media-v1\naud/7f3a9c/track.m4a\n1767225600\nportal_only",
+      "sig": "yGyMZPRy4C4pKu81z8l34poFmu4Hweabh87btJl_3wg",
+      "path": "/v1/0/1767225600/portal_only/yGyMZPRy4C4pKu81z8l34poFmu4Hweabh87btJl_3wg/aud/7f3a9c/track.m4a"
+    },
+    {
+      "name": "file, image",
+      "key": "img/0b1c2d/1280.avif",
+      "depth": 0,
+      "exp": 1767225900,
+      "rights": "portal_only",
+      "scope": "img/0b1c2d/1280.avif",
+      "canonical": "goyce-media-v1\nimg/0b1c2d/1280.avif\n1767225900\nportal_only",
+      "sig": "PjH4PaxrjOVvlwLdrFGqYVnuBU_BXJb1ASsyeJL9BJo",
+      "path": "/v1/0/1767225900/portal_only/PjH4PaxrjOVvlwLdrFGqYVnuBU_BXJb1ASsyeJL9BJo/img/0b1c2d/1280.avif"
+    },
+    {
+      "name": "hls prefix depth 2",
+      "key": "hls/9e8d7c/master.m3u8",
+      "depth": 2,
+      "exp": 1767225600,
+      "rights": "portal_only",
+      "scope": "hls/9e8d7c/",
+      "canonical": "goyce-media-v1\nhls/9e8d7c/\n1767225600\nportal_only",
+      "sig": "_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4",
+      "path": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/master.m3u8"
+    },
+    {
+      "name": "hls segment under same prefix",
+      "key": "hls/9e8d7c/720p/seg_00042.ts",
+      "depth": 2,
+      "exp": 1767225600,
+      "rights": "portal_only",
+      "scope": "hls/9e8d7c/",
+      "canonical": "goyce-media-v1\nhls/9e8d7c/\n1767225600\nportal_only",
+      "sig": "_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4",
+      "path": "/v1/2/1767225600/portal_only/_jobWEgJM2AAyZKkPh4hclG0SbYe55AYE_pciqBVFR4/hls/9e8d7c/720p/seg_00042.ts"
+    },
+    {
+      "name": "restricted (valid signature, must still be refused)",
+      "key": "aud/1a2b3c/track.m4a",
+      "depth": 0,
+      "exp": 1767225600,
+      "rights": "restricted",
+      "scope": "aud/1a2b3c/track.m4a",
+      "canonical": "goyce-media-v1\naud/1a2b3c/track.m4a\n1767225600\nrestricted",
+      "sig": "IJx1jlPhHB4ZC0cDJKIgtkrZGwU3TGBEaW9FKMg-cTM",
+      "path": "/v1/0/1767225600/restricted/IJx1jlPhHB4ZC0cDJKIgtkrZGwU3TGBEaW9FKMg-cTM/aud/1a2b3c/track.m4a"
+    }
+  ]
+}
