@@ -6,6 +6,7 @@ import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
 import { useInstrument } from '../features/instruments/api';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { isNotFound } from '../lib/apiErrors';
 import '../features/catalog/catalog.css';
 
@@ -23,6 +24,7 @@ export function InstrumentPage() {
         crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('nav.ashiqs.instruments'), to: paths.instruments() }, { label: ins.name }]}
         eyebrow={t('nav.ashiqs.instruments')}
         title={ins.name}
+        head={{ description: describe(t('nav.ashiqs.instruments'), ins.altNames.join(', '), ins.tradition) }}
       >
         <div className="phead-badges">
           <StatusBadge status={ins.sourceStatus} />

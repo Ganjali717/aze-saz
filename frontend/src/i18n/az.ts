@@ -20,6 +20,12 @@ export const az = {
   'search.category': 'Kateqoriya',
   'search.all': 'Hamısı',
   'search.submit': 'Axtar',
+  'search.eyebrow': 'Vahid axtarış',
+  'search.tooShort': 'Axtarış üçün ən azı 2 hərf yazın.',
+  'search.empty': '«{q}» üzrə heç nə tapılmadı.',
+  'search.emptyHint': 'Yazılışı yoxlayın və ya başqa kateqoriya seçin. ə/e, ö/o, ş/s fərqi nəzərə alınmır.',
+  'search.rateLimited': 'Çox sayda sorğu göndərildi. Bir neçə saniyədən sonra yenidən cəhd edin.',
+  'search.showAll': 'Hamısına bax',
 
   // Main navigation (TZ v2 §1: 9 sections)
   'nav.ashiqs': 'Aşıqlar',
@@ -83,7 +89,7 @@ export const az = {
   'home.hero.sazLink': 'Həftənin havası',
   'home.sazAlt': 'Saz — Göyçə aşıq sənətinin əsas aləti',
   'home.search.quick': 'Tez axtarış',
-  'home.search.note': 'ə/e, ö/o, ş/s fərqi nəzərə alınır',
+  'home.search.note': 'ə/e, ö/o, ş/s fərqi nəzərə alınmır',
   'home.quick.eyebrow': 'Sürətli giriş',
   'home.quick.title': 'İrsin qatları',
   'home.quick.text': 'Bir sənətkarın bioqrafiyasından onun ifa etdiyi havaya, havadan notlara və elmi mənbələrə — maksimum iki kliklə.',
@@ -302,8 +308,12 @@ export const az = {
   'ashiqs.sortNote': 'əlifba sırası ilə, «Aşıq» sözü nəzərə alınmadan',
 
 
+  'seo.ashiqSuffix': 'Göyçə aşıq mühiti',
   'notFound.title': '404',
-  'notFound.text': 'Səhifə tapılmadı.',
+  'serverError.title': '500',
+  'serverError.text': 'Səhifəni göstərmək mümkün olmadı. Bu, bizim tərəfdə olan xətadır.',
+  'serverError.reload': 'Səhifəni yenilə',
+  'notFound.text': 'Səhifə tapılmadı. Ünvanı yoxlayın və ya axtarışdan istifadə edin.',
   'notFound.home': 'Ana səhifəyə',
 } as const;
 

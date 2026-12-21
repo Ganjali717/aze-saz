@@ -7,6 +7,7 @@ import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 
@@ -21,7 +22,7 @@ export function PublicationPage() {
     <DetailState query={q}>
       {(p) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.library'), to: paths.library() }, { label: p.title }]} eyebrow={taxonomy('pub_type', p.type)} title={p.title}>
+          <PageHead crumbs={[{ label: t('nav.library'), to: paths.library() }, { label: p.title }]} eyebrow={taxonomy('pub_type', p.type)} title={p.title} head={{ type: 'article', description: describe(taxonomy('pub_type', p.type), p.authors.join(', '), p.year !== null && String(p.year), p.field) }}>
             <div className="phead-badges">
               <StatusBadge status={p.sourceStatus} />
               <RightsBadge rights={p.rights} />

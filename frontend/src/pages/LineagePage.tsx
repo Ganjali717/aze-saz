@@ -11,7 +11,7 @@ export function LineagePage() {
   const q = useLineage();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('nav.ashiqs.lineage') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs.lineage')}>
+      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('nav.ashiqs.lineage') }]} eyebrow={t('ashiqs.eyebrow')} title={t('nav.ashiqs.lineage')} head={{ description: t('lineage.lead') }}>
         <p className="phead-lead">{t('lineage.lead')}</p>
       </PageHead>
       {q.isError ? (

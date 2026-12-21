@@ -13,7 +13,7 @@ export function ArchivePage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('nav.archive'), to: paths.media() }, { label: t('nav.archive.digital') }]} eyebrow={t('nav.archive')} title={t('nav.archive.digital')}>
+      <PageHead crumbs={[{ label: t('nav.archive'), to: paths.media() }, { label: t('nav.archive.digital') }]} eyebrow={t('nav.archive')} title={t('nav.archive.digital')} head={{ description: t('archive.lead') }}>
         <p className="phead-lead">{t('archive.lead')}</p>
       </PageHead>
       <SimpleCatalog<ArchiveItem>

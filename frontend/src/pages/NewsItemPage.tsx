@@ -21,7 +21,7 @@ export function NewsItemPage() {
     <DetailState query={q}>
       {(n) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.news'), to: paths.news() }, { label: n.title }]} eyebrow={taxonomy('news_category', n.category)} title={n.title}>
+          <PageHead crumbs={[{ label: t('nav.news'), to: paths.news() }, { label: n.title }]} eyebrow={taxonomy('news_category', n.category)} title={n.title} head={{ type: 'article', description: n.lead }}>
             <div className="phead-badges">
               <span className="date">{formatDate(n.date, lang) ?? t('meta.dateUnknown')}</span>
               <StatusBadge status={n.sourceStatus} />

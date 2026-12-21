@@ -7,6 +7,7 @@ import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 
@@ -31,6 +32,7 @@ export function PlacePage() {
             ]}
             eyebrow={option('placeLevels', p.level)}
             title={p.name}
+            head={{ description: describe(option('placeLevels', p.level), p.chain.slice(1).map((c) => c.name).join(', '), t('seo.ashiqSuffix')) }}
           >
             <div className="phead-badges">
               <StatusBadge status={p.sourceStatus} />

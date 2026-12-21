@@ -6,6 +6,7 @@ import { PageHead } from '../../components/ui/PageHead';
 import { PlayerStub } from '../../components/ui/PlayerStub';
 import { Tabs } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
+import { absoluteUrl, describe } from '../../lib/head';
 import { useTabParam } from '../../lib/useTabParam';
 import { HavaTabContent, type HavaTab } from './HavaTabs';
 
@@ -18,9 +19,24 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
   const [tab, selectTab] = useTabParam(TAB_IDS);
   const c = hava.counts;
   const performers = hava.ashiqs.map((a) => a.displayName).join(', ');
+  const creators = hava.ashiqs.filter((a) => a.relation === 'created');
+  // schema.org MusicComposition; composer only for a recorded `created` link.
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicComposition',
+    name: hava.name,
+    ...(hava.altNames.length > 0 && { alternateName: hava.altNames }),
+    genre: t('havas.eyebrow'),
+    ...(creators.length > 0 && { composer: creators.map((a) => ({ '@type': 'Person', name: a.displayName, url: absoluteUrl(paths.ashiq(a.slug)) })) }),
+    ...(hava.description && { description: hava.description }),
+    url: absoluteUrl(paths.hava(hava.slug)),
+  };
   return (
     <article>
-      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group ?? t('nav.havas')} title={hava.name}>
+      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group ?? t('nav.havas')}
+        title={hava.name}
+        head={{ description: describe(t('havas.eyebrow'), hava.group, performers), jsonLd }}
+      >
         <div className="phead-badges">
           <StatusBadge status={hava.sourceStatus} />
           <RightsBadge rights={hava.rights} />

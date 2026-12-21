@@ -7,6 +7,7 @@ import { LinkedAshiqs } from '../../components/ui/LinkedAshiqs';
 import { PageHead } from '../../components/ui/PageHead';
 import { Tabs, type TabDef } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
+import { absoluteUrl, describe } from '../../lib/head';
 import { useLabels } from '../../lib/labels';
 import { useTabParam } from '../../lib/useTabParam';
 import { AshiqTabContent, type AshiqTab } from './AshiqTabs';
@@ -25,6 +26,19 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
   const { option, taxonomy } = useLabels();
   const [tab, selectTab] = useTabParam(TAB_IDS);
   const c = ashiq.counts;
+  // schema.org Person with known facts only (no invented dates or places).
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: ashiq.displayName,
+    ...(ashiq.altNames.length > 0 && { alternateName: ashiq.altNames }),
+    ...(ashiq.birthYear !== null && { birthDate: String(ashiq.birthYear) }),
+    ...(ashiq.deathYear !== null && { deathDate: String(ashiq.deathYear) }),
+    ...(ashiq.places[0] && { homeLocation: { '@type': 'Place', name: ashiq.places.map((p) => p.name).join(', ') } }),
+    ...(ashiq.bio && { description: ashiq.bio }),
+    jobTitle: option('ashiqRoles', ashiq.role),
+    url: absoluteUrl(paths.ashiq(ashiq.slug)),
+  };
   const tabs: TabDef[] = [
     { id: 'bio', label: t('profile.tab.bio') },
     { id: 'havalar', label: t('nav.havas'), count: c.havas },
@@ -36,7 +50,14 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
 
   return (
     <article className="profile">
-      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={option('ashiqRoles', ashiq.role)} title={ashiq.displayName}>
+      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={option('ashiqRoles', ashiq.role)}
+        title={ashiq.displayName}
+        head={{
+          type: 'profile',
+          description: describe(option('ashiqRoles', ashiq.role), ashiq.period, ashiq.places.map((p) => p.name).join(', '), t('seo.ashiqSuffix')),
+          jsonLd,
+        }}
+      >
         <div className="phead-badges">
           <StatusBadge status={ashiq.sourceStatus} />
           <RightsBadge rights={ashiq.rights} />

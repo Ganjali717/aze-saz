@@ -287,3 +287,20 @@ export interface Page extends Editorial {
   lead: string | null;
   body: string | null;
 }
+
+export type SearchCategory = 'ashiq' | 'hava' | 'sheir' | 'kitab' | 'meqale' | 'muhit' | 'yer' | 'media' | 'ders';
+
+export interface SearchHit {
+  kind: string;
+  slug: string;
+  title: string;
+  subtitle: string | null;
+  isSample: boolean;
+}
+
+export interface SearchResult {
+  query: string;
+  type: string | null;
+  total: number;
+  groups: { category: SearchCategory; total: number; items: SearchHit[] }[];
+}

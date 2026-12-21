@@ -1,15 +1,9 @@
-import { Link } from 'react-router-dom';
-import { useI18n } from '../i18n/context';
+import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 
 export function NotFoundPage() {
-  const { t } = useI18n();
   return (
-    <div className="page wrap not-found">
-      <h1>{t('notFound.title')}</h1>
-      <p className="muted">{t('notFound.text')}</p>
-      <Link className="btn" to="/">
-        {t('notFound.home')}
-      </Link>
+    <div className="page">
+      <NotFoundBlock />
     </div>
   );
 }

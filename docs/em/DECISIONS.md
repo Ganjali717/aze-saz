@@ -174,3 +174,26 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **[Dev, ждёт EM]** Карточки публикаций и медиа не дают ссылку на файл. Плеер и файлы — в M3.5, по allow-list прав.
 - **[Dev, ждёт EM]** Найдено при работе: фронт ошибочно ждал `NamedRef.name`, по контракту там `title` (`/instruments` в профиле, prev/next). Фронт исправлен, контракт не менялся.
 - **[Dev, ждёт EM]** Данные страниц `/goyce/*` и `/haqqinda/*` теперь тоже загружаются заранее (prefetch): LCP `/goyce/rayonlar` было 2.9 с, стало 1.7 с.
+
+## 2026-12-21 — M2.6 поиск, ошибки, SEO (решения Developer)
+
+- **[Dev, ждёт EM]** `/axtaris`:
+  - один запрос «Hamısı» (5 результатов на категорию) даёт и группы, и счётчики фасетов;
+  - фильтр — 7 категорий ТЗ (`type`); media и ders видны только в «Hamısı», потому что API не фильтрует по ним (enum `/search`);
+  - «Hamısına bax (N)» переключает на категорию (20 результатов);
+  - подсветка совпадения делается через `lib/azNormalize.ts` — те же правила свёртки, что в Go, проверены на общих `testdata/az` (case, fold);
+  - запрос короче 2 символов — подсказка; ответ 429 — понятное сообщение;
+  - страница поиска `noindex`.
+- **[Dev, ждёт EM]** Подсказка под поиском исправлена по смыслу: «ə/e, ö/o, ş/s fərqi nəzərə alınm**ı**r» (разница игнорируется). В прототипе было «alınır».
+- **[Dev, ждёт EM]** 404 — маршрут `*` и любой 404 от API на детальных страницах. 500 — `ErrorBoundary` вокруг страницы: ошибки рендера и сбой загрузки lazy-чанка после деплоя. В консоль пишутся только имя и текст ошибки, без URL и данных. Обе страницы `noindex`.
+- **[Dev, ждёт EM]** SEO на клиенте (`lib/head.ts`, через `PageHead`):
+  - `<title>` в формате «Страница — brand.name», description, canonical на `brand.siteUrl`, OG (site_name, locale az_AZ, image `/icon-512.png`);
+  - JSON-LD: Person у ашыга, MusicComposition у хавы; composer — только при связи `created`, неизвестные даты не выводятся;
+  - в M4 Go-сервер будет вставлять те же теги в `index.html` по маршруту (ARCHITECTURE §9), клиентский код останется для SPA-навигации.
+- **[Dev, ждёт EM]** `robots.txt` и `sitemap.xml` отдаёт Go (`internal/httpapi/seo.go`, вне `/api/v1` и OpenAPI):
+  - production — индексировать, `Sitemap: {BASE_URL}/sitemap.xml`;
+  - staging и development — `Disallow: /`;
+  - sitemap содержит разделы и все опубликованные записи, адреса абсолютные на `BASE_URL`; карта и `/redaksiya` в него не входят;
+  - таблицы путей в `service/sitemap.go` дублируют `paths.ts` и `features/about/pages.ts`, синхронность проверяет тест на ключевые URL;
+  - заголовок `X-Robots-Tag` для staging не ставил: это заголовки, решение за Infra/EM.
+- **[Dev, ждёт EM]** Вне EM-списка: Vite dev-прокси пропускает `/robots.txt` и `/sitemap.xml` к API.

@@ -650,3 +650,68 @@
 .prevnext + .rel-group {
   margin-top: 40px;
 }
+
+/* ---------- Search (M2.6) ---------- */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.chip-count {
+  margin-left: 4px;
+  font-size: 11px;
+  opacity: 0.75;
+}
+.chip:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.search-note {
+  margin: 0 0 20px;
+  font-size: 12px;
+}
+.hit-group + .hit-group {
+  margin-top: 30px;
+}
+.sec-head--tight {
+  margin-bottom: 12px;
+}
+.sec-head--tight h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 28px;
+}
+.hits {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hits li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+}
+.hits a:hover b {
+  color: var(--pom);
+}
+mark {
+  padding: 0 1px;
+  border-radius: 3px;
+  background: #f3e5c8;
+  color: inherit;
+}
+.actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}

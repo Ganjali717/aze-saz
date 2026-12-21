@@ -22,3 +22,10 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - `/seirler` с видом по темам; `/seir/:slug` со слоями текста (только существующие) и фактами. e2e главная → ашыг → хава.
 - Бюджеты: initial JS 81.8 KB gz; LCP 1.7–1.8 с (390, throttled); CLS 0.
 - [Dev, ждёт EM]: таблица паспортов, порядок слоёв, подписи фасетов из `limit=100`. Записана будущая задача M1.6 (импорт research).
+
+## M2.5 — разделы (PR #30, merged)
+
+- Kitabxana, media, rəqəmsal arxiv (списки и детали), Göyçə (6 подразделов, дерево mahal → rayon → kənd, карта «Tezliklə»), `/yer/:slug`, Tədris, Xəbərlər, Haqqında (6 страниц).
+- `SimpleCatalog`, `DetailState`; prefetch всех детальных и текстовых страниц; исправлен `NamedRef` (`title`).
+- Бюджеты: initial JS 83.8 KB gz; LCP 1.65–1.75 с (390, throttled); CLS 0.
+- [Dev, ждёт EM]: формы təqdim / əlaqə не сделаны (стоп-условие по безопасности), сопоставление URL со slug страниц.

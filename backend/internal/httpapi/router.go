@@ -27,6 +27,9 @@ type Options struct {
 	Ready        func(context.Context) map[string]error
 	TrustedProxy config.TrustedProxy
 	SearchLimit  RateLimit
+	// Env and BaseURL drive robots.txt and sitemap.xml (SEO, M2.6).
+	Env     config.Env
+	BaseURL string
 }
 
 // DefaultSearchLimit allows a typing user plenty of headroom: the search
@@ -139,6 +142,10 @@ func New(opts Options) http.Handler {
 		}
 		a.mux.Handle(rt.Method+" "+apiPrefix+rt.Pattern, h)
 	}
+	// Site-level SEO files live at the root, outside /api/v1 and the OpenAPI
+	// contract. Cached like public API responses.
+	a.mux.Handle("GET /robots.txt", http.HandlerFunc(a.robots))
+	a.mux.Handle("GET /sitemap.xml", cached(http.HandlerFunc(a.sitemap)))
 	a.mux.HandleFunc(fallbackPattern, a.fallback)
 
 	logger := opts.Logger

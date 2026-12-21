@@ -74,11 +74,12 @@ export default defineConfig({
     strictPort: true,
     fs: { allow: [repoRoot] },
     watch: usePolling ? { usePolling: true, interval: 300 } : undefined,
-    proxy: {
-      '/api': {
-        target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080',
-        changeOrigin: false,
-      },
-    },
+    proxy: Object.fromEntries(
+      // The API and the SEO files it serves (robots.txt, sitemap.xml).
+      ['/api', '/robots.txt', '/sitemap.xml'].map((p) => [
+        p,
+        { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080', changeOrigin: false },
+      ]),
+    ),
   },
 });

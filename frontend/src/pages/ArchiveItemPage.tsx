@@ -7,6 +7,7 @@ import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PrevNext } from '../components/ui/PrevNext';
 import { useI18n } from '../i18n/context';
+import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
@@ -20,7 +21,7 @@ export function ArchiveItemPage() {
     <DetailState query={q}>
       {(a) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.archive.digital'), to: paths.archive() }, { label: a.title }]} eyebrow={taxonomy('archive_type', a.type)} title={a.title}>
+          <PageHead crumbs={[{ label: t('nav.archive.digital'), to: paths.archive() }, { label: a.title }]} eyebrow={taxonomy('archive_type', a.type)} title={a.title} head={{ description: describe(t('nav.archive.digital'), taxonomy('archive_type', a.type), a.description) }}>
             <div className="phead-badges">
               <StatusBadge status={a.sourceStatus} />
               <RightsBadge rights={a.rights} />
