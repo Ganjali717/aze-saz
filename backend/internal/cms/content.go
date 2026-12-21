@@ -229,6 +229,11 @@ func (s *Service) Transition(ctx context.Context, p Principal, kind domain.Kind,
 	if !Can(p.Role, act) || (act == ActEdit && !CanEditKind(p.Role, kind)) {
 		return ItemDoc{}, ErrForbidden
 	}
+	if to == domain.WfPublished {
+		if err := ReadyToPublish(doc); err != nil {
+			return ItemDoc{}, err
+		}
+	}
 	if err := s.content.SetWorkflow(ctx, kind, id, to, s.now()); err != nil {
 		return ItemDoc{}, err
 	}
@@ -413,4 +418,17 @@ func Diff(old, cur ItemDoc) map[string]any {
 		}
 	}
 	return out
+}
+
+// ReadyToPublish is the rule of prototype v2: «Mənbə və hüquq sahələri
+// doldurulmadan material dərc edilə bilməz». Rights must be decided and at
+// least one source named. Editorial pages and sources themselves are exempt.
+func ReadyToPublish(doc ItemDoc) error {
+	if doc.Editorial.Rights == domain.RightsUnknown || doc.Editorial.Rights == domain.RightsPending {
+		return ValidationError{"rights must be decided before publishing"}
+	}
+	if doc.Kind != domain.KindPage && doc.Kind != domain.KindSource && len(doc.Editorial.SourceIDs) == 0 {
+		return ValidationError{"name at least one source before publishing"}
+	}
+	return nil
 }

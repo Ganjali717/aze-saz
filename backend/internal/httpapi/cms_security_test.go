@@ -287,7 +287,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 	// Workflow: only science_editor and super_admin publish.
 	for _, role := range cms.Roles {
 		e.repo.PutItem(cms.ItemDoc{Kind: domain.KindAshiq, ID: "ashiq-x", Workflow: domain.WfApproved,
-			Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen},
+			Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{"src-1"}},
 			Fields:    json.RawMessage(`{"id":"ashiq-x","slug":"x","displayName":"X"}`)})
 		s := sessions[role]
 		rec := e.do("POST", "/api/v1/cms/items/ashiq/ashiq-x/workflow", map[string]string{"to": "published"}, s[0], s[1])

@@ -7,11 +7,11 @@ import { TextPage } from '../features/about/TextPage';
 import { StatusBadge } from '../components/ui/Badges';
 import { brand } from '../config/brand';
 import { useI18n } from '../i18n/context';
+import { ContactForm, SubmitMaterialForm } from '../features/forms/PublicForms';
 import '../features/catalog/catalog.css';
 
-// «Haqqında» static pages (TZ v2 §3.İ). Public forms (submit material,
-// contact) are not built: they need a security review (EM stop rule) and
-// an API; the page text explains the channel meanwhile.
+// «Haqqında» static pages (TZ v2 §3.İ) with the public forms (M3) on
+// «Material təqdim etmək» and «Əlaqə».
 export function AboutPage() {
   const { t } = useI18n();
   const { page } = useParams();
@@ -39,7 +39,8 @@ export function AboutPage() {
         <div className="results">
           <TextPage slug={aboutPageSlug[current]} />
           {current === 'redaksiya' && <SourcePolicy />}
-          {(current === 'teqdim' || current === 'elaqe') && <p className="notice notice--info">{t('about.formSoon')}</p>}
+          {current === 'teqdim' && <SubmitMaterialForm />}
+          {current === 'elaqe' && <ContactForm />}
         </div>
       </div>
     </div>

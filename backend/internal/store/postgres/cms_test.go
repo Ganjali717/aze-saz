@@ -82,7 +82,7 @@ func TestCMSOnPostgres(t *testing.T) {
 		"period": "XX əsr", "glyph": "Y", "altNames": []string{}, "genres": []string{}}
 	raw, _ := json.Marshal(fields)
 	created, err := svc.Save(ctx, p, cms.ItemDoc{Kind: domain.KindAshiq, Fields: raw,
-		Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen}}, true)
+		Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{"src-test"}}}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
