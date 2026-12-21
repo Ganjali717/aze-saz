@@ -1,6 +1,6 @@
 # Утренний отчёт — ночной прогон 2026-12-21/22
 
-Обновляется после каждого этапа. Последняя правка: M3 (вход, CMS, формы).
+Обновляется после каждого этапа. Последняя правка: после M2.9 (main `decc437`).
 
 ## 1. От чистого clone до сайта (Windows)
 
@@ -13,27 +13,38 @@ powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
 docker compose up -d
 ```
 
-- Первый запуск занимает 3–5 минут: скачиваются образы, Go-модули и npm-пакеты. API сам делает `migrate → seed → import` (все найденные данные как черновики).
+- **Первый запуск: 5–10 минут.** Скачиваются образы, Go-модули и npm-пакеты. Затем API сам делает `migrate → seed → import` (все найденные данные как черновики) и `storage init`.
+- Демо-медиа обрабатываются в фоне ещё около 10 минут: 3 файла Wikimedia Commons и 12 синтетических «Nümunə». Видео Commons перекодируется дольше всего, ~8 минут. Пока идёт обработка, у материала нет плеера.
 - Сайт: http://localhost:5173. API: http://localhost:8080/api/v1/health.
-- Готовность проверяется так: `docker compose logs -f api` → строка `api listening`.
-- Остановить: `docker compose down`. Данные базы остаются в томе; удалить всё: `docker compose down -v`.
+- Готовность: `docker compose logs -f api` → строка `api listening`, затем строки `media processed`.
+- Остановить: `docker compose down`. База и медиа остаются в томах; удалить всё: `docker compose down -v`.
 
-**Запасной путь, если `dev-env.ps1` не сработал:** откройте Git Bash в папке проекта и выполните `sh scripts/dev-env.sh`, затем `docker compose up -d`.
+**Запасной путь, если `dev-env.ps1` не сработал:** Git Bash в папке проекта → `sh scripts/dev-env.sh`, затем `docker compose up -d`.
 
-`dev-env` создаёт `.env` со случайными паролями базы, ключом `AUTH_KEY` и тестовыми ключами Cloudflare Turnstile. Повторный запуск ничего не меняет, только дописывает недостающее. `.env` в git не попадает.
+`dev-env` создаёт `.env`:
+
+- случайные пароли базы;
+- `AUTH_KEY`;
+- ключи SeaweedFS;
+- `MEDIA_HMAC_SECRET`;
+- тестовые ключи Cloudflare Turnstile.
+
+Повторный запуск ничего не меняет, только дописывает недостающее. `.env` в git не попадает. CI на `windows-latest` проверяет, что все переменные на месте и секреты случайные.
+
+**Продакшен-путь** — API сам отдаёт собранный сайт: per-route `<title>`/meta, gzip, preload. Проверен в CI-джобе `e2e`, но вне Docker. В compose он ещё не прописан [Dev, ждёт EM]. Сейчас в `docker compose up` сайт отдаёт Vite.
 
 ## 2. Первый администратор и вход в CMS
 
-Администратор создаётся только из терминала. Пароль вводите вы, он не показывается при вводе:
+Администратор создаётся только из терминала. Пароль вводите вы, при вводе он не показывается:
 
 ```powershell
 docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role super_admin
 ```
 
-1. Дважды введите пароль: не короче 12 символов.
+1. Дважды введите пароль, не короче 12 символов.
 2. Команда один раз покажет **Setup key** и ссылку `otpauth://`.
-3. В Google Authenticator или Aegis: «+» → «Ввести ключ вручную» / «Enter a setup key». Тип — по времени (TOTP). Имя — любое, ключ — Setup key.
-4. Откройте http://localhost:5173/cms/login: e-mail, пароль и 6-значный код из приложения.
+3. В Google Authenticator или Aegis: «+» → «Ввести ключ вручную» / «Enter a setup key». Тип — по времени (TOTP). Имя любое, ключ — Setup key.
+4. Откройте http://localhost:5173/cms/login: e-mail, пароль и 6-значный код.
 
 Другие команды:
 
@@ -41,7 +52,7 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 - `… user.sh set-password --email …`;
 - `… user.sh reset-totp --email …` — если потерян телефон.
 
-После 5 неверных попыток вход блокируется на 1 минуту, следующие блокировки дольше. Можно просто подождать.
+После 5 неверных попыток вход блокируется на 1 минуту, следующие блокировки длиннее; достаточно подождать.
 
 Остальных редакторов тоже создаёт `user.sh create` с ролью `science_editor`, `content_editor` или `media_archivist`. Роль и активность меняются в CMS → «İstifadəçilər».
 
@@ -49,69 +60,137 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 
 | Раздел | Ссылка | Что должно быть |
 |---|---|---|
-| Главная | http://localhost:5173/ | герой, счётчики, seçilmişlər |
-| Aşıqlar | http://localhost:5173/ashiqlar | 42 ашыга из импорта (бейдж «Yoxlanılır» у черновиков), фильтры |
+| Главная | http://localhost:5173/ | герой, поиск, счётчики, seçilmişlər, анатомия саза |
+| Aşıqlar | http://localhost:5173/ashiqlar | ашыги из импорта (бейдж «Yoxlanılır» у черновиков), фильтры (на телефоне — drawer) |
 | Профиль Ələsgər | http://localhost:5173/ashiq/elesger | вкладки, связи, источники |
-| Havalar + плеер | http://localhost:5173/havalar | паспорта хав; **плеер с реальным аудио — после M3.5 (ещё не сделан)** |
-| Видео | http://localhost:5173/media | список; **воспроизведение — после M3.5** |
-| Elmi irs | http://localhost:5173/kitabxana | 640 публикаций |
+| Хава с плеером | http://localhost:5173/hava/goyce-gulu | плеер в шапке паспорта (синтетический «Nümunə») |
+| Аудио Commons | http://localhost:5173/media/saz-sesi-commons | плеер с волной, лицензия, автор, ссылка на источник |
+| Видео Commons | http://localhost:5173/media/saz-ve-baglama-hekayesi-commons | HLS-видео 480/720 (после ~8 мин обработки) |
+| Медиа-архив | http://localhost:5173/media | список; у `restricted` плеера нет |
+| Elmi irs | http://localhost:5173/kitabxana | публикации из импорта |
 | Göyçə | http://localhost:5173/goyce | факты, районы, хавы, фото Commons |
-| Поиск | Ctrl+K в шапке | оверлей, Enter → результаты |
-| Формы | http://localhost:5173/haqqinda/teqdim и /haqqinda/elaqe | отправка → заявка появляется в CMS → «Moderasiya» |
+| Поиск | Ctrl+K в шапке или http://localhost:5173/axtaris?q=Ələsgər | оверлей, результаты |
+| Формы | http://localhost:5173/haqqinda/teqdim, /haqqinda/elaqe | отправка → заявка в CMS → «Moderasiya» |
 | CMS: вход | http://localhost:5173/cms/login | e-mail + пароль + код |
-| CMS: материалы | /cms/material | KPI по статусам, поиск, фильтры, «İrəli → / ← Geri» |
-| CMS: редактор | клик по материалу | поля, «Redaksiya» (статус источника, права, заметка с `_research`), связи, workflow, история |
-| CMS: аудит | /cms/audit | каждое действие с «было / стало», экспорт JSON |
-| CMS: пользователи | /cms/istifadeci | роли, отключение (себя менять нельзя) |
-| CMS: настройки | /cms/ayarlar | seçilmişlər главной (порядок ↑/↓) |
+| CMS: материалы | http://localhost:5173/cms/material | KPI по статусам, поиск, фильтры, workflow |
+| CMS: редактор | клик по материалу | поля, права, источники, связи, история |
+| CMS: медиа | материал типа media → «Fayl» | загрузка файла → статус обработки → плеер |
+| CMS: модерация | http://localhost:5173/cms/moderasiya | заявки из форм |
+| CMS: аудит | http://localhost:5173/cms/audit | каждое действие с «было / стало», экспорт JSON |
+| CMS: пользователи | http://localhost:5173/cms/istifadeci | роли, отключение (себя менять нельзя) |
+| CMS: настройки | http://localhost:5173/cms/ayarlar | seçilmişlər главной |
 
-Скриншоты CMS и форм (1440 / 1024 / 390) — в PR M3, ветка `assets/pr-screenshots`.
+### Скриншоты
+
+Телефон (390 px) и планшет (820 px), сняты с чистого clone на реальных данных Postgres:
+
+| | Телефон | Планшет |
+|---|---|---|
+| Главная | [phone-home](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-home.png) | [tablet-home](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-home.png) |
+| Aşıqlar | [phone-ashiqlar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-ashiqlar.png) | [tablet-ashiqlar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-ashiqlar.png) |
+| Ələsgər | [phone-elesger](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-elesger.png) | [tablet-elesger](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-elesger.png) |
+| Хава + плеер | [phone-hava](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-hava.png) | [tablet-hava](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-hava.png) |
+| Медиа | [phone-media](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-media.png) | [tablet-media](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-media.png) |
+
+CMS (1440 / 1024 / 390), ветка `assets/pr-screenshots`, папка `m3/`:
+
+- [materiallar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/desk-1440.png);
+- [redaktor](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/editor-1440.png);
+- [moderasiya](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/inbox-1440.png);
+- [audit](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/audit-1440.png);
+- [giriş](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/login-1440.png);
+- CMS на телефоне: [desk-390](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/desk-390.png).
+
+Медиа, папка `m35/`:
+
+- [аудио](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-audio-1440.png);
+- [видео](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-video-1440.png);
+- [restricted без плеера](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-restricted-1440.png).
 
 ## 4. Теги demo-N
 
-Пушить теги в этой среде нельзя: прокси отвечает 403. Создайте их утром одной командой из таблицы:
+Пушить теги в этой среде нельзя: прокси отвечает 403. Создайте их одной командой:
 
-| Тег | SHA (main) | Что входит |
-|---|---|---|
-| demo-1 | — (заполняется после мержа M3) | M2.7, M2.7.1, M1.6, M2.8, M3 |
+| Тег | SHA (main) | Что входит | Проверено с чистого clone |
+|---|---|---|---|
+| demo-1 | `50208ab` | M2.7, M2.7.1, M1.6, M2.8, M3 (вход, CMS, формы) | да: health, сайт, CMS 401, форма 202 |
+| demo-2 | `15a45a2` | + M3.5 (SeaweedFS, ffmpeg, HLS, плееры, демо-медиа Commons) | да: стек поднялся, медиа обрабатываются |
+| demo-3 | `decc437` | + per-route head (M4), M2.9 адаптивность, e2e/axe/Lighthouse в CI, gzip | да: health 200, сайт 200, API 200, CMS 401, медиа в обработке |
 
 ```sh
-git fetch origin && git tag demo-1 <SHA> && git push origin --tags
+git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag demo-3 decc437 && git push origin --tags
 ```
 
 ## 5. Состояние
 
-**Сделано полностью (в main):** M2.7, M2.7.1, M1.6, M2.8.
+**В main, CI полностью зелёный:** M2.7, M2.7.1, M1.6, M2.8, M3 (#46), M3.5 (#47), per-route head (#48), M2.9 (#49).
 
-**В работе / в ветках:**
+Lighthouse mobile (CI-джоба `e2e`, порог 0.9 не ослаблялся):
 
-- `feat/m3-auth` — M3: вход, CMS, формы. Мержится только при полностью зелёном CI.
-- `feat/m2.9-responsive` — адаптивность. Playwright-проверки и axe зелёные локально. Lighthouse mobile держится на 84–90 для главной и списка ашыгов, поэтому ветка ждёт per-route head (порядок EM).
+- главная 97–98;
+- список ашыгов 89/90/95 (медиана 90 — впритык, см. проблемы);
+- профиль 94–95;
+- хава 94–96;
+- accessibility 100, CLS 0.
 
-**Не сделано из расширенного объёма CMS (EM, ночное задание),** честно:
+Playwright на всех ширинах + axe: 366/366.
 
-- блочный редактор страниц;
-- редактор меню, футера и топбара;
-- переопределение текстов интерфейса;
-- версии с восстановлением и корзина;
+**В ветках:** незаконченных веток нет. `chore/dryrun-base` — остаток сухого прогона, её удалит EM.
+
+**Не сделано, честно.**
+
+Из расширенного объёма CMS:
+
+- блочный редактор страниц и главной с drag-and-drop;
+- редактор меню / мега-меню / футера / топбара;
+- переопределение текстов интерфейса AZ/EN/RU;
+- версии с diff и восстановлением, корзина;
 - публикация по расписанию;
-- приглашения по ссылке и отзыв сессий из UI;
-- SEO-поля и 301-редиректы;
-- настройки сайта;
-- дашборд с битыми ссылками;
-- импорт/экспорт CSV;
+- приглашение по одноразовой ссылке, сброс 2FA и отзыв сессий из UI (сейчас только CLI);
+- SEO-поля материала, менеджер 301, пересборка sitemap;
+- настройки сайта (контакты, соцсети, баннер, режим обслуживания);
+- дашборд;
+- импорт/экспорт CSV/JSON с dry-run;
 - слияние дублей;
-- массовые действия и автосохранение.
+- глобальный поиск, массовые действия, автосохранение, предупреждение о несохранённом, предпросмотр;
+- в медиатеке: замена файла, подписи, фокус-точка, «где используется».
 
-Что есть: CRUD всех типов через форму по полям, связи, workflow, аудит, входящие, пользователи, seçilmişlər.
+Есть сейчас:
+
+- CRUD всех типов через форму по полям;
+- связи;
+- права и источники;
+- workflow;
+- аудит с diff и экспортом;
+- входящие;
+- пользователи;
+- seçilmişlər;
+- загрузка медиа со статусом обработки.
+
+Из M4:
+
+- SSR / JSON-LD для поисковиков (сейчас только per-route meta);
+- CSP с nonce;
+- k6 smoke 200 VU;
+- раздел README «Demo на Windows» (сейчас инструкции только здесь).
+
+Из M3.5:
+
+- ClamAV в compose (без него PDF не проходит в публичный бакет, аудио и видео идут);
+- перенос объектов между бакетами при смене прав.
 
 **Известные проблемы:**
 
-- Плееры и медиа появятся только после M3.5.
-- Turnstile на формах грузит скрипт с challenges.cloudflare.com: без интернета кнопка «Göndər» неактивна.
-- Изображения Commons грузятся напрямую с upload.wikimedia.org.
+- Видео Commons обрабатывается ~8 минут при первом старте. Синтетические «Nümunə» стоят в очереди за ним, поэтому плееры появляются не сразу.
+- Turnstile грузит скрипт с challenges.cloudflare.com: без интернета кнопка «Göndər» неактивна.
+- Изображения Göyçə грузятся напрямую с upload.wikimedia.org.
+- Lighthouse списка ашыгов: медиана ровно 90 локально, в CI прошло. Если начнёт мигать, следующий шаг: `content-visibility` для карточек ниже первого экрана, как на главной. Порог не трогать.
+- [Dev, ждёт EM] В seed синтетические материалы подписаны участниками «Aşıq Ə.», «Aşıq M.», «Aşıq İ.» — это seed-ашыги с бейджем «Nümunə». Но инициалы можно принять за реальных мастеров (Ə. ≈ Ələsgər). Предлагаю переименовать seed-ашыгов в явно вымышленные «Nümunə aşıq 1/2/3».
+- В dev-режиме (`docker compose up`) сайт отдаёт Vite, поэтому per-route `<title>` и preload там не видны.
 
 ## 6. Нужен доступ / одобрение
 
-- Пуш тегов (`git push origin <tag>`) и удаление веток на GitHub прокси этой среды не пропускает. Нужно сделать вручную: теги — по таблице выше; ветку `chore/dryrun-base` (остаток сухого прогона) удалит EM.
+- Пуш тегов и удаление веток на GitHub прокси этой среды не пропускает. Теги — командой из раздела 4. Ветку `chore/dryrun-base` удалит EM.
 - Создать тестового администратора в своей dev-базе для скриншотов auto mode не разрешил. Скриншоты CMS сняты на подменённых ответах API, а весь путь входа проверен интеграционными тестами на Postgres.
+- Commons API из этой среды отвечает rate limit, `upload.wikimedia.org` из shell — 429. Внутри контейнера api все 3 файла скачались. Лицензия и автор каждого файла взяты со страницы файла.
+- [Dev, ждёт EM] Продакшен-путь в compose: собрать `frontend/dist` и отдать его через `WEB_DIR` контейнера api. Нужно решение, делать ли это частью `docker compose up` по умолчанию.
