@@ -1,0 +1,26 @@
+import type { QueryClient } from '@tanstack/react-query';
+import { matchPath } from 'react-router-dom';
+import { queries } from '../api/queries';
+
+// Prefetch failures are ignored: the page's own query reports errors.
+const noop = () => undefined;
+
+// On the first load, start the page's main API request together with the
+// lazy page chunk instead of after it (cuts one round trip off LCP).
+const table: [pattern: string, run: (client: QueryClient, params: Record<string, string | undefined>) => Promise<void>][] = [
+  ['/', (c) => Promise.all([c.query(queries.home()).then(noop, noop), c.query(queries.instrument('saz')).then(noop, noop)]).then(() => undefined)],
+  ['/ashiq/:slug', (c, p) => (p.slug ? c.query(queries.ashiq(p.slug)).then(noop, noop) : Promise.resolve())],
+  ['/ashiqlar/ustad-sagird', (c) => c.query(queries.lineage()).then(noop, noop)],
+  ['/ashiq-aletleri/:slug', (c, p) => (p.slug ? c.query(queries.instrument(p.slug)).then(noop, noop) : Promise.resolve())],
+];
+
+export function prefetchForPath(client: QueryClient, pathname: string): void {
+  client.query(queries.meta()).then(noop, noop);
+  for (const [pattern, run] of table) {
+    const m = matchPath(pattern, pathname);
+    if (m) {
+      void run(client, m.params);
+      return;
+    }
+  }
+}

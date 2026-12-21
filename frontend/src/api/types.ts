@@ -114,3 +114,90 @@ export interface Instrument extends Editorial {
   parts: InstrumentPart[];
   images: string[];
 }
+
+export interface FacetValue {
+  value: string;
+  count: number;
+}
+
+// Keyset-paginated list (ARCHITECTURE §6): facets are disjunctive — counts
+// for a facet ignore that facet's own filter.
+export interface ListPage<T> {
+  items: T[];
+  total: number;
+  facets: Record<string, FacetValue[]>;
+  nextCursor: string | null;
+}
+
+export interface NamedRef {
+  slug: string;
+  name: string;
+}
+
+export interface AshiqDetail extends AshiqCard {
+  letter: string;
+  altNames: string[];
+  birthYear: number | null;
+  deathYear: number | null;
+  bio: string | null;
+  portrait: string | null;
+  teachers: LinkedAshiq[];
+  students: LinkedAshiq[];
+  family: LinkedAshiq[];
+  instruments: NamedRef[];
+  counts: { poems: number; havas: number; media: number; publications: number; sources: number; links: number };
+}
+
+export type HavaRelation = 'created' | 'performed' | 'attributed';
+
+export interface LinkedHava extends HavaCard {
+  relation: HavaRelation;
+  relationStatus: SourceStatus;
+}
+
+export interface PoemText {
+  original: string | null;
+  transcription: string | null;
+  normalized: string | null;
+  published: string | null;
+  variants: unknown[];
+}
+
+export interface Poem extends Editorial {
+  id: string;
+  slug: string;
+  title: string;
+  genre: string;
+  topic: string | null;
+  isEpic: boolean;
+  chapters: string[];
+  text: PoemText;
+  author: AshiqRef | null;
+  hava: HavaRef | null;
+}
+
+export interface Source extends Editorial {
+  id: string;
+  title: string;
+  type: string | null;
+  citation: string | null;
+  url: string | null;
+}
+
+export interface Lineage {
+  nodes: AshiqCard[];
+  edges: { from: string; to: string; type: 'teacher_of' | 'family_of'; status: SourceStatus }[];
+}
+
+export interface Place extends Editorial {
+  id: string;
+  slug: string;
+  name: string;
+  historicalName: string | null;
+  modernName: string | null;
+  level: 'mahal' | 'rayon' | 'kend';
+  parentId: string | null;
+  mapX: number | null;
+  mapY: number | null;
+  chain: PlaceRef[];
+}
