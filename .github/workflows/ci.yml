@@ -39,6 +39,73 @@ jobs:
       - name: build
         run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::7} -X main.commit=${GITHUB_SHA::7}" -o /tmp/api ./cmd/api
 
+  # PostgreSQL adapter (M1.5): migrations, store contract, item_fields vs
+  # derive, cascade deletes, role privileges and API parity with the memory
+  # store, against a throwaway postgres:18 container. Also checks that the
+  # sqlc-generated code matches the queries.
+  postgres:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          # Throwaway CI container on localhost: no superuser password to leak.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      SQLC_VERSION: 1.31.1
+      # Pinned on first download (TOFU): sqlc publishes no checksums (DECISIONS).
+      SQLC_SHA256: 497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: sqlc diff
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/sqlc.tgz" "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz"
+          echo "${SQLC_SHA256}  $RUNNER_TEMP/sqlc.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/sqlc.tgz" -C "$RUNNER_TEMP" sqlc
+          "$RUNNER_TEMP/sqlc" diff
+      - name: roles and test database (same script as the dev stack)
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          POSTGRES_USER: postgres
+          DB_NAME: goyce_test
+        run: |
+          migrator_pw="$(openssl rand -hex 24)"; app_pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$migrator_pw"; echo "::add-mask::$app_pw"
+          DB_MIGRATOR_PASSWORD="$migrator_pw" DB_APP_PASSWORD="$app_pw" sh ../scripts/postgres-init/01-roles.sh
+          {
+            echo "TEST_DATABASE_URL=postgres://goyce_migrator:${migrator_pw}@localhost:5432/goyce_test?sslmode=disable"
+            echo "TEST_APP_DATABASE_URL=postgres://goyce_app:${app_pw}@localhost:5432/goyce_test?sslmode=disable"
+          } >> "$GITHUB_ENV"
+      - name: postgres tests
+        run: go test -race -count=1 -v ./internal/store/postgres/ 2>&1 | tee "$RUNNER_TEMP/pg.log"; test "${PIPESTATUS[0]}" -eq 0
+        shell: bash
+      - name: no postgres test was skipped
+        run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/pg.log\""
+      - name: migrate and seed commands
+        run: |
+          export MIGRATE_DATABASE_URL="$TEST_DATABASE_URL" DATABASE_URL="$TEST_APP_DATABASE_URL"
+          go run ./cmd/api migrate up
+          go run ./cmd/api migrate status
+          go run ./cmd/api seed
+          go run ./cmd/api seed
+
   frontend:
     runs-on: ubuntu-latest
     permissions:
