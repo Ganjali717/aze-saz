@@ -36,3 +36,11 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - SEO: title, description, canonical, OG и JSON-LD (Person, MusicComposition) через `PageHead`; Go отдаёт `robots.txt` (индексация только в production) и `sitemap.xml`.
 - Бюджеты: initial JS 85.5 KB gz; LCP поиска 1.8 с (390, throttled); CLS 0.
 - [Dev, ждёт EM]: SEO на клиенте до M4, `X-Robots-Tag` оставлен Infra, текст подсказки поиска («nəzərə alınmır»).
+
+## M1.5 — PostgreSQL (PR #34, merged; PR #32 closed)
+
+- PostgreSQL 18: goose-схема `items` + `item_fields` + типизированные таблицы (CASCADE), адаптер на sqlc/pgx, общий `store/derive`. Команды `api serve | migrate up/down/status | seed`. Dev: migrate → seed → serve, `make test-pg`.
+- Тесты на живом Postgres: контракт storetest, item_fields = derive, каскадное удаление, идемпотентный load, `goyce_app` без DDL, паритет API с memory. CI-задание `postgres` с `sqlc diff` (sha256-пин).
+- PR #32 закрыт: GitGuardian поймал фейковые DSN в тестах. Ветка пересобрана без них в истории (#34).
+- [Dev, ждёт EM]: fallback на память без `DATABASE_URL` в dev/staging, `seed` под `goyce_app`, trust-аутентификация у Postgres в CI.
+- Следующее: M1.6 — импорт research-пакетов (задача EM от 2026-12-21).
