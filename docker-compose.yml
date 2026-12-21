@@ -32,6 +32,9 @@ services:
     working_dir: /repo
     command: ["sh", "scripts/dev-web.sh"]
     environment:
+      # Only the public Turnstile site key reaches the web container (compose
+      # reads it from .env; dev: Cloudflare's test key). No secrets here.
+      VITE_TURNSTILE_SITEKEY: ${VITE_TURNSTILE_SITEKEY:-}
       # The repo root is mounted (not only frontend/) so the @assets alias to ../assets resolves.
       API_PROXY_TARGET: http://api:8080
       VITE_USE_POLLING: "true"

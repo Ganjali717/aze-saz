@@ -27,17 +27,9 @@ import {
   PoemsPage,
   PublicationPage,
   SearchPage,
-  SectionStubPage,
+  CmsPage,
 } from './lazyPages';
 
-const stub = <SectionStubPage />;
-
-// Section routes are stubs until their M2.x stage replaces them.
-// Paths mirror app/paths.ts.
-const sectionPaths = [
-  'cms',
-  'cms/login',
-];
 
 export const routes: RouteObject[] = [
   {
@@ -69,7 +61,7 @@ export const routes: RouteObject[] = [
       { path: 'xeberler/:slug', element: <NewsItemPage /> },
       { path: 'haqqinda/:page', element: <AboutPage /> },
       { path: 'axtaris', element: <SearchPage /> },
-      ...sectionPaths.map((path) => ({ path, element: stub })),
+      { path: 'cms/*', element: <CmsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

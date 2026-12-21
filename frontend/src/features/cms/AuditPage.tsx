@@ -1,0 +1,98 @@
+import { useInfiniteQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { paths } from '../../app/paths';
+import { useI18n } from '../../i18n/context';
+import { useLabel } from './msg';
+import { cms, type AuditEntry, type Principal } from './api';
+
+// «Audit tarixçəsi»: append-only journal, newest first, with diffs.
+export function AuditPage({ user }: { user: Principal }) {
+  const { t } = useI18n();
+  const lbl = useLabel();
+  const allowed = user.role === 'super_admin' || user.role === 'science_editor';
+  const q = useInfiniteQuery({
+    queryKey: ['cms', 'audit', 'all'],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => cms<{ items: AuditEntry[] }>('GET', `/cms/audit${pageParam ? `?before=${String(pageParam)}` : ''}`),
+    getNextPageParam: (last) => (last.items.length === 100 ? last.items[last.items.length - 1]?.id : undefined),
+    enabled: allowed,
+  });
+  if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
+  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const exportJSON = () => {
+    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'audit.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  return (
+    <div className="panel">
+      <div className="cms-bar">
+        <h2>{t('cms.nav.audit')}</h2>
+        <button type="button" className="btn light sm" onClick={exportJSON} disabled={items.length === 0}>
+          {t('cms.export')}
+        </button>
+      </div>
+      <div className="audit audit--page">
+        {items.map((e) => (
+          <details key={e.id}>
+            <summary>
+              <time dateTime={e.at}>{new Date(e.at).toLocaleString('az')}</time> · <b>{e.actor || '—'}</b> · {lbl(`cms.action.${e.action}`, e.action)}
+              {e.entityKind && e.entityId && e.entityKind !== 'user' && e.entityKind !== 'submission' && e.entityKind !== 'featured' ? (
+                <>
+                  {' · '}
+                  <Link to={`${paths.cms()}/material/${e.entityKind}/${encodeURIComponent(e.entityId)}`}>{e.entityId}</Link>
+                </>
+              ) : e.entityId ? (
+                ` · ${e.entityId}`
+              ) : null}
+            </summary>
+            <DiffView diff={e.diff} />
+          </details>
+        ))}
+        {q.isSuccess && items.length === 0 && <p className="muted">{t('cms.noHistory')}</p>}
+      </div>
+      {q.hasNextPage && (
+        <button type="button" className="btn light sm" onClick={() => void q.fetchNextPage()}>
+          {t('cms.more')}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function show(v: unknown) {
+  if (v === null || v === undefined) return '—';
+  return typeof v === 'string' ? v : JSON.stringify(v);
+}
+
+// Was / became per field. Values are shown as text, never as HTML.
+export function DiffView({ diff }: { diff?: Record<string, unknown> }) {
+  const { t } = useI18n();
+  if (!diff || Object.keys(diff).length === 0) return null;
+  return (
+    <table className="t diff">
+      <thead>
+        <tr>
+          <th scope="col">{t('cms.diff.field')}</th>
+          <th scope="col">{t('cms.diff.was')}</th>
+          <th scope="col">{t('cms.diff.now')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {Object.entries(diff).map(([k, v]) => {
+          const pair = Array.isArray(v) && v.length === 2 ? v : [undefined, v];
+          return (
+            <tr key={k}>
+              <th scope="row">{k}</th>
+              <td>{show(pair[0])}</td>
+              <td>{show(pair[1])}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

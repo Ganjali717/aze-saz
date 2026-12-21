@@ -63,3 +63,26 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 
 - Одна строка: логотип «Göyçə Aşıq Məktəbi», 9 пунктов (у «Haqqında» без ▼), круглые кнопки «Axtarış (Ctrl+K)» и «Redaktor girişi» → `/cms/login`; ниже 1240 px — бургер. Поиск — оверлей (Ctrl+K, «/», ESC, фокус-ловушка, Hamısı + 7).
 - Бренд по исправлению EM: название из ТЗ v2 — только в топбаре; тесты, что строки бренда живут только в `brand.ts`. Скриншоты в PR: прототип и портал рядом на 1440/1280/1024/390.
+
+## M2.8 — раздел Göyçə на реальных данных (PR #43, merged)
+
+- «Ümumi məlumat», «Aşıq məclisləri» — факты со сносками и раскрывающимися списками. «Rayonlar» — 5 районов, сёла с числом ашыгов. `/yer/{slug}` — названия, координаты, связанные ашыги. «Mədəni mühit» — 23 хавы Göyçə. «Tarixi fotoşəkillər» — галерея Commons с автором и лицензией.
+
+## M3 — вход, CMS, формы (PR —, в работе)
+
+- **Бэкенд:**
+  - argon2id + обязательный TOTP, сессии на сервере, CSRF, блокировка по аккаунту и IP, `api user create|set-password|reset-totp|list`;
+  - CMS API: список всех статусов, элемент, сохранение, workflow, связи, featured, аудит с diff, пользователи, входящие;
+  - формы `POST /submissions` и `/contact`.
+- **Фронтенд:**
+  - `/cms` по прототипу (отдельный lazy-чанк): вход, «Materiallar» с KPI и workflow, редактор, «Moderasiya», «Audit tarixçəsi», «İstifadəçilər», «Ayarlar»;
+  - формы «Material təqdim et» и «Əlaqə» с Turnstile.
+- **Тесты безопасности в CI:**
+  - вход без TOTP, повтор кода, брутфорс → 429;
+  - матрица роль × маршрут (401/403);
+  - CSRF и Origin;
+  - черновики не видны на production-конфиге;
+  - формы: Turnstile, honeypot, согласие, лимиты, rate limit;
+  - в логах нет секретов;
+  - PG-тесты полного пути и журнала только на дописывание.
+- **Windows:** `scripts/dev-env.ps1` и CI-джоба на `windows-latest`.
