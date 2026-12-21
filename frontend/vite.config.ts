@@ -57,6 +57,9 @@ export default defineConfig({
     }),
   ],
   build: {
+    // Fonts stay files: inlined they would bloat the render-blocking CSS and
+    // need data: in the CSP font-src.
+    assetsInlineLimit: (file) => (file.endsWith('.woff2') ? false : undefined),
     rolldownOptions: {
       output: {
         codeSplitting: {
