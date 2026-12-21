@@ -1,6 +1,8 @@
-# Инфраструктура портала — план
+# Инфраструктура портала goycheashig.az — план
 
-> Статус: **I0 принят EM 21.12.2026, I1 и PLAN v4 приняты.** Версия 5: медиа разделены по правам — `goyce-public` (open) раздаётся напрямую с custom domain R2, `goyce-protected` (portal_only) — через Worker с HMAC; ClamAV только для файлов без перекодирования; ротация ключа деплоя и проверка `github.ref` (решения EM, раздел 10).
+> Видимое имя портала в этом плане не пишется: оно живёт в конфиге (`frontend/src/config/brand.ts`, на сервере — `SITE_NAME` в `/etc/goyce/app.env`) и может меняться. Текущее имя по решению заказчика: «Göyçə Aşıq Mühiti — Mədəni İrs Portalı».
+
+> Статус: **I0, I1 и PLAN v5 приняты EM 21.12.2026.** Версия 6: restricted — presigned R2 URL из CMS API; токен purge ротируется вместе с ключом деплоя; PostgreSQL 18 (ADR-0002); имя портала — только из конфига; сверка с `docs/SECURITY.md` (раздел 12).
 > Домен: **goycheashig.az** (prod), **staging.goycheashig.az** (staging).
 > Обязательный документ: `docs/SECURITY.md` (ведёт Developer, меняется с согласия EM). Этот план его не заменяет, а реализует инфраструктурную часть.
 > Цены проверены 20–21.12.2026. Перед оплатой сверить с корзиной.
@@ -15,7 +17,7 @@
   - `goyce-masters` — оригиналы, private, **никогда не отдаются**;
   - `goyce-public` — веб-версии с `rights=open`: **custom domain R2 `cdn.goycheashig.az` + кэш на краю, без Worker** (не расходует лимит Workers);
   - `goyce-protected` — веб-версии с `rights=portal_only`: **Worker на `media.goycheashig.az`** проверяет HMAC-токен от Go API (key, rights, exp ≤ 15 мин) и отдаёт с Range и кэшем;
-  - `restricted` — **ни в одном из публичных бакетов**; у staging свои бакеты.
+  - `restricted` — **ни в одном из публичных бакетов**. Редакторы получают их по **presigned R2 URL (TTL 5 мин)** от CMS API после auth, напрямую из R2 — в обход CDN зоны и VPS; у staging свои бакеты.
   На VPS остаются только БД, карантин и временные файлы перекодирования. Видео и большие файлы раздаются из R2, а не с origin, как того требуют условия CDN Cloudflare.
 - Бэкапы: restic → **Backblaze B2** (БД), ключ сервера без `deleteFiles`, prune вручную раз в месяц. Оригиналы из `goyce-masters` → B2 через `rclone copy` ежедневно, только добавление. Скрытые версии хранятся 30 дней.
 - Стоимость **≈ 200–230 ₼/год** без НДС. Резерв ≈ 70 ₼ не расходуем.
@@ -33,7 +35,7 @@ flowchart LR
     CFD[cloudflared] -->|docker-сеть edge| C[Caddy :8080, не опубликован<br/>заголовки, staging basic auth]
     C --> AP[api prod]
     C --> AS[api staging]
-    AP --> PP[(postgres prod<br/>после ADR-0002)]
+    AP --> PP[(postgres 18 prod)]
     AS --> PS[(postgres staging)]
     AP --> Q[/карантин + temp/]
     W[media-worker, фоновая очередь<br/>clamscan → ffmpeg, 1 задача] --> Q
@@ -149,10 +151,11 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 | Cloudflare API token | Только зона `goycheashig.az` и аккаунт: DNS Edit, Zone Settings Edit, WAF/Firewall Edit, Cloudflare Tunnel Edit, Access: Apps and Policies Edit. Срок 90 дней | Локально у Infra на время I2, после I2 отзывается | I2 |
 | GHCR | `GITHUB_TOKEN` в Actions. **На сервере кредов нет** | — | I3 |
 | R2 для приложения и media-worker | R2 API token «Object Read & Write» **только на `goyce-masters`, `goyce-public`, `goyce-protected`** (staging — отдельный токен на свои бакеты). Нужен и api (перенос объекта при смене rights), и воркеру | `/etc/goyce/r2.env`, 600 | M3.5 / I2 |
+| R2 presign для restricted | Отдельный R2 API token **только чтение** `goyce-masters` (и `goyce-restricted`, если EM и Developer выделят бакет). Им api подписывает URL на 5 минут | `/etc/goyce/r2-presign.env`, 600 | M3.5 / I2 |
 | R2 для бэкапа | R2 API token «Object Read only» **только на `goyce-masters`** | `/etc/goyce/backup.env`, 600 | I4 |
 | HMAC-секрет медиа | Общий секрет Go API и Worker (≥ 32 байта), свой для prod и staging | Сервер: `/etc/goyce/app.env`, 600; Worker: `wrangler secret` | I2 |
 | Wrangler (деплой Worker) | API token: Workers Scripts Edit + Workers R2 Storage Edit + Workers Routes Edit, только этот аккаунт и зона | Repository secret `CF_WORKERS_TOKEN` | I2 |
-| Purge кэша | API token **только Zone → Cache Purge** для `goycheashig.az`. Два экземпляра: в CI (purge после деплоя prod) и на сервере (purge URL при смене rights у объекта) | Repository secret `CF_PURGE_TOKEN`; сервер `/etc/goyce/app.env`, 600 | I2 |
+| Purge кэша | API token **только Zone → Cache Purge** для `goycheashig.az`. Два экземпляра: в CI (purge после деплоя prod) и на сервере (purge URL при смене rights у объекта). **Ротация вместе с ключом деплоя — каждые 6 месяцев** (решение EM) | Repository secret `CF_PURGE_TOKEN`; сервер `/etc/goyce/app.env`, 600 | I2 |
 | B2 | Ключ сервера (без `deleteFiles`) / админ-ключ | `/etc/goyce/backup.env`, 600 / менеджер паролей | I4 |
 | GitHub Secrets | `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID/SECRET` | Repository secrets (решение EM 10.5); **ротация ключа деплоя каждые 6 месяцев** (8.3) | I3 |
 
@@ -251,13 +254,13 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 1. `deploy-build.yml`: сборка на push в `main` и на тег `vX.Y.Z` → GHCR `:sha-<short>` / `:vX.Y.Z` (`GITHUB_TOKEN`, `packages: write`).
 2. В том же workflow: **Trivy** по образу (`--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1`) и по `infra/compose/*.yml` и Dockerfile (misconfig). **SBOM** через **syft** (SPDX JSON) прикладывается к артефактам сборки, а для тега — к GitHub Release.
 3. `_deploy.yml` (reusable): на раннере `docker pull` через `GITHUB_TOKEN` → `tailscale/github-action` (`tag:ci`, эфемерный узел) → `docker save | gzip | ssh deploy@<tailnet-host> load` → `ssh deploy@… deploy <env> <tag>`.
-4. На сервере `goyce-deploy`: запоминает текущий тег → `docker compose up -d` → ждёт 200 от `/api/v1/health` до 60 с → при провале откатывается на предыдущий тег и падает с ошибкой. После успеха на сервере остаются **последние 5 тегов**; запущенные теги не удаляются никогда.
+4. На сервере `goyce-deploy`: запоминает текущий тег → **миграции БД** отдельным одноразовым контейнером под ролью миграций (DDL); приложение работает под ролью без DDL (SECURITY.md §6) → `docker compose up -d` → ждёт 200 от `/api/v1/health` до 60 с → при провале откатывается на предыдущий тег и падает с ошибкой. После успеха на сервере остаются **последние 5 тегов**; запущенные теги не удаляются никогда.
 5. **Триггеры и проверка `github.ref`** (решение EM): у deploy-workflow **нет** триггеров `pull_request`, `pull_request_target` и `workflow_run` из чужих веток.
    - `deploy-staging.yml`: `on: push: branches: [main]`; первая проверка в job — `github.ref == 'refs/heads/main'`, иначе выход.
    - `deploy-prod.yml`: `workflow_dispatch`, запускается **с тега** («Use workflow from» → `vX.Y.Z`). Проверки в job: `github.ref` соответствует `^refs/tags/v\d+\.\d+\.\d+$`, `github.triggering_actor == github.repository_owner`, образ `:vX.Y.Z` уже есть в GHCR.
    - Push тега `v*` только собирает образ (Trivy, SBOM), без деплоя.
    - Ограничение, которое EM принял: repository secret доступен любому workflow в репозитории, поэтому проверка `github.ref` защищает **наши** workflow от запуска не с той ветки, но не от нового вредного workflow, который запушит пользователь с правом write. Это снижают forced command, доступ только через tailnet и CODEOWNERS.
-6. **Ротация ключа деплоя каждые 6 месяцев:** Healthchecks-проверка `deploy-key-rotation` с периодом 182 дня и запасом 14 дней. После ротации её пингует скрипт `infra/server/rotate-deploy-key.sh`: он генерирует новый ключ, ставит публичную часть с forced command и выводит команду `gh secret set` для Ganjali. Порядок — `runbook-incidents.md` → «Ротация секретов».
+6. **Ротация ключа деплоя и обоих токенов Cache Purge каждые 6 месяцев (одной процедурой):** Healthchecks-проверка `deploy-key-rotation` с периодом 182 дня и запасом 14 дней. После ротации её пингует скрипт `infra/server/rotate-deploy-key.sh`: он генерирует новый ключ, ставит публичную часть с forced command и выводит команду `gh secret set` для Ganjali. Порядок — `runbook-incidents.md` → «Ротация секретов».
 
 **Hardening контейнеров** (общий фрагмент `x-hardening` в compose):
 - `user:` не root (api — `65532:65532` из distroless или non-root образа, Developer); postgres, caddy, cloudflared — штатные non-root пользователи, где их поддерживает образ.
@@ -306,10 +309,10 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 - **`goyce-public` → `cdn.goycheashig.az`**: custom domain R2, без Worker и без токенов. Range и ETag поддерживает сам R2, кэш — Cache Rule (8.2). Для API это просто URL `https://cdn.goycheashig.az/<key>`. Лимит Workers не расходуется.
 - **`goyce-protected` → Worker `media.goycheashig.az`** (`infra/cloudflare/worker/`, wrangler, TypeScript). R2 binding **только на `goyce-protected`**: `goyce-masters` и `goyce-public` к Worker'у не привязаны.
   - Запрос: `GET /<object-key>?exp=<unix>&r=<rights>&sig=<hmac>`. Worker проверяет `exp` (не в прошлом и не дальше 15 мин), HMAC-SHA256 (WebCrypto, сравнение за постоянное время) по `key|exp|rights`, затем права: `rights` в подписи обязан быть `portal_only`, иначе отказ (`restricted` — отказ всегда, второй рубеж). Ответ `Content-Disposition: inline`, download-варианта нет.
-  - Отдача: `R2Bucket.get` с `range` и `onlyIf`, `206`, `Accept-Ranges`, `ETag`. Кэш на краю через Cache API по ключу **без токена**. HLS: подпись на префикс (`r=prefix:`), формат согласую с Developer.
+  - Отдача: `R2Bucket.get` с `range` и `onlyIf`, `206`, `Accept-Ranges`, `ETag`. Кэш на краю через Cache API по ключу **без токена**. HLS: подпись на префикс; формат — с Developer в M3.5, общий тест-вектор Go/Worker в репо.
   - 403 при плохом или просроченном токене, 404 без раскрытия, есть ли объект. CORS — только `https://goycheashig.az` (и staging-origin).
   - Тесты: vitest + miniflare (Range, просрочка, подмена `rights`, restricted). Деплой — `deploy-worker.yml`: staging автоматически, prod — dispatch владельцем с тега (те же проверки `github.ref`, что в 8.3).
-- **`restricted`** не попадает ни в `goyce-public`, ни в `goyce-protected`. **Открытый вопрос EM и Developer:** как редакторы просматривают restricted-материалы в CMS. Предлагаю: api отдаёт их только через `/api/v1/cms/*` (за Access и сессией), читая из `goyce-masters` или отдельного бакета `goyce-restricted`, без кэша на краю.
+- **`restricted`** не попадает ни в `goyce-public`, ни в `goyce-protected` (решение EM). CMS API после auth (Access + сессия + роль) выдаёт **presigned R2 URL с TTL 5 минут** на объект в `goyce-masters` (или `goyce-restricted`). Запрос идёт напрямую в R2 (`<account>.r2.cloudflarestorage.com`) — в обход CDN зоны и VPS, без кэша. Подписывает отдельный R2-ключ только на чтение этих бакетов. Выдача presigned URL пишется в audit-журнал.
 
 ## 9. Опционально: `goycheashiq.az` → 301
 Только по решению Ganjali. Резерв не расходуется. Реализация: отдельная зона Cloudflare Free + Redirect Rule, без нагрузки на сервер.
@@ -332,8 +335,11 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 | 10.12 | Бэкап медиа | `goyce-masters` → B2, `rclone copy --immutable` ежедневно, ключ без `deleteFiles` |
 | 10.13 | Нагрузка | k6 200 VU на staging перед запуском; p95 в мониторинге. Workers Free + алерт на 70 % дневного лимита; Workers Paid — только по решению EM после статистики (7.3) |
 | 10.14 | ClamAV | Только для файлов без перекодирования (PDF, документы, архивные оригиналы); по одному файлу, лимит памяти. Замер пика RAM на VPS — I5, решение о 8 GB по цифрам |
+| 10.15 | Restricted | Presigned R2 URL (TTL 5 мин) из CMS API после auth, в обход CDN и VPS; отдельный R2-ключ только на чтение masters/restricted |
+| 10.16 | Purge-токен на сервере | Допустим: единственное право Cache Purge, файл 600, ротация вместе с ключом деплоя |
+| 10.17 | Имя портала | «Göyçə Aşıq Mühiti — Mədəni İrs Portalı», домен прежний. В infra-конфигах имя не хардкодится: Caddy, страницы обслуживания и статус-страница берут `SITE_NAME` из env |
 
-**Открыто у Ganjali:** оформление домена; согласие на хранение данных в ЕС (R2 — с jurisdiction **EU** для бакетов, если нужно); подтверждение PostgreSQL (ADR-0002); список e-mail редакторов для Access; привязка карты в Cloudflare для R2.
+**Открыто у Ganjali:** оформление домена; согласие на хранение данных в ЕС (R2 — с jurisdiction **EU** для бакетов, если нужно); список e-mail редакторов для Access; привязка карты в Cloudflare для R2. PostgreSQL 18 — принят (ADR-0002).
 
 ## 11. Запросы к Developer и предложения EM
 
@@ -355,3 +361,19 @@ Netcup: **Вена (VIE)**, из Европы она ближе всего к Б
 **EM** (документы, которые Infra сам не меняет):
 - ARCHITECTURE §3 и §11: `deploy/` → `infra/` (раздел 2); `minio` из §11 убрать (медиа — R2); `worker` → `media-worker`. §8 обновляет Developer по решению EM (R2 + Worker).
 - ARCHITECTURE §10: HTTPS через Cloudflare Tunnel и Caddy; Access на CMS.
+
+## 12. Сверка с `docs/SECURITY.md` (после мержа PR #4)
+
+Инфраструктурные пункты SECURITY.md §3, §6, §7, §8 покрыты разделами 8.1–8.5. Что добавлено в план по итогам сверки:
+- **Postgres** (§6): приложение ходит под ролью без DDL, миграции — отдельной ролью отдельным шагом деплоя до переключения (8.3). Postgres только в сети `db` (`internal: true`).
+- **CI** (§7): все Actions в deploy-workflow закреплены по SHA, `permissions:` минимальные в каждом job; Trivy и syft — в `deploy-build.yml`.
+- **Заголовки медиа** (§5.6, §5.3): у `cdn.*` (custom domain R2) заголовки ставит **Response Header Transform Rule** зоны: `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`. Worker на `media.*` ставит их сам. Для PDF `Content-Disposition: attachment` задаётся метаданными объекта при загрузке в R2 (FileStore, Developer).
+- **Заголовки сайта** (§4): ставятся **в одном месте — в Caddy**; api их не дублирует. CSP согласуем с Developer.
+
+**Расхождения, которые нужно поправить в SECURITY.md (документ EM, сам не меняю):**
+| SECURITY.md | Сейчас по решениям EM |
+|---|---|
+| §4 «Права на медиа»: бакеты `masters` и `web`, всё через Worker | `goyce-masters`, `goyce-public` (open, `cdn.*`, без Worker), `goyce-protected` (portal_only, Worker `media.*`); restricted — presigned R2 URL из CMS API (10.10, 10.15) |
+| §5 п. 4: ClamAV на все файлы в карантине | ClamAV только на то, что хранится и отдаётся без перекодирования: PDF, документы, архивные оригиналы (10.14) |
+| §6: секреты «в GitHub Environments», ротация 12 месяцев | Repository secrets на Free (10.5); ключ деплоя и токены purge — 6 месяцев, остальные — 12 месяцев и сразу при подозрении на утечку |
+| §5 п. 1: карантин `MEDIA_DIR/quarantine` | В PLAN — `QUARANTINE_DIR` (`/srv/quarantine`), отдельный том. Предлагаю в SECURITY.md формулировку «отдельный каталог карантина вне раздаваемых путей» |
