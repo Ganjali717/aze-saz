@@ -15,7 +15,7 @@
 | `asiq-meclisleri.json` | Göyçə → Aşıq məclisləri | Факты о структуре меджлиса (divani → … → duvaqqapma, deyişmə, dastan gecəsi), строи саза | 7 фактов |
 | `images.json` | Göyçə → Tarixi fotoşəkillər | Изображения из статей с проверенной лицензией: `usable=true` — PD/CC/GFDL (портреты Ələsgər, İslam Yusifov, İdris; карта Кавказа 1858; карты районов 1989; фото); остальные `rights=pending` | 56, из них 28 usable |
 | `poems-elesger-index.json` | (Şeirlər, задел) | Указатель стихов Aşıq Ələsgər по жанрам: только название, жанр и ссылка, **без текстов** | 168 |
-| `music-on-elesger-poems.json` | (Media/Notation, задел) | Песни и романсы композиторов на стихи Ələsgər | 89 |
+| `music-on-elesger-poems.json` | (Media/Notation, задел) | Песни и романсы композиторов на стихи Ələsgər | 88 |
 
 ## Источники
 
