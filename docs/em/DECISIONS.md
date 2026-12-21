@@ -167,7 +167,7 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **[Dev, ждёт EM]** Короткие URL «Haqqında» и «Göyçə» сопоставлены со slug страниц из сида (`features/about/pages.ts`), например `/haqqinda/redaksiya` → `/pages/elmi-redaksiya`, `/goyce/umumi` → `/pages/goyce-umumi-melumat`.
 - **[Dev, ждёт EM]** Разделы «Göyçə»:
   - ümumi, mədəni mühit и məclislər — текстовые страницы;
-  - rayonlar — дерево mahal → rayon → kənd по `parentId` (в сиде рајонов пока нет, сёла висят прямо под mahal);
+  - rayonlar — дерево mahal → rayon → kənd по `parentId` (в сиде районов пока нет, сёла висят прямо под mahal);
   - interaktiv xəritə — пункт меню виден, контент — «Tezliklə»;
   - tarixi fotoşəkillər — архив с `type=foto-arxiv`.
 - **[Dev, ждёт EM]** Формы «Material təqdim et» и «Əlaqə» не сделаны: публичная форма затрагивает безопасность (rate-limit, антиспам, хранение персональных данных), а это стоп-условие. На страницах показан текст из `/pages` и пометка «Onlayn forma növbəti mərhələdə açılacaq». Нужно решение EM и Security по форме и её API.
