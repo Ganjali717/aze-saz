@@ -52,8 +52,17 @@ start_api() {
 			echo "dev-api: import failed, waiting for changes"
 			return
 		fi
+		if [ -n "${S3_ENDPOINT:-}" ] && ! "$BIN" storage init; then
+			echo "dev-api: storage init failed, waiting for changes"
+			return
+		fi
 		"$BIN" &
 		pid=$!
+		# Demo media (Commons + «Nümunə» samples) once per container start, in
+		# the background: the site is usable while files are processed.
+		if [ -n "${S3_ENDPOINT:-}" ] && [ -n "${DATABASE_URL:-}" ] && [ ! -f /tmp/goyce-demo-media.done ]; then
+			( "$BIN" media demo && touch /tmp/goyce-demo-media.done ) &
+		fi
 	else
 		echo "dev-api: build failed, waiting for changes"
 	fi

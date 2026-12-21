@@ -2326,6 +2326,45 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/HavaRef'
+          license:
+            type: string
+            nullable: true
+          licenseUrl:
+            type: string
+            nullable: true
+          author:
+            type: string
+            nullable: true
+          sourceUrl:
+            type: string
+            nullable: true
+          files:
+            description: Playable web versions (M3.5) — only for open and portal_only material; never an original.
+            type: object
+            properties:
+              audio:
+                type: object
+                properties:
+                  url: {type: string}
+                  mime: {type: string}
+                  durationSec: {type: number}
+                  peaks: {type: array, nullable: true, items: {type: number}}
+              video:
+                type: object
+                properties:
+                  hls: {type: string}
+                  poster: {type: string}
+                  width: {type: integer}
+                  height: {type: integer}
+                  durationSec: {type: number}
+              images:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    url: {type: string}
+                    mime: {type: string}
+                    width: {type: integer}
         required:
         - ashiqs
         - havas

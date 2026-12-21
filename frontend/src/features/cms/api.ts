@@ -95,6 +95,9 @@ let csrf = '';
 export function setCsrf(token: string) {
   csrf = token;
 }
+export function csrfToken() {
+  return csrf;
+}
 
 interface ErrorEnvelope {
   error?: { code?: string; message?: string };
