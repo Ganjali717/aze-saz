@@ -129,9 +129,10 @@ export interface ListPage<T> {
   nextCursor: string | null;
 }
 
+// Short reference by slug and title (instruments, prev/next links).
 export interface NamedRef {
   slug: string;
-  name: string;
+  title: string;
 }
 
 export interface AshiqDetail extends AshiqCard {
@@ -221,4 +222,68 @@ export interface Notation extends Editorial {
   havaId: string;
   note: string | null;
   hava?: HavaRef;
+}
+
+export interface RefKind {
+  kind: string;
+  id: string;
+}
+
+export interface PublicationDetail extends Publication {
+  abstract: string | null;
+  meta: Record<string, unknown>;
+  about: RefKind[];
+  sources: Source[];
+}
+
+export interface MediaDetail extends MediaCard {
+  recordedAt: string | null;
+  transcript: string | null;
+}
+
+export interface ArchiveItem extends Editorial {
+  id: string;
+  slug: string;
+  title: string;
+  type: string;
+  glyph: string;
+  description: string | null;
+  date: string | null;
+}
+
+export interface ArchiveDetail extends ArchiveItem {
+  prev: NamedRef | null;
+  next: NamedRef | null;
+}
+
+export interface Lesson extends Editorial {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  level: string | null;
+  steps: string[];
+}
+
+export interface NewsDetail extends News {
+  body: string | null;
+  prev: NamedRef | null;
+  next: NamedRef | null;
+  other: News[];
+}
+
+export interface PlaceDetail extends Place {
+  children: PlaceRef[];
+  ashiqs: AshiqRef[];
+  sources: Source[];
+}
+
+export interface Page extends Editorial {
+  id: string;
+  slug: string;
+  section: 'goyce' | 'haqqinda';
+  title: string;
+  order: number;
+  lead: string | null;
+  body: string | null;
 }

@@ -23,6 +23,11 @@ export const sampleMeta: Meta = {
     { value: 'notation', label: 'Not' },
   ],
   mediaKinds: [{ value: 'video', label: 'Video' }],
+  placeLevels: [
+    { value: 'mahal', label: 'Mahal' },
+    { value: 'rayon', label: 'Rayon' },
+    { value: 'kend', label: 'Kənd' },
+  ],
   searchCategories: [
     { value: 'ashiq', label: 'Aşıq' },
     { value: 'hava', label: 'Hava' },

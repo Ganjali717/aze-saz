@@ -48,7 +48,7 @@ function Passport({ hava }: { hava: HavaDetail }) {
             : hava.instruments.map((ins, i) => (
                 <Fragment key={ins.slug}>
                   {i > 0 && ', '}
-                  <Link to={paths.instrument(ins.slug)}>{ins.name}</Link>
+                  <Link to={paths.instrument(ins.slug)}>{ins.title}</Link>
                 </Fragment>
               ))}
         </dd>

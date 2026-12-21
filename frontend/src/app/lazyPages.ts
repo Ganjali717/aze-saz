@@ -16,3 +16,16 @@ export const HavaPage = lazy(() => import('../pages/HavaPage').then((m) => ({ de
 export const PoemsPage = lazy(() => import('../pages/PoemsPage').then((m) => ({ default: m.PoemsPage })));
 export const PoemPage = lazy(() => import('../pages/PoemPage').then((m) => ({ default: m.PoemPage })));
 export const NotationsPage = lazy(() => import('../pages/NotationsPage').then((m) => ({ default: m.NotationsPage })));
+export const LibraryPage = lazy(() => import('../pages/LibraryPage').then((m) => ({ default: m.LibraryPage })));
+export const PublicationPage = lazy(() => import('../pages/PublicationPage').then((m) => ({ default: m.PublicationPage })));
+export const MediaListPage = lazy(() => import('../pages/MediaListPage').then((m) => ({ default: m.MediaListPage })));
+export const MediaPage = lazy(() => import('../pages/MediaPage').then((m) => ({ default: m.MediaPage })));
+export const ArchivePage = lazy(() => import('../pages/ArchivePage').then((m) => ({ default: m.ArchivePage })));
+export const ArchiveItemPage = lazy(() => import('../pages/ArchiveItemPage').then((m) => ({ default: m.ArchiveItemPage })));
+export const GoycePage = lazy(() => import('../pages/GoycePage').then((m) => ({ default: m.GoycePage })));
+export const PlacePage = lazy(() => import('../pages/PlacePage').then((m) => ({ default: m.PlacePage })));
+export const LessonsPage = lazy(() => import('../pages/LessonsPage').then((m) => ({ default: m.LessonsPage })));
+export const LessonPage = lazy(() => import('../pages/LessonPage').then((m) => ({ default: m.LessonPage })));
+export const NewsListPage = lazy(() => import('../pages/NewsListPage').then((m) => ({ default: m.NewsListPage })));
+export const NewsItemPage = lazy(() => import('../pages/NewsItemPage').then((m) => ({ default: m.NewsItemPage })));
+export const AboutPage = lazy(() => import('../pages/AboutPage').then((m) => ({ default: m.AboutPage })));

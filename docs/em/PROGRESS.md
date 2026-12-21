@@ -15,3 +15,10 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - Общие блоки каталога (`features/catalog`, `Tabs`, `PageHead`); e2e главная → ашыг → хавы.
 - Бюджеты: initial JS 80.3 KB gz; LCP 1.6–1.9 с (390, slow 4G, CPU ×4); CLS ≤ 0.033.
 - [Dev, ждёт EM]: дерево вместо SVG-графа, «Daha çox» вместо бесконечной прокрутки, чанк `shared` + prefetch данных маршрута.
+
+## M2.4 — havalar və şeirlər (PR #29, merged)
+
+- `/havalar`: карточки и таблица паспортов (`?view=passport`); `/hava/:slug`: паспорт с вкладками, плеер-заглушка, prev/next. `/notlar`.
+- `/seirler` с видом по темам; `/seir/:slug` со слоями текста (только существующие) и фактами. e2e главная → ашыг → хава.
+- Бюджеты: initial JS 81.8 KB gz; LCP 1.7–1.8 с (390, throttled); CLS 0.
+- [Dev, ждёт EM]: таблица паспортов, порядок слоёв, подписи фасетов из `limit=100`. Записана будущая задача M1.6 (импорт research).

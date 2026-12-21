@@ -161,3 +161,16 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - поля `_research` кладутся в `editor_note` как JSON;
   - идемпотентный upsert по id, связи — через `Relation.Valid()`;
   - кандидатов из `ashiq-candidates.json` автоматически не создаём.
+
+## 2026-12-21 — M2.5 разделы (решения Developer)
+
+- **[Dev, ждёт EM]** Короткие URL «Haqqında» и «Göyçə» сопоставлены со slug страниц из сида (`features/about/pages.ts`), например `/haqqinda/redaksiya` → `/pages/elmi-redaksiya`, `/goyce/umumi` → `/pages/goyce-umumi-melumat`.
+- **[Dev, ждёт EM]** Разделы «Göyçə»:
+  - ümumi, mədəni mühit и məclislər — текстовые страницы;
+  - rayonlar — дерево mahal → rayon → kənd по `parentId` (в сиде районов пока нет, сёла висят прямо под mahal);
+  - interaktiv xəritə — пункт меню виден, контент — «Tezliklə»;
+  - tarixi fotoşəkillər — архив с `type=foto-arxiv`.
+- **[Dev, ждёт EM]** Формы «Material təqdim et» и «Əlaqə» не сделаны: публичная форма затрагивает безопасность (rate-limit, антиспам, хранение персональных данных), а это стоп-условие. На страницах показан текст из `/pages` и пометка «Onlayn forma növbəti mərhələdə açılacaq». Нужно решение EM и Security по форме и её API.
+- **[Dev, ждёт EM]** Карточки публикаций и медиа не дают ссылку на файл. Плеер и файлы — в M3.5, по allow-list прав.
+- **[Dev, ждёт EM]** Найдено при работе: фронт ошибочно ждал `NamedRef.name`, по контракту там `title` (`/instruments` в профиле, prev/next). Фронт исправлен, контракт не менялся.
+- **[Dev, ждёт EM]** Данные страниц `/goyce/*` и `/haqqinda/*` теперь тоже загружаются заранее (prefetch): LCP `/goyce/rayonlar` было 2.9 с, стало 1.7 с.
