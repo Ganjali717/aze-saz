@@ -1,0 +1,38 @@
+[
+  {
+    "id": "notation-goyce-gulu",
+    "slug": "goyce-gulu-not",
+    "title": "Göyçə gülü — not yazısı",
+    "hava": "hava-goyce-gulu"
+  },
+  {
+    "id": "notation-necefi",
+    "slug": "necefi-not",
+    "title": "Nəcəfi — not yazısı",
+    "hava": "hava-necefi"
+  },
+  {
+    "id": "notation-ruhani",
+    "slug": "ruhani-not",
+    "title": "Ruhani — not yazısı",
+    "hava": "hava-ruhani"
+  },
+  {
+    "id": "notation-mensuri",
+    "slug": "mensuri-not",
+    "title": "Mənsuri — not yazısı",
+    "hava": "hava-mensuri"
+  },
+  {
+    "id": "notation-qaraci",
+    "slug": "qaraci-not",
+    "title": "Qaraçı — not yazısı",
+    "hava": "hava-qaraci"
+  },
+  {
+    "id": "notation-misri",
+    "slug": "misri-not",
+    "title": "Misri — not yazısı",
+    "hava": "hava-misri"
+  }
+]

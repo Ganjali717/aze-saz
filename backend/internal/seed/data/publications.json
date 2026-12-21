@@ -1,0 +1,82 @@
+[
+  {
+    "id": "publication-1",
+    "title": "Göyçə aşıq məktəbi: tədqiqatlar (kataloq nümunəsi)",
+    "type": "monoqrafiya",
+    "authors": [
+      "Müəllif A."
+    ],
+    "field": "Folklorşünaslıq",
+    "rights": "open"
+  },
+  {
+    "id": "publication-2",
+    "title": "Aşıq havalarının lad quruluşu haqqında (nümunə qeyd)",
+    "type": "meqale",
+    "authors": [
+      "Müəllif B."
+    ],
+    "field": "Musiqişünaslıq",
+    "rights": "biblio_only"
+  },
+  {
+    "id": "publication-3",
+    "title": "Aşıq sənəti və musiqi ənənəsi (nümunə)",
+    "type": "kitab",
+    "authors": [
+      "Müəllif C."
+    ],
+    "field": "Musiqişünaslıq",
+    "rights": "restricted"
+  },
+  {
+    "id": "publication-4",
+    "title": "Göyçə poetik irsində janr sistemi (nümunə)",
+    "type": "dissertasiya",
+    "authors": [
+      "Müəllif D."
+    ],
+    "field": "Ədəbiyyatşünaslıq",
+    "rights": "abstract_open"
+  },
+  {
+    "id": "publication-5",
+    "title": "Aşıq irsinin rəqəmsallaşdırılması (məruzə nümunəsi)",
+    "type": "konfrans-materiali",
+    "authors": [
+      "Məruzəçi E."
+    ],
+    "field": "Rəqəmsal humanitar",
+    "rights": "open"
+  },
+  {
+    "id": "publication-6",
+    "title": "Fond №… inventar qeydi (nümunə)",
+    "type": "arxiv-menbesi",
+    "authors": [
+      "Arxiv"
+    ],
+    "field": "Mənbəşünaslıq",
+    "rights": "portal_only"
+  },
+  {
+    "id": "publication-7",
+    "title": "Ustad-şagird ənənəsi: metodoloji yanaşma (nümunə)",
+    "type": "meqale",
+    "authors": [
+      "Müəllif F."
+    ],
+    "field": "Folklorşünaslıq",
+    "rights": "open"
+  },
+  {
+    "id": "publication-8",
+    "title": "Göyçə aşıqları haqqında ədəbiyyat siyahısı (nümunə)",
+    "type": "biblioqrafik-qeyd",
+    "authors": [
+      "Redaksiya"
+    ],
+    "field": "Biblioqrafiya",
+    "rights": "open"
+  }
+]

@@ -1,0 +1,188 @@
+{
+  "poem_genre": [
+    {
+      "slug": "qosma",
+      "label": "Qoşma"
+    },
+    {
+      "slug": "gerayli",
+      "label": "Gəraylı"
+    },
+    {
+      "slug": "tecnis",
+      "label": "Təcnis"
+    },
+    {
+      "slug": "ustadname",
+      "label": "Ustadnamə"
+    },
+    {
+      "slug": "dodaqdeymez",
+      "label": "Dodaqdəyməz"
+    },
+    {
+      "slug": "divani",
+      "label": "Divani"
+    },
+    {
+      "slug": "dastan",
+      "label": "Dastan"
+    },
+    {
+      "slug": "revayet",
+      "label": "Rəvayət"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ],
+  "pub_type": [
+    {
+      "slug": "kitab",
+      "label": "Kitab"
+    },
+    {
+      "slug": "monoqrafiya",
+      "label": "Monoqrafiya"
+    },
+    {
+      "slug": "meqale",
+      "label": "Məqalə"
+    },
+    {
+      "slug": "dissertasiya",
+      "label": "Dissertasiya"
+    },
+    {
+      "slug": "konfrans-materiali",
+      "label": "Konfrans materialı"
+    },
+    {
+      "slug": "arxiv-menbesi",
+      "label": "Arxiv mənbəsi"
+    },
+    {
+      "slug": "biblioqrafik-qeyd",
+      "label": "Biblioqrafik qeyd"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ],
+  "media_type": [
+    {
+      "slug": "tarixi-sesyazma",
+      "label": "Tarixi səsyazma"
+    },
+    {
+      "slug": "radio-ve-tv",
+      "label": "Radio və TV"
+    },
+    {
+      "slug": "konsert",
+      "label": "Konsert"
+    },
+    {
+      "slug": "musahibe",
+      "label": "Müsahibə"
+    },
+    {
+      "slug": "ustad-dersi",
+      "label": "Ustad dərsi"
+    },
+    {
+      "slug": "senedli-film",
+      "label": "Sənədli film"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ],
+  "archive_type": [
+    {
+      "slug": "elyazmalar",
+      "label": "Əlyazmalar"
+    },
+    {
+      "slug": "foto-arxiv",
+      "label": "Foto arxiv"
+    },
+    {
+      "slug": "senedler",
+      "label": "Sənədlər"
+    },
+    {
+      "slug": "sexsi-arxivler",
+      "label": "Şəxsi arxivlər"
+    },
+    {
+      "slug": "reqemsallasdirma-layiheleri",
+      "label": "Rəqəmsallaşdırma layihələri"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ],
+  "news_category": [
+    {
+      "slug": "elmi-tedbirler",
+      "label": "Elmi tədbirlər"
+    },
+    {
+      "slug": "konsertler",
+      "label": "Konsertlər"
+    },
+    {
+      "slug": "yubileyler",
+      "label": "Yubileylər"
+    },
+    {
+      "slug": "yeni-nesrler",
+      "label": "Yeni nəşrlər"
+    },
+    {
+      "slug": "layihe-xeberleri",
+      "label": "Layihə xəbərləri"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ],
+  "lesson_category": [
+    {
+      "slug": "sazin-esaslari",
+      "label": "Sazın əsasları"
+    },
+    {
+      "slug": "hava-oyrenme-dersleri",
+      "label": "Hava öyrənmə dərsləri"
+    },
+    {
+      "slug": "video-dersler",
+      "label": "Video dərslər"
+    },
+    {
+      "slug": "tedris-proqramlari",
+      "label": "Tədris proqramları"
+    },
+    {
+      "slug": "ozunu-yoxlama-materiallari",
+      "label": "Özünü yoxlama materialları"
+    },
+    {
+      "slug": "diger",
+      "label": "Digər",
+      "isOther": true
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "ashiqs": [
+    "ashiq-1",
+    "ashiq-2",
+    "ashiq-3"
+  ],
+  "havas": [
+    "hava-goyce-gulu",
+    "hava-necefi",
+    "hava-yaniq-kerem",
+    "hava-dilqemi",
+    "hava-ruhani",
+    "hava-bas-saritel"
+  ],
+  "havaOfWeek": {
+    "hava": "hava-goyce-gulu"
+  }
+}

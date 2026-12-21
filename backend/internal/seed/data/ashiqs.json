@@ -1,0 +1,116 @@
+[
+  {
+    "id": "ashiq-1",
+    "displayName": "Aşıq Ə.",
+    "role": "ustad",
+    "period": "XIX əsr",
+    "place": "place-a",
+    "genres": [
+      "qosma",
+      "tecnis",
+      "ustadname"
+    ],
+    "sourceStatus": "checking"
+  },
+  {
+    "id": "ashiq-2",
+    "displayName": "Aşıq M.",
+    "role": "ustad",
+    "period": "XIX–XX əsr",
+    "place": "place-b",
+    "genres": [
+      "gerayli",
+      "divani"
+    ],
+    "sourceStatus": "confirmed",
+    "teacher": "ashiq-1"
+  },
+  {
+    "id": "ashiq-3",
+    "displayName": "Aşıq H.",
+    "role": "ustad",
+    "period": "XIX–XX əsr",
+    "place": "place-c",
+    "genres": [
+      "qosma",
+      "dodaqdeymez"
+    ],
+    "sourceStatus": "oral",
+    "teacher": "ashiq-1"
+  },
+  {
+    "id": "ashiq-4",
+    "displayName": "Aşıq İ.",
+    "role": "senetkar",
+    "period": "XX əsr",
+    "place": "place-b",
+    "genres": [
+      "qosma",
+      "gerayli"
+    ],
+    "sourceStatus": "confirmed",
+    "teacher": "ashiq-2"
+  },
+  {
+    "id": "ashiq-5",
+    "displayName": "Aşıq Q.",
+    "role": "senetkar",
+    "period": "XX əsr",
+    "place": "place-d",
+    "genres": [
+      "tecnis"
+    ],
+    "sourceStatus": "checking",
+    "teacher": "ashiq-2"
+  },
+  {
+    "id": "ashiq-6",
+    "displayName": "Aşıq S.",
+    "role": "ifaci",
+    "period": "XX əsr",
+    "place": "place-e",
+    "genres": [
+      "dastan"
+    ],
+    "sourceStatus": "oral",
+    "teacher": "ashiq-3"
+  },
+  {
+    "id": "ashiq-7",
+    "displayName": "Aşıq N.",
+    "role": "ifaci",
+    "period": "Müasir",
+    "place": "place-f",
+    "genres": [
+      "qosma"
+    ],
+    "sourceStatus": "confirmed",
+    "teacher": "ashiq-4"
+  },
+  {
+    "id": "ashiq-8",
+    "displayName": "Aşıq B.",
+    "role": "senetkar",
+    "period": "Müasir",
+    "place": "place-a",
+    "genres": [
+      "gerayli",
+      "qosma"
+    ],
+    "sourceStatus": "checking",
+    "teacher": "ashiq-5"
+  },
+  {
+    "id": "ashiq-9",
+    "displayName": "Aşıq Z.",
+    "role": "ifaci",
+    "period": "Müasir",
+    "place": "place-c",
+    "genres": [
+      "dastan",
+      "revayet"
+    ],
+    "sourceStatus": "oral",
+    "teacher": "ashiq-6"
+  }
+]

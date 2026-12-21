@@ -1,0 +1,98 @@
+[
+  {
+    "id": "media-1",
+    "title": "Tarixi səsyazma — arxiv nümunəsi 1",
+    "type": "tarixi-sesyazma",
+    "kind": "audio",
+    "ashiq": "ashiq-2",
+    "rights": "portal_only"
+  },
+  {
+    "id": "media-2",
+    "title": "Tarixi səsyazma — arxiv nümunəsi 2",
+    "type": "tarixi-sesyazma",
+    "kind": "audio",
+    "ashiq": "ashiq-3",
+    "rights": "restricted"
+  },
+  {
+    "id": "media-3",
+    "title": "Radio və TV — arxiv nümunəsi 1",
+    "type": "radio-ve-tv",
+    "kind": "audio",
+    "ashiq": "ashiq-3",
+    "rights": "restricted"
+  },
+  {
+    "id": "media-4",
+    "title": "Radio və TV — arxiv nümunəsi 2",
+    "type": "radio-ve-tv",
+    "kind": "video",
+    "ashiq": "ashiq-4",
+    "rights": "open"
+  },
+  {
+    "id": "media-5",
+    "title": "Konsert — arxiv nümunəsi 1",
+    "type": "konsert",
+    "kind": "video",
+    "ashiq": "ashiq-4",
+    "rights": "open"
+  },
+  {
+    "id": "media-6",
+    "title": "Konsert — arxiv nümunəsi 2",
+    "type": "konsert",
+    "kind": "video",
+    "ashiq": "ashiq-5",
+    "rights": "portal_only"
+  },
+  {
+    "id": "media-7",
+    "title": "Müsahibə — arxiv nümunəsi 1",
+    "type": "musahibe",
+    "kind": "video",
+    "ashiq": "ashiq-5",
+    "rights": "portal_only"
+  },
+  {
+    "id": "media-8",
+    "title": "Müsahibə — arxiv nümunəsi 2",
+    "type": "musahibe",
+    "kind": "video",
+    "ashiq": "ashiq-6",
+    "rights": "restricted"
+  },
+  {
+    "id": "media-9",
+    "title": "Ustad dərsi — arxiv nümunəsi 1",
+    "type": "ustad-dersi",
+    "kind": "video",
+    "ashiq": "ashiq-6",
+    "rights": "restricted"
+  },
+  {
+    "id": "media-10",
+    "title": "Ustad dərsi — arxiv nümunəsi 2",
+    "type": "ustad-dersi",
+    "kind": "video",
+    "ashiq": "ashiq-7",
+    "rights": "open"
+  },
+  {
+    "id": "media-11",
+    "title": "Sənədli film — arxiv nümunəsi 1",
+    "type": "senedli-film",
+    "kind": "video",
+    "ashiq": "ashiq-7",
+    "rights": "open"
+  },
+  {
+    "id": "media-12",
+    "title": "Sənədli film — arxiv nümunəsi 2",
+    "type": "senedli-film",
+    "kind": "video",
+    "ashiq": "ashiq-8",
+    "rights": "portal_only"
+  }
+]

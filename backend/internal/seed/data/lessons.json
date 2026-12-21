@@ -1,0 +1,73 @@
+[
+  {
+    "id": "lesson-1",
+    "title": "Sazın quruluşu və kökləmə",
+    "category": "sazin-esaslari",
+    "level": "Başlanğıc",
+    "steps": [
+      "Sazın hissələri ilə tanışlıq",
+      "Simlərin adları",
+      "Kökləmə qaydası",
+      "Özünü yoxla: 5 sual"
+    ]
+  },
+  {
+    "id": "lesson-2",
+    "title": "Mizrab texnikası",
+    "category": "sazin-esaslari",
+    "level": "Başlanğıc",
+    "steps": [
+      "Mizrabın tutulması",
+      "Aşağı-yuxarı vuruş",
+      "Ritmik məşq",
+      "Video ilə müqayisə"
+    ]
+  },
+  {
+    "id": "lesson-3",
+    "title": "İlk hava: hissə-hissə öyrənmə",
+    "category": "hava-oyrenme-dersleri",
+    "level": "Orta",
+    "steps": [
+      "Havanı dinlə",
+      "Birinci cümlə",
+      "İkinci cümlə",
+      "Tam ifa"
+    ]
+  },
+  {
+    "id": "lesson-4",
+    "title": "Ustad dərsi: ifa manerası (nümunə)",
+    "category": "video-dersler",
+    "level": "Orta",
+    "steps": [
+      "Videonu izlə",
+      "Əsas fiqurlar",
+      "Təkrar məşq"
+    ]
+  },
+  {
+    "id": "lesson-5",
+    "title": "Bir illik tədris proqramı (maket)",
+    "category": "tedris-proqramlari",
+    "level": "Bütün səviyyələr",
+    "steps": [
+      "Modul 1",
+      "Modul 2",
+      "Modul 3",
+      "Yekun qiymətləndirmə"
+    ]
+  },
+  {
+    "id": "lesson-6",
+    "title": "Janrları tanı: test",
+    "category": "ozunu-yoxlama-materiallari",
+    "level": "Başlanğıc",
+    "steps": [
+      "Qoşma nədir?",
+      "Gəraylı nədir?",
+      "Təcnis nədir?",
+      "Nəticə"
+    ]
+  }
+]

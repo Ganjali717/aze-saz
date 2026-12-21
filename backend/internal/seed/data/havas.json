@@ -1,0 +1,179 @@
+[
+  {
+    "id": "hava-goyce-gulu",
+    "slug": "goyce-gulu",
+    "name": "Göyçə gülü",
+    "altNames": [
+      "Göyçəgülü"
+    ],
+    "group": "Qrup I",
+    "features": [
+      "audio",
+      "notation",
+      "video",
+      "scholarly"
+    ],
+    "ashiqs": [
+      "ashiq-1",
+      "ashiq-2",
+      "ashiq-4"
+    ]
+  },
+  {
+    "id": "hava-necefi",
+    "slug": "necefi",
+    "name": "Nəcəfi",
+    "altNames": [],
+    "group": "Qrup I",
+    "features": [
+      "audio",
+      "notation"
+    ],
+    "ashiqs": [
+      "ashiq-2",
+      "ashiq-5"
+    ]
+  },
+  {
+    "id": "hava-yaniq-kerem",
+    "slug": "yaniq-kerem",
+    "name": "Yanıq Kərəmi",
+    "altNames": [],
+    "group": "Qrup II",
+    "features": [
+      "audio",
+      "video"
+    ],
+    "ashiqs": [
+      "ashiq-3",
+      "ashiq-6"
+    ]
+  },
+  {
+    "id": "hava-dilqemi",
+    "slug": "dilqemi",
+    "name": "Dilqəmi",
+    "altNames": [],
+    "group": "Qrup II",
+    "features": [
+      "audio"
+    ],
+    "ashiqs": [
+      "ashiq-4"
+    ]
+  },
+  {
+    "id": "hava-ruhani",
+    "slug": "ruhani",
+    "name": "Ruhani",
+    "altNames": [],
+    "group": "Qrup I",
+    "features": [
+      "audio",
+      "notation",
+      "scholarly"
+    ],
+    "ashiqs": [
+      "ashiq-1",
+      "ashiq-7"
+    ]
+  },
+  {
+    "id": "hava-bas-saritel",
+    "slug": "bas-saritel",
+    "name": "Baş sarıtel",
+    "altNames": [],
+    "group": "Qrup III",
+    "features": [
+      "video"
+    ],
+    "ashiqs": [
+      "ashiq-8"
+    ]
+  },
+  {
+    "id": "hava-mensuri",
+    "slug": "mensuri",
+    "name": "Mənsuri",
+    "altNames": [],
+    "group": "Qrup III",
+    "features": [
+      "audio",
+      "notation"
+    ],
+    "ashiqs": [
+      "ashiq-5",
+      "ashiq-9"
+    ]
+  },
+  {
+    "id": "hava-celili",
+    "slug": "celili",
+    "name": "Cəlili",
+    "altNames": [],
+    "group": "Qrup II",
+    "features": [
+      "audio"
+    ],
+    "ashiqs": [
+      "ashiq-2"
+    ]
+  },
+  {
+    "id": "hava-qaraci",
+    "slug": "qaraci",
+    "name": "Qaraçı",
+    "altNames": [],
+    "group": "Qrup III",
+    "features": [
+      "audio",
+      "video",
+      "notation"
+    ],
+    "ashiqs": [
+      "ashiq-6",
+      "ashiq-7"
+    ]
+  },
+  {
+    "id": "hava-dubeyt",
+    "slug": "dubeyt",
+    "name": "Dübeyt",
+    "altNames": [],
+    "group": "Qrup II",
+    "features": [
+      "scholarly"
+    ],
+    "ashiqs": [
+      "ashiq-3"
+    ]
+  },
+  {
+    "id": "hava-qehremani",
+    "slug": "qehremani",
+    "name": "Qəhrəmanı",
+    "altNames": [],
+    "group": "Qrup I",
+    "features": [
+      "audio"
+    ],
+    "ashiqs": [
+      "ashiq-1"
+    ]
+  },
+  {
+    "id": "hava-misri",
+    "slug": "misri",
+    "name": "Misri",
+    "altNames": [],
+    "group": "Qrup III",
+    "features": [
+      "audio",
+      "notation"
+    ],
+    "ashiqs": [
+      "ashiq-4",
+      "ashiq-8"
+    ]
+  }
+]

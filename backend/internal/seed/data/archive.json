@@ -1,0 +1,92 @@
+[
+  {
+    "id": "archive-1",
+    "title": "Əlyazma — nümunə 1",
+    "type": "elyazmalar",
+    "glyph": "✎"
+  },
+  {
+    "id": "archive-2",
+    "title": "Əlyazma — nümunə 2",
+    "type": "elyazmalar",
+    "glyph": "✎"
+  },
+  {
+    "id": "archive-3",
+    "title": "Əlyazma — nümunə 3",
+    "type": "elyazmalar",
+    "glyph": "✎"
+  },
+  {
+    "id": "archive-4",
+    "title": "Foto arxiv — nümunə 1",
+    "type": "foto-arxiv",
+    "glyph": "◫"
+  },
+  {
+    "id": "archive-5",
+    "title": "Foto arxiv — nümunə 2",
+    "type": "foto-arxiv",
+    "glyph": "◫"
+  },
+  {
+    "id": "archive-6",
+    "title": "Foto arxiv — nümunə 3",
+    "type": "foto-arxiv",
+    "glyph": "◫"
+  },
+  {
+    "id": "archive-7",
+    "title": "Sənəd — nümunə 1",
+    "type": "senedler",
+    "glyph": "▤"
+  },
+  {
+    "id": "archive-8",
+    "title": "Sənəd — nümunə 2",
+    "type": "senedler",
+    "glyph": "▤"
+  },
+  {
+    "id": "archive-9",
+    "title": "Sənəd — nümunə 3",
+    "type": "senedler",
+    "glyph": "▤"
+  },
+  {
+    "id": "archive-10",
+    "title": "Şəxsi arxiv — nümunə 1",
+    "type": "sexsi-arxivler",
+    "glyph": "❖"
+  },
+  {
+    "id": "archive-11",
+    "title": "Şəxsi arxiv — nümunə 2",
+    "type": "sexsi-arxivler",
+    "glyph": "❖"
+  },
+  {
+    "id": "archive-12",
+    "title": "Şəxsi arxiv — nümunə 3",
+    "type": "sexsi-arxivler",
+    "glyph": "❖"
+  },
+  {
+    "id": "archive-13",
+    "title": "Rəqəmsallaşdırma layihələri — nümunə 1",
+    "type": "reqemsallasdirma-layiheleri",
+    "glyph": "◈"
+  },
+  {
+    "id": "archive-14",
+    "title": "Rəqəmsallaşdırma layihələri — nümunə 2",
+    "type": "reqemsallasdirma-layiheleri",
+    "glyph": "◈"
+  },
+  {
+    "id": "archive-15",
+    "title": "Rəqəmsallaşdırma layihələri — nümunə 3",
+    "type": "reqemsallasdirma-layiheleri",
+    "glyph": "◈"
+  }
+]
