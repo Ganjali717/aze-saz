@@ -3,3 +3,6 @@ dist/
 .env
 *.local
 /bin/
+.env.*
+!.env.example
+*.tsbuildinfo

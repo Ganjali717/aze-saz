@@ -1,0 +1,41 @@
+# Local development stack: `make dev`. Production compose lives in deploy/ (later stage).
+name: goyce-portal-dev
+
+services:
+  api:
+    image: golang:1.24
+    working_dir: /repo
+    command: ["sh", "scripts/dev-api.sh"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      API_ADDR: ":8080"
+    ports:
+      - "8080:8080"
+    volumes:
+      - .:/repo
+      - go-mod:/go/pkg/mod
+      - go-build:/root/.cache/go-build
+    stop_signal: SIGTERM
+
+  web:
+    image: node:22
+    working_dir: /repo
+    command: ["sh", "scripts/dev-web.sh"]
+    environment:
+      # The repo root is mounted (not only frontend/) so the @assets alias to ../assets resolves.
+      API_PROXY_TARGET: http://api:8080
+      VITE_USE_POLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/repo
+      - web-node-modules:/repo/frontend/node_modules
+    depends_on:
+      - api
+
+volumes:
+  go-mod:
+  go-build:
+  web-node-modules:
