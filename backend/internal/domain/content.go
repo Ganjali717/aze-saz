@@ -51,6 +51,7 @@ type Place struct {
 	ID         string     `json:"id"`
 	Slug       string     `json:"slug"`
 	Name       string     `json:"name"`
+	SortKey    string     `json:"-"`
 	HistName   *string    `json:"historicalName"`
 	ModernName *string    `json:"modernName"`
 	Level      PlaceLevel `json:"level"`
