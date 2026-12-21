@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Server configuration for the Göyçə portal VPS (Debian 13).
+# Server configuration for the portal VPS (goycheashig.az), Debian 13.
 #
 #   sudo ./bootstrap.sh              # run all modules in order
 #   sudo ./bootstrap.sh 30-ssh 60-firewall   # run selected modules
