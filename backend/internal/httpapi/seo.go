@@ -15,7 +15,7 @@ func (a *api) robots(w http.ResponseWriter, _ *http.Request) {
 	var b strings.Builder
 	b.WriteString("User-agent: *\n")
 	if a.opts.Env == config.EnvProduction {
-		b.WriteString("Allow: /\nDisallow: /api/\nDisallow: /redaksiya\n\n")
+		b.WriteString("Allow: /\nDisallow: /api/\nDisallow: /cms\n\n")
 		b.WriteString("Sitemap: " + a.opts.BaseURL + "/sitemap.xml\n")
 	} else {
 		b.WriteString("Disallow: /\n")

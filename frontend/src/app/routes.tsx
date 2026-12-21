@@ -35,7 +35,8 @@ const stub = <SectionStubPage />;
 // Section routes are stubs until their M2.x stage replaces them.
 // Paths mirror app/paths.ts.
 const sectionPaths = [
-  'redaksiya',
+  'cms',
+  'cms/login',
 ];
 
 export const routes: RouteObject[] = [

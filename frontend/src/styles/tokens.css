@@ -21,7 +21,6 @@
   --wrap: 1240px;
   --pad: 28px;
   --hdr-h: 76px;
-  --nav-h: 48px;
   --shadow-pop: 0 24px 50px -20px #3a2a1355;
   /* Breakpoints (CSS variables cannot be used in @media; keep in sync):
      1240 — desktop nav collapses to the burger menu

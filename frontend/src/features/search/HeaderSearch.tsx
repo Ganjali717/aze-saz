@@ -61,8 +61,6 @@ export function HeaderSearch({
         enterKeyHint="search"
         autoComplete="off"
         placeholder={t(big ? 'search.placeholderLong' : 'search.placeholder')}
-        title={big ? undefined : t('search.title')}
-        aria-keyshortcuts={idPrefix === 'hs' ? 'Control+K Meta+K' : undefined}
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
