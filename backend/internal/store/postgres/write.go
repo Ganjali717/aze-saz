@@ -238,6 +238,7 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		check("media", m.ID, q.UpsertMediaAsset(ctx, db.UpsertMediaAssetParams{
 			ID: m.ID, Title: m.Title, MediaType: m.Type, MediaKind: string(m.Kind), DurationSec: toInt32(m.DurationSec),
 			RecordedAt: m.RecordedAt, Transcript: m.Transcript,
+			License: m.License, LicenseUrl: m.LicenseURL, Author: m.Author, SourceUrl: m.SourceURL,
 		}))
 	}
 	for _, n := range d.Notations {

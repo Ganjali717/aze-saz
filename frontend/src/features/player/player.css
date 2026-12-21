@@ -1,0 +1,54 @@
+/* Players (M3.5). The audio player keeps the prototype .player footprint. */
+.player--live .pbtn {
+  width: 46px;
+  height: 46px;
+  cursor: pointer;
+}
+.wave {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  height: 28px;
+  margin-top: 6px;
+  cursor: pointer;
+}
+.wave span {
+  flex: 1;
+  min-width: 1px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.wave span.on {
+  background: var(--gold2);
+  opacity: 1;
+}
+.wave:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.vplayer {
+  position: relative;
+  width: 100%;
+  margin: 0 0 24px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+.vplayer video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.vplayer figcaption {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+}
+.media-credit {
+  font-size: 0.8125rem;
+}
+.media-credit a {
+  overflow-wrap: anywhere;
+}

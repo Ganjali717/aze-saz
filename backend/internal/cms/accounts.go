@@ -430,6 +430,12 @@ func (s *Service) AuditLog(ctx context.Context, p Principal, kind, id string, be
 	return s.acc.ListAudit(ctx, kind, id, beforeID, 100)
 }
 
+// Record writes an audit entry for an action done outside this package
+// (media uploads, restricted URLs).
+func (s *Service) Record(ctx context.Context, p Principal, action, kind, id string, diff map[string]any) {
+	s.audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: action, EntityKind: kind, EntityID: id, Diff: diff})
+}
+
 // Sweep deletes expired sessions (periodic job).
 func (s *Service) Sweep(ctx context.Context) (int, error) {
 	return s.acc.DeleteExpiredSessions(ctx, s.now())

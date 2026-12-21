@@ -10,6 +10,7 @@ import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemS
 import { Flow } from './Flow';
 import { LONG_FIELDS, READONLY_FIELDS, RELATION_TYPES, blank, canEdit } from './model';
 import { DiffView } from './AuditPage';
+import { MediaFilePanel } from './MediaFilePanel';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -255,6 +256,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               )}
             </div>
           )}
+          {!create && doc.kind === 'media' && <MediaFilePanel id={doc.id} user={user} />}
           {!create && <History kind={doc.kind} id={doc.id} user={user} />}
         </aside>
       </div>

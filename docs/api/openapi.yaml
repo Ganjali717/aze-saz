@@ -1432,6 +1432,97 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/media/{id}/file:
+    post:
+      operationId: cmsMediaUpload
+      summary: Upload a file to the quarantine; the pipeline processes it (M3.5, up to 2 GB).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/job:
+    get:
+      operationId: cmsMediaJob
+      summary: Processing state and stored files of a media item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/original:
+    get:
+      operationId: cmsMediaOriginal
+      summary: 5-minute presigned URL of the master file (restricted material; audited).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     session:
@@ -2235,6 +2326,45 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/HavaRef'
+          license:
+            type: string
+            nullable: true
+          licenseUrl:
+            type: string
+            nullable: true
+          author:
+            type: string
+            nullable: true
+          sourceUrl:
+            type: string
+            nullable: true
+          files:
+            description: Playable web versions (M3.5) — only for open and portal_only material; never an original.
+            type: object
+            properties:
+              audio:
+                type: object
+                properties:
+                  url: {type: string}
+                  mime: {type: string}
+                  durationSec: {type: number}
+                  peaks: {type: array, nullable: true, items: {type: number}}
+              video:
+                type: object
+                properties:
+                  hls: {type: string}
+                  poster: {type: string}
+                  width: {type: integer}
+                  height: {type: integer}
+                  durationSec: {type: number}
+              images:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    url: {type: string}
+                    mime: {type: string}
+                    width: {type: integer}
         required:
         - ashiqs
         - havas

@@ -76,7 +76,7 @@ export default defineConfig({
     watch: usePolling ? { usePolling: true, interval: 300 } : undefined,
     proxy: Object.fromEntries(
       // The API and the SEO files it serves (robots.txt, sitemap.xml).
-      ['/api', '/robots.txt', '/sitemap.xml'].map((p) => [
+      ['/api', '/_media', '/robots.txt', '/sitemap.xml'].map((p) => [
         p,
         { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8080', changeOrigin: false },
       ]),

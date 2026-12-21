@@ -76,6 +76,13 @@ func run(args []string) error {
 		return userCmd(ctx, cfg, logger, args)
 	case "cleanup":
 		return cleanupCmd(ctx, cfg, logger)
+	case "storage":
+		if len(args) != 1 || args[0] != "init" {
+			return errors.New(usage)
+		}
+		return storageInit(ctx, cfg, logger)
+	case "media":
+		return mediaCmd(ctx, cfg, logger, args)
 	default:
 		return errors.New(usage)
 	}
@@ -94,6 +101,17 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	if cmsSvc != nil {
 		go housekeeping(ctx, cmsSvc, logger)
 	}
+	ms, err := openMedia(cfg, pool, logger)
+	if err != nil {
+		return err
+	}
+	catalog := service.NewCatalog(st)
+	var mediaOpts *httpapi.MediaOptions
+	if ms != nil {
+		catalog = ms.catalog(catalog)
+		mediaOpts = ms.options(cfg)
+		go ms.worker(ctx, logger)
+	}
 	var turnstile httpapi.Turnstile
 	if cfg.TurnstileSecret != "" {
 		turnstile = httpapi.TurnstileHTTP{Secret: cfg.TurnstileSecret, Client: &http.Client{Timeout: 10 * time.Second}}
@@ -104,13 +122,14 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		Handler: httpapi.New(httpapi.Options{
 			Logger:       logger,
 			Build:        httpapi.BuildInfo{Version: version, Commit: commit},
-			Catalog:      service.NewCatalog(st),
+			Catalog:      catalog,
 			Ready:        readiness(st, cfg.MediaDir),
 			TrustedProxy: cfg.TrustedProxy,
 			Env:          cfg.Env,
 			BaseURL:      cfg.BaseURL,
 			CMS:          cmsSvc,
 			Turnstile:    turnstile,
+			Media:        mediaOpts,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,

@@ -509,3 +509,12 @@ table.diff th[scope='row'] {
   background: var(--parch);
   font-size: 1.125rem;
 }
+.cms-files {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: 0.75rem;
+}
+.cms-upload {
+  position: relative;
+  cursor: pointer;
+}

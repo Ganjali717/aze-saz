@@ -32,6 +32,10 @@ add POSTGRES_PASSWORD "$(rand)"
 add DB_MIGRATOR_PASSWORD "$(rand)"
 add DB_APP_PASSWORD "$(rand)"
 add AUTH_KEY "$(rand 32)"
+add S3_ACCESS_KEY_ID "$(rand 12)"
+add S3_SECRET_ACCESS_KEY "$(rand 24)"
+add MEDIA_HMAC_SECRET "$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=
+')"
 add TURNSTILE_SECRET "$TS_SECRET"
 add VITE_TURNSTILE_SITEKEY "$TS_SITE"
 

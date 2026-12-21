@@ -1,0 +1,200 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
+	"github.com/Ganjali717/aze-saz/backend/internal/mediaurl"
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
+)
+
+// mediaStack is the M3.5 wiring: object store, pipeline and URL builder.
+type mediaStack struct {
+	store    storage.Store
+	pipeline *media.Pipeline
+	repo     *postgres.MediaRepo
+	content  *postgres.Store
+	urls     media.URLs
+	secret   []byte
+}
+
+// openMedia returns nil when S3 is not configured (the API then serves no
+// files and the CMS refuses uploads).
+func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*mediaStack, error) {
+	if cfg.S3Endpoint == "" || pool == nil {
+		logger.Info("media pipeline disabled: no S3_ENDPOINT or no database")
+		return nil, nil
+	}
+	st, err := storage.NewS3(storage.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey})
+	if err != nil {
+		return nil, err
+	}
+	var secret []byte
+	if cfg.MediaHMACSecret != "" {
+		if secret, err = mediaurl.ParseSecret(cfg.MediaHMACSecret); err != nil {
+			return nil, err
+		}
+	} else if cfg.Env == config.EnvProduction {
+		return nil, errors.New("media: MEDIA_HMAC_SECRET is required in production")
+	}
+	if err := os.MkdirAll(cfg.QuarantineDir, 0o750); err != nil {
+		return nil, fmt.Errorf("media: quarantine dir: %w", err)
+	}
+	repo := postgres.NewCMS(pool).Media()
+	var scanner media.Scanner
+	if cfg.ClamdAddr != "" {
+		scanner = media.Clamd{Addr: cfg.ClamdAddr}
+	}
+	m := &mediaStack{
+		store:    st,
+		repo:     repo,
+		content:  postgres.New(pool),
+		secret:   secret,
+		pipeline: &media.Pipeline{Store: st, Repo: repo, Scanner: scanner, Quarantine: cfg.QuarantineDir, Logger: logger},
+	}
+	m.urls = media.URLs{PublicBase: cfg.MediaPublicBase, SignedBase: cfg.MediaSignedBase, Secret: secret, Now: time.Now, Files: repo.Files}
+	logger.Info("media pipeline", "s3_endpoint", cfg.S3Endpoint, "clamav", cfg.ClamdAddr != "", "signed_urls", len(secret) > 0)
+	return m, nil
+}
+
+func (m *mediaStack) item(ctx context.Context, id string) (domain.MediaAsset, error) {
+	items, err := m.content.Media().ByIDs(ctx, []string{id}, store.AllStates)
+	if err != nil {
+		return domain.MediaAsset{}, err
+	}
+	if len(items) == 0 {
+		return domain.MediaAsset{}, errors.New("media: no such item")
+	}
+	return items[0], nil
+}
+
+// options for the HTTP layer.
+func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
+	return &httpapi.MediaOptions{
+		Store: m.store, Secret: m.secret, Quarantine: cfg.QuarantineDir,
+		ServeSigned: cfg.Env == config.EnvDevelopment && len(m.secret) > 0,
+		Enqueue: func(ctx context.Context, id, name, orig string) error {
+			if _, err := m.item(ctx, id); err != nil {
+				return err
+			}
+			return m.repo.SetJob(ctx, id, "queued", "", name, orig)
+		},
+		Job: func(ctx context.Context, id string) (any, error) {
+			job, ok, err := m.repo.JobOf(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			files, err := m.repo.Files(ctx, []string{id})
+			if err != nil {
+				return nil, err
+			}
+			type fileView struct {
+				Role, Variant, Bucket, Mime string
+				Bytes                       int64
+			}
+			var fv []fileView
+			for _, f := range files[id] {
+				fv = append(fv, fileView{f.Role, f.Variant, f.Bucket, f.Mime, f.Bytes})
+			}
+			out := map[string]any{"files": fv}
+			if ok {
+				out["job"] = job
+			}
+			return out, nil
+		},
+		Original: func(ctx context.Context, id string) (string, string, error) {
+			files, err := m.repo.Files(ctx, []string{id})
+			if err != nil {
+				return "", "", err
+			}
+			for _, f := range files[id] {
+				if f.Role == "original" {
+					return f.Bucket, f.Key, nil
+				}
+			}
+			return "", "", errors.New("media: no original file")
+		},
+		Rights: func(ctx context.Context, id string) (domain.Rights, error) {
+			it, err := m.item(ctx, id)
+			return it.Rights, err
+		},
+	}
+}
+
+// worker processes queued uploads, one at a time.
+func (m *mediaStack) worker(ctx context.Context, logger *slog.Logger) {
+	if n, err := m.repo.ResetStale(ctx, time.Now().Add(-30*time.Minute)); err == nil && n > 0 {
+		logger.Info("media jobs requeued", "count", n)
+	}
+	for {
+		id, qname, orig, ok, err := m.repo.Claim(ctx)
+		if err != nil {
+			logger.Warn("media queue", "err", err)
+		}
+		if ok {
+			it, err := m.item(ctx, id)
+			if err == nil {
+				_, err = m.pipeline.Process(ctx, id, it.Rights, qname, orig)
+			}
+			if err != nil {
+				logger.Warn("media job failed", "media", id, "err", err)
+			}
+			continue
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(3 * time.Second):
+		}
+	}
+}
+
+// catalog attaches file URLs to media cards.
+func (m *mediaStack) catalog(c *service.Catalog) *service.Catalog {
+	return c.WithMediaFiles(m.urls.For)
+}
+
+// storageInit creates the buckets and, in development, lets the dev site
+// read goyce-public from the browser (CORS).
+func storageInit(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	if cfg.S3Endpoint == "" {
+		return errors.New("storage init: S3_ENDPOINT is not set")
+	}
+	st, err := storage.NewS3(storage.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey})
+	if err != nil {
+		return err
+	}
+	var lastErr error
+	for i := 0; i < 30; i++ { // the object store may still be starting
+		if lastErr = st.EnsureBuckets(ctx, storage.Buckets); lastErr == nil {
+			break
+		}
+		time.Sleep(2 * time.Second)
+	}
+	if lastErr != nil {
+		return lastErr
+	}
+	origins := []string{cfg.BaseURL}
+	if cfg.Env == config.EnvDevelopment {
+		origins = append(origins, "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173")
+	}
+	if err := st.SetCORS(ctx, storage.BucketPublic, origins); err != nil {
+		return err
+	}
+	logger.Info("storage ready", "buckets", strings.Join(storage.Buckets, ","))
+	return nil
+}

@@ -383,7 +383,7 @@ func (q *Queries) GetLessons(ctx context.Context, ids []string) ([]GetLessonsRow
 }
 
 const getMediaAssets = `-- name: GetMediaAssets :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript, t.license, t.license_url, t.author, t.source_url
 FROM items i JOIN media_assets t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'media' AND i.id = ANY($1::text[])
 `
@@ -423,6 +423,10 @@ func (q *Queries) GetMediaAssets(ctx context.Context, ids []string) ([]GetMediaA
 			&i.MediaAsset.DurationSec,
 			&i.MediaAsset.RecordedAt,
 			&i.MediaAsset.Transcript,
+			&i.MediaAsset.License,
+			&i.MediaAsset.LicenseUrl,
+			&i.MediaAsset.Author,
+			&i.MediaAsset.SourceUrl,
 		); err != nil {
 			return nil, err
 		}
@@ -1070,9 +1074,13 @@ func (q *Queries) UpsertLesson(ctx context.Context, arg UpsertLessonParams) erro
 }
 
 const upsertMediaAsset = `-- name: UpsertMediaAsset :exec
-INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO UPDATE SET
+    license = EXCLUDED.license,
+    license_url = EXCLUDED.license_url,
+    author = EXCLUDED.author,
+    source_url = EXCLUDED.source_url,
     title = EXCLUDED.title,
     media_type = EXCLUDED.media_type,
     media_kind = EXCLUDED.media_kind,
@@ -1089,6 +1097,10 @@ type UpsertMediaAssetParams struct {
 	DurationSec *int32
 	RecordedAt  *string
 	Transcript  *string
+	License     *string
+	LicenseUrl  *string
+	Author      *string
+	SourceUrl   *string
 }
 
 func (q *Queries) UpsertMediaAsset(ctx context.Context, arg UpsertMediaAssetParams) error {
@@ -1100,6 +1112,10 @@ func (q *Queries) UpsertMediaAsset(ctx context.Context, arg UpsertMediaAssetPara
 		arg.DurationSec,
 		arg.RecordedAt,
 		arg.Transcript,
+		arg.License,
+		arg.LicenseUrl,
+		arg.Author,
+		arg.SourceUrl,
 	)
 	return err
 }

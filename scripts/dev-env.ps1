@@ -5,6 +5,12 @@
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
+function New-B64Url([int]$bytes = 32) {
+    $buf = New-Object byte[] $bytes
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buf)
+    [Convert]::ToBase64String($buf).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+}
+
 function New-Hex([int]$bytes = 24) {
     $buf = New-Object byte[] $bytes
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buf)
@@ -30,6 +36,9 @@ $values = [ordered]@{
     DB_MIGRATOR_PASSWORD   = (New-Hex)
     DB_APP_PASSWORD        = (New-Hex)
     AUTH_KEY               = (New-Hex 32)
+    S3_ACCESS_KEY_ID       = (New-Hex 12)
+    S3_SECRET_ACCESS_KEY   = (New-Hex 24)
+    MEDIA_HMAC_SECRET      = (New-B64Url 32)
     TURNSTILE_SECRET       = $tsSecret
     VITE_TURNSTILE_SITEKEY = $tsSite
 }

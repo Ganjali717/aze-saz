@@ -62,6 +62,12 @@ export interface HavaCard extends Editorial {
   ashiqs: LinkedAshiq[];
 }
 
+export interface MediaFiles {
+  audio?: { url: string; mime: string; durationSec: number; peaks: number[] | null };
+  video?: { hls: string; poster?: string; width: number; height: number; durationSec: number };
+  images?: { url: string; mime: string; width: number }[];
+}
+
 export interface MediaCard extends Editorial {
   id: string;
   slug: string;
@@ -71,6 +77,12 @@ export interface MediaCard extends Editorial {
   durationSec: number | null;
   ashiqs: AshiqRef[];
   havas: HavaRef[];
+  // Attribution (M3.5) and playable files for the visitor's rights.
+  license?: string | null;
+  licenseUrl?: string | null;
+  author?: string | null;
+  sourceUrl?: string | null;
+  files?: MediaFiles;
 }
 
 export interface Publication extends Editorial {
