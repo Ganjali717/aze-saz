@@ -35,6 +35,8 @@ jobs:
             echo "::error::gofmt needed:"; echo "$unformatted"; exit 1
           fi
       - run: go vet ./...
+      - name: ffmpeg for the media pipeline tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
       - run: go test -race -count=1 ./...
       - name: build
         run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::7} -X main.commit=${GITHUB_SHA::7}" -o /tmp/api ./cmd/api
@@ -148,6 +150,93 @@ jobs:
       - name: saz.webp is in the bundle
         run: ls dist/assets | grep -E '^saz-.*\.webp$'
 
+  # Windows (EM, night run): scripts/dev-env.ps1 creates .env with every
+  # variable the dev stack needs and random secrets; the Git Bash fallback
+  # (scripts/dev-env.sh) does the same.
+  windows-dev-env:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: dev-env.ps1 creates .env
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD','AUTH_KEY','S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY','MEDIA_HMAC_SECRET','TURNSTILE_SECRET','VITE_TURNSTILE_SITEKEY'
+          function Read-Env { $m = @{}; Get-Content .env | Where-Object { $_ -match '^([A-Z0-9_]+)=(.*)$' } | ForEach-Object { $m[$Matches[1]] = $Matches[2] }; $m }
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          if (-not (Test-Path .env)) { throw '.env was not created' }
+          $first = Read-Env
+          foreach ($n in $names) { if (-not $first[$n]) { throw "$n missing" } }
+          foreach ($n in 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD') { if ($first[$n] -notmatch '^[0-9a-f]{48}$') { throw "$n is not 24 random bytes" } }
+          if ($first['AUTH_KEY'] -notmatch '^[0-9a-f]{64}$') { throw 'AUTH_KEY is not 32 random bytes' }
+          if ($first['MEDIA_HMAC_SECRET'] -notmatch '^[A-Za-z0-9_-]{43}$') { throw 'MEDIA_HMAC_SECRET is not 32 random bytes (base64url)' }
+          if (($names[0..2] | ForEach-Object { $first[$_] } | Select-Object -Unique).Count -ne 3) { throw 'passwords repeat' }
+          if ([System.IO.File]::ReadAllBytes('.env')[0] -eq 0xEF) { throw '.env has a BOM' }
+          # A second run keeps every value.
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $second = Read-Env
+          foreach ($n in $names) { if ($first[$n] -ne $second[$n]) { throw "$n changed on re-run" } }
+          # A fresh .env gets new random values.
+          Remove-Item .env
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $third = Read-Env
+          if ($third['AUTH_KEY'] -eq $first['AUTH_KEY'] -or $third['DB_APP_PASSWORD'] -eq $first['DB_APP_PASSWORD']) { throw 'secrets are not random' }
+          Write-Host 'dev-env.ps1 ok'
+      - name: Git Bash fallback (dev-env.sh)
+        shell: bash
+        run: |
+          rm -f .env
+          sh scripts/dev-env.sh
+          for n in POSTGRES_PASSWORD DB_MIGRATOR_PASSWORD DB_APP_PASSWORD AUTH_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY MEDIA_HMAC_SECRET TURNSTILE_SECRET VITE_TURNSTILE_SITEKEY; do
+            grep -q "^$n=." .env || { echo "::error::$n missing"; exit 1; }
+          done
+          grep -Eq '^AUTH_KEY=[0-9a-f]{64}$' .env
+          grep -Eq '^MEDIA_HMAC_SECRET=[A-Za-z0-9_-]{43}$' .env
+          echo 'dev-env.sh ok'
+
+  # Object storage contract (EM, M3.5): the S3 features the pipeline relies
+  # on (put/get/head/delete, Range, presigned GET for 5 minutes and its
+  # refusal after expiry, anonymous read of goyce-public only, CORS), checked
+  # against the same pinned SeaweedFS image as the dev stack.
+  s3-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Start SeaweedFS
+        working-directory: .
+        run: |
+          key="$(openssl rand -hex 12)"; secret="$(openssl rand -hex 24)"
+          echo "::add-mask::$secret"
+          echo "S3_TEST_ACCESS_KEY_ID=$key" >> "$GITHUB_ENV"
+          echo "S3_TEST_SECRET_ACCESS_KEY=$secret" >> "$GITHUB_ENV"
+          image="$(sed -n 's/^ *image: \(chrislusf\/seaweedfs[^ ]*\)$/\1/p' docker-compose.yml)"
+          test -n "$image"
+          docker run -d --name s3 -p 127.0.0.1:8333:8333 -e S3_ACCESS_KEY_ID="$key" -e S3_SECRET_ACCESS_KEY="$secret" \
+            -v "$PWD/scripts/seaweedfs.sh:/seaweedfs.sh:ro" --entrypoint sh "$image" /seaweedfs.sh
+          for _ in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:8333/ && exit 0; sleep 2; done
+          docker logs s3; exit 1
+      - name: Contract test
+        env:
+          S3_TEST_ENDPOINT: http://127.0.0.1:8333
+        run: go test -count=1 -v -run 'TestContract' ./internal/storage/ 2>&1 | tee "$RUNNER_TEMP/s3.log"; test "${PIPESTATUS[0]}" -eq 0
+      - name: The S3 test ran (not skipped)
+        run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/s3.log\""
+
   # Responsive layout, accessibility and Lighthouse (EM M2.9) on the
   # production build against the API with the in-memory sample seed.
   e2e:
@@ -175,16 +264,15 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: npx vite build
-      - name: Start API and preview
+      - name: Start the API serving dist (per-route head, M4)
         run: |
           (cd ../backend && go build -o "$RUNNER_TEMP/api" ./cmd/api)
-          APP_ENV=development API_ADDR=127.0.0.1:8080 MEDIA_DIR="$RUNNER_TEMP/media" nohup "$RUNNER_TEMP/api" serve > "$RUNNER_TEMP/api.log" 2>&1 &
-          nohup npx vite preview --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          APP_ENV=development API_ADDR=127.0.0.1:4173 MEDIA_DIR="$RUNNER_TEMP/media" WEB_DIR="$PWD/dist" nohup "$RUNNER_TEMP/api" serve > "$RUNNER_TEMP/api.log" 2>&1 &
           for _ in $(seq 60); do
-            curl -fsS http://127.0.0.1:8080/api/v1/health > /dev/null && curl -fsS http://127.0.0.1:4173/ > /dev/null && exit 0
+            curl -fsS http://127.0.0.1:4173/api/v1/health > /dev/null && curl -fsS http://127.0.0.1:4173/ > /dev/null && exit 0
             sleep 2
           done
-          echo "::error::servers did not start"; tail -n 50 "$RUNNER_TEMP/api.log" "$RUNNER_TEMP/preview.log"; exit 1
+          echo "::error::server did not start"; tail -n 50 "$RUNNER_TEMP/api.log"; exit 1
       - name: Responsive layout and axe (Playwright)
         run: npx playwright test
       - name: Lighthouse mobile

@@ -12,6 +12,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/auth"
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
@@ -68,28 +72,74 @@ func run(args []string) error {
 		return seedCmd(ctx, cfg, logger)
 	case "import":
 		return importCmd(ctx, cfg, logger, args)
+	case "user":
+		return userCmd(ctx, cfg, logger, args)
+	case "cleanup":
+		return cleanupCmd(ctx, cfg, logger)
+	case "storage":
+		if len(args) != 1 || args[0] != "init" {
+			return errors.New(usage)
+		}
+		return storageInit(ctx, cfg, logger)
+	case "media":
+		return mediaCmd(ctx, cfg, logger, args)
 	default:
 		return errors.New(usage)
 	}
 }
 
 func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
-	st, closeStore, err := openStore(ctx, cfg, logger)
+	st, pool, closeStore, err := openStore(ctx, cfg, logger)
 	if err != nil {
 		return err
 	}
 	defer closeStore()
+	cmsSvc, err := openCMS(cfg, pool, logger)
+	if err != nil {
+		return err
+	}
+	if cmsSvc != nil {
+		go housekeeping(ctx, cmsSvc, logger)
+	}
+	ms, err := openMedia(cfg, pool, logger)
+	if err != nil {
+		return err
+	}
+	catalog := service.NewCatalog(st)
+	var mediaOpts *httpapi.MediaOptions
+	if ms != nil {
+		catalog = ms.catalog(catalog)
+		mediaOpts = ms.options(cfg)
+		go ms.worker(ctx, logger)
+	}
+	var webHandler http.Handler
+	if cfg.WebDir != "" {
+		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog)
+		if err != nil {
+			return err
+		}
+		webHandler = site
+		logger.Info("serving the SPA", "dir", cfg.WebDir)
+	}
+	var turnstile httpapi.Turnstile
+	if cfg.TurnstileSecret != "" {
+		turnstile = httpapi.TurnstileHTTP{Secret: cfg.TurnstileSecret, Client: &http.Client{Timeout: 10 * time.Second}}
+	}
 
 	srv := &http.Server{
 		Addr: cfg.Addr,
 		Handler: httpapi.New(httpapi.Options{
 			Logger:       logger,
 			Build:        httpapi.BuildInfo{Version: version, Commit: commit},
-			Catalog:      service.NewCatalog(st),
+			Catalog:      catalog,
 			Ready:        readiness(st, cfg.MediaDir),
 			TrustedProxy: cfg.TrustedProxy,
 			Env:          cfg.Env,
 			BaseURL:      cfg.BaseURL,
+			CMS:          cmsSvc,
+			Turnstile:    turnstile,
+			Media:        mediaOpts,
+			Web:          webHandler,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
@@ -121,11 +171,11 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 // openStore returns the content store: PostgreSQL when DATABASE_URL is set
 // (required in production), otherwise the sample data in memory
 // (development and staging only) or an empty catalog (test).
-func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (store.Store, func(), error) {
+func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (store.Store, *pgxpool.Pool, func(), error) {
 	if cfg.DatabaseURL != "" {
 		pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		var st store.Store = postgres.New(pool)
 		// Development and staging show drafts (imported research data) with
@@ -135,18 +185,84 @@ func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (sto
 			st = store.WithPreview(st)
 		}
 		logger.Info("content store", "kind", "postgres", "draft_preview", preview)
-		return st, pool.Close, nil
+		return st, pool, pool.Close, nil
 	}
 	if !seed.Enabled(cfg.Env) {
 		logger.Warn("no content store configured: serving an empty catalog", "env", cfg.Env)
-		return memory.New(store.Dataset{}), func() {}, nil
+		return memory.New(store.Dataset{}), nil, func() {}, nil
 	}
 	d, err := seed.Load()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	logger.Info("content store", "kind", "memory", "ashiqs", len(d.Ashiqs), "havas", len(d.Havas))
-	return memory.New(d), func() {}, nil
+	return memory.New(d), nil, func() {}, nil
+}
+
+// openCMS returns the CMS when there is a database. Without AUTH_KEY the CMS
+// stays off (development) or the API refuses to start (production).
+func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.Service, error) {
+	if pool == nil {
+		logger.Info("cms disabled: no database")
+		return nil, nil
+	}
+	keys, err := auth.ParseKeys(cfg.AuthKey)
+	if err != nil {
+		if cfg.Env == config.EnvProduction {
+			return nil, fmt.Errorf("cms: %w", err)
+		}
+		logger.Warn("cms disabled: AUTH_KEY is not set (run scripts/dev-env to create it)")
+		return nil, nil
+	}
+	repo := postgres.NewCMS(pool)
+	return cms.NewService(repo, repo, repo, keys, logger), nil
+}
+
+// housekeeping ends expired sessions hourly and deletes form submissions
+// past their retention daily. Logs only counts.
+func housekeeping(ctx context.Context, svc *cms.Service, logger *slog.Logger) {
+	tick := time.NewTicker(time.Hour)
+	defer tick.Stop()
+	runs := 0
+	for {
+		if n, err := svc.Sweep(ctx); err != nil {
+			logger.Warn("session sweep failed", "err", err)
+		} else if n > 0 {
+			logger.Info("expired sessions removed", "count", n)
+		}
+		if runs%24 == 0 {
+			if n, err := svc.CleanupSubmissions(ctx); err != nil {
+				logger.Warn("submission cleanup failed", "err", err)
+			} else if n > 0 {
+				logger.Info("old submissions deleted", "count", n)
+			}
+		}
+		runs++
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+// cleanupCmd runs the retention cleanup once (also scheduled in serve).
+func cleanupCmd(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	_, pool, closeStore, err := openStore(ctx, cfg, logger)
+	if err != nil {
+		return err
+	}
+	defer closeStore()
+	svc, err := openCMS(cfg, pool, logger)
+	if err != nil || svc == nil {
+		return errors.Join(err, errors.New("cleanup: needs DATABASE_URL and AUTH_KEY"))
+	}
+	n, err := svc.CleanupSubmissions(ctx)
+	if err != nil {
+		return err
+	}
+	logger.Info("submission cleanup done", "deleted", n)
+	return nil
 }
 
 // readiness checks the store and that MEDIA_DIR is writable.

@@ -88,6 +88,13 @@ func TestFromLookup(t *testing.T) {
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
+			// Media defaults (M3.5) follow MediaDir.
+			if tt.want.S3Region == "" {
+				tt.want.S3Region = "auto"
+			}
+			if tt.want.QuarantineDir == "" {
+				tt.want.QuarantineDir = tt.want.MediaDir + "/quarantine"
+			}
 			if got != tt.want {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}

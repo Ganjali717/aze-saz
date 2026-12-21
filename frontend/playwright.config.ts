@@ -18,20 +18,19 @@ export default defineConfig({
     baseURL: 'http://localhost:4173',
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },
-  webServer: [
-    {
-      command: 'go run ./cmd/api serve',
-      cwd: '../backend',
-      url: 'http://localhost:8080/api/v1/health',
-      env: { APP_ENV: 'development', API_ADDR: '127.0.0.1:8080', MEDIA_DIR: '/tmp/goyce-media-e2e' },
-      reuseExistingServer: true,
-      timeout: 180_000,
+  // Production path (M4): the API serves the built dist with per-route
+  // heads; build first (`npx vite build`).
+  webServer: {
+    command: 'go run ./cmd/api serve',
+    cwd: '../backend',
+    url: 'http://localhost:4173/api/v1/health',
+    env: {
+      APP_ENV: 'development',
+      API_ADDR: '127.0.0.1:4173',
+      MEDIA_DIR: '/tmp/goyce-media-e2e',
+      WEB_DIR: '../frontend/dist',
     },
-    {
-      command: 'npx vite preview --port 4173 --strictPort',
-      url: 'http://localhost:4173',
-      reuseExistingServer: true,
-      timeout: 60_000,
-    },
-  ],
+    reuseExistingServer: true,
+    timeout: 180_000,
+  },
 });

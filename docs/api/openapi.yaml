@@ -882,7 +882,654 @@ paths:
                 $ref: '#/components/schemas/Instrument'
         '400': *id001
         '404': *id003
+  /cms/login:
+    post:
+      operationId: cmsLogin
+      summary: Sign in with e-mail, password and TOTP code; sets the session cookie.
+      tags:
+      - cms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/logout:
+    post:
+      operationId: cmsLogout
+      summary: End the session on the server.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/session:
+    get:
+      operationId: cmsSession
+      summary: Current editor and CSRF token.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items:
+    get:
+      operationId: cmsListItems
+      summary: Content in every workflow state, with search and filters.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+      - name: workflow
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: cursor
+        in: query
+        schema:
+          type: string
+      - name: limit
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}:
+    post:
+      operationId: cmsCreateItem
+      summary: Create a draft item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}:
+    get:
+      operationId: cmsGetItem
+      summary: One item with editorial envelope, relations and allowed moves.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: cmsSaveItem
+      summary: Save the fields and editorial envelope (not the workflow).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      operationId: cmsDeleteItem
+      summary: Delete a draft or archived item (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/workflow:
+    post:
+      operationId: cmsTransition
+      summary: Move the item along the workflow.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/relations:
+    put:
+      operationId: cmsSetRelations
+      summary: Replace the relations that start at the item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/featured:
+    get:
+      operationId: cmsFeatured
+      summary: Home page selection.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: cmsSetFeatured
+      summary: Replace the home page selection.
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/audit:
+    get:
+      operationId: cmsAudit
+      summary: Audit log, newest first.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+      - name: id
+        in: query
+        schema:
+          type: string
+      - name: before
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/users:
+    get:
+      operationId: cmsUsers
+      summary: Editors (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/users/{id}:
+    put:
+      operationId: cmsUpdateUser
+      summary: Change another editor's role or active flag.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/submissions:
+    get:
+      operationId: cmsSubmissions
+      summary: Inbox of public form entries.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: form
+        in: query
+        schema:
+          type: string
+      - name: status
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/submissions/{id}:
+    put:
+      operationId: cmsSetSubmission
+      summary: Set the status of an entry.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /submissions:
+    post:
+      operationId: submitMaterial
+      summary: Public form «Material təqdim et» (Turnstile, honeypot, rate limit).
+      tags:
+      - forms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /contact:
+    post:
+      operationId: submitContact
+      summary: Public form «Əlaqə» (Turnstile, honeypot, rate limit).
+      tags:
+      - forms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/file:
+    post:
+      operationId: cmsMediaUpload
+      summary: Upload a file to the quarantine; the pipeline processes it (M3.5, up to 2 GB).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/job:
+    get:
+      operationId: cmsMediaJob
+      summary: Processing state and stored files of a media item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/original:
+    get:
+      operationId: cmsMediaOriginal
+      summary: 5-minute presigned URL of the master file (restricted material; audited).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: __Host-goyce_session
+      description: Session cookie from POST /cms/login; mutating requests also need the X-CSRF-Token header.
   parameters:
     q:
       name: q
@@ -1679,6 +2326,45 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/HavaRef'
+          license:
+            type: string
+            nullable: true
+          licenseUrl:
+            type: string
+            nullable: true
+          author:
+            type: string
+            nullable: true
+          sourceUrl:
+            type: string
+            nullable: true
+          files:
+            description: Playable web versions (M3.5) — only for open and portal_only material; never an original.
+            type: object
+            properties:
+              audio:
+                type: object
+                properties:
+                  url: {type: string}
+                  mime: {type: string}
+                  durationSec: {type: number}
+                  peaks: {type: array, nullable: true, items: {type: number}}
+              video:
+                type: object
+                properties:
+                  hls: {type: string}
+                  poster: {type: string}
+                  width: {type: integer}
+                  height: {type: integer}
+                  durationSec: {type: number}
+              images:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    url: {type: string}
+                    mime: {type: string}
+                    width: {type: integer}
         required:
         - ashiqs
         - havas

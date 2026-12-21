@@ -7,14 +7,16 @@ import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PlayerStub } from '../components/ui/PlayerStub';
+import { AudioPlayer } from '../features/player/AudioPlayer';
+import { VideoPlayer } from '../features/player/VideoPlayer';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 
-// Media record. Playback (and any file link) arrives in M3.5 together with
-// the rights allow-list; until then only metadata and a player stub.
+// Media record. The API returns playable files only for open and
+// portal_only material (M3.5); restricted material keeps the stub.
 export function MediaPage() {
   const { t, lang } = useI18n();
   const { taxonomy, option } = useLabels();
@@ -30,14 +32,19 @@ export function MediaPage() {
               <RightsBadge rights={m.rights} />
               <Marks of={m} />
             </div>
-            {m.kind !== 'image' && (
+            {m.kind !== 'image' && !m.files?.video && (
               <div className="phead-player">
-                <PlayerStub title={m.title} subtitle={m.ashiqs.map((a) => a.displayName).join(', ') || undefined} durationSec={m.durationSec} />
+                {m.files?.audio ? (
+                  <AudioPlayer title={m.title} subtitle={m.ashiqs.map((a) => a.displayName).join(', ') || undefined} audio={m.files.audio} />
+                ) : (
+                  <PlayerStub title={m.title} subtitle={m.ashiqs.map((a) => a.displayName).join(', ') || undefined} durationSec={m.durationSec} />
+                )}
               </div>
             )}
           </PageHead>
           <div className="wrap prof">
             <div className="prof-main">
+              {m.files?.video && <VideoPlayer title={m.title} video={m.files.video} />}
               <h2>{t('media.transcript')}</h2>
               {m.transcript ? <div className="prose">{m.transcript}</div> : <p className="muted">{t('media.transcriptPending')}</p>}
             </div>
@@ -73,6 +80,28 @@ export function MediaPage() {
                 </dd>
                 <dt>{t('library.rights')}</dt>
                 <dd>{option('rights', m.rights)}</dd>
+                {m.license && (
+                  <>
+                    <dt>{t('media.license')}</dt>
+                    <dd>{m.licenseUrl ? <a href={m.licenseUrl} rel="license noopener noreferrer" target="_blank">{m.license}</a> : m.license}</dd>
+                  </>
+                )}
+                {m.author && (
+                  <>
+                    <dt>{t('media.author')}</dt>
+                    <dd>{m.author}</dd>
+                  </>
+                )}
+                {m.sourceUrl && (
+                  <>
+                    <dt>{t('media.source')}</dt>
+                    <dd className="media-credit">
+                      <a href={m.sourceUrl} rel="noopener noreferrer" target="_blank">
+                        {m.sourceUrl.replace(/^https?:\/\//, '')}
+                      </a>
+                    </dd>
+                  </>
+                )}
               </dl>
             </aside>
           </div>

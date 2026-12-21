@@ -1,0 +1,132 @@
+// CMS API client (docs/em/M3-plan.md §3). The session lives in an HttpOnly
+// cookie; every mutating request carries the CSRF token from /cms/session.
+import { ApiError } from '../../api/client';
+
+export type Role = 'super_admin' | 'science_editor' | 'content_editor' | 'media_archivist';
+export type Workflow = 'draft' | 'in_edit' | 'in_review' | 'approved' | 'published' | 'archived';
+
+export interface Principal {
+  id: string;
+  email: string;
+  role: Role;
+  csrfToken: string;
+}
+
+export interface ItemSummary {
+  kind: string;
+  id: string;
+  slug: string;
+  title: string;
+  workflow: Workflow;
+  sourceStatus: string;
+  rights: string;
+  isSample: boolean;
+  updatedAt: string;
+}
+
+export interface Editorial {
+  sourceStatus: string;
+  rights: string;
+  editorNote: string | null;
+  sourceIds: string[];
+  isSample: boolean;
+}
+
+export interface Relation {
+  id: string;
+  type: string;
+  from: { kind: string; id: string };
+  to: { kind: string; id: string };
+  sourceId: string | null;
+  status: string;
+  note: string | null;
+}
+
+export interface ItemDoc {
+  kind: string;
+  id: string;
+  workflow: Workflow;
+  updatedAt: string;
+  editorial: Editorial;
+  fields: Record<string, unknown>;
+  relations: Relation[];
+  nextStates: Workflow[] | null;
+}
+
+export interface AuditEntry {
+  id: number;
+  at: string;
+  actor: string;
+  action: string;
+  entityKind?: string;
+  entityId?: string;
+  diff?: Record<string, unknown>;
+}
+
+export interface Submission {
+  id: string;
+  form: 'material' | 'contact';
+  name: string;
+  email: string;
+  subject: string;
+  materialType: string;
+  message: string;
+  status: string;
+  createdAt: string;
+}
+
+export interface UserInfo {
+  id: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  lockedUntil?: string;
+  createdAt: string;
+  lastLoginAt?: string;
+}
+
+export interface Featured {
+  ashiqIds: string[];
+  havaIds: string[];
+  havaOfWeek: { havaId: string; from: string | null; to: string | null } | null;
+}
+
+let csrf = '';
+export function setCsrf(token: string) {
+  csrf = token;
+}
+export function csrfToken() {
+  return csrf;
+}
+
+interface ErrorEnvelope {
+  error?: { code?: string; message?: string };
+}
+
+export async function cms<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
+  const res = await fetch(`/api/v1${path}`, {
+    method,
+    headers,
+    credentials: 'same-origin',
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (res.status === 204) return undefined as T;
+  if (!res.ok) {
+    const e = (await res.json().catch(() => ({}))) as ErrorEnvelope;
+    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText);
+  }
+  return (await res.json()) as T;
+}
+
+export const cmsKeys = {
+  session: ['cms', 'session'] as const,
+  items: (q: Record<string, string>) => ['cms', 'items', q] as const,
+  item: (kind: string, id: string) => ['cms', 'item', kind, id] as const,
+  audit: (kind: string, id: string) => ['cms', 'audit', kind, id] as const,
+  users: ['cms', 'users'] as const,
+  submissions: (form: string, status: string) => ['cms', 'submissions', form, status] as const,
+  featured: ['cms', 'featured'] as const,
+};

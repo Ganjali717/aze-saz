@@ -194,6 +194,61 @@ type MediaAsset struct {
 	DurationSec *int      `json:"durationSec"`
 	RecordedAt  *string   `json:"recordedAt"`
 	Transcript  *string   `json:"transcript"`
+	// Attribution (M3.5): every file needs its licence, author and source.
+	License    *string `json:"license"`
+	LicenseURL *string `json:"licenseUrl"`
+	Author     *string `json:"author"`
+	SourceURL  *string `json:"sourceUrl"`
+	// Files is filled by the API with playable URLs for the visitor's
+	// rights (never for restricted material, never an original).
+	Files *MediaFiles `json:"files,omitempty"`
+}
+
+// MediaFiles are the web versions of a media item, as URLs.
+type MediaFiles struct {
+	Audio  *AudioFile `json:"audio,omitempty"`
+	Video  *VideoFile `json:"video,omitempty"`
+	Images []ImageSrc `json:"images,omitempty"`
+}
+
+// AudioFile is the AAC version with its waveform.
+type AudioFile struct {
+	URL         string    `json:"url"`
+	Mime        string    `json:"mime"`
+	DurationSec float64   `json:"durationSec"`
+	Peaks       []float64 `json:"peaks"`
+}
+
+// VideoFile is the HLS master playlist and the poster.
+type VideoFile struct {
+	HLS         string  `json:"hls"`
+	Poster      string  `json:"poster,omitempty"`
+	Width       int     `json:"width"`
+	Height      int     `json:"height"`
+	DurationSec float64 `json:"durationSec"`
+}
+
+// ImageSrc is one width of a picture.
+type ImageSrc struct {
+	URL   string `json:"url"`
+	Mime  string `json:"mime"`
+	Width int    `json:"width"`
+}
+
+// MediaFile is one stored object of a media item (role: original, audio,
+// hls, poster, image; variant: e.g. 480p, 640.webp).
+type MediaFile struct {
+	MediaID     string
+	Role        string
+	Variant     string
+	Bucket      string
+	Key         string
+	Mime        string
+	Bytes       int64
+	Width       int
+	Height      int
+	DurationSec float64
+	Peaks       []float64
 }
 
 // Notation is a score of a hava.

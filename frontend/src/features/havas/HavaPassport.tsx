@@ -3,7 +3,9 @@ import type { HavaDetail } from '../../api/types';
 import { paths } from '../../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { PageHead } from '../../components/ui/PageHead';
-import { PlayerStub } from '../../components/ui/PlayerStub';
+import type { MediaCard } from '../../api/types';
+import { HeaderPlayer } from '../player/MediaPlayer';
+import { useSubList } from '../catalog/api';
 import { Tabs } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
@@ -12,13 +14,15 @@ import { HavaTabContent, type HavaTab } from './HavaTabs';
 
 const TAB_IDS: HavaTab[] = ['pasport', 'ifalar', 'not', 'seirler', 'nesrler', 'menbeler'];
 
-// Hava passport: player (stub until M3.5), passport fields and related
+// Hava passport: player (first playable recording, M3.5), passport fields and related
 // recordings, notations, poems, publications and sources in tabs.
 export function HavaPassport({ hava }: { hava: HavaDetail }) {
   const { t } = useI18n();
   const [tab, selectTab] = useTabParam(TAB_IDS);
   const c = hava.counts;
   const performers = hava.ashiqs.map((a) => a.displayName).join(', ');
+  // The header plays the first playable recording (M3.5).
+  const recordings = useSubList<MediaCard>(`/havas/${hava.slug}/recordings`, c.recordings > 0);
   const creators = hava.ashiqs.filter((a) => a.relation === 'created');
   // schema.org MusicComposition; composer only for a recorded `created` link.
   const jsonLd = {
@@ -43,7 +47,7 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
           <Marks of={hava} />
         </div>
         <div className="phead-player">
-          <PlayerStub title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} />
+          <HeaderPlayer title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} recordings={recordings.data?.items} />
         </div>
       </PageHead>
       <div className="wrap section-pad--top">

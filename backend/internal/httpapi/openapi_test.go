@@ -42,13 +42,19 @@ func TestRoutesMatchSpec(t *testing.T) {
 	for _, rt := range Routes {
 		inRouter = append(inRouter, rt.Method+" "+rt.Pattern)
 	}
+	for _, rt := range CMSRoutes {
+		inRouter = append(inRouter, rt.Method+" "+rt.Pattern)
+	}
+	for _, rt := range FormRoutes {
+		inRouter = append(inRouter, rt.Method+" "+rt.Pattern)
+	}
 	slices.Sort(inSpec)
 	slices.Sort(inRouter)
 	if !slices.Equal(inSpec, inRouter) {
 		t.Fatalf("routes and openapi.yaml differ\nrouter: %v\nspec:   %v", inRouter, inSpec)
 	}
-	if len(inRouter) != 42 {
-		t.Fatalf("M1.6 has %d routes, want 42: M1 + GET /images (DECISIONS 2026-12-21)", len(inRouter))
+	if len(inRouter) != 42+len(CMSRoutes)+len(FormRoutes) || len(Routes) != 42 {
+		t.Fatalf("M3 has %d routes, want 42 public + %d CMS + %d forms", len(inRouter), len(CMSRoutes), len(FormRoutes))
 	}
 }
 

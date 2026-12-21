@@ -22,8 +22,19 @@ const pub = store.PublicOnly
 
 // Catalog serves the public read API.
 type Catalog struct {
-	s   store.Store
-	now func() time.Time
+	s     store.Store
+	now   func() time.Time
+	files MediaFilesFunc
+}
+
+// MediaFilesFunc returns playable file URLs for media items (M3.5). It sees
+// each item's rights and returns nothing for restricted material.
+type MediaFilesFunc func(ctx context.Context, items []domain.MediaAsset) (map[string]*domain.MediaFiles, error)
+
+// WithMediaFiles makes media cards carry their files.
+func (c *Catalog) WithMediaFiles(f MediaFilesFunc) *Catalog {
+	c.files = f
+	return c
 }
 
 // NewCatalog returns a catalog over s.
@@ -659,6 +670,15 @@ func (c *Catalog) mediaCards(ctx context.Context, items []domain.MediaAsset) ([]
 		}
 		for _, h := range hs {
 			out[i].Havas = append(out[i].Havas, HavaRef{Slug: h.Slug, Name: h.Name})
+		}
+	}
+	if c.files != nil && len(items) > 0 {
+		files, err := c.files(ctx, items)
+		if err != nil {
+			return nil, err
+		}
+		for i := range out {
+			out[i].Files = files[out[i].ID]
 		}
 	}
 	return out, nil

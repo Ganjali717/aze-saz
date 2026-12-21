@@ -135,6 +135,7 @@ func fetchMedia(ctx context.Context, q *db.Queries, ids []string) (map[string]do
 			Editorial: editorial(r.Item), ID: m.ID, Slug: r.Item.Slug, Title: m.Title, SortKey: r.Item.SortKey,
 			Type: m.MediaType, Kind: domain.MediaKind(m.MediaKind), DurationSec: toInt(m.DurationSec),
 			RecordedAt: m.RecordedAt, Transcript: m.Transcript,
+			License: m.License, LicenseURL: m.LicenseUrl, Author: m.Author, SourceURL: m.SourceUrl,
 		}, nil
 	})
 }

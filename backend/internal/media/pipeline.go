@@ -1,0 +1,264 @@
+package media
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"mime"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
+)
+
+// Repo stores what the pipeline produced.
+type Repo interface {
+	// ReplaceFiles swaps the file set of a media item in one transaction.
+	ReplaceFiles(ctx context.Context, mediaID string, files []domain.MediaFile) error
+	SetJob(ctx context.Context, mediaID, status, errMsg, quarantine, originalName string) error
+}
+
+// Scanner checks a file kept without re-encoding (ClamAV).
+type Scanner interface {
+	Scan(ctx context.Context, path string) error // nil = clean
+}
+
+// Pipeline turns a quarantined upload into stored web versions.
+type Pipeline struct {
+	Store      storage.Store
+	Repo       Repo
+	Scanner    Scanner // nil: files that need a virus scan are refused
+	Quarantine string  // QUARANTINE_DIR
+	Logger     *slog.Logger
+}
+
+// WebBucket is where the web versions of an item with these rights go; ""
+// means none (restricted and undecided rights keep the master only).
+func WebBucket(r domain.Rights) string {
+	switch r {
+	case domain.RightsOpen:
+		return storage.BucketPublic
+	case domain.RightsPortalOnly:
+		return storage.BucketProtected
+	}
+	return ""
+}
+
+// Result summarises a processed file.
+type Result struct {
+	Type  Type
+	Files []domain.MediaFile
+}
+
+// Process handles one quarantined file for a media item with the given
+// rights. The quarantine file is removed afterwards, whatever happens.
+func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Rights, qfile, originalName string) (res Result, err error) {
+	src := filepath.Join(p.Quarantine, filepath.Base(qfile))
+	work, err := os.MkdirTemp(p.Quarantine, "work-")
+	if err != nil {
+		return Result{}, err
+	}
+	defer func() {
+		_ = os.RemoveAll(work)
+		_ = os.Remove(src)
+		status, msg := "ready", ""
+		if err != nil {
+			status, msg = "failed", publicError(err)
+		}
+		if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, status, msg, "", originalName); jerr != nil && err == nil {
+			err = jerr
+		}
+	}()
+	if err := p.Repo.SetJob(ctx, mediaID, "processing", "", filepath.Base(qfile), originalName); err != nil {
+		return Result{}, err
+	}
+	typ, format, err := Detect(src)
+	if err != nil {
+		return Result{}, err
+	}
+	probe := Probe{}
+	if typ != TypePDF {
+		if probe, err = ProbeFile(ctx, src); err != nil {
+			return Result{}, err
+		}
+		if (typ == TypeAudio && format == "ogg" || typ == TypeVideo) && probe.HasVideo {
+			typ = TypeVideo
+		} else if typ == TypeVideo && !probe.HasVideo {
+			typ = TypeAudio
+		}
+	}
+	hash, err := fileHash(src)
+	if err != nil {
+		return Result{}, err
+	}
+	prefix := "m/" + hash[:16]
+	web := WebBucket(rights)
+	var files []domain.MediaFile
+	put := func(bucket, key, path, role, variant string, f domain.MediaFile) error {
+		ct := mime.TypeByExtension(filepath.Ext(path))
+		switch filepath.Ext(path) {
+		case ".m3u8":
+			ct = "application/vnd.apple.mpegurl"
+		case ".ts":
+			ct = "video/mp2t"
+		case ".avif":
+			ct = "image/avif"
+		case ".m4a":
+			ct = "audio/mp4"
+		}
+		if ct == "" {
+			ct = "application/octet-stream"
+		}
+		size, err := putFile(ctx, p.Store, bucket, key, path, ct)
+		if err != nil {
+			return err
+		}
+		if role == "" {
+			return nil // a part of a set (an HLS segment): not listed
+		}
+		f.Role, f.Variant, f.Bucket, f.Key, f.Mime, f.Bytes = role, variant, bucket, key, ct, size
+		files = append(files, f)
+		return nil
+	}
+
+	// The original always goes to the masters bucket, under a content key.
+	if err := put(storage.BucketMasters, prefix+"/original."+format, src, "original", "", domain.MediaFile{DurationSec: probe.Duration}); err != nil {
+		return Result{}, err
+	}
+
+	switch typ {
+	case TypePDF:
+		if p.Scanner == nil {
+			return Result{}, errors.New("media: PDF needs the ClamAV scanner, which is not configured")
+		}
+		if err := p.Scanner.Scan(ctx, src); err != nil {
+			return Result{}, err
+		}
+	case TypeAudio:
+		if web == "" {
+			break
+		}
+		out := filepath.Join(work, "audio.m4a")
+		if err := Audio(ctx, src, out); err != nil {
+			return Result{}, err
+		}
+		peaks, err := Peaks(ctx, out, 400)
+		if err != nil {
+			return Result{}, err
+		}
+		if err := put(web, prefix+"/audio.m4a", out, "audio", "", domain.MediaFile{DurationSec: probe.Duration, Peaks: peaks}); err != nil {
+			return Result{}, err
+		}
+	case TypeVideo:
+		if web == "" {
+			break
+		}
+		dir := filepath.Join(work, "hls")
+		made, err := HLS(ctx, src, dir, probe.Height, probe.HasAudio)
+		if err != nil {
+			return Result{}, err
+		}
+		err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			rel, _ := filepath.Rel(dir, path)
+			key := prefix + "/hls/" + filepath.ToSlash(rel)
+			if rel == "master.m3u8" {
+				top := made[len(made)-1]
+				return put(web, key, path, "hls", "", domain.MediaFile{DurationSec: probe.Duration, Width: top.Height * 16 / 9, Height: top.Height})
+			}
+			return put(web, key, path, "", "", domain.MediaFile{})
+		})
+		if err != nil {
+			return Result{}, err
+		}
+		poster := filepath.Join(work, "poster.webp")
+		if err := Poster(ctx, src, poster, probe.Duration); err != nil {
+			return Result{}, err
+		}
+		w, h, _ := ImageSize(ctx, poster)
+		if err := put(web, prefix+"/poster.webp", poster, "poster", "", domain.MediaFile{Width: w, Height: h}); err != nil {
+			return Result{}, err
+		}
+	case TypeImage:
+		if web == "" {
+			break
+		}
+		for _, w := range ImageWidths {
+			if probe.Width > 0 && w > probe.Width && w != ImageWidths[0] {
+				continue
+			}
+			wp := filepath.Join(work, fmt.Sprintf("%d.webp", w))
+			av := filepath.Join(work, fmt.Sprintf("%d.avif", w))
+			if err := Image(ctx, src, wp, av, w); err != nil {
+				return Result{}, err
+			}
+			for _, f := range []string{wp, av} {
+				iw, ih, _ := ImageSize(ctx, f)
+				if err := put(web, fmt.Sprintf("%s/img-%s", prefix, filepath.Base(f)), f, "image", filepath.Base(f), domain.MediaFile{Width: iw, Height: ih}); err != nil {
+					return Result{}, err
+				}
+			}
+		}
+	}
+	for i := range files {
+		files[i].MediaID = mediaID
+	}
+	if err := p.Repo.ReplaceFiles(ctx, mediaID, files); err != nil {
+		return Result{}, err
+	}
+	p.Logger.InfoContext(ctx, "media processed", "media", mediaID, "type", typ, "files", len(files))
+	return Result{Type: typ, Files: files}, nil
+}
+
+// publicError is the part of an error that may be shown in the CMS.
+func publicError(err error) string {
+	switch {
+	case errors.Is(err, ErrUnsupported):
+		return "file type is not allowed"
+	case errors.Is(err, ErrInfected):
+		return "file failed the virus check"
+	}
+	s := err.Error()
+	if i := strings.Index(s, ":"); i > 0 && len(s) > 200 {
+		s = s[:200]
+	}
+	return s
+}
+
+func fileHash(path string) (string, error) {
+	f, err := os.Open(path) // #nosec G304 -- server-generated path
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = f.Close() }()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+func putFile(ctx context.Context, st storage.Store, bucket, key, path, ct string) (int64, error) {
+	f, err := os.Open(path) // #nosec G304 -- server-generated path
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = f.Close() }()
+	info, err := f.Stat()
+	if err != nil {
+		return 0, err
+	}
+	return info.Size(), st.Put(ctx, bucket, key, f, info.Size(), ct)
+}
+
+// ErrInfected is returned by a Scanner for a dangerous file.
+var ErrInfected = errors.New("media: virus scanner rejected the file")

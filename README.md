@@ -35,6 +35,22 @@ watching polls, so it also works on macOS and Windows bind mounts.
 
 Stop with `Ctrl+C` or `make down`.
 
+On Windows without `make`: `powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1`
+then `docker compose up -d` (Git Bash fallback: `sh scripts/dev-env.sh`).
+
+### CMS: the first editor
+
+Editors are created only from the terminal; there are no default accounts:
+
+```sh
+docker compose exec api sh scripts/user.sh create --email you@example.az --role super_admin
+```
+
+Type the password twice (hidden, 12+ characters). The command shows the TOTP
+setup key once: add it to Google Authenticator or Aegis ("Enter a setup key"),
+then sign in at http://localhost:5173/cms/login with e-mail, password and the
+6-digit code. See `docs/MORNING.md` for the full walkthrough.
+
 ### Without Docker
 
 Needs Go 1.26+ and Node 22 (`nvm use` reads `.nvmrc`):

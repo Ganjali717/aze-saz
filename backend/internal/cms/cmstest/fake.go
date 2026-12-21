@@ -1,0 +1,397 @@
+// Package cmstest is an in-memory implementation of the CMS storage for
+// tests of package cms and of the HTTP layer.
+package cmstest
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+)
+
+// Repo implements cms.Accounts, cms.Content and cms.Inbox in memory.
+type Repo struct {
+	mu       sync.Mutex
+	users    map[string]cms.User
+	sessions map[string]cms.SessionRow
+	throttle map[string]cms.Throttle
+	AuditLog []cms.AuditEntry
+	items    map[string]cms.ItemDoc
+	rels     []domain.Relation
+	featured domain.Featured
+	Subs     []cms.Submission
+	nextID   int
+}
+
+var (
+	_ cms.Accounts = (*Repo)(nil)
+	_ cms.Content  = (*Repo)(nil)
+	_ cms.Inbox    = (*Repo)(nil)
+)
+
+// New returns an empty repository.
+func New() *Repo {
+	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{}}
+}
+
+func (r *Repo) id() string { r.nextID++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", r.nextID) }
+
+func (r *Repo) CreateUser(_ context.Context, email, hash string, sealed []byte, role cms.Role) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, u := range r.users {
+		if strings.EqualFold(u.Email, email) {
+			return "", cms.ErrConflict
+		}
+	}
+	id := r.id()
+	r.users[id] = cms.User{ID: id, Email: email, PasswordHash: hash, TOTPSealed: sealed, Role: role, Active: true, CreatedAt: time.Now()}
+	return id, nil
+}
+
+func (r *Repo) UserByEmail(_ context.Context, email string) (cms.User, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, u := range r.users {
+		if strings.EqualFold(u.Email, email) {
+			return u, nil
+		}
+	}
+	return cms.User{}, cms.ErrNotFound
+}
+
+func (r *Repo) UserByID(_ context.Context, id string) (cms.User, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.users[id]
+	if !ok {
+		return cms.User{}, cms.ErrNotFound
+	}
+	return u, nil
+}
+
+func (r *Repo) ListUsers(context.Context) ([]cms.UserInfo, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []cms.UserInfo
+	for _, u := range r.users {
+		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active})
+	}
+	return out, nil
+}
+
+func (r *Repo) CountUsers(context.Context) (int, error) { return len(r.users), nil }
+
+func (r *Repo) UpdateUser(_ context.Context, id string, role cms.Role, active bool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u, ok := r.users[id]
+	if !ok {
+		return cms.ErrNotFound
+	}
+	u.Role, u.Active = role, active
+	r.users[id] = u
+	return nil
+}
+
+func (r *Repo) SetPassword(_ context.Context, email, hash string) error {
+	return r.mutateByEmail(email, func(u *cms.User) { u.PasswordHash = hash })
+}
+
+func (r *Repo) SetTOTP(_ context.Context, email string, sealed []byte) error {
+	return r.mutateByEmail(email, func(u *cms.User) { u.TOTPSealed, u.TOTPLastStep = sealed, 0 })
+}
+
+func (r *Repo) mutateByEmail(email string, f func(*cms.User)) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, u := range r.users {
+		if strings.EqualFold(u.Email, email) {
+			f(&u)
+			r.users[id] = u
+			return nil
+		}
+	}
+	return cms.ErrNotFound
+}
+
+func (r *Repo) RecordFailure(_ context.Context, id string, failures int, first time.Time, until *time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u := r.users[id]
+	u.FailedLogins, u.FirstFailure, u.LockedUntil = failures, &first, until
+	r.users[id] = u
+	return nil
+}
+
+func (r *Repo) RecordSuccess(_ context.Context, id string, step int64, at time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	u := r.users[id]
+	u.FailedLogins, u.FirstFailure, u.LockedUntil, u.TOTPLastStep, u.LastLoginAt = 0, nil, nil, step, &at
+	r.users[id] = u
+	return nil
+}
+
+func (r *Repo) CreateSession(_ context.Context, s cms.SessionRow) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sessions[string(s.TokenHash)] = s
+	return nil
+}
+
+func (r *Repo) Session(_ context.Context, h []byte) (cms.SessionRow, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s, ok := r.sessions[string(h)]
+	if !ok {
+		return cms.SessionRow{}, cms.ErrNotFound
+	}
+	u := r.users[s.UserID]
+	s.Email, s.Role, s.Active = u.Email, u.Role, u.Active
+	return s, nil
+}
+
+func (r *Repo) TouchSession(_ context.Context, h []byte, at time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s := r.sessions[string(h)]
+	s.LastSeenAt = at
+	r.sessions[string(h)] = s
+	return nil
+}
+
+func (r *Repo) DeleteSession(_ context.Context, h []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.sessions, string(h))
+	return nil
+}
+
+func (r *Repo) DeleteUserSessions(_ context.Context, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for k, s := range r.sessions {
+		if s.UserID == id {
+			delete(r.sessions, k)
+		}
+	}
+	return nil
+}
+
+func (r *Repo) DeleteExpiredSessions(_ context.Context, now time.Time) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for k, s := range r.sessions {
+		if now.After(s.ExpiresAt) || now.Sub(s.LastSeenAt) > cms.IdleTimeout {
+			delete(r.sessions, k)
+			n++
+		}
+	}
+	return n, nil
+}
+
+// Sessions returns the number of open sessions.
+func (r *Repo) Sessions() int { r.mu.Lock(); defer r.mu.Unlock(); return len(r.sessions) }
+
+func (r *Repo) Throttle(_ context.Context, key string) (cms.Throttle, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	t, ok := r.throttle[key]
+	if !ok {
+		return cms.Throttle{}, cms.ErrNotFound
+	}
+	return t, nil
+}
+
+func (r *Repo) SetThrottle(_ context.Context, key string, t cms.Throttle) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.throttle[key] = t
+	return nil
+}
+
+func (r *Repo) ClearThrottle(_ context.Context, key string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.throttle, key)
+	return nil
+}
+
+func (r *Repo) Audit(_ context.Context, e cms.AuditEntry) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	e.ID, e.At = int64(len(r.AuditLog)+1), time.Now()
+	r.AuditLog = append(r.AuditLog, e)
+	return nil
+}
+
+func (r *Repo) ListAudit(context.Context, string, string, int64, int) ([]cms.AuditEntry, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]cms.AuditEntry(nil), r.AuditLog...), nil
+}
+
+// Actions returns the audit actions in order.
+func (r *Repo) Actions() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []string
+	for _, e := range r.AuditLog {
+		out = append(out, e.Action)
+	}
+	return out
+}
+
+// ---------- Content ----------
+
+func key(k domain.Kind, id string) string { return string(k) + "/" + id }
+
+// PutItem stores an item directly (test setup).
+func (r *Repo) PutItem(doc cms.ItemDoc) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.items[key(doc.Kind, doc.ID)] = doc
+}
+
+func (r *Repo) List(_ context.Context, p cms.ListParams) ([]cms.ItemSummary, *store.Cursor, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []cms.ItemSummary
+	for _, d := range r.items {
+		if (p.Kind == "" || d.Kind == p.Kind) && (p.Workflow == "" || d.Workflow == p.Workflow) {
+			var f map[string]any
+			_ = json.Unmarshal(d.Fields, &f)
+			slug, _ := f["slug"].(string)
+			out = append(out, cms.ItemSummary{Kind: d.Kind, ID: d.ID, Slug: slug, Workflow: d.Workflow})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out, nil, nil
+}
+
+func (r *Repo) Get(_ context.Context, k domain.Kind, id string) (cms.ItemDoc, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	d, ok := r.items[key(k, id)]
+	if !ok {
+		return cms.ItemDoc{}, cms.ErrNotFound
+	}
+	return d, nil
+}
+
+func (r *Repo) Save(_ context.Context, doc cms.ItemDoc, create bool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.items[key(doc.Kind, doc.ID)]; ok && create {
+		return cms.ErrConflict
+	}
+	r.items[key(doc.Kind, doc.ID)] = doc
+	return nil
+}
+
+func (r *Repo) SetWorkflow(_ context.Context, k domain.Kind, id string, wf domain.Workflow, _ time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	d, ok := r.items[key(k, id)]
+	if !ok {
+		return cms.ErrNotFound
+	}
+	d.Workflow = wf
+	r.items[key(k, id)] = d
+	return nil
+}
+
+func (r *Repo) Delete(_ context.Context, k domain.Kind, id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	delete(r.items, key(k, id))
+	return nil
+}
+
+func (r *Repo) SetRelations(_ context.Context, from domain.Ref, rels []domain.Relation) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var keep []domain.Relation
+	for _, x := range r.rels {
+		if x.From != from {
+			keep = append(keep, x)
+		}
+	}
+	r.rels = append(keep, rels...)
+	return nil
+}
+
+func (r *Repo) Exists(_ context.Context, refs []domain.Ref) (map[domain.Ref]bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := map[domain.Ref]bool{}
+	for _, ref := range refs {
+		if _, ok := r.items[key(ref.Kind, ref.ID)]; ok {
+			out[ref] = true
+		}
+	}
+	return out, nil
+}
+
+func (r *Repo) Featured(context.Context) (domain.Featured, error) { return r.featured, nil }
+
+func (r *Repo) SetFeatured(_ context.Context, f domain.Featured) error { r.featured = f; return nil }
+
+// ---------- Inbox ----------
+
+func (r *Repo) AddSubmission(_ context.Context, s cms.Submission) (string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	s.ID, s.Status, s.CreatedAt = r.id(), "yeni", time.Now()
+	r.Subs = append(r.Subs, s)
+	return s.ID, nil
+}
+
+func (r *Repo) Submissions(_ context.Context, form, status string) ([]cms.Submission, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var out []cms.Submission
+	for _, s := range r.Subs {
+		if (form == "" || s.Form == form) && (status == "" || s.Status == status) {
+			out = append(out, s)
+		}
+	}
+	return out, nil
+}
+
+func (r *Repo) SetSubmissionStatus(_ context.Context, id, status string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.Subs {
+		if r.Subs[i].ID == id {
+			r.Subs[i].Status = status
+			return nil
+		}
+	}
+	return cms.ErrNotFound
+}
+
+func (r *Repo) DeleteSubmissionsBefore(_ context.Context, t time.Time) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var keep []cms.Submission
+	n := 0
+	for _, s := range r.Subs {
+		if s.CreatedAt.Before(t) {
+			n++
+			continue
+		}
+		keep = append(keep, s)
+	}
+	r.Subs = keep
+	return n, nil
+}

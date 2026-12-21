@@ -1,0 +1,458 @@
+package httpapi
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+)
+
+// Session cookie names: the __Host- prefix needs Secure, so plain-http
+// development uses a prefix-free name (M3-plan §2).
+const (
+	sessionCookieSecure = "__Host-goyce_session"
+	sessionCookieDev    = "goyce_session"
+	csrfHeader          = "X-CSRF-Token"
+)
+
+// CMSRoute is one entry of the CMS route table (/api/v1/cms/...).
+type CMSRoute struct {
+	Method  string
+	Pattern string
+	// open routes need no session (sign-in only).
+	open    bool
+	handler func(*api, http.ResponseWriter, *http.Request, cms.Principal)
+}
+
+// CMSRoutes is the editorial API (docs/em/M3-plan.md §3). Every route except
+// the sign-in requires a session; every mutating route requires the CSRF
+// token. Permissions are checked in package cms.
+var CMSRoutes = []CMSRoute{
+	{Method: "POST", Pattern: "/cms/login", open: true, handler: (*api).cmsLogin},
+	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
+	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
+	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
+	{Method: "POST", Pattern: "/cms/items/{kind}", handler: (*api).cmsCreate},
+	{Method: "GET", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsItem},
+	{Method: "PUT", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsSave},
+	{Method: "DELETE", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsDelete},
+	{Method: "POST", Pattern: "/cms/items/{kind}/{id}/workflow", handler: (*api).cmsWorkflow},
+	{Method: "PUT", Pattern: "/cms/items/{kind}/{id}/relations", handler: (*api).cmsRelations},
+	{Method: "GET", Pattern: "/cms/featured", handler: (*api).cmsFeatured},
+	{Method: "PUT", Pattern: "/cms/featured", handler: (*api).cmsSetFeatured},
+	{Method: "GET", Pattern: "/cms/audit", handler: (*api).cmsAudit},
+	{Method: "GET", Pattern: "/cms/users", handler: (*api).cmsUsers},
+	{Method: "PUT", Pattern: "/cms/users/{id}", handler: (*api).cmsUpdateUser},
+	{Method: "GET", Pattern: "/cms/submissions", handler: (*api).cmsSubmissions},
+	{Method: "PUT", Pattern: "/cms/submissions/{id}", handler: (*api).cmsSetSubmission},
+	{Method: "POST", Pattern: "/cms/media/{id}/file", handler: (*api).cmsMediaUpload},
+	{Method: "GET", Pattern: "/cms/media/{id}/job", handler: (*api).cmsMediaJob},
+	{Method: "GET", Pattern: "/cms/media/{id}/original", handler: (*api).cmsMediaPresign},
+}
+
+// DefaultLoginLimit is a coarse per-address limit in front of the
+// account/address lockout in package cms.
+var DefaultLoginLimit = RateLimit{PerMinute: 10, Burst: 10}
+
+func (a *api) registerCMS() {
+	loginLimiter := newLimiter(a.opts.Logger, a.opts.LoginLimit, a.opts.TrustedProxy)
+	a.clientIP = loginLimiter.clientIP
+	for _, rt := range CMSRoutes {
+		rt := rt
+		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { a.cmsServe(rt, w, r) })
+		if rt.open {
+			h = loginLimiter.middleware(h)
+		}
+		a.mux.Handle(rt.Method+" "+apiPrefix+rt.Pattern, noStore(h))
+	}
+}
+
+func (a *api) cookieName() string {
+	if a.secureCookies() {
+		return sessionCookieSecure
+	}
+	return sessionCookieDev
+}
+
+// secureCookies is true everywhere except plain-http development.
+func (a *api) secureCookies() bool {
+	return a.opts.Env != config.EnvDevelopment
+}
+
+// originAllowed checks the Origin header of a mutating request: it must be
+// the site itself or, in development, the local dev servers.
+func (a *api) originAllowed(r *http.Request) bool {
+	o := r.Header.Get("Origin")
+	if o == "" {
+		// Browsers send Origin on every cross-site and on same-site
+		// non-GET fetches; its absence alone is not trusted for login.
+		return r.Header.Get("Sec-Fetch-Site") != "cross-site"
+	}
+	if o == a.opts.BaseURL {
+		return true
+	}
+	if a.opts.Env == config.EnvDevelopment {
+		u, err := url.Parse(o)
+		if err == nil && u.Scheme == "http" && (u.Hostname() == "localhost" || u.Hostname() == "127.0.0.1") {
+			return true
+		}
+	}
+	return false
+}
+
+func (a *api) cmsServe(rt CMSRoute, w http.ResponseWriter, r *http.Request) {
+	if a.cms == nil {
+		writeError(w, http.StatusServiceUnavailable, "cms_unavailable", "the CMS needs the database (DATABASE_URL)")
+		return
+	}
+	mutating := r.Method != http.MethodGet && r.Method != http.MethodHead
+	if mutating && !a.originAllowed(r) {
+		writeError(w, http.StatusForbidden, "bad_origin", "request origin is not allowed")
+		return
+	}
+	if rt.open {
+		rt.handler(a, w, r, cms.Principal{})
+		return
+	}
+	var token string
+	if c, err := r.Cookie(a.cookieName()); err == nil {
+		token = c.Value
+	}
+	p, err := a.cms.Authenticate(r.Context(), token, a.clientIP(r))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	if mutating && !p.CheckCSRF(r.Header.Get(csrfHeader)) {
+		writeError(w, http.StatusForbidden, "csrf", "missing or invalid CSRF token")
+		return
+	}
+	rt.handler(a, w, r, p)
+}
+
+// cmsFail maps CMS errors to responses; nothing internal reaches the client.
+func (a *api) cmsFail(w http.ResponseWriter, r *http.Request, err error) {
+	var ve cms.ValidationError
+	switch {
+	case errors.As(err, &ve):
+		writeError(w, http.StatusUnprocessableEntity, "invalid", ve.Msg)
+	case errors.Is(err, cms.ErrNoSession):
+		http.SetCookie(w, a.expiredCookie())
+		writeError(w, http.StatusUnauthorized, "unauthorized", "sign in required")
+	case errors.Is(err, cms.ErrInvalidCredentials):
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "e-mail, password or code is wrong")
+	case errors.Is(err, cms.ErrLocked):
+		w.Header().Set("Retry-After", "60")
+		writeError(w, http.StatusTooManyRequests, "locked", "too many failed attempts, try again later")
+	case errors.Is(err, cms.ErrForbidden):
+		writeError(w, http.StatusForbidden, "forbidden", "your role does not allow this")
+	case errors.Is(err, cms.ErrNotFound):
+		writeError(w, http.StatusNotFound, "not_found", "no resource at "+r.URL.Path)
+	case errors.Is(err, cms.ErrConflict):
+		writeError(w, http.StatusConflict, "conflict", "id or slug is already taken")
+	case errors.Is(err, cms.ErrUnavailable):
+		writeError(w, http.StatusServiceUnavailable, "cms_unavailable", "the CMS needs the database (DATABASE_URL)")
+	default:
+		a.opts.Logger.ErrorContext(r.Context(), "cms request failed", "path", r.URL.Path, "err", err)
+		writeError(w, http.StatusInternalServerError, "internal", "internal server error")
+	}
+}
+
+func (a *api) expiredCookie() *http.Cookie {
+	return &http.Cookie{Name: a.cookieName(), Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secureCookies(), SameSite: http.SameSiteStrictMode}
+}
+
+// decodeStrict reads a JSON body, refusing unknown fields and trailing data.
+func decodeStrict(r *http.Request, v any) error {
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(v); err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			return errTooLarge
+		}
+		return cms.ValidationError{Msg: "invalid JSON body"}
+	}
+	if dec.More() {
+		return cms.ValidationError{Msg: "invalid JSON body"}
+	}
+	return nil
+}
+
+var errTooLarge = errors.New("request body too large")
+
+func (a *api) bodyFail(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, errTooLarge) {
+		writeError(w, http.StatusRequestEntityTooLarge, "too_large", "request body is too large")
+		return
+	}
+	a.cmsFail(w, r, err)
+}
+
+type sessionBody struct {
+	User      cms.Principal `json:"user"`
+	ExpiresAt *time.Time    `json:"expiresAt,omitempty"`
+}
+
+func (a *api) cmsLogin(w http.ResponseWriter, r *http.Request, _ cms.Principal) {
+	var in struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+		Code     string `json:"code"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if len(in.Email) > 254 || len(in.Password) > 1024 || len(in.Code) > 16 {
+		writeError(w, http.StatusUnauthorized, "invalid_credentials", "e-mail, password or code is wrong")
+		return
+	}
+	res, err := a.cms.Login(r.Context(), strings.TrimSpace(in.Email), in.Password, in.Code, a.clientIP(r))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	// A fresh token on every sign-in (rotation); the old cookie, if any, is replaced.
+	http.SetCookie(w, &http.Cookie{
+		Name: a.cookieName(), Value: res.Token, Path: "/", Expires: res.Expires,
+		HttpOnly: true, Secure: a.secureCookies(), SameSite: http.SameSiteStrictMode,
+	})
+	writeJSON(w, http.StatusOK, sessionBody{User: res.Principal, ExpiresAt: &res.Expires})
+}
+
+func (a *api) cmsLogout(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if err := a.cms.Logout(r.Context(), p); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	http.SetCookie(w, a.expiredCookie())
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *api) cmsSession(w http.ResponseWriter, _ *http.Request, p cms.Principal) {
+	writeJSON(w, http.StatusOK, sessionBody{User: p})
+}
+
+func encodeCMSCursor(c *store.Cursor) *string {
+	if c == nil {
+		return nil
+	}
+	raw, _ := json.Marshal(c)
+	s := base64.RawURLEncoding.EncodeToString(raw)
+	return &s
+}
+
+func decodeCMSCursor(s string) (*store.Cursor, error) {
+	if s == "" {
+		return nil, nil
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(s)
+	var c store.Cursor
+	if err != nil || json.Unmarshal(raw, &c) != nil {
+		return nil, cms.ValidationError{Msg: "invalid cursor"}
+	}
+	return &c, nil
+}
+
+func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	after, err := decodeCMSCursor(q.Get("cursor"))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	items, next, err := a.cms.List(r.Context(), p, cms.ListParams{
+		Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")),
+		Text: strings.ToLower(strings.TrimSpace(q.Get("q"))), After: after, Limit: limit,
+	})
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	if items == nil {
+		items = []cms.ItemSummary{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "nextCursor": encodeCMSCursor(next)})
+}
+
+func (a *api) cmsItem(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	doc, err := a.cms.Get(r.Context(), p, domain.Kind(r.PathValue("kind")), r.PathValue("id"))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+type saveBody struct {
+	Editorial cms.EditorialDoc `json:"editorial"`
+	Fields    json.RawMessage  `json:"fields"`
+}
+
+func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Principal, create bool) {
+	var in saveBody
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields}
+	out, err := a.cms.Save(r.Context(), p, doc, create)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	status := http.StatusOK
+	if create {
+		status = http.StatusCreated
+	}
+	writeJSON(w, status, out)
+}
+
+func (a *api) cmsCreate(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	a.cmsSaveCommon(w, r, p, true)
+}
+
+func (a *api) cmsSave(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	a.cmsSaveCommon(w, r, p, false)
+}
+
+func (a *api) cmsDelete(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if err := a.cms.Delete(r.Context(), p, domain.Kind(r.PathValue("kind")), r.PathValue("id")); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *api) cmsWorkflow(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		To domain.Workflow `json:"to"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	doc, err := a.cms.Transition(r.Context(), p, domain.Kind(r.PathValue("kind")), r.PathValue("id"), in.To)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+func (a *api) cmsRelations(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		Relations []domain.Relation `json:"relations"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	doc, err := a.cms.SetRelations(r.Context(), p, domain.Kind(r.PathValue("kind")), r.PathValue("id"), in.Relations)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, doc)
+}
+
+func (a *api) cmsFeatured(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	f, err := a.cms.Featured(r.Context(), p)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, f)
+}
+
+func (a *api) cmsSetFeatured(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in domain.Featured
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	f, err := a.cms.SetFeatured(r.Context(), p, in)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, f)
+}
+
+func (a *api) cmsAudit(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	before, _ := strconv.ParseInt(q.Get("before"), 10, 64)
+	entries, err := a.cms.AuditLog(r.Context(), p, q.Get("kind"), q.Get("id"), before)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	if entries == nil {
+		entries = []cms.AuditEntry{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": entries})
+}
+
+func (a *api) cmsUsers(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	users, err := a.cms.Users(r.Context(), p)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": users})
+}
+
+func (a *api) cmsUpdateUser(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		Role   cms.Role `json:"role"`
+		Active bool     `json:"active"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if err := a.cms.UpdateUser(r.Context(), p, r.PathValue("id"), in.Role, in.Active); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (a *api) cmsSubmissions(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	subs, err := a.cms.Submissions(r.Context(), p, q.Get("form"), q.Get("status"))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	if subs == nil {
+		subs = []cms.Submission{}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": subs})
+}
+
+func (a *api) cmsSetSubmission(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		Status string `json:"status"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if err := a.cms.SetSubmissionStatus(r.Context(), p, r.PathValue("id"), in.Status); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}

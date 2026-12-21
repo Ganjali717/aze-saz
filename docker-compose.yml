@@ -3,7 +3,9 @@ name: goyce-portal-dev
 
 services:
   api:
-    image: golang:1.26
+    build:
+      context: .
+      dockerfile: docker/dev-api.Dockerfile
     working_dir: /repo
     command: ["sh", "scripts/dev-api.sh"]
     env_file:
@@ -16,9 +18,19 @@ services:
       # MIGRATE_DATABASE_URL from DB_HOST and the role passwords in .env
       # (scripts/dev-env.sh), then runs migrate → seed → serve.
       DB_HOST: postgres
+      # M3.5 media: SeaweedFS S3 (keys and MEDIA_HMAC_SECRET from .env).
+      # goyce-public is read by the browser directly; portal_only files go
+      # through signed /_media paths that the dev API verifies.
+      S3_ENDPOINT: http://s3:8333
+      S3_REGION: auto
+      QUARANTINE_DIR: /tmp/goyce-quarantine
+      MEDIA_PUBLIC_BASE: http://localhost:8333/goyce-public
+      MEDIA_SIGNED_BASE: /_media
     depends_on:
       postgres:
         condition: service_healthy
+      s3:
+        condition: service_started
     ports:
       - "8080:8080"
     volumes:
@@ -32,6 +44,9 @@ services:
     working_dir: /repo
     command: ["sh", "scripts/dev-web.sh"]
     environment:
+      # Only the public Turnstile site key reaches the web container (compose
+      # reads it from .env; dev: Cloudflare's test key). No secrets here.
+      VITE_TURNSTILE_SITEKEY: ${VITE_TURNSTILE_SITEKEY:-}
       # The repo root is mounted (not only frontend/) so the @assets alias to ../assets resolves.
       API_PROXY_TARGET: http://api:8080
       VITE_USE_POLLING: "true"
@@ -64,7 +79,22 @@ services:
       timeout: 3s
       retries: 10
 
+  # Dev object store (M3.5; MinIO cancelled by EM): SeaweedFS with its S3
+  # gateway, pinned by digest, on 127.0.0.1 only. Keys come from .env.
+  s3:
+    image: chrislusf/seaweedfs:4.59@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    entrypoint: ["sh", "/seaweedfs.sh"]
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - s3-data:/data
+      - ./scripts/seaweedfs.sh:/seaweedfs.sh:ro
+
 volumes:
+  s3-data:
   pg-data:
   go-mod:
   go-build:

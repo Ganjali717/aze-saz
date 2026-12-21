@@ -24,7 +24,14 @@ const usage = `usage:
   api migrate status  print the schema version
   api seed            load the sample data            (DATABASE_URL; development and staging only)
   api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
-                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data`
+                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data
+  api user create --email EMAIL --role super_admin
+                      create a CMS editor (DATABASE_URL, AUTH_KEY); see "api user" for more
+  api cleanup         delete form submissions older than 12 months
+  api storage init    create the buckets (S3_ENDPOINT…); development also sets CORS
+  api media ingest --file F --slug S --title T [--rights open] [--license …] [--author …] [--source-url …]
+                      run a file through the media pipeline as a media item
+  api media demo      load the demo media (Commons files + generated «Nümunə» samples; dev only)`
 
 // migrateCmd runs goose migrations as the schema owner. It logs only
 // versions: never the DSN.

@@ -144,3 +144,6 @@ func (s *Store) Featured(ctx context.Context) (domain.Featured, error) {
 
 // Ping reports whether the database answers (used by /ready).
 func (s *Store) Ping(ctx context.Context) error { return s.pool.Ping(ctx) }
+
+// Pool returns the connection pool (media CLI).
+func (s *Store) Pool() *pgxpool.Pool { return s.pool }

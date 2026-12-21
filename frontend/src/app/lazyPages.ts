@@ -30,3 +30,4 @@ export const NewsListPage = lazy(() => import('../pages/NewsListPage').then((m) 
 export const NewsItemPage = lazy(() => import('../pages/NewsItemPage').then((m) => ({ default: m.NewsItemPage })));
 export const AboutPage = lazy(() => import('../pages/AboutPage').then((m) => ({ default: m.AboutPage })));
 export const SearchPage = lazy(() => import('../pages/SearchPage').then((m) => ({ default: m.SearchPage })));
+export const CmsPage = lazy(() => import('../features/cms/CmsApp').then((m) => ({ default: m.CmsApp })));
