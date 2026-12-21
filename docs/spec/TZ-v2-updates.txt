@@ -1,0 +1,185 @@
+Texniki Tapşırıq: Göyçə Aşıq Mühiti - Mədəni İrs Portalı (v1 → v2
+yeniləmələri)
+
+Məqsəd: Mövcud vizual prototipin strukturunu, mətnlərini, naviqasiya
+menyusunu, axtarış məntiqini və UX elementlərini aşağıdakı tələblərə
+uyğun yeniləmək.
+
+1. Üst panel (.topline) və Header (<header>)
+
+-   Üst zolağın (.topline) yenilənməsi:
+
+    -   Sol tərəfdəki RƏQƏMSAL MƏDƏNİ İRS PORTALI yazısı dəyişdirilərək
+        Göyçə Aşıq Mühiti - Mədəni İrs Portalı edilsin.
+
+    -   Üst paneldəki utility linklər və dil seçici - Material təqdim
+        et, Əlaqə, Redaksiya girişi və AZ | EN | RU - vizual olaraq bir
+        qədər böyüdülsün (font-size, padding və gap artırılsın) ki,
+        səhifə açılanda dərhal gözə çarpsın və oxunaqlı olsun.
+
+-   Naviqasiya menyusu (<nav>):
+
+    -   Əsas menyu strukturu aşağıdakı 9 bölmədən ibarət olmalıdır:
+
+        1.  Aşıqlar
+
+        2.  Havalar
+
+        3.  Şeirlər
+
+        4.  Elmi irs
+
+        5.  Arxiv
+
+        6.  Göyçə
+
+        7.  Tədris
+
+        8.  Xəbərlər
+
+        9.  Haqqında
+
+    -   (Ana səhifəyə keçid loqo/brend başlığı üzərindən və ya əlavə
+        linklə saxlanıla bilər.)
+
+2. Ana səhifə (#home) - Hero və Bloklar
+
+-   Hero mətnləri (.hero):
+
+    -   Eyebrow yazısı saxlanılır: Sazın yaddaşı • Sözün hikməti
+
+    -   Əsas başlıq (h1): Göyçə aşıq məktəbinin irsini kəşf edin → Göyçə
+        aşıq mühiti irsini kəşf edin şəklində yazılsın
+
+    -   Alt mətn (p): Aşıqlar, havalar, şeirlər, elmi tədqiqatlar və
+        arxiv materialları bir rəqəmsal məkanda. → Aşıqlar, havalar,
+        şeirlər, elmi tədqiqatlar və arxiv materialları mənbəli axtarış
+        edilə bilən vahid rəqəmsal portalda.
+
+    -   Hero düymələri (.actions) saxlanılır: Aşıqları kəşf et, Havaları
+        dinlə (və «Toxun və dinlə» interaktiv elementi də saxlanılsın).
+
+-   Qlobal / Sürətli axtarış (Tez axtarış):
+
+    -   Axtarış sistemi aşağıdakı kateqoriyaların hamısını əhatə
+        etməlidir: aşıq, hava, şeir, kitab, məqalə, mühit və yer adı.
+
+    -   Tez axtarış və «Göyçə gölü» kimi mövcud köməkçi elementlər
+        saxlanılsın.
+
+-   Saxlanılan ana səhifə blokları:
+
+    -   Seçilmiş aşıqlar
+
+    -   Havalar
+
+    -   Həftənin havası (.feature)
+
+    -   Bilik və mənbələr (#library) və «Saz gölü» / digər alt fayl
+        blokları
+
+    -   Arxiv çağırışı bloku: İstifadəçilərdən foto, səsyazma və əlyazma
+        qəbulu üçün olan çağırış/təqdimetmə hissəsi saxlanılsın.
+
+3. Bölmələr üzrə struktur və funksional tələblər
+
+A. «Aşıqlar» bölməsi (#ashig)
+
+-   Silinəcək alt-bölmə: Bu bölmədə olan Kəndlər və coğrafiya hissəsi
+    buradan tam silinsin (bu məlumat «Göyçə» bölməsinə köçürülür).
+
+-   Saxlanılacaq alt-bölmələr: Aşıqların siyahısı, dövrlər, aşıq
+    alətləri.
+
+-   Əlifba sırası alqoritmi (Vacib!):
+
+    -   Hər bir sənətkarın adının əvvəlində «Aşıq» sözü yazılacaq (Aşıq
+        Alı, Aşıq Bilal, Aşıq Vəli, Aşıq Ələsgər və s.).
+
+    -   Sıralama (sort) zamanı «Aşıq» prefiksi nəzərə alınmamalı, siyahı
+        Azərbaycan əlifbası ilə sənətkarın öz adının ilk hərfinə əsasən
+        düzülməlidir (məsələn: Alı → Bilal → Vəli → Ələsgər).
+
+    -   Texniki qeyd: localeCompare('az') və ya xüsusi Azərbaycan
+        əlifbası xəritəsi ilə name.replace(/^Aşıq\s+/i, '') əsasında
+        sıralama tətbiq edilsin.
+
+B. «Göyçə» bölməsi (yeni / yenilənmiş)
+
+Aşağıdakı alt-bölmə ardıcıllığı qurulmalıdır:
+
+1.  Göyçə haqqında ümumi məlumat
+
+2.  Göyçənin rayonları - iyerarxik struktur: hər rayonun altında ona aid
+    kəndlərin siyahısı
+
+3.  Mədəni mühit
+
+4.  Aşıq məclisləri
+
+5.  İnteraktiv xəritə - hələlik strukturda saxlanılsın, lakin bağlı
+    (deaktiv / hidden / coming soon) vəziyyətdə olsun
+
+6.  Tarixi fotoşəkillər
+
+C. «Havalar» bölməsi (#hava)
+
+-   Mövcud struktur dəyişməz saxlanılır: Havalar kataloqu, hava
+    pasportları, audio ifalar, video ifalar, not yazıları, musiqi
+    təhlilləri/dəlilləri.
+
+D. «Şeirlər» bölməsi (#poetry)
+
+-   Mövcud struktur saxlanılır, mövzu üzrə axtarış aktiv qalır.
+
+-   «Digər» kateqoriyası əlavə edilsin: Mövcud kateqoriyalara uyğun
+    gəlməyən materialları gələcəkdə sistemə daxil edə bilmək üçün
+    seçimlərə Digər bəndi əlavə edilsin.
+
+E. «Elmi irs» bölməsi (#library)
+
+-   Mövcud struktur saxlanılır.
+
+-   Gələcək əlavələr üçün kateqoriyalara Digər alt-bölməsi / seçimi
+    əlavə edilsin.
+
+F. «Arxiv» bölməsi (#archive)
+
+-   Mövcud struktur saxlanılır.
+
+-   Gələcək əlavələr üçün kateqoriyalara Digər alt-bölməsi / seçimi
+    əlavə edilsin.
+
+G. «Tədris» bölməsi
+
+-   Mövcud planlaşdırıldığı kimi saxlanılsın.
+
+H. «Xəbərlər» bölməsi
+
+-   Alt-kateqoriyalar: Elmi tədbirlər, Konsertlər, Yubileylər, Yeni
+    nəşrlər, Layihə xəbərləri + Digər.
+
+İ. «Haqqında» bölməsi (#about / footer)
+
+-   Mövcud alt-bölmələr olduğu kimi saxlanılsın: Missiya, Elmi
+    redaksiya, Tərəfdaşlar, Material təqdim etmək, Əlaqə, Hüquqi
+    məlumatlar.
+
+4. Proqramist üçün qısa yoxlama siyahısı (Acceptance Criteria)
+
+1.  Üst başlıqda portalın adı «Göyçə Aşıq Mühiti - Mədəni İrs Portalı»
+    yazılıb və dil/giriş paneli böyüdülüb.
+
+2.  «Kəndlər və coğrafiya» hissəsi «Aşıqlar»dan çıxarılıb, «Göyçə»
+    altında rayon→kənd iyerarxiyası ilə yerləşdirilib.
+
+3.  İnteraktiv xəritə deaktiv/bağlı statusdadır.
+
+4.  Aşıqların siyahısı «Aşıq» sözünü nəzərə almadan Azərbaycan əlifbası
+    ilə sıralanır.
+
+5.  Şeirlər, Elmi irs, Arxiv və Xəbərlər bölmələrinin hamısında Digər
+    kateqoriyası mövcuddur.
+
+6.  Qlobal axtarış 7 parametri (aşıq, hava, şeir, kitab, məqalə, mühit,
+    yer adı) dəstəkləyir.
