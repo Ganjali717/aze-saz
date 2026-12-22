@@ -72,6 +72,13 @@ func run(args []string) error {
 			return errors.New(usage)
 		}
 		return serve(ctx, cfg, logger)
+	case "start":
+		if len(args) > 0 {
+			return errors.New(usage)
+		}
+		return start(ctx, cfg, logger)
+	case "health":
+		return health(ctx, cfg)
 	case "dev":
 		return devCmd(ctx, cfg, logger, args)
 	case "migrate":

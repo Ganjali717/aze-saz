@@ -191,6 +191,13 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 ## 5. Состояние
 
+> **GitHub Actions работает снова: репозиторий публичный (решение Ganjali 22.12), минуты для публичных репо бесплатны.**
+> Полный CI на месте. Тяжёлые проверки запускаются по метке `full` и раз в сутки.
+> Образы `ghcr.io/ganjali717/aze-saz-api` и `-worker` собираются для amd64 и arm64; push из main и по тегам `v*`.
+> **Нужно от вас:** в GitHub → Packages сделать пакеты `aze-saz-api` и `aze-saz-worker` публичными, чтобы серверу не нужен был токен.
+>
+> #67 (только docs) был слит при незапущенных проверках, пока GitHub блокировал джобы.
+
 **22.12, после запуска на Windows — все 4 замечания закрыты:**
 
 1. CRLF: `.gitattributes` держит `.sh` и Dockerfile в LF; CI клонирует с `core.autocrlf=true` (#61).

@@ -20,7 +20,7 @@ mkdir -p "${MEDIA_DIR:-/tmp/goyce-media}" "${QUARANTINE_DIR:-/tmp/goyce-quaranti
 # empty, so the idle container holds nothing but this shell (EM M4.1).
 if [ "${1:-}" = "worker" ]; then
 	trap 'exit 0' TERM INT
-	if [ -n "${S3_ENDPOINT:-}" ] && [ -n "$app_db" ]; then
+	if [ -n "${S3_ENDPOINT:-}" ] && [ -n "$app_db" ] && [ "${APP_ENV:-development}" != production ]; then
 		api media demo || echo "api-run: demo media not queued"
 	fi
 	while :; do

@@ -1,21 +1,37 @@
 #!/bin/sh
-# EM item 3: the production image has no Node, runs as non-root, holds the
-# api binary and the built site, and the binary matches the image's arch.
-# Usage: sh scripts/check-prod-image.sh IMAGE
+# Checks a production image without running a shell in it (the api image
+# is distroless): files come from `docker export`.
+#   sh scripts/check-prod-image.sh IMAGE api|worker
+# Both: no Node (node, npm, node_modules), not root, /usr/local/bin/api is an
+# ELF for the image's architecture, no research data. api: the site in
+# /app/web and no ffmpeg; worker: ffmpeg.
 set -eu
-img="$1"
+img="$1"; kind="$2"
+cid=""; tmp="$(mktemp -d)"; trap 'docker rm -f "$cid" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
 docker image inspect "$img" > /dev/null
-run() { docker run --rm --entrypoint sh "$img" -c "$1"; }
-if run 'command -v node || command -v npm || command -v npx || ls /usr/lib/node_modules /usr/local/lib/node_modules 2>/dev/null | head -1' | grep -q .; then
-	echo "prod image: Node found"; exit 1
+cid="$(docker create "$img")"
+docker export "$cid" | tar -t > "$tmp/files"
+fail() { echo "$img: $*"; exit 1; }
+if grep -qE '(^|/)(node|npm|npx)$|(^|/)node_modules/' "$tmp/files"; then
+	fail "Node in the image: $(grep -E '(^|/)(node|npm|npx)$|(^|/)node_modules/' "$tmp/files" | head -3 | tr '\n' ' ')"
 fi
-if run 'find / -xdev \( -name node -o -name "node_modules" \) -not -path "/proc/*" 2>/dev/null | head -1' | grep -q .; then
-	echo "prod image: node or node_modules on disk"; run 'find / -xdev \( -name node -o -name node_modules \) 2>/dev/null | head'; exit 1
-fi
-[ "$(run 'id -u')" != 0 ] || { echo "prod image: runs as root"; exit 1; }
-run 'test -x /usr/local/bin/api && test -f /app/web/index.html && command -v ffmpeg >/dev/null' || { echo "prod image: api, site or ffmpeg missing"; exit 1; }
-run '! test -d /app/research' || { echo "prod image: research data inside"; exit 1; }
-want="$(docker image inspect --format '{{.Architecture}}' "$img")"
-got="$(docker run --rm --entrypoint uname "$img" -m)"
-case "$want/$got" in amd64/x86_64|arm64/aarch64) ;; *) echo "prod image: arch $want, binary runs as $got"; exit 1 ;; esac
-echo "prod image $img ($want): ok"
+grep -q '^app/research/' "$tmp/files" && fail "research data inside"
+grep -qx 'usr/local/bin/api' "$tmp/files" || fail "no /usr/local/bin/api"
+user="$(docker image inspect --format '{{.Config.User}}' "$img")"
+case "$user" in "" | root | 0 | 0:*) fail "runs as root (User=$user)" ;; esac
+# ELF e_machine at offset 18: 0x3e x86-64, 0xb7 aarch64.
+docker cp "$cid:/usr/local/bin/api" "$tmp/api"
+machine="$(od -An -tx1 -j18 -N1 "$tmp/api" | tr -d ' ')"
+arch="$(docker image inspect --format '{{.Architecture}}' "$img")"
+case "$arch/$machine" in amd64/3e | arm64/b7) ;; *) fail "binary e_machine 0x$machine for $arch" ;; esac
+case "$kind" in
+api)
+	grep -qx 'app/web/index.html' "$tmp/files" || fail "no site in /app/web"
+	grep -qE '(^|/)ffmpeg$' "$tmp/files" && fail "ffmpeg in the api image"
+	grep -qE '^(bin|usr/bin)/(sh|bash|dash)$' "$tmp/files" && fail "a shell in the api image"
+	;;
+worker) grep -qE '^usr/bin/ffmpeg$' "$tmp/files" || fail "no ffmpeg" ;;
+*) fail "kind must be api or worker" ;;
+esac
+size="$(docker image inspect --format '{{.Size}}' "$img")"
+echo "$img ($kind, $arch, user $user, $((size / 1048576)) MiB): ok"

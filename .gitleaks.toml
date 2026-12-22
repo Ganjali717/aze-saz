@@ -1,0 +1,13 @@
+# gitleaks: the default rules plus one narrow allowlist. No other exceptions
+# (SECURITY.md: no new scanner exceptions without EM).
+[extend]
+useDefault = true
+
+[[allowlists]]
+# RFC 6238 Appendix B test vector: the published ASCII seed
+# "12345678901234567890" used by TestTOTP in auth_test.go. Public by
+# definition, not a secret; allowed only in that file and only this value.
+description = "RFC 6238 TOTP test vector"
+condition = "AND"
+paths = ['''^backend/internal/auth/auth_test\.go$''']
+regexes = ['''12345678901234567890''']
