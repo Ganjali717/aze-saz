@@ -1,0 +1,47 @@
+// Tailscale policy of the goycheashig.az tailnet (EM 22.12.2026, PLAN §8.1).
+// Applied by Ganjali in the admin console: Access controls → JSON editor → paste → Save.
+// The console runs the "tests" below before it saves; a failing test blocks the save.
+//
+// Before pasting: replace GANJALI_LOGIN with the e-mail Ganjali signs in to Tailscale
+// with (three places in "tests"). Do NOT commit the real address — this repo is public.
+//
+// Who may reach what (default is deny):
+//   - Ganjali's own devices (autogroup:member) → tag:server, tcp:22 only;
+//   - GitHub Actions (tag:ci, ephemeral nodes)  → tag:server, tcp:22 only;
+//   - tag:server → nothing inside the tailnet (only the internet, which is not
+//     governed by this file);
+//   - tag:ci → nothing else.
+// No "ssh" section: the server runs ordinary sshd with keys (tailscale up --ssh=false).
+{
+	"tagOwners": {
+		"tag:server": ["autogroup:admin"],
+		"tag:ci":     ["autogroup:admin"],
+	},
+
+	"grants": [
+		// Admin SSH from Ganjali's laptops.
+		{"src": ["autogroup:member"], "dst": ["tag:server"], "ip": ["tcp:22"]},
+		// Deploys: _deploy.yml joins as tag:ci and runs the forced command of user deploy.
+		{"src": ["tag:ci"], "dst": ["tag:server"], "ip": ["tcp:22"]},
+	],
+
+	"tests": [
+		// Ganjali's laptops: SSH to the server, nothing else on it.
+		{
+			"src":    "GANJALI_LOGIN",
+			"accept": ["tag:server:22"],
+			"deny":   ["tag:server:80", "tag:server:443", "tag:server:8080", "tag:server:5432", "tag:ci:22"],
+		},
+		// CI: SSH to the server only.
+		{
+			"src":    "tag:ci",
+			"accept": ["tag:server:22"],
+			"deny":   ["tag:server:80", "tag:server:8080", "tag:server:5432", "tag:ci:22", "GANJALI_LOGIN:22", "GANJALI_LOGIN:3389"],
+		},
+		// The server cannot open connections into the tailnet.
+		{
+			"src":  "tag:server",
+			"deny": ["tag:ci:22", "tag:server:22", "GANJALI_LOGIN:22", "GANJALI_LOGIN:445"],
+		},
+	],
+}
