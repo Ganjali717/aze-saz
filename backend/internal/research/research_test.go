@@ -2,6 +2,8 @@ package research
 
 import (
 	"encoding/json"
+	"fmt"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
 	"reflect"
 	"slices"
 	"strings"
@@ -85,8 +87,10 @@ func TestResearchGoesToEditorNoteOnly(t *testing.T) {
 
 func TestCandidatesAndDuplicatesAreNotRecords(t *testing.T) {
 	d, rep := read(t)
-	if rep.SkippedCandidates != 30 || rep.SkippedDuplicates != 24 {
-		t.Errorf("candidates %d, duplicates %d", rep.SkippedCandidates, rep.SkippedDuplicates)
+	// 23 duplicates marked by the researchers + 113 unmarked exact ones
+	// (same title, authors and year; audit A-005).
+	if rep.SkippedCandidates != 30 || rep.SkippedDuplicates != 136 || rep.SameAsDuplicates != 113 {
+		t.Errorf("candidates %d, duplicates %d (same-as %d)", rep.SkippedCandidates, rep.SkippedDuplicates, rep.SameAsDuplicates)
 	}
 	for _, a := range d.Ashiqs {
 		if strings.Contains(a.DisplayName, "Nəzərov") {
@@ -243,5 +247,44 @@ func TestReadIsDeterministic(t *testing.T) {
 func TestDirWithoutPackage(t *testing.T) {
 	if _, _, err := Read(at, t.TempDir()); err == nil {
 		t.Error("empty dir accepted")
+	}
+}
+
+// Audit A-005/A-006/A-007: the library has no publication twice (same
+// title, authors and year), none without a title, and no slug with stray
+// hyphens; links of folded duplicates point at the kept record.
+func TestPublicationsCleanAfterImport(t *testing.T) {
+	d, rep := read(t)
+	seen := map[string]string{}
+	for _, p := range d.Publications {
+		if strings.TrimSpace(p.Title) == "" {
+			t.Errorf("%s has no title", p.ID)
+		}
+		if strings.HasPrefix(p.Slug, "-") || strings.HasSuffix(p.Slug, "-") || strings.Contains(p.Slug, "--") {
+			t.Errorf("%s: slug %q", p.ID, p.Slug)
+		}
+		if len(p.Authors) == 0 && p.Year == nil {
+			continue
+		}
+		key := search.Fold(strings.Join(strings.Fields(p.Title), " ")) + "|" + strings.Join(p.Authors, ";")
+		if p.Year != nil {
+			key += fmt.Sprintf("|%d", *p.Year)
+		}
+		if other, ok := seen[key]; ok {
+			t.Errorf("duplicate publications %s and %s", other, p.ID)
+		}
+		seen[key] = p.ID
+	}
+	if rep.SkippedUntitled != 2 {
+		t.Errorf("untitled skipped: %d", rep.SkippedUntitled)
+	}
+	ids := map[string]bool{}
+	for _, p := range d.Publications {
+		ids[p.ID] = true
+	}
+	for _, r := range d.Relations {
+		if r.From.Kind == domain.KindPublication && !ids[r.From.ID] {
+			t.Errorf("relation %s from a folded publication %s", r.ID, r.From.ID)
+		}
 	}
 }

@@ -39,11 +39,15 @@ import (
 
 // Report counts what Read imported and what it left out; safe to log.
 type Report struct {
-	Packages            []string
-	Imported            map[domain.Kind]int
-	Relations           int
-	SkippedCandidates   int // ashiq-candidates.json entries (the editors create them)
-	SkippedDuplicates   int // publications folded into the record they duplicate
+	Packages          []string
+	Imported          map[domain.Kind]int
+	Relations         int
+	SkippedCandidates int // ashiq-candidates.json entries (the editors create them)
+	SkippedDuplicates int // publications folded into the record they duplicate
+	// SameAsDuplicates: of SkippedDuplicates, folded because title, authors
+	// and year are equal to an earlier record (audit A-005), not marked.
+	SameAsDuplicates    int
+	SkippedUntitled     int // publications without a title (audit A-006)
 	SkippedImages       int // usable=false
 	SkippedRelations    int // invalid shape or pointing at a candidate
 	DroppedSourceIDs    int // sourceIds that name no source of the packages
@@ -87,13 +91,17 @@ func Read(now time.Time, dirs ...string) (store.Dataset, Report, error) {
 }
 
 type reader struct {
-	now   time.Time
-	pkg   string
-	d     store.Dataset
-	rep   Report
-	ix    map[domain.Kind]map[string]int // kind → id → index in its slice
-	dups  map[string][]json.RawMessage   // publication id → duplicates folded into it
-	notes map[string]map[string]any      // "kind/id" → editor note parts
+	now  time.Time
+	pkg  string
+	d    store.Dataset
+	rep  Report
+	ix   map[domain.Kind]map[string]int // kind → id → index in its slice
+	dups map[string][]json.RawMessage   // publication id → duplicates folded into it
+	// pubKey → id of the first publication with that normalised title,
+	// authors and year; alias: folded id → kept id (A-005).
+	pubKeys map[string]string
+	alias   map[string]string
+	notes   map[string]map[string]any // "kind/id" → editor note parts
 	// candidateRel holds relations to candidates, by the end that exists.
 	candidateRel map[domain.Ref][]json.RawMessage
 }
@@ -345,6 +353,13 @@ func (r *reader) relations(b []byte) error {
 // relate adds a relation when Relation.Valid() accepts it.
 func (r *reader) relate(x domain.Relation) {
 	x.Status = cmp.Or(x.Status, domain.SrcChecking)
+	// A relation to a folded duplicate points at the kept record (A-005).
+	if to, ok := r.alias[x.From.ID]; ok && x.From.Kind == domain.KindPublication {
+		x.From.ID = to
+	}
+	if to, ok := r.alias[x.To.ID]; ok && x.To.Kind == domain.KindPublication {
+		x.To.ID = to
+	}
 	if x.ID == "" || !x.Valid() || !slices.Contains(domain.SourceStatuses, x.Status) {
 		r.rep.SkippedRelations++
 		return
@@ -430,12 +445,48 @@ func (r *reader) publications(b []byte) error {
 			Of string `json:"possibleDuplicateOf"`
 		}
 		_ = json.Unmarshal(x.Research, &dup) // absent _research: not a duplicate
+		if strings.TrimSpace(x.Title) == "" {
+			r.rep.SkippedUntitled++ // nothing to show or sort by (A-006)
+			continue
+		}
+		// Unmarked exact duplicates across packages (A-005): same title,
+		// authors and year, with an author or a year to compare. Folded
+		// into the first record like a marked duplicate; nothing is lost.
+		if dup.Of == "" && ((x.Author != nil && strings.TrimSpace(*x.Author) != "") || x.Year != nil) {
+			key := search.Fold(strings.Join(strings.Fields(x.Title), " ")) + "\x00"
+			if x.Author != nil {
+				key += search.Fold(strings.Join(strings.Fields(*x.Author), " "))
+			}
+			if x.Year != nil {
+				key += fmt.Sprintf("\x00%d", *x.Year)
+			}
+			if r.pubKeys == nil {
+				r.pubKeys, r.alias = map[string]string{}, map[string]string{}
+			}
+			if first, ok := r.pubKeys[key]; ok && first != x.ID {
+				dup.Of = first
+				r.alias[x.ID] = first
+				r.rep.SameAsDuplicates++
+			} else {
+				r.pubKeys[key] = x.ID
+			}
+		}
 		if dup.Of != "" {
 			if r.dups == nil {
 				r.dups = map[string][]json.RawMessage{}
 			}
 			r.dups[dup.Of] = append(r.dups[dup.Of], raws[i])
 			r.rep.SkippedDuplicates++
+			if kept, ok := r.alias[x.ID]; ok {
+				// Its "about" links stay, on the kept record (A-005).
+				for _, a := range x.About {
+					r.relate(domain.Relation{
+						ID: fmt.Sprintf("rel-imp-about-%s-%s", kept, a), Type: domain.RelAbout,
+						From: domain.Ref{Kind: domain.KindPublication, ID: kept}, To: domain.Ref{Kind: domain.KindAshiq, ID: a},
+						Status: domain.SrcChecking,
+					})
+				}
+			}
 			continue
 		}
 		typ := x.PubType
@@ -458,7 +509,7 @@ func (r *reader) publications(b []byte) error {
 		}
 		p := domain.Publication{
 			Editorial: r.editorial(x.envelope, domain.RightsBiblioOnly, nil), ID: x.ID,
-			Slug: cmp.Or(x.Slug, strings.TrimPrefix(x.ID, "pub-")), Title: x.Title, SortKey: search.SortKey(x.Title),
+			Slug: cleanSlug(cmp.Or(x.Slug, strings.TrimPrefix(x.ID, "pub-"))), Title: strings.TrimSpace(x.Title), SortKey: search.SortKey(x.Title),
 			Type: typ, Authors: orEmpty(authors), Year: x.Year, Meta: meta,
 		}
 		put(r, domain.KindPublication, &r.d.Publications, x.ID, p)
@@ -730,4 +781,14 @@ func trimmed(s *string) *string {
 		return nil
 	}
 	return &t
+}
+
+// cleanSlug drops the hyphens a missing part of a research id leaves behind
+// ("niyazli-ocagi-" when the year is unknown; audit A-007). Collisions are
+// renamed by Reconcile as before.
+func cleanSlug(s string) string {
+	for strings.Contains(s, "--") {
+		s = strings.ReplaceAll(s, "--", "-")
+	}
+	return strings.Trim(s, "-")
 }
