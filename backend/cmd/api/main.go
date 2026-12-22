@@ -142,7 +142,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		if err != nil {
 			return err
 		}
-		webHandler = web.WithCSP(site, web.CSP(cfg.MediaPublicBase, cfg.MediaSignedBase))
+		webHandler = site
 		logger.Info("serving the SPA", "dir", cfg.WebDir)
 	}
 	var turnstile httpapi.Turnstile
@@ -152,7 +152,8 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 
 	srv := &http.Server{
 		Addr: cfg.Addr,
-		Handler: httpapi.New(httpapi.Options{
+		// One CSP owner for every answer (audit A-008).
+		Handler: web.SecurityHeaders(httpapi.New(httpapi.Options{
 			Logger:       logger,
 			Build:        httpapi.BuildInfo{Version: version, Commit: commit},
 			Catalog:      catalog,
@@ -166,7 +167,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 			Web:          webHandler,
 			// Public answers for 30 s (bounded LRU): CMS edits show within that.
 			PublicCacheTTL: 30 * time.Second,
-		}),
+		}), web.CSP(cfg.MediaPublicBase, cfg.MediaSignedBase)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,
