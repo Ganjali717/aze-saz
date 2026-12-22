@@ -949,7 +949,8 @@ mark {
   .crumbs a:hover {
     text-decoration: underline;
   }
-  .chip:hover {
+  /* Not the current chip: dark red on its ink background (D-004). */
+  .chip:hover:not(.on) {
     border-color: var(--gold);
     color: var(--pom);
   }
