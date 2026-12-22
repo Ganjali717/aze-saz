@@ -146,6 +146,7 @@ type Service struct {
 	acc     Accounts
 	content Content
 	inbox   Inbox
+	hist    History // nil: no versions, delete is final (M3)
 	keys    auth.Keys
 	logger  *slog.Logger
 	now     func() time.Time

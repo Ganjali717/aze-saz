@@ -21,6 +21,9 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // chunk is one entry of Vite's build manifest (.vite/manifest.json).
@@ -55,8 +58,8 @@ type Route struct {
 	Fonts []string
 }
 
-// Site serves dist with per-route heads.
-type Site struct {
+// site is one loaded build of dist.
+type site struct {
 	dir      string
 	files    http.Handler
 	before   string // index.html up to </head>
@@ -135,8 +138,8 @@ type compiled struct {
 
 var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 
-// New loads dist (index.html and the Vite manifest).
-func New(dir, baseURL string, routes []Route) (*Site, error) {
+// load reads one build of dist (index.html and the Vite manifest).
+func load(dir, baseURL string, routes []Route) (*site, error) {
 	raw, err := os.ReadFile(filepath.Join(dir, "index.html")) // #nosec G304 -- operator-configured WEB_DIR
 	if err != nil {
 		return nil, fmt.Errorf("web: %w", err)
@@ -146,7 +149,7 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 	if i < 0 {
 		return nil, errors.New("web: index.html has no </head>")
 	}
-	s := &Site{dir: dir, files: http.FileServer(http.Dir(dir)), before: idx[:i], after: idx[i:], baseURL: strings.TrimRight(baseURL, "/")}
+	s := &site{dir: dir, files: http.FileServer(http.Dir(dir)), before: idx[:i], after: idx[i:], baseURL: strings.TrimRight(baseURL, "/")}
 	if m := regexp.MustCompile(`<title>([^<]*)</title>`).FindStringSubmatch(idx); m != nil {
 		s.brand = strings.TrimSpace(strings.SplitN(html.UnescapeString(m[1]), " — ", 2)[0])
 		s.before = strings.Replace(s.before, m[0], "", 1)
@@ -197,7 +200,7 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 
 // ServeHTTP serves a file of dist when it exists, otherwise index.html with
 // the head of the route.
-func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -254,7 +257,7 @@ func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (s *Site) resolve(ctx context.Context, p string) (Head, string, int) {
+func (s *site) resolve(ctx context.Context, p string) (Head, string, int) {
 	for _, c := range s.routes {
 		m := c.re.FindStringSubmatch(p)
 		if m == nil {
@@ -278,7 +281,7 @@ func (s *Site) resolve(ctx context.Context, p string) (Head, string, int) {
 	return Head{Title: "404", NoIndex: true}, "src/pages/NotFoundPage.tsx", http.StatusNotFound
 }
 
-func (s *Site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
+func (s *site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 	esc := html.EscapeString
 	title := s.brand
 	if h.Title != "" {
@@ -359,4 +362,56 @@ func findAsset(dir, prefix string) (string, error) {
 		return "", fmt.Errorf("web: font %q: %d files in dist/assets, want 1", prefix, len(found))
 	}
 	return found[0], nil
+}
+
+// Site serves dist with per-route heads. A new build of dist (the compose
+// service "site" rebuilds it on every `up` while the API keeps running) is
+// picked up on the next request: index.html is checked at most once a
+// second, and a build that fails to load leaves the previous one serving.
+type Site struct {
+	dir, baseURL string
+	routes       []Route
+	cur          atomic.Pointer[site]
+	mu           sync.Mutex
+	stamp        time.Time // mtime of the loaded index.html
+	checked      time.Time
+}
+
+// New loads dist (index.html and the Vite manifest).
+func New(dir, baseURL string, routes []Route) (*Site, error) {
+	st, err := os.Stat(filepath.Join(dir, "index.html"))
+	if err != nil {
+		return nil, fmt.Errorf("web: %w", err)
+	}
+	cur, err := load(dir, baseURL, routes)
+	if err != nil {
+		return nil, err
+	}
+	s := &Site{dir: dir, baseURL: baseURL, routes: routes, stamp: st.ModTime(), checked: time.Now()}
+	s.cur.Store(cur)
+	return s, nil
+}
+
+func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.refresh()
+	s.cur.Load().ServeHTTP(w, r)
+}
+
+func (s *Site) refresh() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if time.Since(s.checked) < time.Second {
+		return
+	}
+	s.checked = time.Now()
+	st, err := os.Stat(filepath.Join(s.dir, "index.html"))
+	if err != nil || st.ModTime().Equal(s.stamp) {
+		return
+	}
+	next, err := load(s.dir, s.baseURL, s.routes)
+	if err != nil {
+		return // half-written build: keep serving the previous one
+	}
+	s.cur.Store(next)
+	s.stamp = st.ModTime()
 }

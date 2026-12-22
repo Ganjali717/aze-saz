@@ -196,3 +196,10 @@ Contract: `docs/api/openapi.yaml` (tags `cms`, `forms`); plan and role matrix: `
 - Public: `POST /submissions`, `POST /contact` (Turnstile, honeypot, rate limit, consent).
 
 Every CMS route except the sign-in answers 401 without a session; mutating routes need `X-CSRF-Token` and an allowed `Origin`. Without a database the CMS and the forms answer 503.
+
+## M3 extended — versions and trash
+
+- `GET /cms/items/{kind}/{id}/versions` — every saved state (create, save, workflow, relations, restore), newest first. The first change of an item that existed before history adds its previous state as `baseline`.
+- `GET …/versions/{n}` — version n and its difference to the current item; `POST …/versions/{n}/restore` — saves its fields and editorial envelope as a new version; workflow and relations stay (`edit` right for the kind).
+- `DELETE /cms/items/{kind}/{id}` now moves a draft or archived item to the trash with every relation touching it (`trash`: super_admin, science_editor).
+- `GET /cms/trash`, `POST /cms/trash/{kind}/{id}/restore` (back as a draft, relations whose other end exists; a re-used id is 422), `DELETE /cms/trash/{kind}/{id}` — removes the item and its versions for good (`delete`: super_admin only).

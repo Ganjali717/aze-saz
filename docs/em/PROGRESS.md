@@ -115,3 +115,12 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
   - `content-visibility: auto` для блоков главной ниже первого экрана;
   - `Route.Fonts` — preload шрифтов заголовка героя только на `/`.
 - Lighthouse локально (3 прогона): главная 97–98, список ашыгов 89/90/95 (медиана 90, впритык), профиль 94–95, хава 94–96; accessibility 100; CLS 0. Playwright 366/366.
+
+## Решения EM 2026-12-22 (PR #51, merged `0494e42`)
+
+- `docker compose up` = продакшен-путь на :8080, Vite — профиль `dev`. README «Demo on Windows».
+- Seed-ашыги → «Nümunə aşıq 1…9»; тест: ни одна запись `isSample` не связана с реальным ашыгом.
+
+## A1 — версии и корзина (PR —, в работе)
+
+- Версии с diff к текущему и восстановлением; корзина с восстановлением связей; удаление навсегда — только super_admin.

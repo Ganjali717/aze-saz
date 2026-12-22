@@ -440,3 +440,11 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **[Dev, ждёт EM]** Смена `rights` у уже обработанного материала пока не переносит объекты между бакетами. API показывает только файлы из бакета, который соответствует текущим правам, поэтому утечки нет: после смены прав файл просто нужно загрузить заново. Перенос объектов — следующий шаг.
 - **[Dev, ждёт EM]** ClamAV в dev-compose не поднят (контейнер ~1 GB RAM). Клиент clamd есть; без `CLAMD_ADDR` PDF отклоняются.
 - **[Dev, ждёт EM]** Образ dev-API теперь `docker/dev-api.Dockerfile` (`golang:1.26` + ffmpeg из Debian), без pin по digest, как и раньше у `golang:1.26`.
+
+## M3 extended — versions and trash (Dev, 2026-12-22)
+
+- Version = full snapshot of the item (fields, editorial, workflow, relations) after every change, in `item_versions`. Restore takes fields and the editorial envelope only: restoring text must not publish, unpublish or rewire anything.
+- Items that existed before history get a `baseline` version on their first change, so that change can be undone too.
+- Delete → trash for super_admin and science_editor (new action `trash`); hard delete stays super_admin (`delete`) and also removes the versions. Published items must be archived first, as before.
+- Restore from trash returns a draft; relations whose other end is gone are dropped and counted in the audit entry.
+- `web.Site` reloads when `index.html` changes (once a second at most): with `docker compose up` the `site` service rebuilds dist while the API keeps running; a half-written build keeps the previous one serving.

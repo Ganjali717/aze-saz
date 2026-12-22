@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func dist(t *testing.T) string {
@@ -35,7 +36,7 @@ func dist(t *testing.T) string {
 	return d
 }
 
-func site(t *testing.T) *Site {
+func newSite(t *testing.T) *Site {
 	s, err := New(dist(t), "https://example.az", []Route{
 		{Pattern: "/", Module: "src/pages/HomePage.tsx"},
 		{Pattern: "/ashiq/{slug}", Module: "src/pages/AshiqPage.tsx", Head: func(_ context.Context, p map[string]string) (Head, bool) {
@@ -58,7 +59,7 @@ func get(s *Site, p string) *httptest.ResponseRecorder {
 }
 
 func TestHomeHead(t *testing.T) {
-	rec := get(site(t), "/")
+	rec := get(newSite(t), "/")
 	b := rec.Body.String()
 	for _, want := range []string{"<title>Brand X</title>", `rel="preload" as="image" href="/assets/saz-940-abc.webp"`, `href="/assets/HomePage-1.js"`, `href="/assets/HomePage-1.css"`, `rel="canonical" href="https://example.az/"`} {
 		if !strings.Contains(b, want) {
@@ -74,7 +75,7 @@ func TestHomeHead(t *testing.T) {
 }
 
 func TestDetailHeadEscapedNoHeroAnd404(t *testing.T) {
-	s := site(t)
+	s := newSite(t)
 	b := get(s, "/ashiq/elesger").Body.String()
 	if !strings.Contains(b, "<title>Aşıq &lt;Ələsgər&gt; — Brand X</title>") || !strings.Contains(b, `content="Ustad"`) {
 		t.Fatalf("head: %s", b)
@@ -95,7 +96,7 @@ func TestDetailHeadEscapedNoHeroAnd404(t *testing.T) {
 }
 
 func TestStaticFilesAndTraversal(t *testing.T) {
-	s := site(t)
+	s := newSite(t)
 	rec := get(s, "/assets/index-1.js")
 	if rec.Code != 200 || !strings.Contains(rec.Header().Get("Cache-Control"), "immutable") {
 		t.Fatalf("asset: %d %s", rec.Code, rec.Header().Get("Cache-Control"))
@@ -115,7 +116,7 @@ func TestStaticFilesAndTraversal(t *testing.T) {
 // is already in index.html and must not be linked again after the page's own,
 // which would flip the cascade (found by the M2.9 Playwright run).
 func TestEntryCSSNotRelinked(t *testing.T) {
-	b := get(site(t), "/").Body.String()
+	b := get(newSite(t), "/").Body.String()
 	if strings.Contains(b, "assets/index-1.css") {
 		t.Error("entry CSS linked again by the route head")
 	}
@@ -165,7 +166,7 @@ func TestGzip(t *testing.T) {
 	if rec := req("/", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
 		t.Errorf("html not gzipped: %v", rec.Header())
 	}
-	if _, ok := s.gz["/.vite/manifest.json"]; ok {
+	if _, ok := s.cur.Load().gz["/.vite/manifest.json"]; ok {
 		t.Error("dot directory precompressed")
 	}
 }
@@ -197,5 +198,38 @@ func TestRouteFonts(t *testing.T) {
 	routes[0].Fonts = []string{"gone-700-normal"}
 	if _, err := New(d, "https://example.az", routes); err == nil {
 		t.Error("missing font accepted")
+	}
+}
+
+// A rebuild of dist while the API runs is picked up; a broken one is not.
+func TestReloadsNewBuild(t *testing.T) {
+	d := dist(t)
+	s, err := New(d, "https://example.az", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx := filepath.Join(d, "index.html")
+	raw, err := os.ReadFile(idx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(b []byte, at time.Time) {
+		if err := os.WriteFile(idx, b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(idx, at, at); err != nil {
+			t.Fatal(err)
+		}
+		s.mu.Lock()
+		s.checked = time.Time{}
+		s.mu.Unlock()
+	}
+	write([]byte(strings.Replace(string(raw), "</head>", `<meta name="build" content="two" /></head>`, 1)), time.Now().Add(time.Minute))
+	if b := get(s, "/").Body.String(); !strings.Contains(b, `content="two"`) {
+		t.Fatal("new build not served")
+	}
+	write([]byte("broken"), time.Now().Add(2*time.Minute))
+	if b := get(s, "/").Body.String(); !strings.Contains(b, `content="two"`) {
+		t.Fatal("broken build replaced the working one")
 	}
 }

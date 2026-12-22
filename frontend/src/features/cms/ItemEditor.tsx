@@ -1,3 +1,4 @@
+import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -249,7 +250,8 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
                 {(doc.nextStates ?? []).length === 0 && <p className="muted">{t('cms.noMoves')}</p>}
               </div>
               {dirty && <p className="muted">{t('cms.saveFirst')}</p>}
-              {user.role === 'super_admin' && (doc.workflow === 'draft' || doc.workflow === 'archived') && (
+              {(user.role === 'super_admin' || user.role === 'science_editor') &&
+                (doc.workflow === 'draft' || doc.workflow === 'archived') && (
                 <button type="button" className="btn light sm cms-danger" onClick={remove}>
                   {t('cms.delete')}
                 </button>
@@ -257,6 +259,21 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             </div>
           )}
           {!create && doc.kind === 'media' && <MediaFilePanel id={doc.id} user={user} />}
+          {!create && (
+            <Versions
+              kind={doc.kind}
+              id={doc.id}
+              dirty={dirty}
+              canRestore={editable}
+              onRestore={(n) =>
+                void run(
+                  () =>
+                    cms<ItemDoc>('POST', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/versions/${n}/restore`),
+                  t('cms.versions.restored'),
+                )
+              }
+            />
+          )}
           {!create && <History kind={doc.kind} id={doc.id} user={user} />}
         </aside>
       </div>

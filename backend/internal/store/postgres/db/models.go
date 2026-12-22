@@ -128,6 +128,16 @@ type ItemField struct {
 	Value  string
 }
 
+type ItemVersion struct {
+	Kind       string
+	ID         string
+	N          int32
+	Action     string
+	ActorEmail string
+	SavedAt    time.Time
+	Doc        []byte
+}
+
 type Lesson struct {
 	Kind     string
 	ID       string
@@ -304,6 +314,15 @@ type Taxonomy struct {
 	LabelRu   *string
 	TermOrder int32
 	IsOther   bool
+}
+
+type Trash struct {
+	Kind       string
+	ID         string
+	Title      string
+	ActorEmail string
+	DeletedAt  time.Time
+	Doc        []byte
 }
 
 type User struct {

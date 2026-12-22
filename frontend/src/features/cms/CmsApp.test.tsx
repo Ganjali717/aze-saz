@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../../test/mockApi';
@@ -55,5 +55,49 @@ describe('CMS', () => {
     mockApi({ '/cms/session': { status: 503 } });
     renderWithApp(cmsRoutes, { route: '/cms' });
     expect(await screen.findByText(/CMS üçün verilənlər bazası lazımdır/)).toBeTruthy();
+  });
+  it('lists the trash; a science editor restores, only a super admin purges', async () => {
+    const entry = { kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'sci@test.az', deletedAt: '2026-12-22T08:00:00Z' };
+    const sci = { user: { ...session.user, role: 'science_editor' } };
+    const calls = mockApi({
+      '/cms/session': sci,
+      '/cms/trash': { items: [entry] },
+      '/cms/trash/ashiq/ashiq-x/restore': { kind: 'ashiq', id: 'ashiq-x' },
+    });
+    vi.stubGlobal('confirm', () => true);
+    renderWithApp(cmsRoutes, { route: '/cms/zibil' });
+    const row = (await screen.findByText('Aşıq x')).closest('tr') as HTMLElement;
+    expect(within(row).queryByRole('button', { name: 'Həmişəlik sil' })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Bərpa et' }));
+    expect(await screen.findByText('Bərpa olundu: Aşıq x')).toBeTruthy();
+    expect(calls).toContain('/cms/trash/ashiq/ashiq-x/restore');
+  });
+
+  it('shows versions with the difference to the current state and restores one', async () => {
+    const doc = {
+      kind: 'ashiq', id: 'ashiq-a', workflow: 'in_edit', updatedAt: '2026-12-22T08:00:00Z', nextStates: [],
+      editorial: { sourceStatus: 'checking', rights: 'open', editorNote: null, sourceIds: [], isSample: false },
+      fields: { id: 'ashiq-a', slug: 'a', displayName: 'İki' }, relations: [],
+    };
+    const calls = mockApi({
+      '/cms/session': session,
+      '/cms/items/ashiq/ashiq-a': doc,
+      '/cms/items/ashiq/ashiq-a/versions': { items: [
+        { n: 2, action: 'item_updated', actorEmail: 'editor@test.az', savedAt: '2026-12-22T08:00:00Z' },
+        { n: 1, action: 'item_created', actorEmail: 'editor@test.az', savedAt: '2026-12-22T07:00:00Z' },
+      ] },
+      '/cms/items/ashiq/ashiq-a/versions/1': { version: { n: 1, action: 'item_created', actorEmail: 'editor@test.az', savedAt: '2026-12-22T07:00:00Z' }, diff: { displayName: ['Bir', 'İki'] } },
+      '/cms/items/ashiq/ashiq-a/versions/1/restore': doc,
+    });
+    vi.stubGlobal('confirm', () => true);
+    renderWithApp(cmsRoutes, { route: '/cms/material/ashiq/ashiq-a' });
+    const v1 = await screen.findByRole('button', { name: /№1/ });
+    expect(screen.getByRole('button', { name: /№2/ }).textContent).toContain('cari');
+    fireEvent.click(v1);
+    expect(await screen.findByText('Bir')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Bu versiyanı bərpa et' }));
+    await waitFor(() => {
+      expect(calls).toContain('/cms/items/ashiq/ashiq-a/versions/1/restore');
+    });
   });
 });
