@@ -1,0 +1,42 @@
+# shellcheck shell=bash
+# cloudflared from Cloudflare's RPM repository (pinned keys), run by systemd on the
+# host as an unprivileged user. Ingress config comes from git (infra/cloudflared);
+# the tunnel credentials are created once by infra/cloudflared/create-tunnel.sh.
+# The service starts only when the credentials exist.
+
+ensure_rpm_key https://pkg.cloudflare.com/cloudflare-ascii-pubkey.gpg /etc/pki/rpm-gpg/goyce-cloudflare.gpg \
+  "CC94 B39C 77AE 7342 A68B 8962 8A68 2D30 8D4E 5E73" \
+  "06C8 9DB3 B80A 8F43 4969 7C76 029E 1444 B7D9 F50F" || true
+ensure_repo /etc/yum.repos.d/cloudflared.repo <<'REPO' || true
+[cloudflared-stable]
+name=cloudflared-stable
+baseurl=https://pkg.cloudflare.com/cloudflared/rpm
+enabled=1
+type=rpm
+gpgcheck=1
+gpgkey=file:///etc/pki/rpm-gpg/goyce-cloudflare.gpg
+REPO
+
+ensure_pkgs cloudflared
+
+if ! id -u cloudflared >/dev/null 2>&1; then
+  useradd --system --no-create-home --home-dir /nonexistent --shell /sbin/nologin cloudflared
+  changed "system user cloudflared"
+fi
+if [[ "$(stat -c '%a %U' /etc/cloudflared 2>/dev/null)" != "750 cloudflared" ]]; then
+  install -d -m 750 -o cloudflared -g cloudflared /etc/cloudflared
+  changed "/etc/cloudflared"
+fi
+cfg_changed=0
+install_file "$INFRA_DIR/../cloudflared/config.yml" /etc/cloudflared/config.yml 640 cloudflared:cloudflared && cfg_changed=1
+unit_changed=0
+install_file "$INFRA_DIR/files/systemd/goyce-cloudflared.service" \
+  /etc/systemd/system/goyce-cloudflared.service 644 && unit_changed=1
+[[ $unit_changed == 1 ]] && svc daemon-reload
+
+if [[ -s /etc/cloudflared/credentials.json ]]; then
+  ensure_enabled goyce-cloudflared
+  [[ $cfg_changed == 1 || $unit_changed == 1 ]] && svc restart goyce-cloudflared
+else
+  log "no /etc/cloudflared/credentials.json yet — run infra/cloudflared/create-tunnel.sh (I2); service not started"
+fi

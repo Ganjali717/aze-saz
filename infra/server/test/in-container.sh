@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Executed inside the throw-away debian:13 container by container-test.sh.
-# Never run this on a real server.
+# Executed inside the throw-away Rocky Linux 10 container by container-test.sh.
+# Never run this on a real server. Rocky Linux 10.
 set -euo pipefail
 B=/opt/goyce/infra/server/bootstrap.sh
 FAILED=0
@@ -11,14 +11,12 @@ refused() { local d=$1; shift; if "$@" >/dev/null 2>&1; then fail "$d"; else pas
 in_groups() { grep -qx -- "$2" <<<"$(id -nG "$1" | tr ' ' '\n')"; }
 changed0()  { grep -q 'done: changed=0$' "$1"; }
 
-echo "== setup: fake VPS (root key as ordered at Netcup)"
-apt-get update -q >/dev/null
-DEBIAN_FRONTEND=noninteractive apt-get install -y -q --no-install-recommends \
-  openssh-client iproute2 procps ca-certificates >/dev/null
+echo "== setup: fake VPS (root key as set at Hetzner)"
 if [[ -f /tmp/extra-ca.crt ]]; then   # test-environment TLS proxy only
-  cp /tmp/extra-ca.crt /usr/local/share/ca-certificates/test-proxy.crt
-  update-ca-certificates >/dev/null 2>&1
+  cp /tmp/extra-ca.crt /etc/pki/ca-trust/source/anchors/test-proxy.crt
+  update-ca-trust
 fi
+dnf -y -q install openssh-clients iproute procps-ng >/dev/null
 install -d -m 700 /root/.ssh
 ssh-keygen -q -t ed25519 -N '' -f /tmp/admin_key -C test-admin
 cp /tmp/admin_key.pub /root/.ssh/authorized_keys
@@ -39,9 +37,10 @@ refused "root login refused"            ssh "${O[@]}" -i /tmp/admin_key root@127
 refused "deploy without its key refused" ssh "${O[@]}" -i /tmp/admin_key deploy@127.0.0.1 true
 refused "password auth refused"         ssh "${O[@]}" -o PubkeyAuthentication=no \
           -o PreferredAuthentications=password,keyboard-interactive ganjali@127.0.0.1 true
-refused "deploy has no sudo"            in_groups deploy sudo
+refused "deploy has no sudo (wheel)"    in_groups deploy wheel
 ok      "deploy in docker group"        in_groups deploy docker
 ok      "sudoers mode 440"              test "$(stat -c '%a' /etc/sudoers.d/90-goyce-admin)" = 440
+ok      "admin in wheel"                in_groups ganjali wheel
 ok      "authorized_keys mode 600"      test "$(stat -c '%a' /home/ganjali/.ssh/authorized_keys)" = 600
 
 echo "== ssh-audit"
@@ -52,18 +51,24 @@ echo "  info  ssh-audit warnings: $(grep -c '\[warn\]' /tmp/audit.txt || true)"
 echo "== fail2ban"
 ok "fail2ban config test"               fail2ban-client -t
 
-echo "== UFW"
-rules=$(ufw show added)
-ok      "tailscale0 allowed"            grep -q "allow in on tailscale0" <<<"$rules"
-ok      "public SSH rate-limited (SSH_PUBLIC=1)" grep -q "limit 22/tcp comment 'goyce-ssh-public'" <<<"$rules"
-ok      "default inbound DROP"          grep -q 'DEFAULT_INPUT_POLICY="DROP"' /etc/default/ufw
-refused "80/443 closed (Cloudflare Tunnel)" grep -Eq "(^| )(80|443)(/tcp)?( |$)|port (80|443)" <<<"$rules"
-
+echo "== firewalld (permanent config)"
+FW=firewall-offline-cmd
+ok      "default zone public"           test "$($FW --get-default-zone)" = public
+ok      "public: only ssh (SSH_PUBLIC=1)" test "$($FW --zone=public --list-services)" = ssh
+ok      "public: no ports"              test -z "$($FW --zone=public --list-ports)"
+ok      "trusted: tailscale0"           grep -qw tailscale0 <<<"$($FW --zone=trusted --list-interfaces)"
 SSH_PUBLIC=0 $B 60-firewall > /tmp/run3.log 2>&1 || { cat /tmp/run3.log; fail "SSH_PUBLIC=0 run"; }
-refused "SSH_PUBLIC=0 removes public SSH rule" grep -q goyce-ssh-public <<<"$(ufw show added)"
+ok      "SSH_PUBLIC=0: public has no services" test -z "$($FW --zone=public --list-services)"
 $B > /tmp/run4.log 2>&1
 $B > /tmp/run5.log 2>&1
 ok "back to SSH_PUBLIC=1, rerun changed=0" changed0 /tmp/run5.log
+
+echo "== repos and services"
+ok "docker repo key pinned (file://)"   grep -q 'gpgkey=file:///etc/pki/rpm-gpg/goyce-docker.gpg' /etc/yum.repos.d/docker-ce.repo
+ok "daemon.json selinux-enabled"        grep -q '"selinux-enabled": true' /etc/docker/daemon.json
+ok "dnf-automatic security only"        grep -q '^upgrade_type = security' /etc/dnf/automatic.conf
+ok "cloudflared config installed"       grep -q 'http://127.0.0.1:8080' /etc/cloudflared/config.yml
+ok "cloudflared unit non-root"          grep -q '^User=cloudflared' /etc/systemd/system/goyce-cloudflared.service
 
 echo "== versions"
 # shellcheck source=/dev/null
@@ -71,5 +76,7 @@ echo "== versions"
 echo "  $(sshd -V 2>&1 | head -1)"
 echo "  $(docker --version)"; echo "  $(docker compose version)"
 echo "  tailscale $(tailscale version 2>/dev/null | head -1)"
+echo "  $(cloudflared --version 2>&1 | head -1)"
+echo "  arch $(uname -m)"
 
 if [[ $FAILED == 0 ]]; then echo "ALL CHECKS PASSED"; else echo "SOME CHECKS FAILED"; exit 1; fi

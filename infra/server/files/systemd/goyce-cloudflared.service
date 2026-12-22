@@ -1,0 +1,24 @@
+# Managed by infra/server/modules/55-cloudflared.sh
+[Unit]
+Description=Cloudflare Tunnel for goycheashig.az
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/cloudflared/credentials.json
+
+[Service]
+Type=notify
+User=cloudflared
+Group=cloudflared
+ExecStart=/usr/bin/cloudflared --no-autoupdate --config /etc/cloudflared/config.yml tunnel run
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

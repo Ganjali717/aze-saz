@@ -6,19 +6,21 @@
 #   CF_ACCOUNT_ID=… CF_ZONE_ID=… sudo -E infra/cloudflared/create-tunnel.sh
 #
 # Token: goyce-cf-config (PLAN §13.1) — needs Cloudflare Tunnel Edit + DNS Edit.
-# Writes /etc/goyce/cloudflared/credentials.json (600). Never prints the secret.
+# Writes /etc/cloudflared/credentials.json (600, user cloudflared). Never prints the secret.
+# Run after infra/server/bootstrap.sh (module 55 creates the cloudflared user).
 # Idempotent: if the tunnel exists and credentials are present, it only (re)checks DNS.
 set -euo pipefail
 : "${CF_API_TOKEN:?}" "${CF_ACCOUNT_ID:?}" "${CF_ZONE_ID:?}"
 DOMAIN=${DOMAIN:-goycheashig.az}
 NAME=${TUNNEL_NAME:-goyce}
-CRED_DIR=/etc/goyce/cloudflared
+CRED_DIR=/etc/cloudflared
 CRED=$CRED_DIR/credentials.json
 API=https://api.cloudflare.com/client/v4
 H=(-H "Authorization: Bearer $CF_API_TOKEN" -H "Content-Type: application/json")
 api() { curl -sS --fail-with-body "${H[@]}" "$@"; }
 
-install -d -m 700 "$CRED_DIR"
+id -u cloudflared >/dev/null 2>&1 || { echo "run infra/server/bootstrap.sh first (user cloudflared)" >&2; exit 1; }
+install -d -m 750 -o cloudflared -g cloudflared "$CRED_DIR"
 tid=$(api "$API/accounts/$CF_ACCOUNT_ID/cfd_tunnel?name=$NAME&is_deleted=false" | jq -r '.result[0].id // empty')
 
 if [[ -z "$tid" ]]; then
@@ -38,8 +40,8 @@ else
   echo "tunnel exists: $tid"
 fi
 chmod 600 "$CRED"
-# Container runs cloudflared as non-root (uid 65532 in the official image).
-chown 65532:65532 "$CRED"
+chown cloudflared:cloudflared "$CRED"
+systemctl enable --now goyce-cloudflared >/dev/null 2>&1 || echo "start goyce-cloudflared: sudo infra/server/bootstrap.sh 55-cloudflared"
 
 # DNS: proxied CNAMEs to the tunnel. Never an A record with the server IP.
 target="$tid.cfargotunnel.com"

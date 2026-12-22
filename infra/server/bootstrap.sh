@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Server configuration for the portal VPS (goycheashig.az), Debian 13.
+# Server configuration for the portal VPS (goycheashig.az), Rocky Linux 10 (Arm64 or x86_64).
 #
 #   sudo ./bootstrap.sh              # run all modules in order
 #   sudo ./bootstrap.sh 30-ssh 60-firewall   # run selected modules
@@ -35,8 +35,9 @@ export ADMIN_USER DEPLOY_USER
 
 # shellcheck source=/dev/null
 . /etc/os-release
-if [[ "${VERSION_CODENAME:-}" != trixie && "${GOYCE_ALLOW_ANY_OS:-0}" != 1 ]]; then
-  die "expected Debian 13 (trixie), found ${PRETTY_NAME:-unknown}"
+if [[ ! " ${ID:-} ${ID_LIKE:-} " =~ \ (rhel|rocky|almalinux)\  || "${VERSION_ID%%.*}" != 10 ]] \
+   && [[ "${GOYCE_ALLOW_ANY_OS:-0}" != 1 ]]; then
+  die "expected Rocky Linux 10 (RHEL 10 family), found ${PRETTY_NAME:-unknown}"
 fi
 
 if (($#)); then
