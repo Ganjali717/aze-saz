@@ -65,9 +65,25 @@ if [[ "$ENV" == prod ]]; then
 else
   git -C "$MIRROR" merge-base --is-ancestor "$SHA" main || die "staging deploys only commits on main"
 fi
+# Staging never goes back in history by accident (a re-run of an old
+# deploy-staging run): a commit that is an ancestor of the live one is refused;
+# the same commit may be redeployed. By hand: FORCE_OLDER=1. Prod is not
+# limited: deploying the previous tag is how prod is rolled back (with approval).
+if [[ "$ENV" == staging && -f "$STATE/current" && "${FORCE_OLDER:-0}" != 1 ]]; then
+  LIVE=$(sed -n 's/^sha=//p' "$STATE/current")
+  if [[ "$LIVE" != "$SHA" ]] && git -C "$MIRROR" merge-base --is-ancestor "$SHA" "$LIVE" 2>/dev/null; then
+    die "$SHA is older than the live ${LIVE::12} — refusing to go back (old re-run?). Deploy the latest, or set FORCE_OLDER=1 by hand."
+  fi
+fi
 REL=$RELEASES/$SHA
 if [[ ! -d "$REL" ]]; then
-  mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data | tar -x -C "$REL.tmp"
+  # Only the paths this commit has (older commits lack research/media etc.).
+  parts=()
+  for p in infra/compose infra/caddy scripts/postgres-init research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data research/media; do
+    if git -C "$MIRROR" cat-file -e "$SHA:$p" 2>/dev/null; then parts+=("$p"); fi
+  done
+  rm -rf "$REL.tmp"; mkdir -p "$REL.tmp"
+  git -C "$MIRROR" archive "$SHA" "${parts[@]}" | tar -x -C "$REL.tmp" || die "cannot unpack release $SHA"
   # Public files from git; containers read them as their own non-root users
   # (postgres 70: initdb scripts, caddy 65534: Caddyfile). umask 027 would hide them.
   chmod -R a+rX "$REL.tmp"
@@ -119,7 +135,12 @@ fi
 
 compose "$REL" "$NEW" up -d --wait postgres || rollback "postgres not healthy"
 compose "$REL" "$NEW" run --rm migrate || rollback "migrations failed"
-if [[ "$ENV" == staging ]]; then
+# Services added over time: run them only if this commit's compose has them.
+has_service() { grep -qx "$1" <<<"$(compose "$REL" "$NEW" --profile tools config --services 2>/dev/null)"; }
+if has_service media-init; then
+  compose "$REL" "$NEW" run --rm media-init || rollback "media volume init failed"
+fi
+if [[ "$ENV" == staging ]] && has_service import; then
   # Research drafts (idempotent: existing items are matched, not duplicated).
   # A failed import does not block the deploy; the log says why.
   compose "$REL" "$NEW" run --rm import || log "WARNING: research import failed (deploy continues)"

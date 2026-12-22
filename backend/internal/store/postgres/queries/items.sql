@@ -116,3 +116,17 @@ WHERE (i.kind || '/' || i.id) = ANY(@keys::text[]);
 
 -- name: SlugOwners :many
 SELECT id, slug::text AS slug FROM items WHERE kind = @kind AND slug = ANY(@slugs::citext[]);
+
+-- name: ItemStates :many
+-- For the research import: the stored workflow of each item and whether an
+-- editor has touched it (CMS versions) or deleted it (trash).
+SELECT k.kind::text AS kind, k.id::text AS id,
+       i.workflow AS workflow,
+       EXISTS (SELECT 1 FROM item_versions v WHERE v.kind = k.kind AND v.id = k.id) AS edited,
+       EXISTS (SELECT 1 FROM trash t WHERE t.kind = k.kind AND t.id = k.id) AS trashed
+FROM (SELECT a.kind, b.id
+      FROM unnest(@kinds::text[]) WITH ORDINALITY AS a(kind, n)
+      JOIN unnest(@ids::text[]) WITH ORDINALITY AS b(id, n) USING (n)) AS k
+LEFT JOIN items i ON i.kind = k.kind AND i.id = k.id
+WHERE i.id IS NOT NULL
+   OR EXISTS (SELECT 1 FROM trash t WHERE t.kind = k.kind AND t.id = k.id);

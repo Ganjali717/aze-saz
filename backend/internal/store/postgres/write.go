@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/search"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/derive"
@@ -371,6 +372,7 @@ func (l Lookup) HavasByName(ctx context.Context, names []string) (map[string][]s
 	return out, nil
 }
 
+<<<<<<< HEAD
 // SyncReference adds the reference terms that are missing and changes
 // nothing else. It returns how many were added.
 func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxonomy) (int, error) {
@@ -390,4 +392,48 @@ func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxon
 		return nil
 	})
 	return added, err
+=======
+// ItemStates tells the research import which items people have touched
+// (research.StateLookup).
+func (l Lookup) ItemStates(ctx context.Context, refs []domain.Ref) (map[domain.Ref]research.ItemState, error) {
+	ks, ids := make([]string, len(refs)), make([]string, len(refs))
+	for i, r := range refs {
+		ks[i], ids[i] = string(r.Kind), r.ID
+	}
+	rows, err := db.New(l.Pool).ItemStates(ctx, db.ItemStatesParams{Kinds: ks, Ids: ids})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[domain.Ref]research.ItemState, len(rows))
+	for _, r := range rows {
+		st := research.ItemState{Edited: r.Edited, Trashed: r.Trashed}
+		if r.Workflow != nil {
+			st.Workflow = domain.Workflow(*r.Workflow)
+		}
+		out[domain.Ref{Kind: domain.Kind(r.Kind), ID: r.ID}] = st
+	}
+	return out, nil
+}
+
+// StoredJSON returns stored items as their JSON, for the import report.
+func (l Lookup) StoredJSON(ctx context.Context, kind domain.Kind, ids []string) (map[string]json.RawMessage, error) {
+	out := map[string]json.RawMessage{}
+	k, ok := kinds[kind]
+	if !ok {
+		return out, nil // not editable in the CMS (images)
+	}
+	s := New(l.Pool)
+	for _, id := range ids {
+		x, _, _, err := k.get(ctx, s, id)
+		if err != nil {
+			continue // gone meanwhile: nothing to compare
+		}
+		raw, err := json.Marshal(x)
+		if err != nil {
+			return nil, err
+		}
+		out[id] = raw
+	}
+	return out, nil
+>>>>>>> origin/main
 }

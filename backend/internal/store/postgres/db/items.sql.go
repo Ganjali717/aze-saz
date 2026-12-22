@@ -315,6 +315,60 @@ func (q *Queries) ItemSlugs(ctx context.Context, arg ItemSlugsParams) ([]ItemSlu
 	return items, nil
 }
 
+const itemStates = `-- name: ItemStates :many
+SELECT k.kind::text AS kind, k.id::text AS id,
+       i.workflow AS workflow,
+       EXISTS (SELECT 1 FROM item_versions v WHERE v.kind = k.kind AND v.id = k.id) AS edited,
+       EXISTS (SELECT 1 FROM trash t WHERE t.kind = k.kind AND t.id = k.id) AS trashed
+FROM (SELECT a.kind, b.id
+      FROM unnest($1::text[]) WITH ORDINALITY AS a(kind, n)
+      JOIN unnest($2::text[]) WITH ORDINALITY AS b(id, n) USING (n)) AS k
+LEFT JOIN items i ON i.kind = k.kind AND i.id = k.id
+WHERE i.id IS NOT NULL
+   OR EXISTS (SELECT 1 FROM trash t WHERE t.kind = k.kind AND t.id = k.id)
+`
+
+type ItemStatesParams struct {
+	Kinds []string
+	Ids   []string
+}
+
+type ItemStatesRow struct {
+	Kind     string
+	ID       string
+	Workflow *string
+	Edited   bool
+	Trashed  bool
+}
+
+// For the research import: the stored workflow of each item and whether an
+// editor has touched it (CMS versions) or deleted it (trash).
+func (q *Queries) ItemStates(ctx context.Context, arg ItemStatesParams) ([]ItemStatesRow, error) {
+	rows, err := q.db.Query(ctx, itemStates, arg.Kinds, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ItemStatesRow{}
+	for rows.Next() {
+		var i ItemStatesRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.Workflow,
+			&i.Edited,
+			&i.Trashed,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listItemIDs = `-- name: ListItemIDs :many
 
 SELECT i.id, i.sort_key

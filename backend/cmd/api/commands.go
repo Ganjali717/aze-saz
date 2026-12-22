@@ -136,15 +136,24 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	if err := research.Reconcile(ctx, &d, &rep, postgres.Lookup{Pool: pool}); err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
+	// People's work wins (EM 22.12): edited or deleted items are left out.
+	kept, err := research.KeepEditorChanges(ctx, &d, postgres.Lookup{Pool: pool})
+	if err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
 	stats, err := postgres.Import(ctx, pool, d)
 	if err != nil {
 		return fmt.Errorf("import: %w", err)
+	}
+	for _, k := range kept {
+		logger.Info("research item kept as the editors left it", "item", k.String())
 	}
 	args := []any{"packages", strings.Join(rep.Packages, ","), "items", stats.Items, "fields", stats.Fields, "relations", stats.Relations}
 	for _, k := range slices.Sorted(maps.Keys(rep.Imported)) {
 		args = append(args, string(k), rep.Imported[k])
 	}
-	logger.Info("research imported as drafts", args...)
+	args = append(args, "kept_editor_changes", len(kept))
+	logger.Info("research imported (new items as drafts)", args...)
 	logger.Info("research left out",
 		"candidates", rep.SkippedCandidates, "duplicate_publications", rep.SkippedDuplicates,
 		"same_as_duplicates", rep.SameAsDuplicates, "untitled_publications", rep.SkippedUntitled,
@@ -158,6 +167,10 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	// After the packages: the cards link to the ashiqs and havas just stored.
 	md, mrep, err := research.YouTubeCards(ctx, time.Now(), manifests, postgres.Lookup{Pool: pool}, media.NewOEmbed())
 	if err != nil {
+		return fmt.Errorf("import: media: %w", err)
+	}
+	// A card an editor deleted (trash) is not created again.
+	if _, err := research.KeepEditorChanges(ctx, &md, postgres.Lookup{Pool: pool}); err != nil {
 		return fmt.Errorf("import: media: %w", err)
 	}
 	if len(md.Media) > 0 {

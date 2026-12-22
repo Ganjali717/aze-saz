@@ -86,7 +86,7 @@ ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && git log -1 -
 
 | Задача | Как |
 |---|---|
-| Выкатить staging | merge в `main` → CI → `deploy-staging` сам |
+| Выкатить staging | merge в `main` → CI → `deploy-staging` сам. **Перезапускать (Re-run) можно только последний запуск deploy-staging.** Старый запуск ничего не выкатит: workflow пропускает коммит, который уже не голова `main`, а сервер отказывается откатывать staging на более старый коммит |
 | Выкатить prod | `git tag v1.2.3 && git push origin v1.2.3` → дождаться CI → Actions → **deploy-prod** → Run workflow → Use workflow from: тег `v1.2.3` → подтвердить (Review deployments) |
 | Что сейчас запущено | `ssh ganjali@goyce-prod sudo -u deploy /usr/local/sbin/goyce-deploy prod status` |
 | Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
@@ -121,4 +121,8 @@ ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_ACCESS_KEY_ID
 ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_SECRET_ACCESS_KEY
 ```
 Файл `/etc/goyce/staging/app.env` остаётся `640 root:deploy`: читать его должен пользователь `deploy` (docker compose), менять — только root.
-Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`.
+Имена бакетов и endpoint — не секреты, ставятся той же командой (без `-t`, значением из stdin):
+```bash
+ssh goyce-prod 'for kv in S3_BUCKET_PUBLIC=goyce-public-staging S3_BUCKET_PROTECTED=goyce-protected-staging S3_BUCKET_MASTERS=goyce-masters-staging; do echo "${kv#*=}" | sudo /usr/local/sbin/goyce-set-secret staging "${kv%%=*}"; done'
+```
+Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`; api при старте только проверяет бакеты (HeadBucket, `storage ready … created:false`) и не создаёт их.

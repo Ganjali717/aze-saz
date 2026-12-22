@@ -87,7 +87,8 @@ services:
     pids_limit: 50
 
   # One-shot, staging only (goyce-deploy, after migrate): research packages from
-  # research/*/data of the same commit, imported as drafts. The api refuses it
+  # research/*/data of the same commit, imported as drafts, plus the media
+  # manifest research/media (YouTube cards; found by the api next to the packages). The api refuses it
   # when APP_ENV=production; staging shows drafts with the «Yoxlanılır» badge.
   import:
     <<: *hardening
@@ -100,9 +101,26 @@ services:
       <<: *app-env
     volumes:
       - ../../research:/research:ro,z
-    networks: [db]
+    networks: [db, egress]   # research/media: YouTube oEmbed
     mem_limit: 256m
     pids_limit: 50
+
+  # One-shot (goyce-deploy, every deploy): the shared media volume belongs to
+  # uid 65532, which api and media-worker both run as (uploads land in quarantine/,
+  # the worker transcodes from there). Uses the pinned postgres image for its shell.
+  media-init:
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    profiles: [tools]
+    restart: "no"
+    user: "0:0"
+    entrypoint: ["sh", "-c", "mkdir -p /v/media /v/quarantine /v/tmp && chown 65532:65532 /v /v/media /v/quarantine /v/tmp && chmod 750 /v/media /v/quarantine /v/tmp"]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
+    network_mode: none
+    volumes:
+      - media:/v
 
   api:
     <<: *hardening
@@ -142,12 +160,14 @@ services:
     <<: *hardening
     image: ${WORKER_IMAGE:?}
     profiles: [media]
+    user: "65532:65532"      # same uid as api: both write the shared media volume
     env_file:
       - path: /etc/goyce/${GOYCE_ENV}/app.env
         required: true
     environment:
       <<: *app-env
       GOMEMLIMIT: 450MiB
+      TMPDIR: /var/lib/goyce/tmp   # demo downloads on disk, not in the tmpfs (RAM)
     volumes:
       - media:/var/lib/goyce
     tmpfs: [/tmp]

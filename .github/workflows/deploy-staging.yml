@@ -20,14 +20,29 @@ jobs:
     outputs:
       sha: ${{ steps.s.outputs.sha }}
       short: ${{ steps.s.outputs.short }}
+      latest: ${{ steps.s.outputs.latest }}
     steps:
       - id: s
-        env: { SHA: "${{ github.event.workflow_run.head_sha }}" }
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"; echo "short=${SHA::12}" >> "$GITHUB_OUTPUT"
+          # Only the current head of main is deployed: a re-run of an older run
+          # (or a run overtaken by a newer merge) is skipped, so staging never
+          # goes back. The server refuses older commits too (goyce-deploy).
+          HEAD=$(gh api "repos/$REPO/commits/main" -q .sha)
+          if [[ "$HEAD" == "$SHA" ]]; then
+            echo "latest=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "latest=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::${SHA::12} is not the head of main (${HEAD::12}) — skipped; only the latest deploy-staging run deploys"
+          fi
   deploy:
     needs: guard
+    if: needs.guard.outputs.latest == 'true'
     uses: ./.github/workflows/_deploy.yml
     with:
       environment: staging
