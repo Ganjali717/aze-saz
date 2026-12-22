@@ -105,9 +105,10 @@ FROM items i JOIN media_assets t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'media' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertMediaAsset :exec
-INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url)
-VALUES (@id, @title, @media_type, @media_kind, @duration_sec, @recorded_at, @transcript, @license, @license_url, @author, @source_url)
+INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url, youtube)
+VALUES (@id, @title, @media_type, @media_kind, @duration_sec, @recorded_at, @transcript, @license, @license_url, @author, @source_url, @youtube)
 ON CONFLICT (id) DO UPDATE SET
+    youtube = EXCLUDED.youtube,
     license = EXCLUDED.license,
     license_url = EXCLUDED.license_url,
     author = EXCLUDED.author,
@@ -118,6 +119,9 @@ ON CONFLICT (id) DO UPDATE SET
     duration_sec = EXCLUDED.duration_sec,
     recorded_at = EXCLUDED.recorded_at,
     transcript = EXCLUDED.transcript;
+
+-- name: MediaByYouTube :many
+SELECT id, (youtube ->> 'id')::text AS youtube_id FROM media_assets WHERE youtube ->> 'id' = ANY(@youtube_ids::text[]);
 
 -- name: GetNotations :many
 SELECT sqlc.embed(i), sqlc.embed(t)

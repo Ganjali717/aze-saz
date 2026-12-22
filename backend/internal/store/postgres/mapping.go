@@ -131,7 +131,15 @@ func fetchMedia(ctx context.Context, q *db.Queries, ids []string) (map[string]do
 	rows, err := q.GetMediaAssets(ctx, ids)
 	return byID(rows, err, func(r db.GetMediaAssetsRow) (string, domain.MediaAsset, error) {
 		m := r.MediaAsset
+		var yt *domain.YouTubeRef
+		if len(m.Youtube) > 0 {
+			yt = &domain.YouTubeRef{}
+			if err := json.Unmarshal(m.Youtube, yt); err != nil {
+				return "", domain.MediaAsset{}, fmt.Errorf("media %s: youtube: %w", m.ID, err)
+			}
+		}
 		return m.ID, domain.MediaAsset{
+			YouTube:   yt,
 			Editorial: editorial(r.Item), ID: m.ID, Slug: r.Item.Slug, Title: m.Title, SortKey: r.Item.SortKey,
 			Type: m.MediaType, Kind: domain.MediaKind(m.MediaKind), DurationSec: toInt(m.DurationSec),
 			RecordedAt: m.RecordedAt, Transcript: m.Transcript,

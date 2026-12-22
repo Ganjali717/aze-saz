@@ -176,6 +176,7 @@ type MediaAsset struct {
 	LicenseUrl  *string
 	Author      *string
 	SourceUrl   *string
+	Youtube     []byte
 }
 
 type MediaFile struct {
