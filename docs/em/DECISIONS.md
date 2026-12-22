@@ -481,7 +481,7 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **ffmpeg.** Every run gets `-threads 2 -filter_threads 2`. Waveform peaks go through a temporary PCM file instead of RAM.
 - **Demo media.** `media demo` and `media ingest` only queue jobs, so there is never a second transcoder.
 - **Caches.** Every cache is bounded: rate-limit buckets (cap with eviction), redirects (≤ 5000 rows, the cache mirrors the table), SEO and public settings (mirror bounded tables, 1-minute / 30-second refresh), sitemap (one document), gzip of dist (bounded by the build).
-- **[Dev, ждёт EM]** Long lists use `content-visibility: auto` on their cards instead of a windowing library. The DOM stays complete, so find-in-page, screen-reader counts and «load more» focus keep working. The heap test shows +1 MB over 50 rounds. Real windowing (`@tanstack/react-virtual`) only if EM wants it anyway; CMS tables are paged by 50.
+- **[EM decided 2026-12-22: no windowing]** Long lists use `content-visibility: auto` on their cards instead of a windowing library. The DOM stays complete, so find-in-page, screen-reader counts and «load more» focus keep working. The heap test shows +1 MB over 50 rounds. Real windowing (`@tanstack/react-virtual`) only if EM wants it anyway; CMS tables are paged by 50.
 - The memory CI job measures after a warm-up, because Postgres `shared_buffers` legitimately stays filled after load.
 - k6: p95 is a threshold of the 200-VU smoke run (3 s on shared CI runners). The 10-minute memory run gates on errors (<1 %), not latency, because k6 shares the runner's CPUs with the stack.
 - Public API answers and site pages go through a bounded LRU micro-cache: 30 s, ≤ 512 entries, ≤ 8 MB, ≤ 512 KB per entry, 200 answers only, key = URI + gzip. Concurrent misses for one key are coalesced. CMS edits show on the site within 30 s. The CMS API, search (rate-limited) and non-GET requests are never cached.
@@ -497,3 +497,22 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - `full` runs: on a PR to main with label `full`, daily at 02:17 UTC, or by hand (`workflow_dispatch`). They add Playwright at all 8 widths, Lighthouse, the Windows dev-env job and the memory job (k6). Thresholds unchanged.
 - `concurrency` with `cancel-in-progress` was already in place. Go and npm caches were already on; Playwright browsers are now cached by version.
 - A skipped job counts as passed for required checks. EM decides whether the `full` label is required before merging changes to compose, the media pipeline or performance code.
+## M4.1 follow-up — EM decisions (2026-12-22)
+
+- **Micro-cache invalidation.** Every successful mutating CMS request empties the public caches (API answers, site pages) and the sitemap cache at once: saves, publication, trash and restore, menus, settings, redirects, uploads. Emptying everything is simpler than tracking keys and is a superset of "the affected keys": a change to one item reaches lists, the home page and heads. The 30 s TTL stays as the fallback.
+- **Never cached:**
+  - requests carrying a CMS session cookie;
+  - answers with `Set-Cookie` or `Cache-Control: private/no-store`;
+  - answers containing a draft (`"isDraft":true`) or a restricted item;
+  - `/api/v1/cms/*`;
+  - non-GET requests, search (rate-limited), non-200 answers.
+
+  The key is path + query + gzip + language (first `Accept-Language` tag).
+- **Maintenance** answers 503 with `Retry-After: 3600` (tested).
+- **Virtualization** is not needed; `content-visibility` stays.
+- **ClamAV in production: variant (b).**
+  - The media worker scans an upload with a one-off `clamscan` container while it processes it.
+  - `freshclam` runs once a day as a short container writing to a shared signatures volume.
+  - Nothing stays resident: 0 MB in idle.
+  - Development keeps clamd in profile `scan`; the pipeline's ClamAV client is unchanged.
+  - Handed to Infra: the prod compose service definitions and how the worker starts the container. A Docker socket in the worker is not acceptable, so Infra chooses the runner, e.g. a host-side helper or a separate scanner service that starts per job.

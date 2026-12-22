@@ -152,7 +152,15 @@ func (a *api) cmsServe(rt CMSRoute, w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, "csrf", "missing or invalid CSRF token")
 		return
 	}
-	rt.handler(a, w, r, p)
+	if !mutating {
+		rt.handler(a, w, r, p)
+		return
+	}
+	rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+	rt.handler(a, rec, r, p)
+	if rec.status < 400 {
+		a.contentChanged()
+	}
 }
 
 // cmsFail maps CMS errors to responses; nothing internal reaches the client.

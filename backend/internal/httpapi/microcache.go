@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"container/list"
 	"net/http"
 	"strings"
@@ -78,18 +79,62 @@ func (c *microCache) remove(el *list.Element) {
 	c.bytes -= len(e.body)
 }
 
+// purge empties the cache: any CMS change may touch any public answer
+// (lists, home, menus, heads), so the whole cache goes, at once.
+func (c *microCache) purge() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.ll.Init()
+	c.items = map[string]*list.Element{}
+	c.bytes = 0
+}
+
+// hasSession reports a CMS session cookie: an editor's request may see
+// more than a visitor's and is never served from or put into the cache.
+func hasSession(r *http.Request) bool {
+	for _, ck := range r.Cookies() {
+		if ck.Name == sessionCookieDev || ck.Name == sessionCookieSecure {
+			return true
+		}
+	}
+	return false
+}
+
+// storable reports whether an answer may be shared with other visitors:
+// no cookie set, not private, no draft and no restricted item in it.
+func storable(h http.Header, body []byte) bool {
+	if len(h.Values("Set-Cookie")) > 0 {
+		return false
+	}
+	cc := strings.ToLower(h.Get("Cache-Control"))
+	if strings.Contains(cc, "no-store") || strings.Contains(cc, "private") {
+		return false
+	}
+	return !bytes.Contains(body, []byte(`"isDraft":true`)) && !bytes.Contains(body, []byte(`"rights":"restricted"`))
+}
+
+// cacheKey is path, query, encoding and language: the same URL answers
+// gzip or plain, and the site may answer in AZ, EN or RU.
+func cacheKey(r *http.Request) string {
+	key := r.URL.RequestURI()
+	if acceptsGzip(r) {
+		key += "\x00gz"
+	}
+	lang := strings.ToLower(strings.TrimSpace(strings.SplitN(strings.SplitN(r.Header.Get("Accept-Language"), ",", 2)[0], ";", 2)[0]))
+	if len(lang) >= 2 {
+		key += "\x00" + lang[:2]
+	}
+	return key
+}
+
 // wrap serves next through the cache.
 func (c *microCache) wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
+		if r.Method != http.MethodGet || hasSession(r) || strings.HasPrefix(r.URL.Path, apiPrefix+"/cms") {
 			next.ServeHTTP(w, r)
 			return
 		}
-		// The site answers gzip or plain by Accept-Encoding.
-		key := r.URL.RequestURI()
-		if acceptsGzip(r) {
-			key += "\x00gz"
-		}
+		key := cacheKey(r)
 		serve := func(e *microEntry) {
 			for k, v := range e.header {
 				w.Header()[k] = v
@@ -132,7 +177,7 @@ func (c *microCache) wrap(next http.Handler) http.Handler {
 		}
 		if buf.status != http.StatusOK {
 			w.WriteHeader(buf.status)
-		} else {
+		} else if storable(buf.header, buf.body.Bytes()) {
 			c.put(&microEntry{key: key, header: buf.header.Clone(), body: append([]byte(nil), buf.body.Bytes()...), expires: c.now().Add(c.ttl)})
 		}
 		_, _ = w.Write(buf.body.Bytes())
