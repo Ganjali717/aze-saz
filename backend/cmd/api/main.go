@@ -153,6 +153,8 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 			Turnstile:    turnstile,
 			Media:        mediaOpts,
 			Web:          webHandler,
+			// Public answers for 30 s (bounded LRU): CMS edits show within that.
+			PublicCacheTTL: 30 * time.Second,
 		}),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,

@@ -55,6 +55,10 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 		// The media worker on its own (compose service "media-worker", M4.1):
 		// one job at a time, queue in PostgreSQL, ffmpeg memory counted
 		// against this container, not the API's.
+		if len(args) > 1 && args[1] == "--drain" {
+			ms.work(ctx, logger, true)
+			return nil
+		}
 		logger.Info("media worker started")
 		ms.worker(ctx, logger)
 		return nil

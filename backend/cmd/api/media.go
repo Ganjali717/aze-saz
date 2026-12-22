@@ -137,6 +137,13 @@ func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
 
 // worker processes queued uploads, one at a time.
 func (m *mediaStack) worker(ctx context.Context, logger *slog.Logger) {
+	m.work(ctx, logger, false)
+}
+
+// work transcodes queued media one job at a time. With drain it returns
+// once the queue is empty, so the process ends and frees its memory
+// (compose media-worker: 0 in idle, EM M4.1).
+func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) {
 	if n, err := m.repo.ResetStale(ctx, time.Now().Add(-30*time.Minute)); err == nil && n > 0 {
 		logger.Info("media jobs requeued", "count", n)
 	}
@@ -154,6 +161,9 @@ func (m *mediaStack) worker(ctx context.Context, logger *slog.Logger) {
 				logger.Warn("media job failed", "media", id, "err", err)
 			}
 			continue
+		}
+		if drain {
+			return
 		}
 		select {
 		case <-ctx.Done():

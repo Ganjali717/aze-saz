@@ -477,10 +477,12 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 ## M4.1 — memory (Dev, 2026-12-22)
 
 - **API image.** `docker/api.Dockerfile` builds the binary at image-build time. Before this, the dev container compiled Go on every start, with a peak far over the 300 MB budget. Go hot reload is now `make dev-local` only; `docker/dev-api.Dockerfile` is removed.
-- **Media worker.** It is its own container `media-worker` (`api media worker`, `MEDIA_WORKER=off` on the API), so ffmpeg memory counts against its own 600 MB limit, not the API's. Idle is the Go process (~50 MB), not literally 0; ffmpeg runs only during a job.
+- **Media worker.** It is its own container `media-worker`; `MEDIA_WORKER=off` on the API. A shell loop runs `api media worker --drain`, which works while there are jobs and then exits. The container holds only the shell in idle (~1 MB), and ffmpeg memory counts against its own 600 MB limit, not the API's. Demo media is queued, and its files written, in this container too.
 - **ffmpeg.** Every run gets `-threads 2 -filter_threads 2`. Waveform peaks go through a temporary PCM file instead of RAM.
 - **Demo media.** `media demo` and `media ingest` only queue jobs, so there is never a second transcoder.
 - **Caches.** Every cache is bounded: rate-limit buckets (cap with eviction), redirects (≤ 5000 rows, the cache mirrors the table), SEO and public settings (mirror bounded tables, 1-minute / 30-second refresh), sitemap (one document), gzip of dist (bounded by the build).
 - **[Dev, ждёт EM]** Long lists use `content-visibility: auto` on their cards instead of a windowing library. The DOM stays complete, so find-in-page, screen-reader counts and «load more» focus keep working. The heap test shows +1 MB over 50 rounds. Real windowing (`@tanstack/react-virtual`) only if EM wants it anyway; CMS tables are paged by 50.
 - The memory CI job measures after a warm-up, because Postgres `shared_buffers` legitimately stays filled after load.
 - k6: p95 is a threshold of the 200-VU smoke run (3 s on shared CI runners). The 10-minute memory run gates on errors (<1 %), not latency, because k6 shares the runner's CPUs with the stack.
+- Public API answers and site pages go through a bounded LRU micro-cache: 30 s, ≤ 512 entries, ≤ 8 MB, ≤ 512 KB per entry, 200 answers only, key = URI + gzip. Concurrent misses for one key are coalesced. CMS edits show on the site within 30 s. The CMS API, search (rate-limited) and non-GET requests are never cached.
+- api `cpus: 2.0` (the target server has 4 vCPU).

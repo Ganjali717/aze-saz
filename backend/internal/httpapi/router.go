@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
@@ -40,6 +41,9 @@ type Options struct {
 	Media *MediaOptions
 	// Web serves the built SPA for every path outside /api (WEB_DIR, M4).
 	Web http.Handler
+	// PublicCacheTTL > 0 keeps public API answers in a bounded LRU for that
+	// long (M4.1); 0 (tests) turns it off.
+	PublicCacheTTL time.Duration
 }
 
 // DefaultSearchLimit allows a typing user plenty of headroom: the search
@@ -150,10 +154,21 @@ func New(opts Options) http.Handler {
 	}
 	a := &api{mux: http.NewServeMux(), opts: opts, catalog: opts.Catalog, cms: opts.CMS}
 	searchLimiter := newLimiter(opts.Logger, opts.SearchLimit, opts.TrustedProxy)
+	var micro *microCache
+	if a.opts.PublicCacheTTL > 0 {
+		micro = newMicroCache(a.opts.PublicCacheTTL)
+		if a.opts.Web != nil {
+			// Site pages and files: per-route heads cost catalog lookups.
+			a.opts.Web = newMicroCache(a.opts.PublicCacheTTL).wrap(a.opts.Web)
+		}
+	}
 	for _, rt := range Routes {
 		handle := rt.handler
 		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handle(a, w, r) })
 		if rt.cache == cachePublic {
+			if micro != nil && !rt.limited {
+				h = micro.wrap(h)
+			}
 			h = cached(h)
 		} else {
 			h = noStore(h)
