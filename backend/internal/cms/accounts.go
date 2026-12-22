@@ -159,6 +159,8 @@ type Service struct {
 	now       func() time.Time
 	// demoLogin lets is_demo users sign in: APP_ENV=development only.
 	demoLogin bool
+	youtube   YouTubeLookup // nil: no oEmbed metadata
+	ytState
 }
 
 // SetDemoLogin allows the local test users (is_demo) to sign in. serve

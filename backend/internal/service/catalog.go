@@ -664,6 +664,11 @@ func (c *Catalog) mediaCards(ctx context.Context, items []domain.MediaAsset) ([]
 		if err != nil {
 			return nil, err
 		}
+		// YouTube only for open material and only while the video is
+		// available (EM 2026-12-22).
+		if m.YouTube != nil && (m.Rights != domain.RightsOpen || m.YouTube.Unavailable) {
+			m.YouTube = nil
+		}
 		out[i] = MediaCard{MediaAsset: m, Ashiqs: []AshiqRef{}, Havas: []HavaRef{}}
 		for _, a := range as {
 			out[i].Ashiqs = append(out[i].Ashiqs, ashiqRef(a))

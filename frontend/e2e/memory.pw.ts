@@ -38,8 +38,11 @@ async function go(page: Page, path: string) {
   }, path);
   await page.waitForLoadState('networkidle');
   if (path.endsWith(AUDIO)) {
+    // Wait for the player: isVisible() right after navigation raced the
+    // render and skipped the click (flaky audio.m4a check, 22.12).
     const play = page.getByRole('button', { name: /Dinlə|Oxut|Play/i }).first();
-    if (await play.isVisible()) await play.click();
+    await play.waitFor({ state: 'visible' });
+    await play.click();
   }
   if (path.endsWith(VIDEO)) {
     const v = page.locator('video').first();

@@ -2780,6 +2780,14 @@ components:
           sourceUrl:
             type: string
             nullable: true
+          youtube:
+            description: Played from YouTube instead of a file (open material only, hidden while unavailable). Only the video ID and start second are stored; embed via youtube-nocookie.com after a click, thumbnail https://i.ytimg.com/vi/{id}/hqdefault.jpg.
+            type: object
+            properties:
+              id: {type: string, pattern: '^[A-Za-z0-9_-]{11}$'}
+              start: {type: integer, minimum: 0}
+              title: {type: string}
+              channel: {type: string}
           files:
             description: Playable web versions (M3.5) — only for open and portal_only material; never an original.
             type: object

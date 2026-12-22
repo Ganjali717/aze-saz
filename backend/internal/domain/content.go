@@ -199,9 +199,22 @@ type MediaAsset struct {
 	LicenseURL *string `json:"licenseUrl"`
 	Author     *string `json:"author"`
 	SourceURL  *string `json:"sourceUrl"`
+	// YouTube instead of an uploaded file (open material only): the video
+	// ID, start second and oEmbed metadata; never the pasted link.
+	YouTube *YouTubeRef `json:"youtube,omitempty"`
 	// Files is filled by the API with playable URLs for the visitor's
 	// rights (never for restricted material, never an original).
 	Files *MediaFiles `json:"files,omitempty"`
+}
+
+// YouTubeRef is a media item played from YouTube (youtube-nocookie embed).
+type YouTubeRef struct {
+	ID          string `json:"id"`
+	Start       int    `json:"start,omitempty"`
+	Title       string `json:"title,omitempty"`
+	Channel     string `json:"channel,omitempty"`
+	Unavailable bool   `json:"unavailable,omitempty"`
+	CheckedAt   string `json:"checkedAt,omitempty"`
 }
 
 // MediaFiles are the web versions of a media item, as URLs.
