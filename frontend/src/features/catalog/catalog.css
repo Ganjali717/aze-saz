@@ -230,7 +230,8 @@
   grid-template-columns: 1fr 320px;
   gap: 34px;
   align-items: start;
-  padding-top: 10px;
+  /* As the prototype's detail screens (hava, poem: padding-top 30px), D-002. */
+  padding-top: 30px;
   padding-bottom: 60px;
 }
 .prof-side {

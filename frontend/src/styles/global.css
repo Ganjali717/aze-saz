@@ -68,10 +68,13 @@ p {
   outline: none;
 }
 
+/* Only the inline padding: a page's vertical rhythm (.section-pad, …) is
+   set by other classes on the same element and must not be reset here
+   (D-002: route stylesheets load before this one). */
 .wrap {
   max-width: 1240px;
   margin: auto;
-  padding: 0 28px;
+  padding-inline: 28px;
 }
 .eyebrow {
   font-size: 0.6875rem;
