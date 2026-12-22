@@ -25,6 +25,7 @@ jobs:
   secrets:
     name: gitleaks
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -43,6 +44,7 @@ jobs:
   go:
     name: govulncheck + gosec
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     defaults:
@@ -67,6 +69,7 @@ jobs:
   npm:
     name: npm audit
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     defaults:
