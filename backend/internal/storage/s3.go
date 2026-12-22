@@ -135,6 +135,15 @@ func (s *S3) EnsureBuckets(ctx context.Context, names []string) error {
 	return nil
 }
 
+func (s *S3) CheckBuckets(ctx context.Context, names []string) error {
+	for _, b := range names {
+		if _, err := s.client.HeadBucket(ctx, &s3.HeadBucketInput{Bucket: aws.String(b)}); err != nil {
+			return fmt.Errorf("%w: %s: %v", ErrBucket, b, err)
+		}
+	}
+	return nil
+}
+
 func (s *S3) SetCORS(ctx context.Context, bucket string, origins []string) error {
 	_, err := s.client.PutBucketCors(ctx, &s3.PutBucketCorsInput{
 		Bucket: aws.String(bucket),

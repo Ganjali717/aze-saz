@@ -33,6 +33,7 @@ type Scanner interface {
 // Pipeline turns a quarantined upload into stored web versions.
 type Pipeline struct {
 	Store      storage.Store
+	Buckets    storage.Names
 	Repo       Repo
 	Scanner    Scanner // nil: files that need a virus scan are refused
 	Quarantine string  // QUARANTINE_DIR
@@ -41,12 +42,12 @@ type Pipeline struct {
 
 // WebBucket is where the web versions of an item with these rights go; ""
 // means none (restricted and undecided rights keep the master only).
-func WebBucket(r domain.Rights) string {
+func WebBucket(b storage.Names, r domain.Rights) string {
 	switch r {
 	case domain.RightsOpen:
-		return storage.BucketPublic
+		return b.Public
 	case domain.RightsPortalOnly:
-		return storage.BucketProtected
+		return b.Protected
 	}
 	return ""
 }
@@ -118,7 +119,7 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 		return Result{}, err
 	}
 	prefix := "m/" + hash[:16]
-	web := WebBucket(rights)
+	web := WebBucket(p.Buckets, rights)
 	var files []domain.MediaFile
 	put := func(bucket, key, path, role, variant string, f domain.MediaFile) error {
 		ct := mime.TypeByExtension(filepath.Ext(path))
@@ -148,7 +149,7 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	}
 
 	// The original always goes to the masters bucket, under a content key.
-	if err := put(storage.BucketMasters, prefix+"/original."+format, src, "original", "", domain.MediaFile{DurationSec: probe.Duration}); err != nil {
+	if err := put(p.Buckets.Masters, prefix+"/original."+format, src, "original", "", domain.MediaFile{DurationSec: probe.Duration}); err != nil {
 		return Result{}, err
 	}
 
