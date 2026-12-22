@@ -1,17 +1,15 @@
 name: CI
 
-# GitHub Actions free tier only (EM 2026-12-22): private repo, 2000 Linux
-# minutes a month, target ≤ 1500. Two ubuntu-latest jobs per PR, ≤ 7 min.
-# Everything heavy (all Playwright widths, Lighthouse, memory + k6, the
-# compose stack, Windows, images) runs in the developer sandbox with
-# scripts/ci-full.sh before every merge; its summary is a PR comment.
 on:
+  push:
+    branches: [main]
+    tags: ['v*']
   pull_request:
-    types: [opened, synchronize, reopened]
-    paths-ignore:
-      - 'docs/**'
-      - '**/*.md'
-  # Catch-up runs on main after the monthly minutes reset.
+    types: [opened, synchronize, reopened, labeled]
+  # The heavy checks (memory + k6, all Playwright widths, Lighthouse,
+  # Windows) run daily and on PRs to main labelled `full` (EM 2026-12-22).
+  schedule:
+    - cron: '17 2 * * *'
   workflow_dispatch:
 
 # Every job declares its own permissions; nothing is granted by default.
@@ -21,20 +19,89 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  GITLEAKS_VERSION: v8.30.1
-  GOVULNCHECK_VERSION: v1.11.0
-  GOSEC_VERSION: v2.30.0
-  SQLC_VERSION: 1.31.1
-  # Pinned on first download (TOFU): sqlc publishes no checksums (DECISIONS).
-  SQLC_SHA256: 497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
-
 jobs:
-  # Go: format, vet, unit + PostgreSQL tests, sqlc, migrate/seed/import,
-  # build, gitleaks, govulncheck, gosec; LF line endings of scripts.
-  go:
+  # What this run has to check. docs/ and *.md changes start no code job;
+  # research/ (imported data) starts the backend and PostgreSQL jobs only.
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+      data: ${{ steps.c.outputs.data }}
+      full: ${{ steps.c.outputs.full }}
+      win: ${{ steps.c.outputs.win }}
+      stack: ${{ steps.c.outputs.stack }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=true; data=true; full=false; win=false; stack=false
+          case "$EVENT" in
+            schedule|workflow_dispatch) full=true ;;
+            pull_request)
+              if [ "$BASE" = main ] && printf ' %s ' "$LABELS" | grep -q ' full '; then full=true; fi
+              files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')"
+              if [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 3000 ]; then
+                printf '%s\n' "$files" | grep -qvE '^(docs/|research/)|\.md$' || code=false
+                printf '%s\n' "$files" | grep -qE '^research/' || data=false
+                # Windows checkout: scripts, compose, Dockerfiles, line endings.
+                printf '%s\n' "$files" | grep -qE '^(scripts/|docker/|docker-compose|\.gitattributes|\.github/workflows/ci\.yml)' && win=true
+                # compose-admin (EM): backend, scripts, compose files, Dockerfiles.
+                printf '%s\n' "$files" | grep -qE '^(backend/|scripts/)|^docker-compose[^/]*\.ya?ml$|(^|/)([^/]*\.)?Dockerfile$' && stack=true
+              fi ;;
+          esac
+          if [ "$full" = true ] || [ "$EVENT" = push ]; then win=true; fi
+          if [ "$full" = true ]; then stack=true; fi
+          if [ "$code" = true ]; then data=true; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "win=$win" >> "$GITHUB_OUTPUT"; echo "stack=$stack" >> "$GITHUB_OUTPUT"
+          echo "code=$code data=$data full=$full"
+
+  backend:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed:"; echo "$unformatted"; exit 1
+          fi
+      - run: go vet ./...
+      - name: ffmpeg for the media pipeline tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+      - run: go test -race -count=1 ./...
+      - name: build
+        run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::7} -X main.commit=${GITHUB_SHA::7}" -o /tmp/api ./cmd/api
+
+  # PostgreSQL adapter (M1.5): migrations, store contract, item_fields vs
+  # derive, cascade deletes, role privileges and API parity with the memory
+  # store, against a throwaway postgres:18 container. Also checks that the
+  # sqlc-generated code matches the queries.
+  postgres:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
     permissions:
       contents: read
     defaults:
@@ -51,42 +118,18 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U postgres"
           --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      SQLC_VERSION: 1.31.1
+      # Pinned on first download (TOFU): sqlc publishes no checksums (DECISIONS).
+      SQLC_SHA256: 497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
-      - name: Shell scripts and Dockerfiles have LF line endings
-        working-directory: .
-        run: |
-          bad="$(git ls-files '*.sh' 'Dockerfile*' '*.Dockerfile' | xargs grep -l "$(printf '\r')" || true)"
-          if [ -n "$bad" ]; then echo "::error::CRLF in: $bad"; exit 1; fi
-      - name: Tools (cached by version)
-        id: tools
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/go/bin
-          key: gotools-${{ runner.os }}-${{ env.GITLEAKS_VERSION }}-${{ env.GOVULNCHECK_VERSION }}-${{ env.GOSEC_VERSION }}-${{ hashFiles('backend/go.mod') }}
-      - name: Install tools
-        if: steps.tools.outputs.cache-hit != 'true'
-        run: |
-          go install "github.com/zricethezav/gitleaks/v8@${GITLEAKS_VERSION}"
-          go install "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}"
-          go install "github.com/securego/gosec/v2/cmd/gosec@${GOSEC_VERSION}"
-      - name: gitleaks (full history)
-        working-directory: .
-        run: ~/go/bin/gitleaks git --redact --no-banner --exit-code 1 .
-      - name: gofmt
-        run: |
-          unformatted="$(gofmt -l .)"
-          if [ -n "$unformatted" ]; then
-            echo "::error::gofmt needed:"; echo "$unformatted"; exit 1
-          fi
-      - run: go vet ./...
       - name: sqlc diff
         run: |
           curl -fsSL -o "$RUNNER_TEMP/sqlc.tgz" "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz"
@@ -107,34 +150,176 @@ jobs:
             echo "TEST_DATABASE_URL=postgres://goyce_migrator:${migrator_pw}@localhost:5432/goyce_test?sslmode=disable"
             echo "TEST_APP_DATABASE_URL=postgres://goyce_app:${app_pw}@localhost:5432/goyce_test?sslmode=disable"
           } >> "$GITHUB_ENV"
-      - name: ffmpeg for the media pipeline tests
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
-      - name: unit tests
-        run: go test -race -count=1 $(go list ./... | grep -v /internal/store/postgres)
       - name: postgres tests
+        run: go test -race -count=1 -v ./internal/store/postgres/ 2>&1 | tee "$RUNNER_TEMP/pg.log"; test "${PIPESTATUS[0]}" -eq 0
         shell: bash
-        run: go test -race -count=1 -v ./internal/store/postgres/ 2>&1 | tee "$RUNNER_TEMP/pg.log" | grep -E '^(--- FAIL|FAIL|ok)' ; test "${PIPESTATUS[0]}" -eq 0
       - name: no postgres test was skipped
         run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/pg.log\""
       - name: migrate, seed and import commands
         run: |
           export MIGRATE_DATABASE_URL="$TEST_DATABASE_URL" DATABASE_URL="$TEST_APP_DATABASE_URL"
-          go build -o "$RUNNER_TEMP/api" ./cmd/api
-          "$RUNNER_TEMP/api" migrate up
-          "$RUNNER_TEMP/api" seed
-          "$RUNNER_TEMP/api" seed
-          "$RUNNER_TEMP/api" import ../research/wiki-goyce-ashiqs/data ../research/goyce-elmi-irs/data
-      - name: govulncheck (fails on any reachable vulnerability, stdlib included)
-        run: ~/go/bin/govulncheck ./...
-      - name: gosec (fails on high severity)
-        run: ~/go/bin/gosec -quiet -severity high -confidence medium -exclude-generated ./...
+          go run ./cmd/api migrate up
+          go run ./cmd/api migrate status
+          go run ./cmd/api seed
+          go run ./cmd/api seed
+          go run ./cmd/api import ../research/wiki-goyce-ashiqs/data ../research/goyce-elmi-irs/data
+          go run ./cmd/api import ../research/wiki-goyce-ashiqs/data ../research/goyce-elmi-irs/data
 
-  # Frontend: types, lint, unit, fonts, build budget, npm audit, and a
-  # Playwright smoke at 1280 px (every key route + axe) against the API
-  # serving the build.
-  web:
+  frontend:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -b
+      - run: npx eslint . --max-warnings=0
+      - run: npx vitest run
+      - name: fonts.css is up to date
+        run: npm run fonts && git diff --exit-code -- src/styles/fonts.css
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13.18'
+      - name: Fonts cover the Azerbaijani and Russian alphabets
+        run: |
+          python3 -m venv "$RUNNER_TEMP/glyphs"
+          "$RUNNER_TEMP/glyphs/bin/pip" install --quiet --require-hashes -r scripts/glyphs-requirements.txt
+          "$RUNNER_TEMP/glyphs/bin/python" -I scripts/check-glyphs.py
+      - name: Azerbaijani font subsets are up to date
+        run: |
+          "$RUNNER_TEMP/glyphs/bin/python" -I scripts/subset-fonts.py
+          git diff --exit-code -- src/assets/fonts
+      - run: npx vite build
+      - name: Initial JS budget
+        run: node scripts/check-bundle.mjs
+      - name: saz.webp is in the bundle
+        run: ls dist/assets | grep -E '^saz-.*\.webp$'
+
+  # Windows (EM, night run): scripts/dev-env.ps1 creates .env with every
+  # variable the dev stack needs and random secrets; the Git Bash fallback
+  # (scripts/dev-env.sh) does the same.
+  windows-dev-env:
+    runs-on: windows-latest
+    needs: changes
+    if: needs.changes.outputs.win == 'true'
+    permissions:
+      contents: read
+    steps:
+      # Like Ganjali's Windows: git converts line endings on checkout.
+      - name: core.autocrlf=true
+        run: git config --global core.autocrlf true
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Shell scripts and Dockerfiles keep LF; compose parses
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git config --get core.autocrlf) -ne 'true') { throw 'autocrlf not set' }
+          $bad = Get-ChildItem -Recurse -File -Include *.sh,Dockerfile*,*.Dockerfile | Where-Object { $_.FullName -notmatch '\\node_modules\\' } | Where-Object { [IO.File]::ReadAllText($_.FullName).Contains("`r") }
+          if ($bad) { $bad | ForEach-Object { Write-Host "::error::CRLF in $($_.FullName)" }; throw 'CRLF in files that run in Linux containers' }
+          $ps1 = [IO.File]::ReadAllText("scripts/dev-env.ps1")
+          if (-not $ps1.Contains("`r`n")) { throw 'dev-env.ps1 should be CRLF on Windows' }
+          Copy-Item .env.example .env
+          docker compose config -q
+          docker compose --profile dev --profile db --profile scan config -q
+          Remove-Item .env
+      - name: dev-env.ps1 creates .env
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $names = 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD','AUTH_KEY','S3_ACCESS_KEY_ID','S3_SECRET_ACCESS_KEY','MEDIA_HMAC_SECRET','TURNSTILE_SECRET','VITE_TURNSTILE_SITEKEY'
+          function Read-Env { $m = @{}; Get-Content .env | Where-Object { $_ -match '^([A-Z0-9_]+)=(.*)$' } | ForEach-Object { $m[$Matches[1]] = $Matches[2] }; $m }
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          if (-not (Test-Path .env)) { throw '.env was not created' }
+          $first = Read-Env
+          foreach ($n in $names) { if (-not $first[$n]) { throw "$n missing" } }
+          foreach ($n in 'POSTGRES_PASSWORD','DB_MIGRATOR_PASSWORD','DB_APP_PASSWORD') { if ($first[$n] -notmatch '^[0-9a-f]{48}$') { throw "$n is not 24 random bytes" } }
+          if ($first['AUTH_KEY'] -notmatch '^[0-9a-f]{64}$') { throw 'AUTH_KEY is not 32 random bytes' }
+          if ($first['MEDIA_HMAC_SECRET'] -notmatch '^[A-Za-z0-9_-]{43}$') { throw 'MEDIA_HMAC_SECRET is not 32 random bytes (base64url)' }
+          if (($names[0..2] | ForEach-Object { $first[$_] } | Select-Object -Unique).Count -ne 3) { throw 'passwords repeat' }
+          if ([System.IO.File]::ReadAllBytes('.env')[0] -eq 0xEF) { throw '.env has a BOM' }
+          # A second run keeps every value.
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $second = Read-Env
+          foreach ($n in $names) { if ($first[$n] -ne $second[$n]) { throw "$n changed on re-run" } }
+          # A fresh .env gets new random values.
+          Remove-Item .env
+          powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+          $third = Read-Env
+          if ($third['AUTH_KEY'] -eq $first['AUTH_KEY'] -or $third['DB_APP_PASSWORD'] -eq $first['DB_APP_PASSWORD']) { throw 'secrets are not random' }
+          Write-Host 'dev-env.ps1 ok'
+      - name: Git Bash fallback (dev-env.sh)
+        shell: bash
+        run: |
+          rm -f .env
+          sh scripts/dev-env.sh
+          for n in POSTGRES_PASSWORD DB_MIGRATOR_PASSWORD DB_APP_PASSWORD AUTH_KEY S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY MEDIA_HMAC_SECRET TURNSTILE_SECRET VITE_TURNSTILE_SITEKEY; do
+            grep -q "^$n=." .env || { echo "::error::$n missing"; exit 1; }
+          done
+          grep -Eq '^AUTH_KEY=[0-9a-f]{64}$' .env
+          grep -Eq '^MEDIA_HMAC_SECRET=[A-Za-z0-9_-]{43}$' .env
+          echo 'dev-env.sh ok'
+
+  # Object storage contract (EM, M3.5): the S3 features the pipeline relies
+  # on (put/get/head/delete, Range, presigned GET for 5 minutes and its
+  # refusal after expiry, anonymous read of goyce-public only, CORS), checked
+  # against the same pinned SeaweedFS image as the dev stack.
+  s3-contract:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Start SeaweedFS
+        working-directory: .
+        run: |
+          key="$(openssl rand -hex 12)"; secret="$(openssl rand -hex 24)"
+          echo "::add-mask::$secret"
+          echo "S3_TEST_ACCESS_KEY_ID=$key" >> "$GITHUB_ENV"
+          echo "S3_TEST_SECRET_ACCESS_KEY=$secret" >> "$GITHUB_ENV"
+          image="$(sed -n 's/^ *image: \(chrislusf\/seaweedfs[^ ]*\)$/\1/p' docker-compose.yml)"
+          test -n "$image"
+          docker run -d --name s3 -p 127.0.0.1:8333:8333 -e S3_ACCESS_KEY_ID="$key" -e S3_SECRET_ACCESS_KEY="$secret" \
+            -v "$PWD/scripts/seaweedfs.sh:/seaweedfs.sh:ro" --entrypoint sh "$image" /seaweedfs.sh
+          for _ in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:8333/ && exit 0; sleep 2; done
+          docker logs s3; exit 1
+      - name: Contract test
+        env:
+          S3_TEST_ENDPOINT: http://127.0.0.1:8333
+        run: go test -count=1 -v -run 'TestContract' ./internal/storage/ 2>&1 | tee "$RUNNER_TEMP/s3.log"; test "${PIPESTATUS[0]}" -eq 0
+      - name: The S3 test ran (not skipped)
+        run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/s3.log\""
+
+  # Responsive layout, accessibility and Lighthouse (EM M2.9) on the
+  # production build against the API with the in-memory sample seed.
+  e2e:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     permissions:
       contents: read
     defaults:
@@ -156,16 +341,6 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
-      - name: npm audit (fails on high and critical)
-        run: npm audit --audit-level=high
-      - run: npx tsc -b
-      - run: npx eslint . --max-warnings=0
-      - run: npx vitest run
-      - name: fonts.css is up to date
-        run: npm run fonts && git diff --exit-code -- src/styles/fonts.css
-      - run: npx vite build
-      - name: Initial JS budget
-        run: node scripts/check-bundle.mjs
       - id: pw
         run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -173,7 +348,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
       - run: npx playwright install --with-deps chromium
-      - name: Start the API serving dist
+      - run: npx vite build
+      - name: Start the API serving dist (per-route head, M4)
         run: |
           (cd ../backend && go build -o "$RUNNER_TEMP/api" ./cmd/api)
           APP_ENV=development API_ADDR=127.0.0.1:4173 MEDIA_DIR="$RUNNER_TEMP/media" WEB_DIR="$PWD/dist" nohup "$RUNNER_TEMP/api" serve > "$RUNNER_TEMP/api.log" 2>&1 &
@@ -182,17 +358,205 @@ jobs:
             sleep 2
           done
           echo "::error::server did not start"; tail -n 50 "$RUNNER_TEMP/api.log"; exit 1
-      - name: Playwright smoke 1280 + axe
+      - name: Responsive layout and axe (Playwright)
         env:
-          E2E_SMOKE: '1'
-          E2E_WIDTHS: '1280'
-        run: npx playwright test e2e/responsive.pw.ts e2e/a11y.pw.ts
-      - name: Reports on failure
-        if: failure()
+          # Every PR: 375/1024/1440. All widths on `full` and daily.
+          E2E_WIDTHS: ${{ needs.changes.outputs.full == 'true' && 'all' || '375,1024,1440' }}
+        run: npx playwright test
+      - name: Lighthouse mobile
+        if: needs.changes.outputs.full == 'true'
+        run: |
+          CHROME_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npx lhci autorun
+      - name: Screenshots and reports
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-reports
           path: |
             frontend/test-results/
             frontend/playwright-report/
-          retention-days: 7
+            frontend/.lighthouseci/
+          retention-days: 14
+
+  # Production images (EM 2026-12-22, public repo): targets api (distroless,
+  # no ffmpeg, no Node) and worker (ffmpeg), linux/amd64 on ubuntu-24.04 and
+  # linux/arm64 on ubuntu-24.04-arm, each native. Checked on every PR that
+  # touches the stack; pushed to ghcr.io from main and tags v* by digest,
+  # then joined into multi-arch tags by image-manifest.
+  image:
+    needs: changes
+    if: needs.changes.outputs.stack == 'true' || github.event_name == 'push'
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [api, worker]
+        arch: [amd64, arm64]
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+    env:
+      REPO: ${{ github.repository }}
+      PUSH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: |
+          echo "IMAGE=ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')-${{ matrix.target }}" >> "$GITHUB_ENV"
+          docker buildx build -f docker/prod.Dockerfile --target "${{ matrix.target }}" \
+            --build-arg VERSION="${GITHUB_REF_NAME}-${GITHUB_SHA::7}" --load -t "goyce-${{ matrix.target }}:ci" .
+      - name: No Node, non-root, right arch, right contents
+        run: sh scripts/check-prod-image.sh "goyce-${{ matrix.target }}:ci" "${{ matrix.target }}"
+      - name: Smoke (api, no database)
+        if: matrix.target == 'api'
+        run: |
+          docker run -d --name smoke -e APP_ENV=development -p 127.0.0.1:18080:8080 goyce-api:ci serve
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:18080/api/v1/health && break; sleep 2; done
+          curl -fsS http://127.0.0.1:18080/ashiqlar | grep -q '<title>'
+          docker exec smoke /usr/local/bin/api health
+          docker stats --no-stream smoke
+          docker rm -f smoke
+      - name: Push by digest
+        if: env.PUSH == 'true'
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker tag "goyce-${{ matrix.target }}:ci" "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
+          docker push "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
+
+  image-manifest:
+    needs: [changes, image]
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [api, worker]
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Multi-arch tags (main or vX, and sha-…)
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+        run: |
+          IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')-${{ matrix.target }}"; s="${GITHUB_SHA::12}"
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:sha-$s" "$IMAGE:build-$s-amd64" "$IMAGE:build-$s-arm64"
+          docker buildx imagetools inspect "$IMAGE:sha-$s"
+
+  # EM: MORNING.md p.2 must work out of the box on the real stack.
+  compose-admin:
+    runs-on: ubuntu-latest
+    needs: changes
+    # Only when backend/, scripts/, compose or Dockerfiles change; full and
+    # the daily schedule run it too.
+    if: needs.changes.outputs.stack == 'true'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stack up (production path)
+        run: |
+          sh scripts/dev-env.sh
+          docker compose up -d --build --wait api
+      - name: First admin via docker compose exec
+        run: sh scripts/ci-admin-e2e.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 api postgres
+      - name: Down
+        if: always()
+        run: docker compose down -v
+
+  # Memory budgets of the local stack (EM M4.1): docker compose up, warm-up,
+  # idle reading, 10 min of k6 load with peak sampling, then memory must be
+  # back within ±20 % of idle. A 200-VU smoke run checks errors and p95.
+  memory:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
+    timeout-minutes: 75
+    permissions:
+      contents: read
+    defaults:
+      run:
+        # pipefail: `memcheck.py … | tee` must fail the step when over budget.
+        shell: bash --noprofile --norc -eo pipefail {0}
+    env:
+      K6_IMAGE: grafana/k6:1.4.2@sha256:3656673de3f30424e8ebcfa46acd9558d83b6a43612d0f668ffeac953950c6c7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Stack up (production path)
+        run: |
+          sh scripts/dev-env.sh
+          docker compose up -d --build
+          for _ in $(seq 120); do
+            curl -fsS http://localhost:8080/api/v1/health > /dev/null && break
+            sleep 5
+          done
+          curl -fsS http://localhost:8080/ > /dev/null
+          docker compose ps
+      - name: Media queue drained (demo transcoding done)
+        run: |
+          # Idle means idle: the fresh database queues the demo media
+          # (Commons video ≈ 8 min of ffmpeg) before the stack is quiet.
+          for _ in $(seq 90); do
+            docker compose logs media-worker 2>&1 | grep -qE "demo media queued|demo media not queued" && break
+            sleep 10
+          done
+          for _ in $(seq 180); do
+            n="$(docker compose exec -T postgres psql -U postgres -d goyce -Atc "SELECT count(*) FROM media_jobs WHERE status IN ('queued','processing')" 2>/dev/null || echo x)"
+            [ "$n" = "0" ] && sleep 20 && n2="$(docker compose exec -T postgres psql -U postgres -d goyce -Atc "SELECT count(*) FROM media_jobs WHERE status IN ('queued','processing')")" && [ "$n2" = "0" ] && exit 0
+            sleep 10
+          done
+          echo "::error::media queue not drained in 30 min"; exit 1
+      - name: Warm-up (1 min)
+        run: |
+          docker run --rm --network host -v "$PWD/scripts/k6:/k6:ro" -e VUS=20 -e DURATION=1m -e P95=5000 "$K6_IMAGE" run --quiet /k6/load.js
+          sleep 30
+      - name: Idle within budget
+        run: |
+          python3 scripts/memcheck.py idle | tee "$RUNNER_TEMP/idle.json"
+      - name: 10 min load, peaks within budget
+        run: |
+          python3 scripts/memcheck.py watch 620 > "$RUNNER_TEMP/peak.json" 2>&1 &
+          watcher=$!
+          docker run --rm --network host -v "$PWD/scripts/k6:/k6:ro" -e VUS=20 -e DURATION=10m -e P95=5000 "$K6_IMAGE" run --quiet /k6/load.js
+          wait "$watcher"
+          cat "$RUNNER_TEMP/peak.json"
+      - name: Back to idle ±20 %
+        run: |
+          sleep 60
+          python3 scripts/memcheck.py after "$(cat "$RUNNER_TEMP/idle.json")" | tee "$RUNNER_TEMP/after.json"
+      - name: Smoke 200 VU
+        run: |
+          docker run --rm --network host -v "$PWD/scripts/k6:/k6:ro" -e VUS=200 -e DURATION=1m -e P95=3000 "$K6_IMAGE" run --quiet /k6/load.js
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Memory (MiB)"
+            echo "| reading | values |"
+            echo "|---|---|"
+            for f in idle peak after; do [ -f "$RUNNER_TEMP/$f.json" ] && echo "| $f | $(tail -n1 "$RUNNER_TEMP/$f.json") |"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker stats --no-stream
+          docker compose logs --tail 80

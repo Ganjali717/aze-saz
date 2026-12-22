@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Full checks before every code merge (EM 2026-12-22, GitHub free tier): what
-# GitHub CI no longer runs. Run from the repository root on a machine with
-# Docker, Go, Node and a Playwright Chromium:
+# Local equivalent of the heavy CI (`full` label / daily run): useful before
+# pushing, e.g. after a change to the compose stack. Not a merge gate — merges
+# need green GitHub CI (scripts/merge-green.sh). Run from the repository root
+# on a machine with Docker, Go, Node and a Playwright Chromium:
 #
 #   bash scripts/ci-full.sh [--comment PR] [--skip stage,...]
 #
 # Stages: lf, go, web, e2e, lighthouse, stack (compose-admin, memory + k6),
-# image. Writes $OUT/summary.md; with --comment posts it to the PR with a
-# marker line that scripts/merge-green.sh reads (sha + pass/fail).
+# image. Writes $OUT/summary.md; with --comment posts it to the PR.
 # Environment: PW_CHROMIUM (Chromium binary), COMPOSE_FILE (extra compose
 # files, e.g. a CA override behind a proxy), PROD_BUILD_ARGS (extra
 # `docker build` arguments for the image stage).
@@ -154,7 +154,7 @@ stage stack stack
 stage image image
 
 status=pass; [ $failed -eq 0 ] || status=fail
-# A run with skipped stages never counts as a pass for merge-green.sh.
+# A run with skipped stages is reported as partial.
 if [ "$status" = pass ] && [ -n "$SKIP" ]; then status=partial; fi
 {
 	echo "<!-- ci-full sha=$SHA status=$status -->"

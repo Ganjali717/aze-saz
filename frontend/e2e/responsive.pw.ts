@@ -27,10 +27,8 @@ for (const width of widths) {
   });
 }
 
-// Phone in landscape and the menu / search overlays at 320 px (not in the
-// GitHub smoke).
+// Phone in landscape and the menu / search overlays at 320 px.
 test.describe('landscape phone 844×390', () => {
-  test.skip(!!process.env.E2E_SMOKE, 'smoke: 1280 only');
   test.use({ viewport: { width: 844, height: 390 } });
   for (const r of routes.filter((x) => ['home', 'ashiqs', 'ashiq', 'hava'].includes(x.name))) {
     test(r.name, async ({ page }) => {
@@ -45,7 +43,6 @@ test.describe('landscape phone 844×390', () => {
 });
 
 test.describe('overlays at 320 px', () => {
-  test.skip(!!process.env.E2E_SMOKE, 'smoke: 1280 only');
   test.use({ viewport: { width: 320, height: 640 } });
   test('mobile menu', async ({ page }) => {
     await page.goto('/');

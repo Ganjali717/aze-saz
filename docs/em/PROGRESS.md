@@ -233,17 +233,11 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
 - Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
 
-## GitHub Actions на бесплатном лимите + образы api/worker — PR —
+## Полный CI (репо публичный) + образы api/worker — PR #68
 
-- CI: 2 джобы (`go`, `web`), ubuntu-latest; тяжёлое — `scripts/ci-full.sh` в песочнице; мерж через `scripts/merge-green.sh`.
-- Образы: `api` (distroless, 31 MiB amd64 / 29 MiB arm64, собран кросс-компиляцией без QEMU) и `worker` (ffmpeg, 750 MiB). Push только по тегам `v*`.
-
-### Учёт минут GitHub Actions (цель ≤1500 в месяц)
-
-Минуты считаются по `gh api repos/…/actions/runs/{id}/timing` (billable, с округлением каждой джобы вверх до минуты). Таблица заполняется по каждому PR.
-
-| PR | go | web | итого |
-|---|---|---|---|
-| (ещё нет: лимит декабря исчерпан, джобы не стартуют) | | | |
-
-Оценка: около 4 + 5 мин на PR с кодом, PR только с docs — 0. При ~100 PR в месяц это ≤900 минут.
+- Решение «бесплатный лимит» отменено. Полный CI возвращён; `security.yml` на месте.
+- Образы: `api` (distroless, 31–33 MiB, `api start`/`api health`) и `worker` (ffmpeg, ~750–790 MiB). Матрица target × arch на нативных раннерах. Push из main и `v*`, затем мульти-арх-теги.
+- `scripts/ci-full.sh` — локальный инструмент. Первый прогон (4f5235b): lf, go, web, e2e (370 passed) и image прошли.
+  - Lighthouse упал по performance 52–77 при пороге 0.9: CPU песочницы медленнее раннера GitHub (benchmarkIndex 560–1070). Сам порог не менялся.
+  - Стадия stack упала, потому что я параллельно запустил compose из другого worktree (у compose один project name). На CI это проверяется джобами `full`.
+- `scripts/merge-green.sh` — мерж только при зелёном GitHub CI.
