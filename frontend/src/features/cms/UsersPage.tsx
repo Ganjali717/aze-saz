@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal, type Role, type UserInfo } from './api';
 import { ROLES } from './model';
 
@@ -24,6 +25,7 @@ export function UsersPage({ user }: { user: Principal }) {
   };
   return (
     <div className="panel">
+      <QueryError error={q.error} />
       <h2>{t('cms.users.title')}</h2>
       {err && <p className="note pom">{err}</p>}
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.users.title')}>

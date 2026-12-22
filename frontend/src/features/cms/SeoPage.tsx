@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal } from './api';
 
 interface Redirect {
@@ -77,6 +78,7 @@ export function SeoPage({ user }: { user: Principal }) {
   const items = list.data?.items ?? [];
   return (
     <section className="panel">
+      <QueryError error={list.error ?? sitemap.error} />
       {msg && (
         <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>
           {msg.text}

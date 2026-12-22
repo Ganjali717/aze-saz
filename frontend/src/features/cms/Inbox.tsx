@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { useLabel } from './msg';
 import { cms, cmsKeys, type Principal, type Submission } from './api';
 import { SUBMISSION_STATUSES } from './model';
@@ -26,6 +27,7 @@ export function Inbox({ user }: { user: Principal }) {
   };
   return (
     <>
+      <QueryError error={q.error} />
       <div className="cms-filters">
         <label>
           {t('cms.inbox.form')}

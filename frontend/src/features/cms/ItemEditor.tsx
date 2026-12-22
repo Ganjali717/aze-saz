@@ -46,7 +46,7 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
     staleTime: 0,
   });
   if (doc.isPending) return <p role="status">{t('page.loading')}</p>;
-  if (doc.isError) return <p className="note pom">{doc.error.message}</p>;
+  if (doc.isError) return <p className="note pom" role="alert">{doc.error.message}</p>;
   return (
     <Form
       key={doc.data.id + doc.data.updatedAt}
