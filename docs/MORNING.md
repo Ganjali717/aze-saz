@@ -41,6 +41,8 @@ swap=2GB
 
 ClamAV — только `docker compose --profile scan up -d`, ~1 GB.
 
+Сайт открыт только на этом компьютере: порт `127.0.0.1:8080`, из локальной сети он не виден.
+
 **Если порт занят.** Postgres больше не публикуется на хосте: API ходит к нему по внутренней сети Docker, поэтому занятый или зарезервированный 5432 не мешает `docker compose up`. Для DBeaver/psql:
 
 - запустите `docker compose --profile db up -d`;
@@ -65,10 +67,10 @@ ClamAV — только `docker compose --profile scan up -d`, ~1 GB.
 
 ## 2. Первый администратор и вход в CMS
 
-Администратор создаётся только из терминала. Пароль вводите вы, при вводе он не показывается:
+Администратор создаётся только из терминала. Пароль вводите вы, при вводе он не показывается. Команда выполняется внутри контейнера `api`; адрес базы собирается из `DB_*` в `.env`, ничего настраивать не нужно:
 
 ```powershell
-docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role super_admin
+docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 ```
 
 1. Дважды введите пароль, не короче 12 символов.
@@ -78,13 +80,13 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 
 Другие команды:
 
-- `… user.sh list`;
-- `… user.sh set-password --email …`;
-- `… user.sh reset-totp --email …` — если потерян телефон.
+- `docker compose exec api api user list`;
+- `docker compose exec api api user set-password --email …`;
+- `docker compose exec api api user reset-totp --email …` — если потерян телефон.
 
 После 5 неверных попыток вход блокируется на 1 минуту, следующие блокировки длиннее; достаточно подождать.
 
-Остальных редакторов тоже создаёт `user.sh create` с ролью `science_editor`, `content_editor` или `media_archivist`. Роль и активность меняются в CMS → «İstifadəçilər».
+Остальных редакторов тоже создаёт `api user create` с ролью `science_editor`, `content_editor` или `media_archivist`. Роль и активность меняются в CMS → «İstifadəçilər».
 
 ## 3. Что проверить
 

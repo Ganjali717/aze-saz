@@ -373,6 +373,31 @@ jobs:
             frontend/.lighthouseci/
           retention-days: 14
 
+  # EM: MORNING.md p.2 must work out of the box on the real stack.
+  compose-admin:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Stack up (production path)
+        run: |
+          sh scripts/dev-env.sh
+          docker compose up -d --build --wait api
+      - name: First admin via docker compose exec
+        run: sh scripts/ci-admin-e2e.sh
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 200 api postgres
+      - name: Down
+        if: always()
+        run: docker compose down -v
+
   # Memory budgets of the local stack (EM M4.1): docker compose up, warm-up,
   # idle reading, 10 min of k6 load with peak sampling, then memory must be
   # back within ±20 % of idle. A 200-VU smoke run checks errors and p95.

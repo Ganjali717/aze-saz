@@ -198,8 +198,16 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Микрокэш: сброс публичных кэшей и sitemap после каждого успешного изменения в CMS; не кэшируются сессия, Set-Cookie, private, черновики, restricted, /api/v1/cms/*; ключ — путь, query, gzip и язык. Тесты на каждое правило и интеграционный тест сброса.
 - В DECISIONS записаны: 503 + Retry-After, отказ от виртуализации, ClamAV в prod — вариант (б).
 
-## Windows: порт 5432 и CRLF (PR —, в работе)
+## Windows: порт 5432 и CRLF (PR #61, слит 9d67ff4)
 
 - Postgres не публикуется на хосте по умолчанию; доступ — профиль `db` (socat) на `127.0.0.1:${PG_HOST_PORT:-15432}`; `scripts/test-pg.sh` ходит через него.
 - `.gitattributes`: `*.sh` и Dockerfile — LF, `*.ps1` — CRLF.
 - Windows-джоба CI клонирует с `core.autocrlf=true`, проверяет отсутствие `\r` в `.sh`/Dockerfile и `docker compose config` для всех профилей. Запускается на PR со скриптами/compose/Docker и на `full`.
+
+## Windows: создание админа, api на 127.0.0.1 (PR —)
+
+Замечания утреннего запуска на Windows: (1) CRLF и (2) порт 5432 закрыты в #61, (3) и (4) — здесь.
+- `api user …` работает прямо в контейнере: `docker compose exec api api user create …`. `config.FromLookup` собирает `DATABASE_URL`/`MIGRATE_DATABASE_URL` из `DB_HOST` + `DB_APP_PASSWORD`/`DB_MIGRATOR_PASSWORD` (пароль экранируется; явные DSN важнее). `scripts/user.sh` удалён, `api-run.sh` больше не собирает DSN.
+- Исправлено: при вводе пароля через pipe второй ввод («Repeat password») терялся, потому что каждое чтение создавало новый буфер stdin.
+- api публикуется только на `127.0.0.1:8080`.
+- CI `compose-admin` (на каждый PR с кодом): `docker compose up --wait api`, затем `scripts/ci-admin-e2e.sh`. Скрипт создаёт админа через `docker compose exec -T` со случайным паролем, проверяет `otpauth://`, `user list` и отказ на дубликат, а также привязку к 127.0.0.1. Локально проходит.
