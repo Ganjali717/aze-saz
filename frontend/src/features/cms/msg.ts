@@ -16,3 +16,22 @@ export function useLabel() {
     return m ? t(m) : raw;
   };
 }
+
+// useFieldLabel: the Azerbaijani label of an item field (cms.f.*); an unknown
+// field shows its name split into words, never raw camelCase.
+export function useFieldLabel() {
+  const lbl = useLabel();
+  return (name: string) => lbl(`cms.f.${name}`, name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
+}
+
+// useActionLabel: an audit action ("workflow:in_edit", "version_restored:3")
+// in words: «Status dəyişdi → Redaktədə».
+export function useActionLabel() {
+  const lbl = useLabel();
+  return (action: string) => {
+    const [base = action, arg] = action.split(':');
+    if (base === 'workflow' && arg) return `${lbl('cms.action.workflow', base)} → ${lbl(`cms.wf.${arg}`, arg)}`;
+    if (base === 'version_restored' && arg) return `${lbl('cms.action.version_restored', base)} (№${arg})`;
+    return lbl(`cms.action.${base}`, base);
+  };
+}

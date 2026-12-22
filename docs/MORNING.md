@@ -88,6 +88,19 @@ docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 
 Остальных редакторов тоже создаёт `api user create` с ролью `science_editor`, `content_editor` или `media_archivist`. Роль и активность меняются в CMS → «İstifadəçilər».
 
+**Как теперь выглядит CMS.** У CMS свой каркас, без шапки, меню и футера сайта:
+
+- сверху компактная полоса: «Redaksiya», поиск по CMS (Ctrl+K), «Sayta keç ↗» (откроет сайт в новой вкладке), язык и меню пользователя с «Çıxış»;
+- слева панель разделов: кнопка «Paneli yığ» сворачивает её до иконок, на экранах уже 1024 px она выезжает по кнопке ☰;
+- все подписи на азербайджанском.
+
+Скриншоты (данные-заглушки):
+
+![Panel, 1440](screens/cms-panel-1440.webp)
+![Materiallar, 1440](screens/cms-material-1440.webp)
+![Panel, 1920](screens/cms-panel-1920.webp)
+![Materiallar, 1920](screens/cms-material-1920.webp)
+
 ## 3. Что проверить
 
 | Раздел | Ссылка | Что должно быть |

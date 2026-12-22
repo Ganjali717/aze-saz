@@ -77,7 +77,6 @@ export function SeoPage({ user }: { user: Principal }) {
   const items = list.data?.items ?? [];
   return (
     <section className="panel">
-      <h2>{t('cms.nav.seo')}</h2>
       {msg && (
         <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>
           {msg.text}

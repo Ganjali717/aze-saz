@@ -43,7 +43,6 @@ export function TrashPage({ user }: { user: Principal }) {
   const items = q.data?.items ?? [];
   return (
     <section className="panel">
-      <h2>{t('cms.nav.trash')}</h2>
       <p className="muted">{t('cms.trash.note')}</p>
       {msg && (
         <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>

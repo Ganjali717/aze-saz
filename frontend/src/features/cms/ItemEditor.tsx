@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { useLabel } from './msg';
+import { useActionLabel, useFieldLabel, useLabel } from './msg';
 import { useMeta } from '../../api/meta';
 import { cms, cmsKeys, type AuditEntry, type Editorial,
   type Seo, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
@@ -157,7 +157,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
                   <select className="sel" aria-label={t('cms.rel.type')} value={r.type} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))); setDirty(true); }}>
                     {RELATION_TYPES.map((rt) => (
                       <option key={rt} value={rt}>
-                        {rt}
+                        {lbl(`cms.relt.${rt}`, rt)}
                       </option>
                     ))}
                   </select>
@@ -188,7 +188,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
                         <Link to={`${paths.cms()}/material/${r.from.kind}/${encodeURIComponent(r.from.id)}`}>
                           {r.from.kind}/{r.from.id}
                         </Link>{' '}
-                        — {r.type}
+                        — {lbl(`cms.relt.${r.type}`, r.type)}
                       </li>
                     ))}
                   </ul>
@@ -304,7 +304,7 @@ function lines(s: string) {
 
 function Field({ name, value, onChange }: { name: string; value: unknown; onChange: (v: unknown) => void }) {
   const { t } = useI18n();
-  const label = name;
+  const label = useFieldLabel()(name);
   if (typeof value === 'boolean') {
     return (
       <label className="chk">
@@ -347,11 +347,12 @@ function Field({ name, value, onChange }: { name: string; value: unknown; onChan
 
 function JSONField({ name, value, onChange }: { name: string; value: unknown; onChange: (v: unknown) => void }) {
   const { t } = useI18n();
+  const label = useFieldLabel()(name);
   const [text, setText] = useState(JSON.stringify(value, null, 2));
   const [bad, setBad] = useState(false);
   return (
     <label>
-      {name} <small className="muted">JSON</small>
+      {label} <small className="muted">JSON</small>
       <textarea
         rows={8}
         className={bad ? 'err' : undefined}
@@ -401,7 +402,7 @@ function RelationSearch() {
 
 function History({ kind, id, user }: { kind: string; id: string; user: Principal }) {
   const { t } = useI18n();
-  const lbl = useLabel();
+  const act = useActionLabel();
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
   const q = useQuery({
     queryKey: cmsKeys.audit(kind, id),
@@ -416,7 +417,7 @@ function History({ kind, id, user }: { kind: string; id: string; user: Principal
         {(q.data?.items ?? []).map((e) => (
           <details key={e.id}>
             <summary>
-              {new Date(e.at).toLocaleString('az')} · {e.actor} · {lbl(`cms.action.${e.action}`, e.action)}
+              {new Date(e.at).toLocaleString('az')} · {e.actor} · {act(e.action)}
             </summary>
             <DiffView diff={e.diff} />
           </details>

@@ -354,10 +354,6 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Portret",
-    "reason": "not-built"
-  },
-  {
     "text": "məlumat yoxdur",
     "reason": "decision",
     "note": "unknown values are shown as «… məlum deyil» (no invented facts)"

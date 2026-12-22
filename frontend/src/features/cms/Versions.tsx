@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemDoc } from './api';
 import { DiffView } from './AuditPage';
-import { useLabel } from './msg';
+import { useActionLabel } from './msg';
 
 export interface Version {
   n: number;
@@ -16,17 +16,6 @@ export interface Version {
 interface VersionDiff {
   version: Version;
   diff: Record<string, unknown>;
-}
-
-// Audit-style label of a version: "workflow:in_edit" → «Status dəyişdi → …».
-function useVersionLabel() {
-  const lbl = useLabel();
-  return (action: string) => {
-    const [base = action, arg] = action.split(':');
-    if (base === 'workflow' && arg) return `${lbl('cms.action.workflow', base)} → ${lbl(`cms.wf.${arg}`, arg)}`;
-    if (base === 'version_restored' && arg) return `${lbl('cms.action.version_restored', base)} (№${arg})`;
-    return lbl(`cms.action.${base}`, base);
-  };
 }
 
 // Versions of an item: every saved state, its difference to the current
@@ -45,7 +34,7 @@ export function Versions({
   onRestore: (n: number) => void;
 }) {
   const { t } = useI18n();
-  const label = useVersionLabel();
+  const label = useActionLabel();
   const [open, setOpen] = useState<number | null>(null);
   const list = useQuery({
     queryKey: cmsKeys.versions(kind, id),

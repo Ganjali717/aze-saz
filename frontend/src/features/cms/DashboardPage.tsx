@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type AuditEntry, type Principal, type Workflow } from './api';
-import { useLabel } from './msg';
+import { useActionLabel, useLabel } from './msg';
 
 interface Dash {
   dashboard: {
@@ -23,6 +23,7 @@ const FLOW: Workflow[] = ['draft', 'in_edit', 'in_review', 'approved', 'publishe
 export function DashboardPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const lbl = useLabel();
+  const act = useActionLabel();
   const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
   if (q.isError) return <p className="note pom">{q.error.message}</p>;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
@@ -58,7 +59,7 @@ export function DashboardPage({ user }: { user: Principal }) {
               <tr>
                 <th scope="col">{t('cms.col.type')}</th>
                 {FLOW.map((w) => (
-                  <th scope="col" key={w}>
+                  <th scope="col" key={w} className="num">
                     {t(`cms.wf.${w}`)}
                   </th>
                 ))}
@@ -70,9 +71,14 @@ export function DashboardPage({ user }: { user: Principal }) {
                   <td>
                     <Link to={`${paths.cms()}/material?kind=${k}`}>{lbl(`cms.kind.${k}`, k)}</Link>
                   </td>
-                  {FLOW.map((w) => (
-                    <td key={w}>{d.byKind[k]?.[w] ?? '—'}</td>
-                  ))}
+                  {FLOW.map((w) => {
+                    const n = d.byKind[k]?.[w];
+                    return (
+                      <td key={w} className="num">
+                        {n ? <Link to={`${paths.cms()}/material?kind=${k}&workflow=${w}`}>{n}</Link> : <span className="nil">—</span>}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
             </tbody>
@@ -85,7 +91,7 @@ export function DashboardPage({ user }: { user: Principal }) {
           <ul className="cms-recent">
             {d.recentAudit.map((e) => (
               <li key={e.id}>
-                {new Date(e.at).toLocaleString('az')} · {e.actor} · {lbl(`cms.action.${e.action}`, e.action)}
+                {new Date(e.at).toLocaleString('az')} · {e.actor} · {act(e.action)}
                 {e.entityId && <code> {e.entityId}</code>}
               </li>
             ))}
