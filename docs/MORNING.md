@@ -174,6 +174,11 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 ## 5. Состояние
 
+> **СТОП: GitHub Actions не запускается (22.12, ~13:50).** На каждой джобе стоит аннотация: «The job was not started because recent account payments have failed or your spending limit needs to be increased». Нужно открыть GitHub → Settings → Billing & plans: проверить оплату и spending limit для Actions. Это может сделать только Ganjali.
+> Пока CI стоит, в main ничего не мержится. Вероятная причина — минуты на приватном репозитории: arm64-раннеры и сборка образа (#66) добавили расход. Предложение к EM — собирать образ только на push в main и по расписанию, без PR.
+> #67 (только docs) слит при упавшем CI: скрипт напечатал статус, но не остановил merge. Упали именно эти незапущенные джобы, код не менялся. Скрипт исправляю: merge только если все проверки success/skipped.
+
+
 **22.12, после запуска на Windows — все 4 замечания закрыты:**
 
 1. CRLF: `.gitattributes` держит `.sh` и Dockerfile в LF; CI клонирует с `core.autocrlf=true` (#61).
