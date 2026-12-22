@@ -137,6 +137,12 @@ var slugRe = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 // Save creates (create=true) or updates an item. The workflow never changes
 // here: a new item starts as draft, an update keeps its state.
 func (s *Service) Save(ctx context.Context, p Principal, doc ItemDoc, create bool) (ItemDoc, error) {
+	return s.save(ctx, p, doc, create, "")
+}
+
+// save is Save; action names the audit and version entry ("" = created or
+// updated).
+func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create bool, action string) (ItemDoc, error) {
 	if err := s.contentOK(); err != nil {
 		return ItemDoc{}, err
 	}
@@ -183,12 +189,22 @@ func (s *Service) Save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	if err := s.content.Save(ctx, doc, create); err != nil {
 		return ItemDoc{}, err
 	}
-	action, diff := "item_created", map[string]any{"fields": "created"}
+	act, diff := "item_created", map[string]any{"fields": "created"}
 	if !create {
-		action, diff = "item_updated", Diff(old, doc)
+		act, diff = "item_updated", Diff(old, doc)
 	}
-	if err := s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: action,
+	if action != "" {
+		act = action
+	}
+	if err := s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: act,
 		EntityKind: string(doc.Kind), EntityID: doc.ID, Diff: diff}); err != nil {
+		return ItemDoc{}, err
+	}
+	var prev *ItemDoc
+	if !create {
+		prev = &old
+	}
+	if err := s.snapshot(ctx, p, prev, doc.Kind, doc.ID, act); err != nil {
 		return ItemDoc{}, err
 	}
 	return s.Get(ctx, p, doc.Kind, doc.ID)
@@ -241,15 +257,24 @@ func (s *Service) Transition(ctx context.Context, p Principal, kind domain.Kind,
 		EntityKind: string(kind), EntityID: id, Diff: map[string]any{"workflow": []any{doc.Workflow, to}}}); err != nil {
 		return ItemDoc{}, err
 	}
+	if err := s.snapshot(ctx, p, &doc, kind, id, "workflow:"+string(to)); err != nil {
+		return ItemDoc{}, err
+	}
 	return s.Get(ctx, p, kind, id)
 }
 
-// Delete removes a draft or archived item (super_admin).
+// Delete moves a draft or archived item to the trash (super_admin,
+// science_editor). Without history it removes the item for good
+// (super_admin only), as in M3.
 func (s *Service) Delete(ctx context.Context, p Principal, kind domain.Kind, id string) error {
 	if err := s.contentOK(); err != nil {
 		return err
 	}
-	if err := Require(p, ActDelete); err != nil {
+	act := ActTrash
+	if s.hist == nil {
+		act = ActDelete
+	}
+	if err := Require(p, act); err != nil {
 		return err
 	}
 	doc, err := s.content.Get(ctx, kind, id)
@@ -259,11 +284,30 @@ func (s *Service) Delete(ctx context.Context, p Principal, kind domain.Kind, id 
 	if doc.Workflow != domain.WfDraft && doc.Workflow != domain.WfArchived {
 		return ValidationError{"only draft or archived items can be deleted"}
 	}
+	if s.hist != nil {
+		if err := s.hist.PutTrash(ctx, TrashEntry{Kind: kind, ID: id, Title: TitleOf(doc), ActorEmail: p.Email,
+			DeletedAt: s.now(), Doc: &doc}); err != nil {
+			return err
+		}
+	}
 	if err := s.content.Delete(ctx, kind, id); err != nil {
 		return err
 	}
 	return s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: "item_deleted",
 		EntityKind: string(kind), EntityID: id, Diff: map[string]any{"fields": json.RawMessage(doc.Fields)}})
+}
+
+// TitleOf is the display title of a document: the first of title,
+// displayName, name, term, slug, id.
+func TitleOf(d ItemDoc) string {
+	var f map[string]any
+	_ = json.Unmarshal(d.Fields, &f) // stored fields are valid JSON
+	for _, k := range []string{"title", "displayName", "name", "term", "slug"} {
+		if v, ok := f[k].(string); ok && v != "" {
+			return v
+		}
+	}
+	return d.ID
 }
 
 // SetRelations replaces the relations starting at an item. Every relation
@@ -314,6 +358,9 @@ func (s *Service) SetRelations(ctx context.Context, p Principal, kind domain.Kin
 	}
 	if err := s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: "relations_updated",
 		EntityKind: string(kind), EntityID: id, Diff: map[string]any{"relations": []any{len(outgoing(old.Relations, from)), len(rels)}}}); err != nil {
+		return ItemDoc{}, err
+	}
+	if err := s.snapshot(ctx, p, &old, kind, id, "relations_updated"); err != nil {
 		return ItemDoc{}, err
 	}
 	return s.Get(ctx, p, kind, id)

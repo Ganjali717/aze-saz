@@ -1192,6 +1192,193 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/versions:
+    get:
+      operationId: cmsVersions
+      summary: Saved versions of the item, newest first.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/versions/{n}:
+    get:
+      operationId: cmsVersion
+      summary: Version n with its difference to the current item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: n
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/versions/{n}/restore:
+    post:
+      operationId: cmsRestoreVersion
+      summary: Save version n as the current state (workflow and relations stay).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: n
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/trash:
+    get:
+      operationId: cmsTrash
+      summary: Deleted items, newest first.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/trash/{kind}/{id}/restore:
+    post:
+      operationId: cmsRestoreTrash
+      summary: Bring a deleted item back as a draft with its relations.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/trash/{kind}/{id}:
+    delete:
+      operationId: cmsPurge
+      summary: Remove a deleted item and its versions for good (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: No content
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/featured:
     get:
       operationId: cmsFeatured

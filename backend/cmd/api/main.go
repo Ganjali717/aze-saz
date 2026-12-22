@@ -215,7 +215,9 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 		return nil, nil
 	}
 	repo := postgres.NewCMS(pool)
-	return cms.NewService(repo, repo, repo, keys, logger), nil
+	svc := cms.NewService(repo, repo, repo, keys, logger)
+	svc.SetHistory(repo)
+	return svc, nil
 }
 
 // housekeeping ends expired sessions hourly and deletes form submissions

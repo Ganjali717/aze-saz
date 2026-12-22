@@ -54,6 +54,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	logger := slog.New(WithRedaction(slog.NewTextHandler(&lockedWriter{w: logs, mu: &e.mu}, &slog.HandlerOptions{Level: slog.LevelDebug})))
 	e.svc = cms.NewService(e.repo, e.repo, e.repo, keys, logger)
 	e.svc.SetClock(func() time.Time { return e.now })
+	e.svc.SetHistory(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
 		secret, err := e.svc.CreateUser(context.Background(), nil, string(role)+"@test.az", pw, role)
@@ -215,37 +216,48 @@ func TestSecurityNoUserEnumeration(t *testing.T) {
 func TestSecurityRoleMatrix(t *testing.T) {
 	e := newCMSEnv(t)
 	paths := map[string]string{
-		"/cms/items/{kind}/{id}":           "/cms/items/ashiq/ashiq-x",
-		"/cms/items/{kind}":                "/cms/items/ashiq",
-		"/cms/items/{kind}/{id}/workflow":  "/cms/items/ashiq/ashiq-x/workflow",
-		"/cms/items/{kind}/{id}/relations": "/cms/items/ashiq/ashiq-x/relations",
-		"/cms/users/{id}":                  "/cms/users/00000000-0000-4000-8000-000000000099",
-		"/cms/submissions/{id}":            "/cms/submissions/00000000-0000-4000-8000-000000000099",
-		"/cms/media/{id}/file":             "/cms/media/media-x/file",
-		"/cms/media/{id}/job":              "/cms/media/media-x/job",
-		"/cms/media/{id}/original":         "/cms/media/media-x/original",
+		"/cms/items/{kind}/{id}":                      "/cms/items/ashiq/ashiq-x",
+		"/cms/items/{kind}":                           "/cms/items/ashiq",
+		"/cms/items/{kind}/{id}/workflow":             "/cms/items/ashiq/ashiq-x/workflow",
+		"/cms/items/{kind}/{id}/relations":            "/cms/items/ashiq/ashiq-x/relations",
+		"/cms/users/{id}":                             "/cms/users/00000000-0000-4000-8000-000000000099",
+		"/cms/submissions/{id}":                       "/cms/submissions/00000000-0000-4000-8000-000000000099",
+		"/cms/media/{id}/file":                        "/cms/media/media-x/file",
+		"/cms/media/{id}/job":                         "/cms/media/media-x/job",
+		"/cms/media/{id}/original":                    "/cms/media/media-x/original",
+		"/cms/items/{kind}/{id}/versions":             "/cms/items/ashiq/ashiq-x/versions",
+		"/cms/items/{kind}/{id}/versions/{n}":         "/cms/items/ashiq/ashiq-x/versions/1",
+		"/cms/items/{kind}/{id}/versions/{n}/restore": "/cms/items/ashiq/ashiq-x/versions/1/restore",
+		"/cms/trash/{kind}/{id}/restore":              "/cms/trash/ashiq/ashiq-x/restore",
+		"/cms/trash/{kind}/{id}":                      "/cms/trash/ashiq/ashiq-x",
 	}
 	// What each route needs; "" = any signed-in editor.
 	need := map[string]cms.Action{
-		"POST /cms/items/{kind}":               "edit",
-		"PUT /cms/items/{kind}/{id}":           "edit",
-		"DELETE /cms/items/{kind}/{id}":        cms.ActDelete,
-		"PUT /cms/items/{kind}/{id}/relations": "edit",
-		"PUT /cms/featured":                    cms.ActFeatured,
-		"GET /cms/audit":                       cms.ActAudit,
-		"GET /cms/users":                       cms.ActUsers,
-		"PUT /cms/users/{id}":                  cms.ActUsers,
-		"GET /cms/submissions":                 cms.ActSubmissions,
-		"PUT /cms/submissions/{id}":            cms.ActSubmissions,
-		"POST /cms/items/{kind}/{id}/workflow": "", // checked per transition below
-		"GET /cms/items":                       cms.ActRead,
-		"GET /cms/items/{kind}/{id}":           cms.ActRead,
-		"GET /cms/featured":                    cms.ActRead,
-		"GET /cms/session":                     "",
-		"POST /cms/media/{id}/file":            "edit-media",
-		"GET /cms/media/{id}/job":              cms.ActRead,
-		"GET /cms/media/{id}/original":         cms.ActRestrictedURL,
-		"POST /cms/logout":                     "",
+		"POST /cms/items/{kind}":                           "edit",
+		"PUT /cms/items/{kind}/{id}":                       "edit",
+		"DELETE /cms/items/{kind}/{id}":                    cms.ActTrash,
+		"GET /cms/items/{kind}/{id}/versions":              cms.ActRead,
+		"GET /cms/items/{kind}/{id}/versions/{n}":          cms.ActRead,
+		"POST /cms/items/{kind}/{id}/versions/{n}/restore": "edit",
+		"GET /cms/trash":                                   cms.ActTrash,
+		"POST /cms/trash/{kind}/{id}/restore":              cms.ActTrash,
+		"DELETE /cms/trash/{kind}/{id}":                    cms.ActDelete,
+		"PUT /cms/items/{kind}/{id}/relations":             "edit",
+		"PUT /cms/featured":                                cms.ActFeatured,
+		"GET /cms/audit":                                   cms.ActAudit,
+		"GET /cms/users":                                   cms.ActUsers,
+		"PUT /cms/users/{id}":                              cms.ActUsers,
+		"GET /cms/submissions":                             cms.ActSubmissions,
+		"PUT /cms/submissions/{id}":                        cms.ActSubmissions,
+		"POST /cms/items/{kind}/{id}/workflow":             "", // checked per transition below
+		"GET /cms/items":                                   cms.ActRead,
+		"GET /cms/items/{kind}/{id}":                       cms.ActRead,
+		"GET /cms/featured":                                cms.ActRead,
+		"GET /cms/session":                                 "",
+		"POST /cms/media/{id}/file":                        "edit-media",
+		"GET /cms/media/{id}/job":                          cms.ActRead,
+		"GET /cms/media/{id}/original":                     cms.ActRestrictedURL,
+		"POST /cms/logout":                                 "",
 	}
 	sessions := map[cms.Role][2]string{}
 	for _, role := range cms.Roles {

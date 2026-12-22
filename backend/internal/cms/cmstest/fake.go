@@ -28,17 +28,21 @@ type Repo struct {
 	featured domain.Featured
 	Subs     []cms.Submission
 	nextID   int
+	versions map[string][]cms.Version // kind/id → oldest first
+	trash    map[string]cms.TrashEntry
 }
 
 var (
 	_ cms.Accounts = (*Repo)(nil)
 	_ cms.Content  = (*Repo)(nil)
 	_ cms.Inbox    = (*Repo)(nil)
+	_ cms.History  = (*Repo)(nil)
 )
 
 // New returns an empty repository.
 func New() *Repo {
-	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{}}
+	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
+		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{}}
 }
 
 func (r *Repo) id() string { r.nextID++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", r.nextID) }
@@ -285,6 +289,14 @@ func (r *Repo) Get(_ context.Context, k domain.Kind, id string) (cms.ItemDoc, er
 	if !ok {
 		return cms.ItemDoc{}, cms.ErrNotFound
 	}
+	// Like the database: every relation touching the item, both directions.
+	self := domain.Ref{Kind: k, ID: id}
+	d.Relations = nil
+	for _, x := range r.rels {
+		if x.From == self || x.To == self {
+			d.Relations = append(d.Relations, x)
+		}
+	}
 	return d, nil
 }
 
@@ -314,6 +326,15 @@ func (r *Repo) Delete(_ context.Context, k domain.Kind, id string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.items, key(k, id))
+	// Like ON DELETE CASCADE: relations touching the item go with it.
+	self := domain.Ref{Kind: k, ID: id}
+	keep := r.rels[:0]
+	for _, x := range r.rels {
+		if x.From != self && x.To != self {
+			keep = append(keep, x)
+		}
+	}
+	r.rels = keep
 	return nil
 }
 

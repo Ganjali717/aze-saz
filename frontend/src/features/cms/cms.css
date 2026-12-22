@@ -518,3 +518,49 @@ table.diff th[scope='row'] {
   position: relative;
   cursor: pointer;
 }
+
+/* Versions (M3 extended) */
+.cms-versions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.cms-versions .linkish {
+  background: none;
+  border: 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  width: 100%;
+}
+.cms-versions .linkish:hover b,
+.cms-versions .linkish:focus-visible b {
+  text-decoration: underline;
+}
+.cms-versions .tag {
+  font-size: 0.75rem;
+  color: var(--gold-deep, #8a6a1f);
+}
+.cms-version {
+  padding: 0 0 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+.cms-row-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Field names in the narrow side panel: whole words, no small caps. */
+.cms-version .diff th {
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+}

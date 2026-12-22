@@ -129,4 +129,7 @@ export const cmsKeys = {
   users: ['cms', 'users'] as const,
   submissions: (form: string, status: string) => ['cms', 'submissions', form, status] as const,
   featured: ['cms', 'featured'] as const,
+  versions: (kind: string, id: string) => ['cms', 'versions', kind, id] as const,
+  version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
+  trash: ['cms', 'trash'] as const,
 };
