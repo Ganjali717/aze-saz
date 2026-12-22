@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
@@ -30,9 +31,10 @@ const usage = `usage:
   api migrate up      apply all pending migrations   (MIGRATE_DATABASE_URL, role goyce_migrator)
   api migrate down    roll back the last migration
   api migrate status  print the schema version
-  api seed            load the sample data            (DATABASE_URL; development and staging only)
+  api seed            load the sample data            (DATABASE_URL; development only)
   api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
-                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data
+                      e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data;
+                      research/media/*.json next to them (YouTube cards) are imported too
   api user create --email EMAIL --role super_admin
                       create a CMS editor (DATABASE_URL, AUTH_KEY); see "api user" for more
   api cleanup         delete form submissions older than 12 months
@@ -73,10 +75,10 @@ func migrateCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, arg
 	}
 }
 
-// seedCmd upserts the embedded sample data into PostgreSQL. Refused outside
-// development and staging, like the in-memory sample data. Logs only counts.
+// seedCmd upserts the embedded sample data into PostgreSQL. Development
+// only: staging shows real research data, never «Nümunə». Logs only counts.
 func seedCmd(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
-	if !seed.Enabled(cfg.Env) {
+	if !seed.SampleAllowed(cfg.Env) {
 		return fmt.Errorf("seed: sample data is not loaded when APP_ENV=%s", cfg.Env)
 	}
 	if cfg.DatabaseURL == "" {
@@ -111,6 +113,15 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	if cfg.DatabaseURL == "" {
 		return errors.New("import: DATABASE_URL is not set")
 	}
+	dirs, mediaDirs := research.MediaDirs(dirs)
+	var manifests []research.MediaManifest
+	for _, md := range mediaDirs {
+		ms, err := research.ReadMediaManifests(md)
+		if err != nil {
+			return fmt.Errorf("import: media manifest: %w", err)
+		}
+		manifests = append(manifests, ms...)
+	}
 	d, rep, err := research.Read(time.Now(), dirs...)
 	if err != nil {
 		return fmt.Errorf("import: %w", err)
@@ -139,5 +150,24 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 		"relations_to_candidates", rep.CandidateRelations, "relations_missing_ends", rep.MissingRelationEnds,
 		"dropped_source_ids", rep.DroppedSourceIDs, "unknown_genres", rep.UnknownGenres,
 		"pub_types_to_diger", rep.UnknownPubTypes, "renamed_slugs", rep.RenamedSlugs)
+	if len(manifests) == 0 {
+		return nil
+	}
+	// After the packages: the cards link to the ashiqs and havas just stored.
+	md, mrep, err := research.YouTubeCards(ctx, time.Now(), manifests, postgres.Lookup{Pool: pool}, media.NewOEmbed())
+	if err != nil {
+		return fmt.Errorf("import: media: %w", err)
+	}
+	if len(md.Media) > 0 {
+		if _, err := postgres.Import(ctx, pool, md); err != nil {
+			return fmt.Errorf("import: media: %w", err)
+		}
+	}
+	for _, why := range mrep.RefusedWhy {
+		logger.Warn("media manifest entry refused", "entry", why)
+	}
+	logger.Info("media manifest imported as drafts", "youtube_created", mrep.Created, "already_stored", mrep.Existing,
+		"refused", mrep.Refused, "files_waiting_for_pipeline", mrep.Pending, "relations", mrep.Relations,
+		"unresolved_links", mrep.Unresolved, "without_channel", mrep.NoChannel)
 	return nil
 }

@@ -609,6 +609,18 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 
 - **Глоссарий EN/RU утверждён (Ganjali, 22.12):** RU aşıq → «ашуг» (1 ашуг / 2 ашуга / 5 ашугов); EN aşıq → «ashiq» (как в списке ЮНЕСКО «Art of Azerbaijani Ashiq»); EN ustad → «ustad», при первом упоминании на странице — «ustad (master)» (`{g:ustad.first}`); EN Göyçə → «Goycha». Единственный источник терминов — `frontend/src/i18n/glossary.ts`.
 - **Лимиты времени CI (EM, 22.12):** «≤ 30 мин» — для джоб, которые идут на каждом PR. Для memory (только `full` и по расписанию, до 32 мин) подтверждён лимит 45 мин.
+- **Staging: реальные данные, медиа-манифест (EM 22.12):**
+  - `api seed` и `api media demo` («Nümunə») — только development. `api import` — development и staging, в production отказ (тест `TestImportAndSeedGates`). `scripts/api-run.sh` не запускает seed вне development.
+  - `api import` вместе с пакетами читает `research/media/*.json` (`goyce-media-manifest/v1`, рядом с пакетами или каталог `media` аргументом).
+  - Проверка записи: без `license` или `sourceUrl` (у commons/file ещё без `url` и `author`) запись отклоняется. YouTube принимается только для `rights=public` (open).
+  - YouTube → черновик медиа, источник «Yoxlanılır», rights=open. В `youtube` записываются ID и название с каналом из oEmbed; канал идёт в `author`. Все заметки (note, licenseNote, relevance, performerName, несвязанные ссылки, файл-источник) → заметка редактора.
+  - Связи с ашыгами:
+    - `about` → `about` media → ashiq (новая форма связи; карточка показывается на странице ашыга);
+    - `performed` и `featured` → `participant`, роль в заметке связи.
+  - Хава: `recording_of`, по slug или по однозначному названию; иначе — в заметку.
+  - Идемпотентно по youtubeId: карточка, которая уже есть, не перезаписывается (правки редактора сохраняются).
+  - commons/file: читаются и проверяются, в отчёте они как «ждут пайплайн», загрузка — следующим PR, когда будет `S3_ENDPOINT`.
+- **YouTube не сохранялся в PostgreSQL (баг #72, исправлен):** миграция 00010 добавляет `media_assets.youtube jsonb` с индексом по ID.
 - **Бакеты из конфигурации, staging fail-fast (EM/Infra, 22.12):** имена бакетов задают `S3_BUCKET_PUBLIC`, `S3_BUCKET_PROTECTED` и `S3_BUCKET_MASTERS`.
   - По умолчанию: `goyce-public`, `goyce-protected`, `goyce-masters`. На staging используются `goyce-*-staging`.
   - Значения по умолчанию есть только в `internal/config`. Тест `TestNoBucketNameInCode` проверяет, что больше нигде в коде имён нет.

@@ -33,7 +33,8 @@ if [ -n "$mig_db" ]; then api migrate up; fi
 # Sample seed and research drafts belong to the local stack only; the
 # production image (docker/prod.Dockerfile) has no research data.
 if [ -n "$app_db" ] && [ "${APP_ENV:-development}" != production ]; then
-	api seed
+	# Synthetic «Nümunə» items: development only (staging shows real data).
+	if [ "${APP_ENV:-development}" = development ]; then api seed; fi
 	# Local test users demo-*@goyce.local, one per role (development only;
 	# password and TOTP secret from .env, see MORNING.md «Тестовый вход»).
 	if [ "${APP_ENV:-development}" = development ] && [ -n "${DEV_DEMO_PASSWORD:-}" ]; then

@@ -342,7 +342,8 @@ func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, er
 	return out, nil
 }
 
-// AshiqMedia lists the recordings the ashiq takes part in.
+// AshiqMedia lists the recordings the ashiq takes part in and those about
+// the ashiq (a documentary, a broadcast).
 func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, error) {
 	me, err := c.ashiqID(ctx, slug)
 	if err != nil {
@@ -352,7 +353,17 @@ func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, err
 	if err != nil {
 		return nil, err
 	}
-	items, err := c.s.Media().ByIDs(ctx, idsOf(rels, false), pub)
+	about, err := c.relations(ctx, nil, me, domain.RelAbout)
+	if err != nil {
+		return nil, err
+	}
+	ids := idsOf(rels, false)
+	for _, r := range about {
+		if r.From.Kind == domain.KindMedia && !slices.Contains(ids, r.From.ID) {
+			ids = append(ids, r.From.ID)
+		}
+	}
+	items, err := c.s.Media().ByIDs(ctx, ids, pub)
 	if err != nil {
 		return nil, err
 	}

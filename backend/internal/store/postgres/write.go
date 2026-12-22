@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/derive"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres/db"
@@ -335,6 +336,37 @@ func MediaByYouTube(ctx context.Context, pool *pgxpool.Pool, ids []string) (map[
 	out := map[string]string{}
 	for _, r := range rows {
 		out[r.YoutubeID] = r.ID
+	}
+	return out, nil
+}
+
+func (l Lookup) MediaByYouTube(ctx context.Context, ids []string) (map[string]string, error) {
+	return MediaByYouTube(ctx, l.Pool, ids)
+}
+
+// HavasByName maps each folded name (search.Fold) among names to the havas
+// called so, by name or alternative name.
+func (l Lookup) HavasByName(ctx context.Context, names []string) (map[string][]string, error) {
+	out := map[string][]string{}
+	if len(names) == 0 {
+		return out, nil
+	}
+	want := map[string]bool{}
+	for _, n := range names {
+		want[n] = true
+	}
+	rows, err := db.New(l.Pool).HavaNames(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		seen := map[string]bool{}
+		for _, n := range append([]string{r.Name}, r.AltNames...) {
+			if f := search.Fold(n); want[f] && !seen[f] {
+				seen[f] = true
+				out[f] = append(out[f], r.ID)
+			}
+		}
 	}
 	return out, nil
 }
