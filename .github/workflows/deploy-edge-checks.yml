@@ -1,0 +1,43 @@
+# Edge checks (audit A-008): the staging stack from infra/compose behind Caddy.
+# Asserts who sets which header: the application's CSP on pages and /api, Caddy's
+# strict fallback CSP only on Caddy's own answers (404, 401, 502), and HSTS,
+# nosniff, Referrer-Policy, Permissions-Policy on all of them.
+# Test secrets only (random, in the runner); no repository secrets are used.
+name: deploy-edge-checks
+on:
+  pull_request:
+    paths:
+      - infra/caddy/**
+      - infra/compose/**
+      - backend/internal/web/**
+      - docker/prod.Dockerfile
+      - scripts/postgres-init/**
+      - .github/workflows/deploy-edge-checks.yml
+  push:
+    branches: [main]
+    paths:
+      - infra/caddy/**
+      - infra/compose/**
+      - backend/internal/web/**
+      - docker/prod.Dockerfile
+      - scripts/postgres-init/**
+      - .github/workflows/deploy-edge-checks.yml
+permissions:
+  contents: read
+concurrency:
+  group: deploy-edge-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  edge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the api image of this commit
+        run: |
+          docker buildx build -f docker/prod.Dockerfile --target api \
+            --build-arg VERSION="edge-${GITHUB_SHA::7}" --load -t goyce-api:edge .
+      - name: Edge checks
+        run: infra/caddy/test/edge-check.sh goyce-api:edge
