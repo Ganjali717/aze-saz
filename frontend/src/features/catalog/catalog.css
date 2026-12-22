@@ -1009,3 +1009,12 @@ mark {
     box-shadow: 1px 0 0 var(--line);
   }
 }
+
+/* Long lists (M4.1 memory): cards outside the viewport are not laid out
+   or painted until they come near it. The DOM stays complete, so find in
+   page, screen-reader list counts and "load more" focus keep working. */
+.catalog .grid > *,
+.passports > * {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}

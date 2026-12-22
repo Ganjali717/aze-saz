@@ -20,6 +20,27 @@ docker compose up -d
 - Готовность: `docker compose logs -f api` → строка `api listening`, затем строки `media processed`.
 - Остановить: `docker compose down`. База и медиа остаются в томах; удалить всё: `docker compose down -v`.
 
+**Память Docker на Windows.** Создайте файл `%UserProfile%\.wslconfig`:
+
+```ini
+[wsl2]
+memory=3GB
+processors=2
+swap=2GB
+```
+
+После этого выполните `wsl --shutdown` и запустите Docker Desktop снова. Стек без ClamAV занимает в простое ~250–300 MB.
+
+**Сервисы `docker compose up`:**
+
+- `api` — сайт и API на :8080;
+- `media-worker` — ffmpeg, по одной задаче;
+- `postgres`;
+- `s3` (SeaweedFS);
+- `site` — собирает сайт и завершается.
+
+ClamAV — только `docker compose --profile scan up -d`, ~1 GB.
+
 **Запасной путь, если `dev-env.ps1` не сработал:** Git Bash в папке проекта → `sh scripts/dev-env.sh`, затем `docker compose up -d`.
 
 `dev-env` создаёт `.env`:

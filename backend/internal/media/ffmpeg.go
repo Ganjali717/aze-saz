@@ -1,6 +1,7 @@
 package media
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"encoding/binary"
@@ -31,6 +32,12 @@ type Probe struct {
 func tool(ctx context.Context, timeout time.Duration, name string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	if name == "ffmpeg" && len(args) > 0 {
+		// Memory budget (M4.1): at most 2 threads for decoding, filters and
+		// encoding; the option goes right before the output.
+		last := len(args) - 1
+		args = append(append(append([]string{}, args[:last]...), "-threads", "2", "-filter_threads", "2"), args[last])
+	}
 	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204 -- fixed binaries, server-generated paths
 	var out, errb bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &out, &errb
@@ -91,27 +98,47 @@ func Audio(ctx context.Context, in, out string) error {
 }
 
 // Peaks decodes the audio to 8 kHz mono and returns n normalised maxima.
+// The PCM goes to a temporary file next to the input and is read in one
+// buffered pass (M4.1: an hour of audio is ~57 MB of PCM, never held in
+// memory).
 func Peaks(ctx context.Context, in string, n int) ([]float64, error) {
-	raw, err := tool(ctx, 10*time.Minute, "ffmpeg", append(base, "-i", in, "-map", "0:a:0", "-ac", "1", "-ar", "8000",
-		"-f", "s16le", "-acodec", "pcm_s16le", "-")...)
+	tmp, err := os.CreateTemp(filepath.Dir(in), ".peaks-*.pcm")
 	if err != nil {
 		return nil, err
 	}
-	samples := len(raw) / 2
+	pcm := tmp.Name()
+	_ = tmp.Close()
+	defer func() { _ = os.Remove(pcm) }()
+	if _, err := tool(ctx, 10*time.Minute, "ffmpeg", append(base, "-i", in, "-map", "0:a:0", "-ac", "1", "-ar", "8000",
+		"-f", "s16le", "-acodec", "pcm_s16le", "-y", pcm)...); err != nil {
+		return nil, err
+	}
+	f, err := os.Open(pcm) // #nosec G304 -- our own temporary file
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	samples := int(st.Size() / 2)
 	if samples == 0 {
 		return nil, errors.New("media: no audio samples")
 	}
 	peaks := make([]float64, n)
 	per := max(1, samples/n)
 	top := 0.0
-	for i := range n {
-		m := 0.0
-		for j := i * per; j < min((i+1)*per, samples); j++ {
-			v := math.Abs(float64(int16(binary.LittleEndian.Uint16(raw[2*j:])))) // #nosec G115 -- PCM sample bits
-			m = max(m, v)
+	r := bufio.NewReaderSize(f, 64<<10)
+	var b [2]byte
+	for j := 0; j < samples; j++ {
+		if _, err := io.ReadFull(r, b[:]); err != nil {
+			return nil, err
 		}
-		peaks[i] = m
-		top = max(top, m)
+		i := min(j/per, n-1)
+		v := math.Abs(float64(int16(binary.LittleEndian.Uint16(b[:])))) // #nosec G115 -- PCM sample bits
+		peaks[i] = max(peaks[i], v)
+		top = max(top, v)
 	}
 	for i := range peaks {
 		if top > 0 {

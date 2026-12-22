@@ -51,6 +51,17 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 		return ingestCmd(ctx, ms, pool, args[1:])
 	case "demo":
 		return demoMedia(ctx, ms, pool, logger)
+	case "worker":
+		// The media worker on its own (compose service "media-worker", M4.1):
+		// one job at a time, queue in PostgreSQL, ffmpeg memory counted
+		// against this container, not the API's.
+		if len(args) > 1 && args[1] == "--drain" {
+			ms.work(ctx, logger, true)
+			return nil
+		}
+		logger.Info("media worker started")
+		ms.worker(ctx, logger)
+		return nil
 	}
 	return errors.New(usage)
 }
@@ -97,8 +108,9 @@ func ingest(ctx context.Context, ms *mediaStack, m domain.MediaAsset, path strin
 	if err := copyTo(path, filepath.Join(ms.pipeline.Quarantine, name)); err != nil {
 		return err
 	}
-	_, err := ms.pipeline.Process(ctx, m.ID, m.Rights, name, filepath.Base(path))
-	return err
+	// Queued like an upload: the API's single worker transcodes it, so
+	// there is never more than one ffmpeg job (M4.1 memory budget).
+	return ms.repo.SetJob(ctx, m.ID, "queued", "", name, filepath.Base(path))
 }
 
 func copyTo(src, dst string) error {
@@ -156,9 +168,14 @@ func demoMedia(ctx context.Context, ms *mediaStack, pool interface{ Close() }, l
 		return err
 	}
 	defer func() { _ = os.RemoveAll(work) }()
+	// Done or waiting in the queue: a restart must not queue it again.
 	has := func(id string) bool {
 		files, err := ms.repo.Files(ctx, []string{id})
-		return err == nil && len(files[id]) > 0
+		if err == nil && len(files[id]) > 0 {
+			return true
+		}
+		j, ok, err := ms.repo.JobOf(ctx, id)
+		return err == nil && ok && (j.Status == "queued" || j.Status == "processing")
 	}
 	done, skipped := 0, 0
 	for _, c := range commonsFiles {
@@ -202,12 +219,12 @@ func demoMedia(ctx context.Context, ms *mediaStack, pool interface{ Close() }, l
 		if err := copyTo(path, filepath.Join(ms.pipeline.Quarantine, name)); err != nil {
 			return err
 		}
-		if _, err := ms.pipeline.Process(ctx, m.ID, m.Rights, name, "numune-"+m.ID+".mp4"); err != nil {
+		if err := ms.repo.SetJob(ctx, m.ID, "queued", "", name, "numune-"+m.ID+".mp4"); err != nil {
 			return fmt.Errorf("demo media %s: %w", m.ID, err)
 		}
 		done++
 	}
-	logger.Info("demo media loaded", "processed", done, "commons_skipped", skipped)
+	logger.Info("demo media queued", "queued", done, "commons_skipped", skipped)
 	return nil
 }
 
