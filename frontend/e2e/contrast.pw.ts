@@ -121,7 +121,7 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
 
 for (const width of [1440, 375]) {
   test.describe(`contrast ${String(width)}`, () => {
-    test.use({ viewport: { width, height: 900 }, hasTouch: width < 500, reducedMotion: 'reduce' });
+    test.use({ viewport: { width, height: 900 }, hasTouch: width < 500, reducedMotion: 'reduce', bypassCSP: true });
     for (const r of routes) {
       test(r.name, async ({ page }) => {
         await page.goto(r.path);
