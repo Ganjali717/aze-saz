@@ -184,7 +184,7 @@ paths:
   /ashiqs/{slug}/media:
     get:
       operationId: listAshiqMedia
-      summary: Recordings the ashiq takes part in. Unpaginated; same envelope as lists.
+      summary: Recordings the ashiq takes part in and recordings about the ashiq (documentaries, broadcasts). Unpaginated; same envelope as lists.
       tags:
       - ashiqs
       parameters:

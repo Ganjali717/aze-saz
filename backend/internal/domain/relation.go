@@ -13,7 +13,7 @@ const (
 	RelSungTo      RelationType = "sung_to"      // poem → hava
 	RelParticipant RelationType = "participant"  // ashiq → media
 	RelRecordingOf RelationType = "recording_of" // media → hava
-	RelAbout       RelationType = "about"        // publication → ashiq | hava | poem
+	RelAbout       RelationType = "about"        // publication | media → ashiq | hava | poem
 	RelLocatedIn   RelationType = "located_in"   // ashiq | archive → place
 	RelPlays       RelationType = "plays"        // ashiq → instrument
 	RelPlayedOn    RelationType = "played_on"    // hava | media → instrument
@@ -34,7 +34,7 @@ var relationShapes = map[RelationType][]struct{ From, To Kind }{
 	RelSungTo:      {{KindPoem, KindHava}},
 	RelParticipant: {{KindAshiq, KindMedia}},
 	RelRecordingOf: {{KindMedia, KindHava}},
-	RelAbout:       {{KindPublication, KindAshiq}, {KindPublication, KindHava}, {KindPublication, KindPoem}},
+	RelAbout:       {{KindPublication, KindAshiq}, {KindPublication, KindHava}, {KindPublication, KindPoem}, {KindMedia, KindAshiq}},
 	RelLocatedIn:   {{KindAshiq, KindPlace}, {KindArchive, KindPlace}},
 	RelPlays:       {{KindAshiq, KindInstrument}},
 	RelPlayedOn:    {{KindHava, KindInstrument}, {KindMedia, KindInstrument}},

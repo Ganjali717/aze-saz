@@ -257,3 +257,6 @@ ON CONFLICT (id) DO UPDATE SET
     licenses = EXCLUDED.licenses,
     taken = EXCLUDED.taken,
     subject = EXCLUDED.subject;
+
+-- name: HavaNames :many
+SELECT id, name, alt_names FROM havas ORDER BY id;

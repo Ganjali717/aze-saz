@@ -32,6 +32,11 @@ const PlaceholderSourceID = "source-pending"
 // across restarts.
 var seededAt = time.Date(2026, 12, 21, 0, 0, 0, 0, time.UTC)
 
+// SampleAllowed reports whether the synthetic «Nümunə» items (api seed,
+// demo media) may be created: development only. Staging shows real research
+// data and production neither (EM 22.12).
+func SampleAllowed(env config.Env) bool { return env == config.EnvDevelopment }
+
 // Enabled reports whether the seed may be loaded in env. Production never
 // loads sample data.
 func Enabled(env config.Env) bool {

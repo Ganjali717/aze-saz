@@ -806,6 +806,36 @@ func (q *Queries) GetSources(ctx context.Context, ids []string) ([]GetSourcesRow
 	return items, nil
 }
 
+const havaNames = `-- name: HavaNames :many
+SELECT id, name, alt_names FROM havas ORDER BY id
+`
+
+type HavaNamesRow struct {
+	ID       string
+	Name     string
+	AltNames []string
+}
+
+func (q *Queries) HavaNames(ctx context.Context) ([]HavaNamesRow, error) {
+	rows, err := q.db.Query(ctx, havaNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []HavaNamesRow{}
+	for rows.Next() {
+		var i HavaNamesRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.AltNames); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mediaByYouTube = `-- name: MediaByYouTube :many
 SELECT id, (youtube ->> 'id')::text AS youtube_id FROM media_assets WHERE youtube ->> 'id' = ANY($1::text[])
 `

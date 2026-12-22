@@ -28,7 +28,7 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 		return errors.New(usage)
 	}
 	// Demo media (Commons + «Nümunə» samples) are development data only.
-	if args[0] == "demo" && !seed.Enabled(cfg.Env) {
+	if args[0] == "demo" && !seed.SampleAllowed(cfg.Env) {
 		return fmt.Errorf("media demo: demo media are not loaded when APP_ENV=%s", cfg.Env)
 	}
 	if cfg.DatabaseURL == "" {
