@@ -53,7 +53,9 @@ services:
       - pgdata:/var/lib/postgresql
       # Roles goyce_migrator / goyce_app (ADR-0002); runs once on an empty volume.
       - ../../scripts/postgres-init:/docker-entrypoint-initdb.d:ro,z
-    tmpfs: [/var/run/postgresql, /tmp]
+    tmpfs:
+      - /var/run/postgresql:uid=70,gid=70,mode=0775
+      - /tmp
     shm_size: 64m
     networks: [db]
     mem_limit: ${PG_MEM:?}

@@ -80,10 +80,10 @@ Settings → Environments:
 |---|---|
 | Выкатить staging | merge в `main` → CI → `deploy-staging` сам |
 | Выкатить prod | `git tag v1.2.3 && git push origin v1.2.3` → дождаться CI → Actions → **deploy-prod** → Run workflow → Use workflow from: тег `v1.2.3` → подтвердить (Review deployments) |
-| Что сейчас запущено | `ssh ganjali@goyce-prod sudo -u deploy goyce-deploy prod status` |
+| Что сейчас запущено | `ssh ganjali@goyce-prod sudo -u deploy /usr/local/sbin/goyce-deploy prod status` |
 | Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
-| Выкатить руками (без CI) | `sudo -u deploy goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
+| Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
 | Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
 | R2 включить | `sudoedit /etc/goyce/<env>/app.env` → `S3_*`; со следующим деплоем стартует media-worker |
 

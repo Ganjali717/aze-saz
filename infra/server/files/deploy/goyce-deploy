@@ -2,7 +2,7 @@
 # Deploys one environment from public GHCR by digest (PLAN §8.3).
 #   goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest>
 #   goyce-deploy <prod|staging> status
-# Runs as user deploy (docker group), also by hand: sudo -u deploy goyce-deploy ...
+# Runs as user deploy (docker group), also by hand: sudo -u deploy /usr/local/sbin/goyce-deploy ...
 # Steps: lock → release (compose files of that exact commit) → pull by digest →
 # postgres → migrations (separate container, migrator role) → up → health →
 # on failure: back to the previous release. Migrations are forward-only.
@@ -24,6 +24,8 @@ ENV=${1:-}
 [[ "$ENV" == prod || "$ENV" == staging ]] || { echo "usage: goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest> | status" >&2; exit 2; }
 STATE=/opt/goyce/deploy/$ENV
 mkdir -p "$STATE" "$RELEASES"
+# sudo -u deploy keeps the caller's cwd (e.g. /home/ganjali, unreadable to deploy); compose stats ".".
+cd "$STATE"
 
 compose() { # compose <release-dir> <images.env> args...
   local rel=$1 images=$2; shift 2
@@ -66,6 +68,9 @@ fi
 REL=$RELEASES/$SHA
 if [[ ! -d "$REL" ]]; then
   mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init | tar -x -C "$REL.tmp"
+  # Public files from git; containers read them as their own non-root users
+  # (postgres 70: initdb scripts, caddy 65534: Caddyfile). umask 027 would hide them.
+  chmod -R a+rX "$REL.tmp"
   mv "$REL.tmp" "$REL"
 fi
 
