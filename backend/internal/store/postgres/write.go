@@ -372,7 +372,6 @@ func (l Lookup) HavasByName(ctx context.Context, names []string) (map[string][]s
 	return out, nil
 }
 
-<<<<<<< HEAD
 // SyncReference adds the reference terms that are missing and changes
 // nothing else. It returns how many were added.
 func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxonomy) (int, error) {
@@ -392,7 +391,7 @@ func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxon
 		return nil
 	})
 	return added, err
-=======
+
 // ItemStates tells the research import which items people have touched
 // (research.StateLookup).
 func (l Lookup) ItemStates(ctx context.Context, refs []domain.Ref) (map[domain.Ref]research.ItemState, error) {
@@ -435,5 +434,4 @@ func (l Lookup) StoredJSON(ctx context.Context, kind domain.Kind, ids []string) 
 		out[id] = raw
 	}
 	return out, nil
->>>>>>> origin/main
 }
