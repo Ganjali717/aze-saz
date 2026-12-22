@@ -8,7 +8,8 @@ cd "$(dirname "$0")/.."
 [ -f .env ] || { echo "test-pg: no .env, run make dev once"; exit 1; }
 set -a; . ./.env; set +a
 
-docker compose up -d --wait postgres >/dev/null
+docker compose --profile db up -d --wait postgres postgres-port >/dev/null
+port="${PG_HOST_PORT:-15432}"
 exists="$(docker compose exec -T postgres psql -U postgres -d postgres -Atc "SELECT 1 FROM pg_database WHERE datname = 'goyce_test'")"
 if [ "$exists" != "1" ]; then
 	docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U postgres -d postgres -q \
@@ -22,7 +23,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT USAGE, S
 SQL
 fi
 
-export TEST_DATABASE_URL="postgres://goyce_migrator:${DB_MIGRATOR_PASSWORD}@127.0.0.1:5432/goyce_test?sslmode=disable"
-export TEST_APP_DATABASE_URL="postgres://goyce_app:${DB_APP_PASSWORD}@127.0.0.1:5432/goyce_test?sslmode=disable"
+export TEST_DATABASE_URL="postgres://goyce_migrator:${DB_MIGRATOR_PASSWORD}@127.0.0.1:${port}/goyce_test?sslmode=disable"
+export TEST_APP_DATABASE_URL="postgres://goyce_app:${DB_APP_PASSWORD}@127.0.0.1:${port}/goyce_test?sslmode=disable"
 cd backend
 go test -race -count=1 ./internal/store/postgres/
