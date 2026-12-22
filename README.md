@@ -67,6 +67,9 @@ Editors are created only from the terminal; there are no default accounts:
 docker compose exec api api user create --email you@example.az --role super_admin
 ```
 
+Local test sign-in (development only): `docker compose up` creates `demo-admin@goyce.local`, `demo-science@…`, `demo-content@…` and `demo-media@…`. The password is the `DEV_DEMO_PASSWORD` line of `.env`; the current TOTP code comes from `docker compose exec api api dev totp --email demo-admin@goyce.local`. See docs/MORNING.md «Тестовый вход».
+
+
 Type the password twice (hidden, 12+ characters). The command shows the TOTP
 setup key once: add it to Google Authenticator or Aegis ("Enter a setup key"),
 then sign in at http://localhost:8080/cms/login with e-mail, password and the

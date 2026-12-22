@@ -100,11 +100,37 @@ func gzipBytes(b []byte) []byte {
 	return out.Bytes()
 }
 
+// readIn and statIn open WEB_DIR as an os.Root: a name can never reach a
+// file outside it (no ../, no symlink escape).
+func readIn(dir, name string) ([]byte, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return root.ReadFile(name)
+}
+
+func statIn(dir, name string) (os.FileInfo, error) {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	return root.Stat(name)
+}
+
 // precompress gzips every compressible file of dir over 1 KB, keyed by its
 // URL path. Dot directories (.vite) are skipped: they are never served.
 func precompress(dir string) (map[string][]byte, error) {
 	out := map[string][]byte{}
-	err := fs.WalkDir(os.DirFS(dir), ".", func(p string, d fs.DirEntry, err error) error {
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = root.Close() }()
+	fsys := root.FS() // reads cannot leave WEB_DIR
+	err = fs.WalkDir(fsys, ".", func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -117,7 +143,7 @@ func precompress(dir string) (map[string][]byte, error) {
 		if !compressible[path.Ext(p)] || strings.HasPrefix(d.Name(), ".") {
 			return nil
 		}
-		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(p))) // #nosec G304 -- walking operator-configured WEB_DIR
+		raw, err := fs.ReadFile(fsys, p)
 		if err != nil {
 			return err
 		}
@@ -140,7 +166,7 @@ var placeholder = regexp.MustCompile(`\{(\w+)\}`)
 
 // load reads one build of dist (index.html and the Vite manifest).
 func load(dir, baseURL string, routes []Route) (*site, error) {
-	raw, err := os.ReadFile(filepath.Join(dir, "index.html")) // #nosec G304 -- operator-configured WEB_DIR
+	raw, err := readIn(dir, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("web: %w", err)
 	}
@@ -157,7 +183,7 @@ func load(dir, baseURL string, routes []Route) (*site, error) {
 	if s.gz, err = precompress(dir); err != nil {
 		return nil, fmt.Errorf("web: %w", err)
 	}
-	mraw, err := os.ReadFile(filepath.Join(dir, ".vite", "manifest.json")) // #nosec G304 -- operator-configured WEB_DIR
+	mraw, err := readIn(dir, ".vite/manifest.json")
 	if err != nil {
 		return nil, fmt.Errorf("web: build manifest: %w (vite build.manifest must be on)", err)
 	}
@@ -379,7 +405,7 @@ type Site struct {
 
 // New loads dist (index.html and the Vite manifest).
 func New(dir, baseURL string, routes []Route) (*Site, error) {
-	st, err := os.Stat(filepath.Join(dir, "index.html"))
+	st, err := statIn(dir, "index.html")
 	if err != nil {
 		return nil, fmt.Errorf("web: %w", err)
 	}
@@ -404,7 +430,7 @@ func (s *Site) refresh() {
 		return
 	}
 	s.checked = time.Now()
-	st, err := os.Stat(filepath.Join(s.dir, "index.html"))
+	st, err := statIn(s.dir, "index.html")
 	if err != nil || st.ModTime().Equal(s.stamp) {
 		return
 	}

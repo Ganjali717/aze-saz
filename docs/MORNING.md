@@ -101,6 +101,23 @@ docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 ![Panel, 1920](screens/cms-panel-1920.webp)
 ![Materiallar, 1920](screens/cms-material-1920.webp)
 
+### Тестовый вход (только локально)
+
+`docker compose up` в development сам создаёт по одному тестовому пользователю на каждую роль:
+
+| E-mail | Роль |
+|---|---|
+| demo-admin@goyce.local | super_admin |
+| demo-science@goyce.local | science_editor |
+| demo-content@goyce.local | content_editor |
+| demo-media@goyce.local | media_archivist |
+
+- **Пароль** один для всех: строка `DEV_DEMO_PASSWORD=` в файле `.env` рядом с `docker-compose.yml`. Её генерирует `dev-env.ps1` / `dev-env.sh`; в git этот файл не попадает.
+- **Код 2FA** настоящий, отключить его нельзя. Получить код: `docker compose exec api api dev totp --email demo-admin@goyce.local`; команда печатает 6 цифр и сколько секунд код ещё действует.
+- Список пользователей и где лежит пароль: `docker compose exec api api dev creds`.
+- В CMS у этих пользователей бейдж «Demo». Вне `APP_ENV=development` они не создаются, команды `api dev …` отказывают, а их вход отклоняется.
+- Если `.env` создан раньше этого изменения, запустите `dev-env.ps1` ещё раз: он допишет недостающие строки, а существующие не тронет.
+
 ## 3. Что проверить
 
 | Раздел | Ссылка | Что должно быть |
@@ -192,7 +209,9 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 **Prod-образ (#66):** `ghcr.io/ganjali717/aze-saz:main` собирается для amd64 и arm64, Node внутри нет (это проверяет CI). Пакет в ghcr приватный: чтобы сервер мог его тянуть, нужен read-токен или публичный пакет — решать вам.
 
-**Ещё не начато:** п.3b (пререндер публичных страниц + JSON-LD из БД), п.4 (остаток CMS: блочный редактор и дальше), п.5 (CSP nonce, перенос объектов между бакетами).
+**Сделано после обеда:** полный CI снова на GitHub (#68), образы api и worker, тестовый вход demo-* (#69, раздел «Тестовый вход»).
+
+**Ещё не начато:** шапка «Naxış/Gecə», п.3b (пререндер публичных страниц + JSON-LD из БД), п.4 (остаток CMS: блочный редактор и дальше), п.5 (CSP nonce, перенос объектов между бакетами).
 
 **В main, CI полностью зелёный:**
 

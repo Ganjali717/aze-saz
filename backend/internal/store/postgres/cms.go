@@ -64,7 +64,7 @@ func userFrom(u db.User) cms.User {
 	return cms.User{
 		ID: u.ID, Email: u.Email, PasswordHash: u.PasswordHash, TOTPSealed: u.TotpSecret, TOTPLastStep: u.TotpLastStep,
 		Role: cms.Role(u.Role), Active: u.Active, FailedLogins: int(u.FailedLogins), FirstFailure: u.FirstFailure,
-		LockedUntil: u.LockedUntil, CreatedAt: u.CreatedAt, LastLoginAt: u.LastLoginAt,
+		LockedUntil: u.LockedUntil, CreatedAt: u.CreatedAt, LastLoginAt: u.LastLoginAt, IsDemo: u.IsDemo,
 	}
 }
 
@@ -100,9 +100,21 @@ func (c *CMS) ListUsers(ctx context.Context) ([]cms.UserInfo, error) {
 	}
 	out := make([]cms.UserInfo, len(rows))
 	for i, r := range rows {
-		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt}
+		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt, IsDemo: r.IsDemo}
 	}
 	return out, nil
+}
+
+// UpsertDemoUser implements cms.DemoAccounts.
+func (c *CMS) UpsertDemoUser(ctx context.Context, email, hash string, sealed []byte, role cms.Role) (created, skipped bool, err error) {
+	r, err := c.q.UpsertDemoUser(ctx, db.UpsertDemoUserParams{Email: email, PasswordHash: hash, TotpSecret: sealed, Role: string(role)})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, true, nil // a real account owns this e-mail
+	}
+	if err != nil {
+		return false, false, conflict(err)
+	}
+	return r.Created, false, nil
 }
 
 func (c *CMS) CountUsers(ctx context.Context) (int, error) {

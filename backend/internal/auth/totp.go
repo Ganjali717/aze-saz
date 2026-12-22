@@ -32,6 +32,11 @@ func NewTOTPSecret() ([]byte, error) {
 // SecretString is the base32 form users type into an authenticator app.
 func SecretString(secret []byte) string { return b32.EncodeToString(secret) }
 
+// ParseSecret decodes a base32 setup key (case and padding ignored).
+func ParseSecret(s string) ([]byte, error) {
+	return b32.DecodeString(strings.TrimRight(strings.ToUpper(strings.TrimSpace(s)), "="))
+}
+
 // OTPAuthURI is the otpauth:// link authenticator apps import.
 func OTPAuthURI(issuer, account string, secret []byte) string {
 	v := url.Values{}

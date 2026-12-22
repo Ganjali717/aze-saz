@@ -63,6 +63,10 @@ type Config struct {
 	// TurnstileSecret is the Cloudflare Turnstile secret for the public
 	// forms (development: Cloudflare's documented test secret). Never logged.
 	TurnstileSecret string // TURNSTILE_SECRET
+	// Local test users (api dev users), development only; generated into
+	// .env by scripts/dev-env.*, never committed.
+	DevDemoPassword   string // DEV_DEMO_PASSWORD
+	DevDemoTOTPSecret string // DEV_DEMO_TOTP_SECRET (base32)
 	// Media (M3.5). S3 with a configurable endpoint (dev: SeaweedFS,
 	// production: R2). Keys and the HMAC secret are never logged.
 	S3Endpoint      string // S3_ENDPOINT
@@ -147,6 +151,8 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 		}
 	}
 	cfg.AuthKey = valueOr(lookup, "AUTH_KEY", "")
+	cfg.DevDemoPassword = valueOr(lookup, "DEV_DEMO_PASSWORD", "")
+	cfg.DevDemoTOTPSecret = valueOr(lookup, "DEV_DEMO_TOTP_SECRET", "")
 	cfg.TurnstileSecret = valueOr(lookup, "TURNSTILE_SECRET", "")
 	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
 	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")

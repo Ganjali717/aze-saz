@@ -564,3 +564,20 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Пакеты нужно сделать публичными (настройку делает Ganjali/EM); тогда серверу токен не нужен.
   - `scripts/check-prod-image.sh IMAGE api|worker` проверяет файлы через `docker export`: нет Node, не root, ELF нужной архитектуры; у api есть сайт, нет ffmpeg и shell; у worker есть ffmpeg.
   - Образ `ghcr.io/ganjali717/aze-saz:main` из #66 больше не обновляется.
+- **Тестовые пользователи для локальной разработки (EM по просьбе Ganjali, 22.12):** `demo-admin|science|content|media@goyce.local`, по одному на роль, с флагом `users.is_demo` (миграция 00008).
+  - Пароль (20 символов) и TOTP-секрет (base32) — случайные, `dev-env.*` пишет их в `.env`. Дефолтных паролей нет.
+  - Создаёт пользователей `api dev users` (запускается из `api-run.sh` после seed); операция идемпотентная, реальный аккаунт с тем же e-mail не трогается.
+  - TOTP не отключается: `api dev totp` печатает настоящий код и только для is_demo-пользователей.
+  - Вне development: `api dev …` отказывает, сервис отклоняет вход is_demo (`SetDemoLogin` включён только при `APP_ENV=development`).
+  - Это смягчает прежнее правило «первый admin — только через CLI» только для локального стека. Для staging и production правило в силе.
+
+- **YouTube как источник медиа (EM по просьбе Ganjali, 22.12):** у аудио и видео источник — «Fayl yüklə» или «YouTube linki».
+  - Принимаются ссылки youtube.com/watch, youtu.be, /shorts и music.youtube.com. Хранятся только ID (11 символов) и секунда старта; сырая ссылка не сохраняется, `sourceUrl` = каноническая watch-ссылка.
+  - Только rights=open: для portal_only, restricted, biblio_only и остальных бэк отказывает (тест).
+  - Обязательны автор и лицензия, как у файлов.
+  - Метаданные — oEmbed, только `https://www.youtube.com/oembed`: хост зашит, таймаут 5 с, редиректы не выполняются, ответ не больше 64 KB.
+  - Раз в сутки (housekeeping) проверяется доступность: 401/403/404 → `unavailable`, на дашборде список «Video əlçatan deyil». Публичный API скрывает недоступные видео и YouTube у не-open материалов.
+  - Плеер «лёгкий»: миниатюра i.ytimg.com и кнопка ▶; iframe youtube-nocookie грузится только по клику, коробка 16:9 (CLS 0). Подпись «YouTube · канал» со ссылкой на оригинал. Аудио работает так же.
+- **CSP страниц сайта (22.12):** `web.CSP` — default/script 'self', для Turnstile `challenges.cloudflare.com`, `frame-src` youtube-nocookie и Turnstile, `img-src` плюс i.ytimg.com, origins медиа из `MEDIA_PUBLIC_BASE` и `MEDIA_SIGNED_BASE`, `object-src 'none'`, `frame-ancestors 'none'`.
+  - `style-src` пока с `'unsafe-inline'`: его снимет nonce-работа из п.5.
+  - Тесты: unit-тест политики и Playwright (заголовок есть, на ключевых страницах нет нарушений).

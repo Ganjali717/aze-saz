@@ -9,6 +9,7 @@ import { PageHead } from '../components/ui/PageHead';
 import { PlayerStub } from '../components/ui/PlayerStub';
 import { AudioPlayer } from '../features/player/AudioPlayer';
 import { VideoPlayer } from '../features/player/VideoPlayer';
+import { YouTubePlayer } from '../features/player/YouTubePlayer';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
@@ -32,7 +33,7 @@ export function MediaPage() {
               <RightsBadge rights={m.rights} />
               <Marks of={m} />
             </div>
-            {m.kind !== 'image' && !m.files?.video && (
+            {m.kind !== 'image' && !m.files?.video && !m.youtube && (
               <div className="phead-player">
                 {m.files?.audio ? (
                   <AudioPlayer title={m.title} subtitle={m.ashiqs.map((a) => a.displayName).join(', ') || undefined} audio={m.files.audio} />
@@ -45,6 +46,7 @@ export function MediaPage() {
           <div className="wrap prof">
             <div className="prof-main">
               {m.files?.video && <VideoPlayer title={m.title} video={m.files.video} />}
+              {m.youtube && <YouTubePlayer title={m.title} video={m.youtube} audio={m.kind === 'audio'} />}
               <h2>{t('media.transcript')}</h2>
               {m.transcript ? <div className="prose">{m.transcript}</div> : <p className="muted">{t('media.transcriptPending')}</p>}
             </div>

@@ -36,6 +36,10 @@ add S3_ACCESS_KEY_ID "$(rand 12)"
 add S3_SECRET_ACCESS_KEY "$(rand 24)"
 add MEDIA_HMAC_SECRET "$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=
 ')"
+# Local test users demo-*@goyce.local (api dev users, development only):
+# a 20-character password and a base32 TOTP secret (20 bytes).
+add DEV_DEMO_PASSWORD "$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 20)"
+add DEV_DEMO_TOTP_SECRET "$(head -c 20 /dev/urandom | base32 | tr -d '=\n')"
 add TURNSTILE_SECRET "$TS_SECRET"
 add VITE_TURNSTILE_SITEKEY "$TS_SITE"
 

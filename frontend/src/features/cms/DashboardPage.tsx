@@ -13,6 +13,7 @@ interface Dash {
     trash: number | null;
     redirects: number | null;
     recentAudit: AuditEntry[];
+    youtubeBroken?: { kind: string; id: string; title: string; video: string }[];
   };
   sitemap?: { urls: number; builtAt: string };
 }
@@ -85,6 +86,20 @@ export function DashboardPage({ user }: { user: Principal }) {
           </table>
         </div>
       </section>
+      {d.youtubeBroken && d.youtubeBroken.length > 0 && (
+        <section className="panel">
+          <h2>
+            {t('cms.dash.ytBroken')} ({d.youtubeBroken.length})
+          </h2>
+          <ul className="cms-recent">
+            {d.youtubeBroken.map((b) => (
+              <li key={b.id}>
+                <Link to={`${paths.cms()}/material/${b.kind}/${encodeURIComponent(b.id)}`}>{b.title || b.id}</Link> <code>{b.video}</code>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {d.recentAudit.length > 0 && (
         <section className="panel">
           <h2>{t('cms.dash.recent')}</h2>

@@ -19,11 +19,13 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
+	"github.com/Ganjali717/aze-saz/backend/internal/web"
 )
 
 // Set at build time: -ldflags "-X main.version=... -X main.commit=...".
@@ -79,6 +81,8 @@ func run(args []string) error {
 		return start(ctx, cfg, logger)
 	case "health":
 		return health(ctx, cfg)
+	case "dev":
+		return devCmd(ctx, cfg, logger, args)
 	case "migrate":
 		return migrateCmd(ctx, cfg, logger, args)
 	case "seed":
@@ -138,7 +142,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		if err != nil {
 			return err
 		}
-		webHandler = site
+		webHandler = web.WithCSP(site, web.CSP(cfg.MediaPublicBase, cfg.MediaSignedBase))
 		logger.Info("serving the SPA", "dir", cfg.WebDir)
 	}
 	var turnstile httpapi.Turnstile
@@ -238,6 +242,10 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	}
 	repo := postgres.NewCMS(pool)
 	svc := cms.NewService(repo, repo, repo, keys, logger)
+	// Local test users sign in only in development (EM 2026-12-22).
+	svc.SetDemoLogin(cfg.Env == config.EnvDevelopment)
+	// YouTube media: oEmbed metadata on save, availability checked daily.
+	svc.SetYouTube(media.NewOEmbed())
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetSettingsStore(repo)
@@ -261,6 +269,14 @@ func housekeeping(ctx context.Context, svc *cms.Service, logger *slog.Logger) {
 				logger.Warn("submission cleanup failed", "err", err)
 			} else if n > 0 {
 				logger.Info("old submissions deleted", "count", n)
+			}
+		}
+		// YouTube media availability, daily (EM 2026-12-22).
+		if runs%24 == 0 {
+			if broken, err := svc.CheckYouTube(ctx); err != nil {
+				logger.Warn("youtube check failed", "err", err)
+			} else if len(broken) > 0 {
+				logger.Info("youtube videos unavailable", "count", len(broken))
 			}
 		}
 		runs++
