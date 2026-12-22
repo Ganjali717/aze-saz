@@ -225,9 +225,10 @@ CI-джоба `memory` (свежая база, после прогрева и о
 
 ## п.0 compose-admin по путям — PR #65, слит 1ee7bde
 
-## п.3a prod-образ multi-arch без Node — PR —
+## п.3a prod-образ multi-arch без Node — PR #66, слит d7100fc
 
 - `docker/prod.Dockerfile`, `.dockerignore`, `scripts/check-prod-image.sh`. В `api-run.sh` для `APP_ENV=production` нет seed и импорта.
 - CI: `image` (amd64 и arm64 нативно; сборка, проверка, smoke) и `image-manifest` (только main и расписание, ghcr.io).
 - Локально (amd64): образ собирается, проверка пройдена, smoke без БД — 88 MiB RSS, `<title>` отдаётся.
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
+- Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
