@@ -39,4 +39,9 @@ export const routes: { name: string; path: string }[] = [
   { name: 'cms', path: '/cms' },
 ];
 
-export const widths = [320, 375, 768, 1024, 1280, 1440, 1920, 2560];
+const allWidths = [320, 375, 768, 1024, 1280, 1440, 1920, 2560];
+
+// E2E_WIDTHS: every PR checks 375,1024,1440; `full` runs and the daily
+// schedule check all widths (CI economy, EM 2026-12-22). Unset: all.
+const only = process.env.E2E_WIDTHS && process.env.E2E_WIDTHS !== 'all' ? process.env.E2E_WIDTHS.split(',').map(Number) : null;
+export const widths = only ? allWidths.filter((w) => only.includes(w)) : allWidths;

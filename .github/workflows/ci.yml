@@ -4,6 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  # The heavy checks (memory + k6, all Playwright widths, Lighthouse,
+  # Windows) run daily and on PRs to main labelled `full` (EM 2026-12-22).
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
 
 # Every job declares its own permissions; nothing is granted by default.
 permissions: {}
@@ -13,8 +19,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # What this run has to check. docs/ and *.md changes start no code job;
+  # research/ (imported data) starts the backend and PostgreSQL jobs only.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      code: ${{ steps.c.outputs.code }}
+      data: ${{ steps.c.outputs.data }}
+      full: ${{ steps.c.outputs.full }}
+    steps:
+      - id: c
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+          REPO: ${{ github.repository }}
+        run: |
+          code=true; data=true; full=false
+          case "$EVENT" in
+            schedule|workflow_dispatch) full=true ;;
+            pull_request)
+              if [ "$BASE" = main ] && printf ' %s ' "$LABELS" | grep -q ' full '; then full=true; fi
+              files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')"
+              if [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 3000 ]; then
+                printf '%s\n' "$files" | grep -qvE '^(docs/|research/)|\.md$' || code=false
+                printf '%s\n' "$files" | grep -qE '^research/' || data=false
+              fi ;;
+          esac
+          if [ "$code" = true ]; then data=true; fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "code=$code data=$data full=$full"
+
   backend:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
     permissions:
       contents: read
     defaults:
@@ -47,6 +91,8 @@ jobs:
   # sqlc-generated code matches the queries.
   postgres:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.data == 'true'
     permissions:
       contents: read
     defaults:
@@ -112,6 +158,8 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     permissions:
       contents: read
     defaults:
@@ -155,6 +203,8 @@ jobs:
   # (scripts/dev-env.sh) does the same.
   windows-dev-env:
     runs-on: windows-latest
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     permissions:
       contents: read
     steps:
@@ -204,6 +254,8 @@ jobs:
   # against the same pinned SeaweedFS image as the dev stack.
   s3-contract:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     permissions:
       contents: read
     defaults:
@@ -241,6 +293,8 @@ jobs:
   # production build against the API with the in-memory sample seed.
   e2e:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     permissions:
       contents: read
     defaults:
@@ -262,6 +316,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci --no-audit --no-fund
+      - id: pw
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
       - run: npx playwright install --with-deps chromium
       - run: npx vite build
       - name: Start the API serving dist (per-route head, M4)
@@ -274,8 +334,12 @@ jobs:
           done
           echo "::error::server did not start"; tail -n 50 "$RUNNER_TEMP/api.log"; exit 1
       - name: Responsive layout and axe (Playwright)
+        env:
+          # Every PR: 375/1024/1440. All widths on `full` and daily.
+          E2E_WIDTHS: ${{ needs.changes.outputs.full == 'true' && 'all' || '375,1024,1440' }}
         run: npx playwright test
       - name: Lighthouse mobile
+        if: needs.changes.outputs.full == 'true'
         run: |
           CHROME_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npx lhci autorun
       - name: Screenshots and reports
@@ -294,6 +358,8 @@ jobs:
   # back within ±20 % of idle. A 200-VU smoke run checks errors and p95.
   memory:
     runs-on: ubuntu-latest
+    needs: changes
+    if: needs.changes.outputs.full == 'true'
     timeout-minutes: 75
     permissions:
       contents: read
