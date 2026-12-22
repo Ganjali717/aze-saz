@@ -631,6 +631,14 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
     - нет бакета или доступа → понятная ошибка и выход;
     - CORS в staging и production настраивает Infra.
   - Тест: `TestStorageInitCreatesBucketsOnlyInDevelopment`.
+- **Справочники — системные данные (EM 22.12):** `api reference sync` добавляет недостающие термины: жанры стихов, типы публикаций, медиа, архива, категории новостей и уроков. Источник — `internal/seed/data/taxonomies.json`, функция `seed.Reference`.
+  - Команда ничего не переименовывает, не переупорядочивает и не удаляет: `INSERT … ON CONFLICT DO NOTHING`, правки редакторов остаются.
+  - Запускается во всех окружениях после migrate:
+    - `api start` (образ prod и staging), если задан DATABASE_URL;
+    - `scripts/api-run.sh` (локальный стек).
+  - `api seed` остаётся только для development.
+  - Типы связей заданы в коде (`domain.RelationType`), в базе их нет.
+  - Тест: `TestReferenceSync`.
 - **Research-импорт не перезаписывает правки людей (EM 22.12):** правило в `research.KeepEditorChanges`, оно применяется и к пакетам, и к медиа-манифесту.
   - Нового элемента в базе нет → он создаётся черновиком.
   - Элемент есть, но редакторы его не трогали (нет `item_versions`) → обновляется из research. Workflow остаётся тем, что в базе.

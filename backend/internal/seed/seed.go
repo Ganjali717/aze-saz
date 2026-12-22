@@ -124,22 +124,36 @@ func orEmpty[T any](s []T) []T {
 	return s
 }
 
-func (l *loader) load() (store.Dataset, error) {
-	var d store.Dataset
+// Reference returns the system reference lists (genres, publication and
+// media types, …): not sample data, every environment needs them
+// (`api reference sync`, EM 22.12).
+func Reference() ([]domain.Taxonomy, error) {
+	var l loader
+	out := l.taxonomies()
+	return out, l.err
+}
 
+func (l *loader) taxonomies() []domain.Taxonomy {
 	var tax map[domain.TaxonomyKind][]struct {
 		Slug    string `json:"slug"`
 		Label   string `json:"label"`
 		IsOther bool   `json:"isOther"`
 	}
 	l.read("taxonomies", &tax)
+	var out []domain.Taxonomy
 	for _, kind := range domain.TaxonomyKinds {
 		for i, t := range tax[kind] {
-			d.Taxonomies = append(d.Taxonomies, domain.Taxonomy{
+			out = append(out, domain.Taxonomy{
 				Kind: kind, Slug: t.Slug, Label: domain.LocalizedText{AZ: t.Label}, Order: i + 1, IsOther: t.IsOther,
 			})
 		}
 	}
+	return out
+}
+
+func (l *loader) load() (store.Dataset, error) {
+	var d store.Dataset
+	d.Taxonomies = l.taxonomies()
 
 	var places []struct {
 		meta

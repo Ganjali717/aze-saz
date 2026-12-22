@@ -37,3 +37,10 @@ VALUES ('home', @ashiq_ids, @hava_ids, @hava_of_week_id, @hava_of_week_from, @ha
 ON CONFLICT (name) DO UPDATE SET
     ashiq_ids = EXCLUDED.ashiq_ids, hava_ids = EXCLUDED.hava_ids, hava_of_week_id = EXCLUDED.hava_of_week_id,
     hava_of_week_from = EXCLUDED.hava_of_week_from, hava_of_week_to = EXCLUDED.hava_of_week_to;
+
+-- name: InsertTaxonomyIfMissing :execrows
+-- Reference sync: adds a missing term; never renames, reorders or deletes
+-- (editors own the labels once they exist).
+INSERT INTO taxonomies (kind, slug, label_az, label_en, label_ru, term_order, is_other)
+VALUES (@kind, @slug, @label_az, @label_en, @label_ru, @term_order, @is_other)
+ON CONFLICT DO NOTHING;

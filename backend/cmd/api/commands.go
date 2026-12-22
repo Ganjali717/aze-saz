@@ -35,6 +35,8 @@ const usage = `usage:
   api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
                       e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data;
                       research/media/*.json next to them (YouTube cards) are imported too
+  api reference sync  add missing reference lists (genres, media/publication types…); every environment,
+                      after migrate; never renames or deletes (DATABASE_URL)
   api user create --email EMAIL --role super_admin
                       create a CMS editor (DATABASE_URL, AUTH_KEY); see "api user" for more
   api cleanup         delete form submissions older than 12 months
@@ -182,5 +184,29 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	logger.Info("media manifest imported as drafts", "youtube_created", mrep.Created, "already_stored", mrep.Existing,
 		"refused", mrep.Refused, "files_waiting_for_pipeline", mrep.Pending, "relations", mrep.Relations,
 		"unresolved_links", mrep.Unresolved, "without_channel", mrep.NoChannel)
+	return nil
+}
+
+// referenceSync adds the system reference terms that are missing. Unlike
+// seed it runs in every environment (EM 22.12); it never renames, reorders
+// or deletes, so editors' changes stay.
+func referenceSync(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	if cfg.DatabaseURL == "" {
+		return errors.New("reference sync: DATABASE_URL is not set")
+	}
+	terms, err := seed.Reference()
+	if err != nil {
+		return fmt.Errorf("reference sync: %w", err)
+	}
+	pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	added, err := postgres.SyncReference(ctx, pool, terms)
+	if err != nil {
+		return fmt.Errorf("reference sync: %w", err)
+	}
+	logger.Info("reference lists synced", "terms", len(terms), "added", added)
 	return nil
 }

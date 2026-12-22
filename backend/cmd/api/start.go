@@ -20,6 +20,12 @@ func start(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 			return err
 		}
 	}
+	// Reference lists after the schema, in every environment (insert-only).
+	if cfg.DatabaseURL != "" {
+		if err := referenceSync(ctx, cfg, logger); err != nil {
+			return err
+		}
+	}
 	if cfg.S3Endpoint != "" {
 		if err := storageInit(ctx, cfg, logger); err != nil {
 			return err

@@ -35,6 +35,40 @@ func (q *Queries) Featured(ctx context.Context) (FeaturedRow, error) {
 	return i, err
 }
 
+const insertTaxonomyIfMissing = `-- name: InsertTaxonomyIfMissing :execrows
+INSERT INTO taxonomies (kind, slug, label_az, label_en, label_ru, term_order, is_other)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT DO NOTHING
+`
+
+type InsertTaxonomyIfMissingParams struct {
+	Kind      string
+	Slug      string
+	LabelAz   string
+	LabelEn   *string
+	LabelRu   *string
+	TermOrder int32
+	IsOther   bool
+}
+
+// Reference sync: adds a missing term; never renames, reorders or deletes
+// (editors own the labels once they exist).
+func (q *Queries) InsertTaxonomyIfMissing(ctx context.Context, arg InsertTaxonomyIfMissingParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertTaxonomyIfMissing,
+		arg.Kind,
+		arg.Slug,
+		arg.LabelAz,
+		arg.LabelEn,
+		arg.LabelRu,
+		arg.TermOrder,
+		arg.IsOther,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const relations = `-- name: Relations :many
 SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note
 FROM relations
