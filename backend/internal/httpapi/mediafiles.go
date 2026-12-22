@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -152,10 +153,7 @@ func (a *api) cmsMediaUpload(w http.ResponseWriter, r *http.Request, p cms.Princ
 		a.cmsFail(w, r, errors.Join(cerr, ferr))
 		return
 	}
-	orig := filepath.Base(part.FileName())
-	if len(orig) > 200 {
-		orig = orig[:200]
-	}
+	orig := uploadName(part.FileName())
 	if err := m.Enqueue(r.Context(), id, name, orig); err != nil {
 		_ = os.Remove(filepath.Join(m.Quarantine, name))
 		a.cmsFail(w, r, err)
@@ -213,4 +211,15 @@ func (a *api) cmsMediaPresign(w http.ResponseWriter, r *http.Request, p cms.Prin
 	}
 	a.cms.Record(r.Context(), p, "restricted_url", "media", id, map[string]any{"key": key, "ttl": "5m"})
 	writeJSON(w, http.StatusOK, map[string]any{"url": url, "expiresIn": 300})
+}
+
+// uploadName is the original file name kept as metadata: no directories, at
+// most 200 bytes, and still valid UTF-8 (audit A-010: a byte cut inside an
+// Azerbaijani letter made PostgreSQL refuse the upload).
+func uploadName(s string) string {
+	s = filepath.Base(s)
+	if len(s) > 200 {
+		s = s[:200]
+	}
+	return strings.ToValidUTF8(s, "")
 }
