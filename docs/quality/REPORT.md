@@ -7,10 +7,10 @@ Full audit of backend and frontend: fixes only, each with a regression test that
 | Severity | Found | Fixed | Findings (PR) |
 |---|---|---|---|
 | critical | 0 | 0 | — |
-| high | 2 | 1 + 1 app side | A-005 duplicate publications (#81); A-008 CSP: the application side is fixed (#83), the Caddy line is Infra's |
+| high | 2 | 2 | A-005 duplicate publications (#81); A-008 CSP: application side #83, Caddy side #89 (Infra) |
 | medium | 6 | 6 | A-003 link inside `<summary>` (#79), A-006 untitled publications (#81), A-009 `javascript:` links in item fields (#84), A-011 CMS top bar at 320 px (#86), A-012 CMS lists hide API errors and A-013 endless loading in settings (#87) |
 | low | 5 | 5 | A-001 «Hava::» (#76), A-002 card placeholder height (#78), A-004 double submit in the editor (#80), A-007 slugs with stray hyphens (#81), A-010 upload name cut inside a UTF-8 letter (#85) |
-| **Total** | **13** | **12 + 1 half** | |
+| **Total** | **13** | **13** | |
 
 Checked without findings:
 - public endpoints with bad input (157 requests, 0 × 500);
@@ -25,7 +25,7 @@ Checked without findings:
 
 ## What is left and why
 
-1. **A-008, Caddy part (Infra).** `infra/caddy/Caddyfile` still sets its own `Content-Security-Policy`, which replaces the application's: YouTube media would be blocked in production. Per EM's decision, Infra removes the line. The application already sends the right policy on every answer (#83).
+1. ~~A-008, Caddy part~~: fixed by Infra in #89 (Caddy sets a CSP only when the application sent none).
 2. **Video captions (WCAG 1.2.2).** Not a code bug: there are no caption files. A task for after L10N (EM): WebVTT upload in the CMS, tracks in the player, AZ/EN/RU.
 3. **34 same-title publication pairs with no author and no year.** Nothing shows they are the same work, so they are not merged automatically. EM decision: a «Ehtimal olunan dublikatlar» list on the CMS dashboard with a merge button and «Dublikat deyil» (remembered). **Note:** a merge tool does not exist yet (it is in the remainder of the extended CMS, «merging duplicates»). The list needs it, so it belongs with that work.
 4. **Warning about unsaved changes when leaving the editor or reloading.** A planned feature (remainder of the CMS), not a regression; the editor already shows «Saxlanmamış dəyişikliklər».
@@ -40,7 +40,7 @@ Checked without findings:
 - **Link fields:** validated by key name (`url`, `…Url`). A typed `Link` in the domain model would make it explicit.
 - **Importer:** the duplicate rule (normalised title + authors + year) and the slug cleaning could live in one «normalise publication» step.
 - **Headers:** after Infra removes the Caddy CSP, document in SECURITY.md who sets which header (app: CSP and nosniff; Caddy: HSTS, Referrer-Policy, Permissions-Policy, COOP).
-- **CI robustness:** on #87 `apt-get install ffmpeg` in the `backend` job took 21 minutes (Ubuntu mirror), and the job has no `timeout-minutes` (default 6 hours). Suggestion: `timeout-minutes` on every job and an apt retry with a timeout (or a cached ffmpeg).
+- **CI robustness:** on #87 `apt-get install ffmpeg` in the `backend` job took 21 minutes (Ubuntu mirror), and the job has no `timeout-minutes` (default 6 hours). Done in #92: `timeout-minutes` on every job (actual maximum × 2, at least 5; memory 45 because it really takes up to 32 min), ffmpeg via apt with a 5-minute timeout, one retry and no man-db trigger.
 - **Style:** ST1005 (error strings with punctuation in the CLI usage text), ST1023.
 
 ## Metrics before and after
