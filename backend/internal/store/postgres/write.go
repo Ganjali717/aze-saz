@@ -391,6 +391,7 @@ func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxon
 		return nil
 	})
 	return added, err
+}
 
 // ItemStates tells the research import which items people have touched
 // (research.StateLookup).
