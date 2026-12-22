@@ -84,7 +84,7 @@ Settings → Environments:
 | Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
 | Выкатить руками (без CI) | `sudo -u deploy goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
-| Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` (см. `docs/em/MORNING.md`) |
+| Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
 | R2 включить | `sudoedit /etc/goyce/<env>/app.env` → `S3_*`; со следующим деплоем стартует media-worker |
 
 ## 3. Что проверяет `goyce-deploy`
