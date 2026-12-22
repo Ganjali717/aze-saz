@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   # The heavy checks (memory + k6, all Playwright widths, Lighthouse,
@@ -377,15 +378,19 @@ jobs:
             frontend/.lighthouseci/
           retention-days: 14
 
-  # Production image (EM item 3): linux/amd64 and linux/arm64, each built
-  # natively, no Node inside (scripts/check-prod-image.sh). Pushed to ghcr.io
-  # by digest from main and the daily schedule; PRs only build and check.
+  # Production images (EM 2026-12-22, public repo): targets api (distroless,
+  # no ffmpeg, no Node) and worker (ffmpeg), linux/amd64 on ubuntu-24.04 and
+  # linux/arm64 on ubuntu-24.04-arm, each native. Checked on every PR that
+  # touches the stack; pushed to ghcr.io from main and tags v* by digest,
+  # then joined into multi-arch tags by image-manifest.
   image:
     needs: changes
     if: needs.changes.outputs.stack == 'true' || github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
+        target: [api, worker]
+        arch: [amd64, arm64]
         include:
           - arch: amd64
             runner: ubuntu-24.04
@@ -397,25 +402,26 @@ jobs:
       contents: read
       packages: write
     env:
-      IMAGE: ghcr.io/${{ github.repository }}
-      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      REPO: ${{ github.repository }}
+      PUSH: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build
         run: |
-          IMAGE="$(printf '%s' "$IMAGE" | tr '[:upper:]' '[:lower:]')"; echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
-          docker buildx create --use --name goyce > /dev/null
-          docker buildx build --platform "linux/${{ matrix.arch }}" -f docker/prod.Dockerfile \
-            --build-arg VERSION="${GITHUB_SHA::12}" --load -t goyce-prod:ci .
-      - name: No Node, non-root, right arch
-        run: sh scripts/check-prod-image.sh goyce-prod:ci
-      - name: Smoke (no database)
+          echo "IMAGE=ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')-${{ matrix.target }}" >> "$GITHUB_ENV"
+          docker buildx build -f docker/prod.Dockerfile --target "${{ matrix.target }}" \
+            --build-arg VERSION="${GITHUB_REF_NAME}-${GITHUB_SHA::7}" --load -t "goyce-${{ matrix.target }}:ci" .
+      - name: No Node, non-root, right arch, right contents
+        run: sh scripts/check-prod-image.sh "goyce-${{ matrix.target }}:ci" "${{ matrix.target }}"
+      - name: Smoke (api, no database)
+        if: matrix.target == 'api'
         run: |
-          docker run -d --name smoke -e APP_ENV=development -p 127.0.0.1:18080:8080 goyce-prod:ci
+          docker run -d --name smoke -e APP_ENV=development -p 127.0.0.1:18080:8080 goyce-api:ci serve
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:18080/api/v1/health && break; sleep 2; done
           curl -fsS http://127.0.0.1:18080/ashiqlar | grep -q '<title>'
+          docker exec smoke /usr/local/bin/api health
           docker stats --no-stream smoke
           docker rm -f smoke
       - name: Push by digest
@@ -425,26 +431,29 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker tag goyce-prod:ci "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
+          docker tag "goyce-${{ matrix.target }}:ci" "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
           docker push "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
 
   image-manifest:
     needs: [changes, image]
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [api, worker]
     permissions:
       contents: read
       packages: write
     steps:
-      - name: Multi-arch manifest (main, sha-…)
+      - name: Multi-arch tags (main or vX, and sha-…)
         env:
           TOKEN: ${{ github.token }}
           ACTOR: ${{ github.actor }}
           REPO: ${{ github.repository }}
         run: |
-          IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"; s="${GITHUB_SHA::12}"
+          IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')-${{ matrix.target }}"; s="${GITHUB_SHA::12}"
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:main" -t "$IMAGE:sha-$s" "$IMAGE:build-$s-amd64" "$IMAGE:build-$s-arm64"
+          docker buildx imagetools create -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:sha-$s" "$IMAGE:build-$s-amd64" "$IMAGE:build-$s-arm64"
           docker buildx imagetools inspect "$IMAGE:sha-$s"
 
   # EM: MORNING.md p.2 must work out of the box on the real stack.

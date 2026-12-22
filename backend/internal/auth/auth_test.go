@@ -106,7 +106,7 @@ func TestSealAndIPKey(t *testing.T) {
 	if _, err := k.Open(s); err == nil {
 		t.Fatal("tampered value opened")
 	}
-	if k.IPKey("1.2.3.4") == k.IPKey("1.2.3.5") || strings.Contains(k.IPKey("1.2.3.4"), "1.2.3.4") {
+	if k.IPKey("192.0.2.4") == k.IPKey("192.0.2.5") || strings.Contains(k.IPKey("192.0.2.4"), "192.0.2.4") {
 		t.Fatal("bad ip key")
 	}
 }

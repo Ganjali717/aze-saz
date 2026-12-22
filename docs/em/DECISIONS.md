@@ -525,3 +525,20 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - В production `api-run.sh` делает только migrate → storage init → serve: seed и импорт research — только для локального стека.
   - Размер около 800 MB, почти всё — ffmpeg и его библиотеки. Можно уменьшить статическим ffmpeg — [Dev, ждёт EM].
   - Для Infra: сервер только тянет образ (`docker compose pull && up -d`). Нужны env `DB_HOST` и `DB_*_PASSWORD` (или DSN), `BASE_URL`, ключи S3/R2, `MEDIA_HMAC_SECRET`. Тома: `MEDIA_DIR` и `QUARANTINE_DIR` (см. `.env.example`). Пакет ghcr сейчас приватный, серверу нужен read-токен — либо сделать пакет публичным; решает Ganjali.
+
+- **GitHub Actions (EM, 22.12, финал):** решение «только бесплатный лимит» отменено, потому что Ganjali сделал репозиторий публичным: для публичных репо Actions бесплатны.
+  - Возвращён полный CI с экономией времени: concurrency с cancel-in-progress, paths-фильтры для docs/ и research/, кэши.
+  - На каждом PR с кодом: unit, линтеры, сканеры, Playwright 375/1024/1440, axe. compose-admin запускается по paths.
+  - На метке `full` и раз в сутки: memory + k6, полный Playwright, Lighthouse, Windows.
+  - Мерж — только по зелёному GitHub CI (`scripts/merge-green.sh`). `scripts/ci-full.sh` остаётся локальным инструментом и не является условием мержа.
+  - `.gitleaks.toml`: правила по умолчанию плюс одно узкое исключение — тестовый вектор RFC 6238 в `auth_test.go`.
+  - Публичность: в коде и docs нет IP серверов, личных e-mail и токенов. Проверено `git grep`: остались только адреса из документационных диапазонов и тестовые домены, а также публичный контакт портала info@goycheashig.az.
+- **Образы (EM, 22.12; заменяет запись о prod-образе выше):** `docker/prod.Dockerfile` с двумя целями.
+  - `api` — distroless static, nonroot, ~30 MB, без shell, Node и ffmpeg. Точка входа `api start` (migrate → storage init → serve), HEALTHCHECK через `api health`.
+  - `worker` — debian-slim с ffmpeg, около 750 MB.
+  - Go и Vite работают на `$BUILDPLATFORM` (`GOARCH=$TARGETARCH`), поэтому образ можно собрать и кросс-компиляцией. Это проверено локально: arm64 api собирается без QEMU.
+  - CI собирает каждую архитектуру нативно: amd64 на ubuntu-24.04, arm64 на ubuntu-24.04-arm. Сборка и проверка — на PR, которые трогают стек.
+  - Push в ghcr — из main и по тегам `v*`: образы `ghcr.io/ganjali717/aze-saz-api` и `ghcr.io/ganjali717/aze-saz-worker`, теги `main`/`vX` и `sha-<12>`, манифест multi-arch.
+  - Пакеты нужно сделать публичными (настройку делает Ganjali/EM); тогда серверу токен не нужен.
+  - `scripts/check-prod-image.sh IMAGE api|worker` проверяет файлы через `docker export`: нет Node, не root, ELF нужной архитектуры; у api есть сайт, нет ffmpeg и shell; у worker есть ffmpeg.
+  - Образ `ghcr.io/ganjali717/aze-saz:main` из #66 больше не обновляется.

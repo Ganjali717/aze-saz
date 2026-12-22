@@ -232,3 +232,12 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Локально (amd64): образ собирается, проверка пройдена, smoke без БД — 88 MiB RSS, `<title>` отдаётся.
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
 - Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
+
+## Полный CI (репо публичный) + образы api/worker — PR #68
+
+- Решение «бесплатный лимит» отменено. Полный CI возвращён; `security.yml` на месте.
+- Образы: `api` (distroless, 31–33 MiB, `api start`/`api health`) и `worker` (ffmpeg, ~750–790 MiB). Матрица target × arch на нативных раннерах. Push из main и `v*`, затем мульти-арх-теги.
+- `scripts/ci-full.sh` — локальный инструмент. Первый прогон (4f5235b): lf, go, web, e2e (370 passed) и image прошли.
+  - Lighthouse упал по performance 52–77 при пороге 0.9: CPU песочницы медленнее раннера GitHub (benchmarkIndex 560–1070). Сам порог не менялся.
+  - Стадия stack упала, потому что я параллельно запустил compose из другого worktree (у compose один project name). На CI это проверяется джобами `full`.
+- `scripts/merge-green.sh` — мерж только при зелёном GitHub CI.
