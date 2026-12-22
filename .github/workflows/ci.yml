@@ -31,6 +31,7 @@ jobs:
       data: ${{ steps.c.outputs.data }}
       full: ${{ steps.c.outputs.full }}
       win: ${{ steps.c.outputs.win }}
+      stack: ${{ steps.c.outputs.stack }}
     steps:
       - id: c
         env:
@@ -41,7 +42,7 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           REPO: ${{ github.repository }}
         run: |
-          code=true; data=true; full=false; win=false
+          code=true; data=true; full=false; win=false; stack=false
           case "$EVENT" in
             schedule|workflow_dispatch) full=true ;;
             pull_request)
@@ -52,11 +53,14 @@ jobs:
                 printf '%s\n' "$files" | grep -qE '^research/' || data=false
                 # Windows checkout: scripts, compose, Dockerfiles, line endings.
                 printf '%s\n' "$files" | grep -qE '^(scripts/|docker/|docker-compose|\.gitattributes|\.github/workflows/ci\.yml)' && win=true
+                # compose-admin (EM): backend, scripts, compose files, Dockerfiles.
+                printf '%s\n' "$files" | grep -qE '^(backend/|scripts/)|^docker-compose[^/]*\.ya?ml$|(^|/)([^/]*\.)?Dockerfile$' && stack=true
               fi ;;
           esac
           if [ "$full" = true ] || [ "$EVENT" = push ]; then win=true; fi
+          if [ "$full" = true ]; then stack=true; fi
           if [ "$code" = true ]; then data=true; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "win=$win" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "win=$win" >> "$GITHUB_OUTPUT"; echo "stack=$stack" >> "$GITHUB_OUTPUT"
           echo "code=$code data=$data full=$full"
 
   backend:
@@ -377,7 +381,9 @@ jobs:
   compose-admin:
     runs-on: ubuntu-latest
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    # Only when backend/, scripts/, compose or Dockerfiles change; full and
+    # the daily schedule run it too.
+    if: needs.changes.outputs.stack == 'true'
     timeout-minutes: 30
     permissions:
       contents: read
