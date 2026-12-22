@@ -101,7 +101,7 @@ export function NotationRows({ items, showHava = false }: { items: Notation[]; s
           </span>
           {showHava && n.hava && (
             <span className="muted">
-              {t('profile.sungTo')}: <Link to={paths.hava(n.hava.slug)}>{n.hava.name}</Link>
+              {t('profile.sungTo')} <Link to={paths.hava(n.hava.slug)}>{n.hava.name}</Link>
             </span>
           )}
           <span className="muted small">{t('hava.notationSoon')}</span>

@@ -33,7 +33,7 @@ export function PoemCard({ poem, tone }: { poem: Poem; tone: ArtTone }) {
           {poem.hava && (
             <>
               {' · '}
-              {t('profile.sungTo')}:{' '}
+              {t('profile.sungTo')}{' '}
               <Link className="inline-link" to={paths.hava(poem.hava.slug)}>
                 {poem.hava.name}
               </Link>
