@@ -1,7 +1,7 @@
 import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
@@ -86,7 +86,13 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
     setDirty(true);
   };
 
+  // One request at a time (audit A-004): a double click sent two saves.
+  const busyRef = useRef(false);
+  const [busy, setBusy] = useState(false);
   const run = async (fn: () => Promise<ItemDoc | undefined>, ok: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
     setMsg(null);
     try {
       const saved = await fn();
@@ -95,6 +101,9 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
       if (saved) await onSaved(saved);
     } catch (e) {
       setMsg({ ok: false, text: e instanceof ApiError ? e.message : String(e) });
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 
@@ -205,7 +214,9 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
           )}
           {editable && (
             <div className="cms-actions">
-              <button className="btn">{create ? t('cms.create') : t('cms.save')}</button>
+              <button className="btn" disabled={busy}>
+                {create ? t('cms.create') : t('cms.save')}
+              </button>
               {dirty && <span className="muted">{t('cms.unsaved')}</span>}
             </div>
           )}
@@ -259,7 +270,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               <h3>{t('cms.workflow')}</h3>
               <div className="cms-moves">
                 {(doc.nextStates ?? []).map((to) => (
-                  <button key={to} type="button" className="btn light sm" disabled={dirty} onClick={() => void move(to)}>
+                  <button key={to} type="button" className="btn light sm" disabled={dirty || busy} onClick={() => void move(to)}>
                     → {t(`cms.wf.${to}`)}
                   </button>
                 ))}
