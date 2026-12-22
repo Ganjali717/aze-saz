@@ -4,25 +4,27 @@
 > При расхождении с брифами агентов приоритет у этого журнала, затем у SECURITY.md, ARCHITECTURE.md и ADR.
 > Новые записи добавляются сверху.
 
-## 2026-12-22 — Сервер Hetzner CAX11, хранилища (EM → Infra)
+## 2026-12-22 — Сервер Hetzner CAX11, ОС, хранилища, деплой (EM → Infra, итог)
 
-**Решения EM:**
-- **Сервер куплен:** Hetzner Cloud **CAX11** — Arm64, 2 vCPU, 4 GB RAM, 40 GB, Nuremberg (`nbg1`), €5,99/мес. ОС — **Debian 13** (если образа нет — Ubuntu 26.04, Infra адаптирует скрипты).
-- **IP сервера в репозиторий не пишется** (репозиторий публичный): только локальные и секретные заметки. В документах — `<SERVER_IP>`.
-- **Hetzner Firewall:** 22/tcp — только на время настройки Tailscale; затем все входящие закрыты; доступ только через Tailscale и Cloudflare Tunnel.
-- **Бюджет памяти (4 GB):** api + postgres + caddy + cloudflared ≤ 1 GB; media-worker (ffmpeg) ≤ 600 MB только во время задачи; ClamAV — одноразовый контейнер при загрузке, ≤ 1,2 GB кратковременно, не одновременно с ffmpeg (очередь воркера последовательная); swap 2 GB — страховка.
-- **Медиа:** Hetzner Object Storage в `nbg1` (вместо R2). **Бэкапы:** restic → Storage Box BX11 (вместо B2).
-- Ключи — только в файлах mode 600 на сервере, не через чат. I2 стартует, когда зона станет Active.
+**Решения EM (ответ на PR #70 и сообщение «сервер готов к I1»):**
+- **Сервер:** Hetzner Cloud **CAX11** — Arm64, 2 vCPU, 4 GB RAM, 40 GB, **Falkenstein (`fsn1`)**, €5,99/мес. Вход root только по SSH-ключу Ganjali, пароля root нет.
+- **ОС — Rocky Linux 10** (решение Ganjali; было Debian 13): dnf, firewalld без конфликта с Hetzner Firewall, **SELinux Enforcing** (тома `:Z`/`:z`, container-selinux), Docker CE из репозитория для RHEL, Tailscale и cloudflared из их RPM-репозиториев, dnf-automatic для security-обновлений.
+- **IP сервера в репозиторий не пишется** (репозиторий публичный); IP Ganjali передаёт напрямую. В документах — `<SERVER_IP>`.
+- **Hetzner Firewall `firewall-1`:** входящие только 22/tcp и ICMP. I1 начинается с Tailscale (рабочий Wi-Fi Ganjali блокирует исходящий 22 — первичный доступ с мобильной сети); правило 22 удаляется после проверки входа через Tailscale, **с подтверждения EM**.
+- **Вариант C:** медиа — **Cloudflare R2** (как было: `cdn.*`, Worker `media.*` + HMAC, HLS, presign для restricted); бэкапы — **restic → Backblaze B2** (ключ сервера без `deleteFiles`, prune только Ganjali). Hetzner Object Storage и Storage Box **не используются**.
+- **Деплой:** GitHub Environment **`production`** с обязательным подтверждением Ganjali; `docker compose pull` **по digest** из публичного GHCR (вместо `docker save | ssh`).
+- **Память:** prod (api + postgres + caddy + cloudflared) ≤ 1 GB; staging 320 MB (принято); ffmpeg ≤ 600 MB; **ClamAV — helper на хосте, без Docker-сокета в воркере, ≤ 1,5 GB, никогда одновременно с ffmpeg**; swap 2 GB. Замер пика — I5.
+- **Доступ Infra к серверу** — только через ключи и команды, которые Ganjali выполняет сам или одобряет; никаких паролей и приватных ключей через чат.
+- I1 — сейчас (сервер готов); I2 — после статуса Active зоны.
 
-**Infra внесла** (PLAN v10, `runbook-server.md`): сервер, Hetzner Firewall в два этапа, бюджет памяти, диск 40 GB (worker хранит 3 тега), Storage Box (HEL1, sub-account, автоснапшоты), аварийный доступ через Hetzner Console/Rescue, публичный репозиторий без кредов для `git clone`.
+**Отклонённая альтернатива — Hetzner Object Storage (медиа) и Storage Box BX11 (бэкапы)**, предлагалась 22.12 как вариант A/B:
+1. У бакета Object Storage нельзя задать свой домен → медиа шли бы с `*.your-objectstorage.com`, без WAF, кэша на краю и заголовков `nosniff`/CSP.
+2. Проксировать видео и большие файлы с внешнего origin через Cloudflare нельзя по условиям CDN Cloudflare — то, ради чего выбран R2.
+3. HLS не работает с presigned URL без переписывания плейлистов в api (или отказа от HLS для portal_only).
+4. Бюджет: вариант A ≈ 393–408 ₼/год — выше лимита 300 ₼; вариант C ≈ 178–219 ₼.
+5. Сервер, медиа и бэкапы оказались бы у одного провайдера: блокировка аккаунта задела бы и прод, и бэкапы.
 
-**[Infra, ждёт EM] — PLAN §14:**
-1. **Бюджет:** вариант A (медиа в Hetzner Object Storage €6,49/мес + Storage Box €3,20 + CAX11 €5,99 + домен) ≈ **393–408 ₼/год** — выше лимита 300 ₼. Вариант B (медиа остаются в R2) ≈ 249–276 ₼, вариант C (R2 + B2) ≈ 178–219 ₼. Рекомендация Infra — **B**.
-2. **Раздача из Object Storage:** своего домена у бакета нет; проксировать медиа через Cloudflare с внешнего хранилища нельзя по условиям CDN → прямые URL `*.nbg1.your-objectstorage.com`, presigned для portal_only/restricted; Worker, HMAC v1 и квота Workers становятся не нужны. HLS для portal_only — прогрессивный MP4 (рекомендация) или переписывание плейлистов в api.
-3. **Бэкапы у того же провайдера** (Hetzner): риск блокировки аккаунта задевает и прод, и бэкапы — принять или B2.
-4. **Prune restic:** со Storage Box защита — снапшоты; предлагается prune по расписанию на сервере вместо ручного.
-5. **Публичный репозиторий:** доступны GitHub Environments с required reviewers и публичные пакеты GHCR → предлагается `docker compose pull` по digest вместо `docker save | ssh` и секреты prod — в Environment `production`.
-6. **ClamAV ≤ 1,2 GB:** пик `clamscan` 1,2–1,5 GB — замер на I5; запуск — host-side helper (spool-каталог + systemd path unit), без Docker-сокета в воркере.
+**Infra внесла** (PLAN v11, `runbook-server.md`, `infra/server/`, `infra/cloudflared/`): скрипты I1 для Rocky Linux 10 (контейнерный тест на `rockylinux:10` проходит, повторный прогон `changed=0`); cloudflared на хосте (systemd); firewalld в два слоя с Hetzner Firewall; порядок I1 «сначала Tailscale»; бэкапы снова B2; деплой по digest с Environment `production`; ClamAV-helper 1,5 GB.
 
 ## 2026-12-21 — ответы заказчика по ТЗ v2 (`docs/spec/TZ-v2-updates.*`)
 
