@@ -283,6 +283,7 @@ docs/infra/
 - `mem_limit`, `cpus`, `pids_limit` у каждого сервиса (7.1), `restart: unless-stopped`, healthcheck.
 - Образы закреплены по digest (свои — из деплоя, сторонние — в compose), обновления — через Dependabot или Renovate (по согласованию с Developer).
 - Тома — с метками SELinux: `pgdata:/var/lib/postgresql/data:Z`, карантин `/srv/quarantine:/srv/quarantine:z` (общий для api, воркера и ClamAV).
+- **БД для людей (EM 22.12):** Postgres опубликован только на `127.0.0.1` сервера (prod 15432, staging 15433) через отдельную сеть `pg-host` без маскарадинга (выхода в интернет нет); личные роли `ganjali_ro` (prod) и `ganjali_rw` (staging, без DDL), пароли генерируются на сервере, `pg_hba` пускает с этого порта только их, подключения в логе Postgres. Runbook-deploy §5.
 - Сети: `goyce-edge-<env>` (caddy ↔ api этого окружения; staging и prod друг друга не видят), `db` (api ↔ postgres, `internal: true`); у postgres нет выхода в интернет. Опубликован только `127.0.0.1:8080` у caddy (`infra/compose/edge.yml`, один на оба окружения); у api портов нет. Секреты — `/etc/goyce/<env>/{db,app}.env` и `/etc/goyce/edge.env` (640 root:deploy), их создаёт `goyce-secrets-init` случайными значениями.
 
 ### 8.4. I4 — бэкапы (`infra/backup/`)
