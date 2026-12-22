@@ -516,3 +516,5 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Nothing stays resident: 0 MB in idle.
   - Development keeps clamd in profile `scan`; the pipeline's ClamAV client is unchanged.
   - Handed to Infra: the prod compose service definitions and how the worker starts the container. A Docker socket in the worker is not acceptable, so Infra chooses the runner, e.g. a host-side helper or a separate scanner service that starts per job.
+
+- **Каркас CMS (EM, 22.12):** CMS больше не вкладывается в публичный Layout прототипа: свой каркас и плотность рабочего инструмента на токенах прототипа. Это отклонение от блока «.cms» прототипа v2 по прямому решению EM. [Dev, ждёт Ganjali] — посмотреть скриншоты в MORNING.md.

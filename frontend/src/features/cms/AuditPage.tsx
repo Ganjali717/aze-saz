@@ -2,13 +2,13 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { useLabel } from './msg';
+import { useActionLabel } from './msg';
 import { cms, type AuditEntry, type Principal } from './api';
 
 // «Audit tarixçəsi»: append-only journal, newest first, with diffs.
 export function AuditPage({ user }: { user: Principal }) {
   const { t } = useI18n();
-  const lbl = useLabel();
+  const act = useActionLabel();
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
   const q = useInfiniteQuery({
     queryKey: ['cms', 'audit', 'all'],
@@ -30,7 +30,7 @@ export function AuditPage({ user }: { user: Principal }) {
   return (
     <div className="panel">
       <div className="cms-bar">
-        <h2>{t('cms.nav.audit')}</h2>
+        <span />
         <button type="button" className="btn light sm" onClick={exportJSON} disabled={items.length === 0}>
           {t('cms.export')}
         </button>
@@ -39,7 +39,7 @@ export function AuditPage({ user }: { user: Principal }) {
         {items.map((e) => (
           <details key={e.id}>
             <summary>
-              <time dateTime={e.at}>{new Date(e.at).toLocaleString('az')}</time> · <b>{e.actor || '—'}</b> · {lbl(`cms.action.${e.action}`, e.action)}
+              <time dateTime={e.at}>{new Date(e.at).toLocaleString('az')}</time> · <b>{e.actor || <span className="nil">—</span>}</b> · {act(e.action)}
               {e.entityKind && e.entityId && e.entityKind !== 'user' && e.entityKind !== 'submission' && e.entityKind !== 'featured' ? (
                 <>
                   {' · '}

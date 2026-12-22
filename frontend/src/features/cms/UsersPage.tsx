@@ -52,7 +52,7 @@ export function UsersPage({ user }: { user: Principal }) {
                 <td>
                   <input type="checkbox" aria-label={t('cms.users.active')} checked={u.active} disabled={u.id === user.id} onChange={(e) => void update(u, u.role, e.target.checked)} />
                 </td>
-                <td>{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('az') : '—'}</td>
+                <td className="nowrap">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('az') : <span className="nil">—</span>}</td>
               </tr>
             ))}
           </tbody>

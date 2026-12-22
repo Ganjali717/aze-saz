@@ -1,4 +1,6 @@
 import type { RouteObject } from 'react-router-dom';
+import { Suspense } from 'react';
+import { ErrorBoundary } from '../components/layout/ErrorBoundary';
 import { Layout } from '../components/layout/Layout';
 import {
   AboutPage,
@@ -31,7 +33,19 @@ import {
 } from './lazyPages';
 
 
+// /cms/* has its own frame (CmsApp): no public header, topbar, mega menu or
+// footer (EM, CMS shell).
 export const routes: RouteObject[] = [
+  {
+    path: 'cms/*',
+    element: (
+      <ErrorBoundary>
+        <Suspense fallback={null}>
+          <CmsPage />
+        </Suspense>
+      </ErrorBoundary>
+    ),
+  },
   {
     element: <Layout />,
     children: [
@@ -61,7 +75,6 @@ export const routes: RouteObject[] = [
       { path: 'xeberler/:slug', element: <NewsItemPage /> },
       { path: 'haqqinda/:page', element: <AboutPage /> },
       { path: 'axtaris', element: <SearchPage /> },
-      { path: 'cms/*', element: <CmsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

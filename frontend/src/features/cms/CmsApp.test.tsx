@@ -41,8 +41,8 @@ describe('CMS', () => {
   it('shows the desk with workflow chips; a content editor cannot publish', async () => {
     mockApi({ '/cms/session': session, '/cms/items': { items: [item('a', 'in_review'), item('b', 'draft')], nextCursor: null } });
     renderWithApp(cmsRoutes, { route: '/cms/material' });
-    expect(await screen.findByRole('heading', { name: 'Redaksiya iş masası' })).toBeTruthy();
-    expect(screen.getByText('Bu rol dərc edə bilməz — yalnız Elmi redaktor / Super Admin.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Materiallar' })).toBeTruthy();
+    expect(screen.getByText('Bu rol dərc edə bilməz — yalnız elmi redaktor və ya baş administrator.')).toBeTruthy();
     const rowA = (await screen.findByText('Aşıq a')).closest('tr') as HTMLElement;
     expect(within(rowA).getByText('Elmi yoxlamada').classList.contains('cur')).toBe(true);
     // in_review → approved needs the publish right.
@@ -134,7 +134,7 @@ describe('CMS', () => {
       '/cms/settings/topbar': { value: { links: [{ label: { az: 'Festival' }, to: 'https://festival.example.az' }] }, updatedAt: '2026-12-22T08:00:00Z', actorEmail: 'a@test.az' },
     });
     renderWithApp(cmsRoutes, { route: '/cms/menyu' });
-    expect(await screen.findByRole('heading', { name: 'Menyu, futer, topbar' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Menyu, alt və üst zolaq' })).toBeTruthy();
     fireEvent.click(screen.getByRole('tab', { name: 'Üst zolaq' }));
     expect(await screen.findByDisplayValue('https://festival.example.az')).toBeTruthy();
     expect(screen.getByDisplayValue('Festival')).toBeTruthy();

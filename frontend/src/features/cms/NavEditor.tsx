@@ -24,7 +24,6 @@ export function NavEditor({ user }: { user: Principal }) {
   if (user.role !== 'super_admin') return <p className="note">{t('cms.noAccess')}</p>;
   return (
     <div className="panel form">
-      <h2>{t('cms.nav.menus')}</h2>
       <div className="cms-tabs" role="tablist">
         {(['menu', 'footer', 'topbar'] as const).map((k) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'btn sm' : 'btn light sm'} onClick={() => { setTab(k); }}>

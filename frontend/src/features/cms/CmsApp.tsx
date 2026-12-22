@@ -16,11 +16,16 @@ import { LoginPage } from './LoginPage';
 import { MediaPage } from './MediaPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
+import { CmsTopbar } from './CmsTopbar';
+import { CmsSearch } from './CmsSearch';
+import { SECTIONS } from './sections';
+import { useEffect, useState } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 
-// The editors' back office (M3): prototype v2 «Redaksiya iş masası» — a dark
-// sidebar and the desk, inside the site layout.
+// The editors' back office: its own frame (EM, CMS shell) — a compact top bar,
+// a collapsible dark sidebar and the desk. No public header, topbar, mega menu
+// or footer: /cms/* is routed outside the site Layout.
 export function CmsApp() {
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -34,92 +39,126 @@ export function CmsApp() {
     retry: false,
     staleTime: 60_000,
   });
-  if (session.isPending) return <div className="wrap page-loading" role="status">{t('page.loading')}</div>;
+  if (session.isPending) return <div className="cms-loading" role="status">{t('page.loading')}</div>;
   if (session.isError) {
     const err = session.error;
     if (err instanceof ApiError && err.status === 503) {
       return (
-        <div className="wrap section-pad">
+        <div className="cms-solo">
           <p className="note pom">{t('cms.unavailable')}</p>
         </div>
       );
     }
     if (pathname !== paths.cmsLogin()) return <Navigate to={paths.cmsLogin()} replace />;
-    return <LoginPage />;
+    return (
+      <div className="cms-solo">
+        <LoginPage />
+      </div>
+    );
   }
   if (pathname === paths.cmsLogin()) return <Navigate to={paths.cms()} replace />;
   return <Shell user={session.data} />;
 }
 
-const SECTIONS = [
-  ['panel', '◈', 'cms.nav.dashboard'],
-  ['material', '▤', 'cms.nav.material'],
-  ['moderasiya', '⚑', 'cms.nav.moderation'],
-  ['media', '▶', 'cms.nav.media'],
-  ['istifadeci', '☺', 'cms.nav.users'],
-  ['audit', '⧗', 'cms.nav.audit'],
-  ['seo', '⌕', 'cms.nav.seo'],
-  ['menyu', '☰', 'cms.nav.menus'],
-  ['zibil', '♻', 'cms.nav.trash'],
-  ['ayarlar', '⚙', 'cms.nav.settings'],
-] as const;
+const COLLAPSE_KEY = 'goyce.cms.sidebar';
+
+function readCollapsed(): boolean {
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function Shell({ user }: { user: Principal }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const { pathname } = useLocation();
   const narrow = useMediaQuery('(max-width: 767px)');
+  // Below 1024 px the sidebar slides in over the content.
+  const drawer = useMediaQuery('(max-width: 1023px)');
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  // The drawer is open for the page it was opened on: navigating closes it.
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
+  const setOpen = (v: boolean) => { setOpenAt(v ? pathname : null); };
+  const [searching, setSearching] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearching(true);
+      } else if (e.key === 'Escape') {
+        setOpenAt(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
+    } catch {
+      /* storage unavailable: the choice lasts for this page only */
+    }
+  };
   const logout = async () => {
     await cms('POST', '/cms/logout').catch(() => undefined);
     qc.removeQueries({ queryKey: ['cms'] });
     window.location.assign(paths.cmsLogin());
   };
+  const section = SECTIONS.find(([id]) => pathname.startsWith(`${paths.cms()}/${id}`)) ?? (pathname.startsWith(`${paths.cms()}/yeni`) ? SECTIONS[1] : undefined);
+  const mini = collapsed && !drawer;
   return (
-    <div className="page cms">
-      <nav className="cms-side" aria-label={t('cms.navLabel')}>
-        {SECTIONS.map(([id, icon, label]) => (
-          <NavLink key={id} to={`${paths.cms()}/${id}`} className={({ isActive }) => (isActive ? 'on' : undefined)}>
-            <span aria-hidden="true">{icon}</span>
-            <span className="lbl">{t(label)}</span>
-          </NavLink>
-        ))}
-        <NavLink to={paths.home()} className="back">
-          <span aria-hidden="true">←</span>
-          <span className="lbl">{t('cms.back')}</span>
-        </NavLink>
-      </nav>
-      <div className="cms-main">
-        <div className="cms-head">
-          <div>
-            <div className="eyebrow">{t('cms.eyebrow')}</div>
-            <h1 className="cms-title">{t('cms.title')}</h1>
-          </div>
-          <div className="cms-user">
-            <span>
-              {user.email} · <b>{t(`cms.role.${user.role}`)}</b>
-            </span>
-            <button type="button" className="btn light sm" onClick={() => void logout()}>
-              {t('cms.logout')}
+    <div className={`cms-root${mini ? ' mini' : ''}${drawer ? ' drawer' : ''}${open ? ' open' : ''}`}>
+      <a className="skip-link" href="#cms-main">
+        {t('header.skip')}
+      </a>
+      <CmsTopbar user={user} drawer={drawer} menuOpen={open} onMenu={() => { setOpen(!open); }} onSearch={() => { setSearching(true); }} onLogout={() => void logout()} />
+      <div className="cms">
+        <nav id="cms-side" className="cms-side" aria-label={t('cms.navLabel')}>
+          {SECTIONS.map(([id, icon, label]) => (
+            <NavLink key={id} to={`${paths.cms()}/${id}`} className={({ isActive }) => (isActive ? 'on' : undefined)} title={mini ? t(label) : undefined}>
+              <span className="ico" aria-hidden="true">{icon}</span>
+              <span className="lbl">{t(label)}</span>
+            </NavLink>
+          ))}
+          {!drawer && (
+            <button type="button" className="cms-fold" aria-expanded={!collapsed} aria-controls="cms-side" onClick={toggleCollapsed} title={t(collapsed ? 'cms.expand' : 'cms.collapse')}>
+              <span className="ico" aria-hidden="true">{collapsed ? '»' : '«'}</span>
+              <span className="lbl">{t(collapsed ? 'cms.expand' : 'cms.collapse')}</span>
             </button>
+          )}
+        </nav>
+        {drawer && open && <button type="button" className="cms-scrim" aria-label={t('cms.close')} onClick={() => { setOpen(false); }} />}
+        <main id="cms-main" className="cms-main" tabIndex={-1}>
+          <div className="cms-content">
+            {section && <h1 className="cms-title">{t(section[2])}</h1>}
+            {narrow && <p className="note">{t('cms.narrow')}</p>}
+            <Routes>
+              <Route index element={<Navigate to="panel" replace />} />
+              <Route path="panel" element={<DashboardPage user={user} />} />
+              <Route path="material" element={<Desk user={user} />} />
+              <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
+              <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
+              <Route path="moderasiya" element={<Inbox user={user} />} />
+              <Route path="media" element={<MediaPage />} />
+              <Route path="istifadeci" element={<UsersPage user={user} />} />
+              <Route path="audit" element={<AuditPage user={user} />} />
+              <Route path="zibil" element={<TrashPage user={user} />} />
+              <Route path="seo" element={<SeoPage user={user} />} />
+              <Route path="menyu" element={<NavEditor user={user} />} />
+              <Route path="ayarlar" element={<SettingsPage user={user} />} />
+              <Route path="*" element={<Navigate to="panel" replace />} />
+            </Routes>
           </div>
-        </div>
-        {narrow && <p className="note">{t('cms.narrow')}</p>}
-        <Routes>
-          <Route index element={<Navigate to="panel" replace />} />
-          <Route path="panel" element={<DashboardPage user={user} />} />
-          <Route path="material" element={<Desk user={user} />} />
-          <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
-          <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
-          <Route path="moderasiya" element={<Inbox user={user} />} />
-          <Route path="media" element={<MediaPage />} />
-          <Route path="istifadeci" element={<UsersPage user={user} />} />
-          <Route path="audit" element={<AuditPage user={user} />} />
-          <Route path="zibil" element={<TrashPage user={user} />} />
-          <Route path="seo" element={<SeoPage user={user} />} />
-          <Route path="menyu" element={<NavEditor user={user} />} />
-          <Route path="ayarlar" element={<SettingsPage user={user} />} />
-          <Route path="*" element={<Navigate to="panel" replace />} />
-        </Routes>
+        </main>
       </div>
+      {searching && <CmsSearch onClose={() => { setSearching(false); }} />}
     </div>
   );
 }
