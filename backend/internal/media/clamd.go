@@ -21,7 +21,7 @@ func (c Clamd) Scan(ctx context.Context, path string) error {
 	d := net.Dialer{Timeout: 10 * time.Second}
 	conn, err := d.DialContext(ctx, "tcp", c.Addr)
 	if err != nil {
-		return fmt.Errorf("media: clamd: %w", err)
+		return fmt.Errorf("%w: clamd: %v", ErrScanPending, err)
 	}
 	defer func() { _ = conn.Close() }()
 	_ = conn.SetDeadline(time.Now().Add(5 * time.Minute))
@@ -58,10 +58,15 @@ func (c Clamd) Scan(ctx context.Context, path string) error {
 	}
 	reply, err := bufio.NewReader(conn).ReadString(0)
 	if err != nil && err != io.EOF {
-		return err
+		return fmt.Errorf("%w: clamd: %v", ErrScanPending, err)
 	}
-	if strings.HasSuffix(strings.TrimRight(reply, "\x00\n"), "OK") {
+	r := strings.TrimRight(reply, "\x00\n")
+	switch {
+	case strings.HasSuffix(r, "OK"):
 		return nil
+	case strings.HasSuffix(r, "FOUND"):
+		return ErrInfected
 	}
-	return ErrInfected
+	// An error answer (size limit, database) is not a verdict: fail closed.
+	return fmt.Errorf("%w: clamd: %q", ErrScanPending, r)
 }

@@ -420,7 +420,13 @@ jobs:
         run: |
           docker run -d --name smoke -e APP_ENV=development -p 127.0.0.1:18080:8080 goyce-api:ci serve
           for _ in $(seq 30); do curl -fsS http://127.0.0.1:18080/api/v1/health && break; sleep 2; done
-          curl -fsS http://127.0.0.1:18080/ashiqlar | grep -q '<title>'
+          # One retry, for network errors only (curl exit 6/7/28/52/56);
+          # an HTTP error or a missing <title> fails at once.
+          page() {
+            curl -sS --fail-with-body -o "$RUNNER_TEMP/page.html" http://127.0.0.1:18080/ashiqlar
+          }
+          page || { rc=$?; case $rc in 6|7|28|52|56) sleep 5; page ;; *) exit $rc ;; esac; }
+          grep -q '<title>' "$RUNNER_TEMP/page.html"
           docker exec smoke /usr/local/bin/api health
           docker stats --no-stream smoke
           docker rm -f smoke
@@ -431,8 +437,17 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker tag "goyce-${{ matrix.target }}:ci" "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
-          docker push "$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
+          ref="$IMAGE:build-${GITHUB_SHA::12}-${{ matrix.arch }}"
+          # Pushed by buildx from the build just checked (same cache), not
+          # `docker push` of the loaded image: that path hit "unknown blob"
+          # on worker/arm64 twice (22.12). Still 3 tries with a growing
+          # pause (15 s, 45 s) against GHCR hiccups.
+          for i in 1 2 3; do
+            docker buildx build -f docker/prod.Dockerfile --target "${{ matrix.target }}" \
+              --build-arg VERSION="${GITHUB_REF_NAME}-${GITHUB_SHA::7}" --provenance=false --push -t "$ref" . && exit 0
+            [ "$i" = 3 ] || { echo "push failed (try $i), retrying"; sleep $((15 * (2 * i - 1))); }
+          done
+          exit 1
 
   image-manifest:
     needs: [changes, image]
@@ -453,7 +468,11 @@ jobs:
         run: |
           IMAGE="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')-${{ matrix.target }}"; s="${GITHUB_SHA::12}"
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:sha-$s" "$IMAGE:build-$s-amd64" "$IMAGE:build-$s-arm64"
+          for i in 1 2 3; do
+            docker buildx imagetools create -t "$IMAGE:$GITHUB_REF_NAME" -t "$IMAGE:sha-$s" "$IMAGE:build-$s-amd64" "$IMAGE:build-$s-arm64" && break
+            [ "$i" = 3 ] && exit 1
+            echo "manifest failed (try $i), retrying"; sleep $((15 * (2 * i - 1)))
+          done
           docker buildx imagetools inspect "$IMAGE:sha-$s"
 
   # EM: MORNING.md p.2 must work out of the box on the real stack.

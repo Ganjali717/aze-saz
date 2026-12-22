@@ -861,6 +861,11 @@ export const az = {
   'cms.yt.onlyOpen': 'YouTube yalnız açıq giriş (public) materiallar üçündür.',
   'cms.yt.saved': 'Saxlanılıb: video {id}{start}',
   'cms.dash.ytBroken': 'Video əlçatan deyil',
+  'cms.job.queued': 'Növbədə',
+  'cms.job.processing': 'Emal olunur',
+  'cms.job.scanning': 'Yoxlanılır (antivirus) — fayl karantində qalır və dərc olunmur',
+  'cms.job.ready': 'Hazırdır',
+  'cms.job.failed': 'Alınmadı',
 } as const;
 
 export type MessageKey = keyof typeof az;

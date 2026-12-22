@@ -55,9 +55,16 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 		return nil, fmt.Errorf("media: quarantine dir: %w", err)
 	}
 	repo := postgres.NewCMS(pool).Media()
+	// Virus scan of files kept as they are (PDF): the host helper's scan
+	// directory in production (EM/Infra I3), clamd in the dev stack, else
+	// none — then such files wait as «scanning» (fail-closed).
 	var scanner media.Scanner
-	if cfg.ClamdAddr != "" {
-		scanner = media.Clamd{Addr: cfg.ClamdAddr}
+	scanMode := "none (fail-closed)"
+	switch {
+	case cfg.ScanDir != "":
+		scanner, scanMode = media.ScanDir{Dir: cfg.ScanDir}, "scan-dir"
+	case cfg.ClamdAddr != "":
+		scanner, scanMode = media.Clamd{Addr: cfg.ClamdAddr}, "clamd"
 	}
 	m := &mediaStack{
 		store:    st,
@@ -67,7 +74,7 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 		pipeline: &media.Pipeline{Store: st, Repo: repo, Scanner: scanner, Quarantine: cfg.QuarantineDir, Logger: logger},
 	}
 	m.urls = media.URLs{PublicBase: cfg.MediaPublicBase, SignedBase: cfg.MediaSignedBase, Secret: secret, Now: time.Now, Files: repo.Files}
-	logger.Info("media pipeline", "s3_endpoint", cfg.S3Endpoint, "clamav", cfg.ClamdAddr != "", "signed_urls", len(secret) > 0)
+	logger.Info("media pipeline", "s3_endpoint", cfg.S3Endpoint, "virus_scan", scanMode, "signed_urls", len(secret) > 0)
 	return m, nil
 }
 
@@ -157,7 +164,10 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 			if err == nil {
 				_, err = m.pipeline.Process(ctx, id, it.Rights, qname, orig)
 			}
-			if err != nil {
+			switch {
+			case errors.Is(err, media.ErrScanPending):
+				logger.Warn("media job waits for the virus scan (retried in 10 min)", "media", id, "err", err)
+			case err != nil:
 				logger.Warn("media job failed", "media", id, "err", err)
 			}
 			continue
