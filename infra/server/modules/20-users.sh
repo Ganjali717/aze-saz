@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Users:
-#   $ADMIN_USER  — Ganjali, sudo, his SSH key(s). Replaces root login.
+#   $ADMIN_USER  — Ganjali, group wheel (sudo), his SSH key(s). Replaces root login.
 #   $DEPLOY_USER — CI deploy, no sudo, no password. Joins the docker group in 40-docker.
 #                  Its authorized_keys (forced command) is managed at stage I3.
 
@@ -13,7 +13,7 @@ if ! id -u "$ADMIN_USER" >/dev/null 2>&1; then
   useradd --create-home --shell /bin/bash "$ADMIN_USER"
   changed "user $ADMIN_USER"
 fi
-ensure_group_member "$ADMIN_USER" sudo
+ensure_group_member "$ADMIN_USER" wheel
 
 admin_home=$(getent passwd "$ADMIN_USER" | cut -d: -f6)
 if [[ "$(stat -c '%a' "$admin_home/.ssh" 2>/dev/null)" != 700 ]]; then
@@ -35,9 +35,9 @@ if ! id -u "$DEPLOY_USER" >/dev/null 2>&1; then
   useradd --create-home --shell /bin/bash "$DEPLOY_USER"   # password stays locked
   changed "user $DEPLOY_USER"
 fi
-if grep -qx sudo <<<"$(id -nG "$DEPLOY_USER" | tr ' ' '\n')"; then
-  gpasswd -d "$DEPLOY_USER" sudo >/dev/null
-  changed "$DEPLOY_USER removed from sudo"
+if grep -qx wheel <<<"$(id -nG "$DEPLOY_USER" | tr ' ' '\n')"; then
+  gpasswd -d "$DEPLOY_USER" wheel >/dev/null
+  changed "$DEPLOY_USER removed from wheel"
 fi
 deploy_home=$(getent passwd "$DEPLOY_USER" | cut -d: -f6)
 if [[ "$(stat -c '%a' "$deploy_home/.ssh" 2>/dev/null)" != 700 ]]; then

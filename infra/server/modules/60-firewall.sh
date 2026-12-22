@@ -1,24 +1,21 @@
 # shellcheck shell=bash
-# UFW: inbound is closed. Web traffic arrives through Cloudflare Tunnel
-# (outbound connection from cloudflared), so 80/443 are NOT open (PLAN.md §7.1).
-#   tailscale0 — everything (SSH for admin and CI)
-#   41641/udp  — Tailscale direct (peer-to-peer) connections
-#   22/tcp     — public, rate-limited, only while SSH_PUBLIC=1 (initial bootstrap)
-# Every rule carries a comment starting with "goyce-"; goyce rules that are no
-# longer desired are deleted, foreign rules are left alone. Containers publish
-# on 127.0.0.1 only (daemon.json "ip"), so Docker's iptables never opens a port.
+# firewalld (host layer; the outer layer is Hetzner Firewall — PLAN §4.3, §8.1).
+#   zone public  — default; NO services, NO ports; ssh only while SSH_PUBLIC=1
+#   zone trusted — interface tailscale0 (admin and CI SSH over the tailnet)
+#   ICMP         — allowed (firewalld default; Hetzner Firewall allows ICMP too)
+# Web traffic arrives through Cloudflare Tunnel (outbound), so 80/443 stay closed.
+# Containers publish on 127.0.0.1 only (daemon.json "ip").
 
-ensure_pkgs ufw iproute2
+ensure_pkgs firewalld
+ensure_enabled firewalld
 
-# --- Desired rule set (exactly as `ufw show added` prints it) ------------------
-desired=()
-if [[ "$TAILSCALE_ENABLE" == 1 ]]; then
-  desired+=("allow in on tailscale0 comment 'goyce-tailscale'")
-  desired+=("allow 41641/udp comment 'goyce-tailscale-udp'")
-fi
+fw_changed=0
+fw() { fwcmd "$@" >/dev/null; fw_changed=1; }
+
 if [[ "$SSH_PUBLIC" == 1 ]]; then
-  desired+=("limit 22/tcp comment 'goyce-ssh-public'")
+  want_services=(ssh)
 else
+  want_services=()
   # Lockout guard: close public SSH only when tailnet SSH provably works.
   if ! is_test; then
     [[ "$TAILSCALE_ENABLE" == 1 ]] || die "SSH_PUBLIC=0 needs TAILSCALE_ENABLE=1"
@@ -33,37 +30,34 @@ else
   fi
 fi
 
-# --- Defaults --------------------------------------------------------------------
-set_default() {   # KEY VALUE in /etc/default/ufw
-  if ! grep -q "^$1=\"$2\"" /etc/default/ufw; then
-    sed -i "s/^$1=.*/$1=\"$2\"/" /etc/default/ufw
-    changed "/etc/default/ufw $1=$2"
-  fi
-}
-set_default IPV6 yes
-set_default DEFAULT_INPUT_POLICY DROP
-set_default DEFAULT_OUTPUT_POLICY ACCEPT
+if [[ "$(fwcmd --get-default-zone)" != public ]]; then
+  fw --set-default-zone=public; changed "firewalld default zone public"
+fi
 
-# --- Reconcile ------------------------------------------------------------------
-current=$(ufw show added 2>/dev/null | sed -n "s/^ufw //p")
-for rule in "${desired[@]}"; do
-  if ! grep -qxF -- "$rule" <<<"$current"; then
-    eval "ufw $rule" >/dev/null   # rules are constants defined above
-    changed "ufw $rule"
+# Services in zone public: exactly want_services.
+read -r -a have_services <<<"$(fwcmd --zone=public --list-services)"
+for svc_name in "${have_services[@]}"; do
+  if [[ " ${want_services[*]} " != *" $svc_name "* ]]; then
+    fw --zone=public --remove-service="$svc_name"; changed "firewalld public: -service $svc_name"
   fi
 done
-while IFS= read -r rule; do
-  [[ -z "$rule" || "$rule" != *"comment 'goyce-"* ]] && continue
-  if ! grep -qxF -- "$rule" < <(printf '%s\n' "${desired[@]}"); then
-    eval "ufw delete $rule" >/dev/null
-    changed "ufw delete $rule"
+for svc_name in "${want_services[@]}"; do
+  if [[ " ${have_services[*]} " != *" $svc_name "* ]]; then
+    fw --zone=public --add-service="$svc_name"; changed "firewalld public: +service $svc_name"
   fi
-done <<<"$current"
+done
 
-# --- Enable ------------------------------------------------------------------------
-if is_test; then
-  log "test: skipped ufw enable"
-elif ! grep -q '^Status: active' <<<"$(ufw status)"; then
-  ufw --force enable >/dev/null
-  changed "ufw enabled"
+# No open ports in zone public, ever.
+read -r -a have_ports <<<"$(fwcmd --zone=public --list-ports)"
+for port in "${have_ports[@]}"; do
+  fw --zone=public --remove-port="$port"; changed "firewalld public: -port $port"
+done
+
+# Tailnet interface is trusted.
+if [[ "$TAILSCALE_ENABLE" == 1 ]] && [[ " $(fwcmd --zone=trusted --list-interfaces) " != *" tailscale0 "* ]]; then
+  fw --zone=trusted --add-interface=tailscale0; changed "firewalld trusted: +tailscale0"
+fi
+
+if [[ $fw_changed == 1 ]] && ! is_test; then
+  firewall-cmd --reload >/dev/null
 fi
