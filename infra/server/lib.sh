@@ -95,7 +95,11 @@ selinux_active() { command -v selinuxenabled >/dev/null && selinuxenabled; }
 # firewalld: talk to the daemon when it runs, edit the permanent config offline otherwise.
 fwcmd() {
   if ! is_test && systemctl is-active -q firewalld 2>/dev/null; then
-    firewall-cmd --permanent "$@"
+    case "$1" in
+      # Stand-alone options: no --permanent (set-default-zone is persistent anyway).
+      --get-default-zone|--set-default-zone=*) firewall-cmd "$@" ;;
+      *) firewall-cmd --permanent "$@" ;;
+    esac
   else
     # firewall-offline-cmd treats --remove-service as a lokkit option that cannot be
     # combined with --zone; its zone-aware spelling is --remove-service-from-zone.
