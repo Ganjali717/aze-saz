@@ -64,7 +64,7 @@ the database and media volumes.
 Editors are created only from the terminal; there are no default accounts:
 
 ```sh
-docker compose exec api sh scripts/user.sh create --email you@example.az --role super_admin
+docker compose exec api api user create --email you@example.az --role super_admin
 ```
 
 Type the password twice (hidden, 12+ characters). The command shows the TOTP

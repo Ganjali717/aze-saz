@@ -379,7 +379,7 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - блокировка после 5 неудач за 15 минут, отдельно по аккаунту и по IP (HMAC); пауза растёт 1 → 2 → 4 … до 60 минут;
   - сессия: cookie `__Host-goyce_session` (в dev по http — `goyce_session` без Secure), HttpOnly, SameSite=Strict; 8 ч неактивности / 7 дней абсолютно;
   - CSRF-токен в заголовке плюс проверка `Origin`.
-- **Первый админ — только CLI:** `api user create` (в dev: `docker compose exec api sh scripts/user.sh create …`). Пароль вводится скрыто, секрет TOTP показывается один раз. Дефолтных паролей нет нигде; тесты генерируют пароли сами.
+- **Первый админ — только CLI:** `api user create` (в dev: `docker compose exec api api user create …`; DSN собирается в Go из `DB_*`). Пароль вводится скрыто, секрет TOTP показывается один раз. Дефолтных паролей нет нигде; тесты генерируют пароли сами.
 - **Журнал аудита:** только дописывание (`REVOKE UPDATE, DELETE, TRUNCATE` у `goyce_app`, PG-тест). Пишутся входы, неудачи, блокировки, правки с diff, workflow, связи, featured, пользователи, статусы заявок.
 - **Публикация** по правилу прототипа «Mənbə və hüquq sahələri doldurulmadan material dərc edilə bilməz»: `rights` ≠ unknown/pending и хотя бы один источник (кроме страниц и самих источников).
 - **Формы:** Turnstile (в dev — тестовые ключи Cloudflare из `dev-env`), honeypot `website`, rate limit, лимиты полей, согласие, хранение 12 месяцев (задача в `serve` и `api cleanup`).

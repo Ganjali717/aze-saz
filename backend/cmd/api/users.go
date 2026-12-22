@@ -32,6 +32,10 @@ Authenticator ("enter a setup key"), and is not stored in plain text.`
 // TOTPIssuer is the name authenticator apps show.
 const TOTPIssuer = "Göyçə Aşıq Məktəbi CMS"
 
+// stdinLines is shared by every readPassword call: a reader per call would
+// buffer the second line (the repeat) and lose it when input is piped.
+var stdinLines = bufio.NewReader(os.Stdin)
+
 // readPassword reads a password without echo. When stdin is not a terminal
 // (scripts, tests) it reads one line.
 var readPassword = func(prompt string) (string, error) {
@@ -42,7 +46,7 @@ var readPassword = func(prompt string) (string, error) {
 		fmt.Fprintln(os.Stderr)
 		return string(b), err
 	}
-	line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+	line, err := stdinLines.ReadString('\n')
 	if err != nil && !errors.Is(err, io.EOF) {
 		return "", err
 	}

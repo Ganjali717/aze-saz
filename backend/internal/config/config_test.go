@@ -110,3 +110,21 @@ func TestConfigStringHidesDSNs(t *testing.T) {
 		}
 	}
 }
+
+// In docker compose, DB_HOST and the role passwords are enough; explicit
+// DSNs win; the password is escaped.
+func TestDSNFromDBVars(t *testing.T) {
+	env := map[string]string{"DB_HOST": "postgres", "DB_APP_PASSWORD": "a/b@c", "DB_MIGRATOR_PASSWORD": "m1"}
+	cfg, err := FromLookup(func(k string) (string, bool) { v, ok := env[k]; return v, ok })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.DatabaseURL != "postgres://goyce_app:a%2Fb%40c@postgres:5432/goyce?sslmode=disable" ||
+		cfg.MigrateDatabaseURL != "postgres://goyce_migrator:m1@postgres:5432/goyce?sslmode=disable" {
+		t.Fatalf("dsn: %s / %s", cfg.DatabaseURL, cfg.MigrateDatabaseURL)
+	}
+	env["DATABASE_URL"] = "postgres://x@h/db"
+	if cfg, _ = FromLookup(func(k string) (string, bool) { v, ok := env[k]; return v, ok }); cfg.DatabaseURL != "postgres://x@h/db" {
+		t.Fatalf("explicit DSN lost: %s", cfg.DatabaseURL)
+	}
+}

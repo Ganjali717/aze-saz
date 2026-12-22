@@ -14,8 +14,8 @@ x-api-env: &api-env
   API_ADDR: ":8080"
   MEDIA_DIR: /var/lib/goyce/media
   GOMEMLIMIT: 250MiB
-  # api-run.sh builds DATABASE_URL and MIGRATE_DATABASE_URL from DB_HOST
-  # and the role passwords in .env (scripts/dev-env.sh).
+  # The api binary builds DATABASE_URL and MIGRATE_DATABASE_URL from DB_HOST
+  # and DB_APP_PASSWORD / DB_MIGRATOR_PASSWORD (internal/config).
   DB_HOST: postgres
   # M3.5 media: SeaweedFS S3 (keys and MEDIA_HMAC_SECRET from .env).
   # goyce-public is read by the browser directly; portal_only files go
@@ -48,7 +48,8 @@ services:
       site:
         condition: service_completed_successfully
     ports:
-      - "8080:8080"
+      # Only this computer: the site is not reachable from the network.
+      - "127.0.0.1:8080:8080"
     volumes:
       - site-dist:/site:ro
       - media-work:/var/lib/goyce

@@ -129,6 +129,23 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	}
 	cfg.DatabaseURL = valueOr(lookup, "DATABASE_URL", "")
 	cfg.MigrateDatabaseURL = valueOr(lookup, "MIGRATE_DATABASE_URL", "")
+	// docker compose: DB_HOST and the role passwords from .env are enough,
+	// so every `api …` command in the container (user create, migrate, …)
+	// finds the database without a shell wrapper. Explicit DSNs win.
+	if host := valueOr(lookup, "DB_HOST", ""); host != "" {
+		db := valueOr(lookup, "DB_NAME", "goyce")
+		dsn := func(role, pw string) string {
+			u := url.URL{Scheme: "postgres", User: url.UserPassword(role, pw), Host: host + ":" + valueOr(lookup, "DB_PORT", "5432"),
+				Path: "/" + db, RawQuery: "sslmode=" + valueOr(lookup, "DB_SSLMODE", "disable")}
+			return u.String()
+		}
+		if pw := valueOr(lookup, "DB_APP_PASSWORD", ""); cfg.DatabaseURL == "" && pw != "" {
+			cfg.DatabaseURL = dsn("goyce_app", pw)
+		}
+		if pw := valueOr(lookup, "DB_MIGRATOR_PASSWORD", ""); cfg.MigrateDatabaseURL == "" && pw != "" {
+			cfg.MigrateDatabaseURL = dsn("goyce_migrator", pw)
+		}
+	}
 	cfg.AuthKey = valueOr(lookup, "AUTH_KEY", "")
 	cfg.TurnstileSecret = valueOr(lookup, "TURNSTILE_SECRET", "")
 	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
