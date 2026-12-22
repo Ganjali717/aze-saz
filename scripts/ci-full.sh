@@ -38,7 +38,8 @@ stage() {
 	if [[ "$SKIP" == *",$name,"* ]]; then rows+=("| $name | skipped | — | |"); return; fi
 	t0=$(date +%s)
 	echo "== $name"
-	"$fn" > "$OUT/$name.log" 2>&1
+	# A subshell per stage: a `cd` or a variable never leaks into the next.
+	(cd "$ROOT" && "$fn") > "$OUT/$name.log" 2>&1
 	rc=$?
 	note="$(cat "$OUT/$name.note" 2>/dev/null || true)"
 	if [ $rc -eq 0 ]; then rows+=("| $name | pass | $(( $(date +%s) - t0 ))s | $note |")
@@ -82,7 +83,7 @@ serve_dist() {
 }
 
 e2e() {
-	serve_dist || return 1
+	curl -fsS http://127.0.0.1:4173/api/v1/health > /dev/null || return 1
 	cd frontend || return 1
 	CI=true E2E_WIDTHS=all npx playwright test --reporter=line 2>&1 | tee "$OUT/pw.txt"
 	local rc=${PIPESTATUS[0]}
@@ -91,7 +92,7 @@ e2e() {
 }
 
 lighthouse() {
-	serve_dist || return 1
+	curl -fsS http://127.0.0.1:4173/api/v1/health > /dev/null || return 1
 	cd frontend || return 1
 	CHROME_PATH="${PW_CHROMIUM:-$(node -p "require('playwright-core').chromium.executablePath()")}" npx lhci autorun
 	local rc=$?
@@ -145,6 +146,7 @@ image() {
 stage lf lf
 stage go go_checks
 stage web web
+serve_dist > "$OUT/serve.log" 2>&1 || echo "API serving dist did not start (see $OUT/api-serve.log)"
 stage e2e e2e
 stage lighthouse lighthouse
 [ -n "$API_PID" ] && kill "$API_PID" 2>/dev/null
