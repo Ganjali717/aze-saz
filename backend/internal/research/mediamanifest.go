@@ -243,6 +243,29 @@ func YouTubeCards(ctx context.Context, now time.Time, ms []MediaManifest, look M
 	if err != nil {
 		return d, rep, err
 	}
+	// A link names the ashiq by its research id; a slug (with or without
+	// the "ashiq-" prefix) is accepted too, as in the research import.
+	var slugs []string
+	for _, r := range refs {
+		if !ashiqs[r] {
+			slugs = append(slugs, strings.ToLower(r.ID), strings.ToLower(strings.TrimPrefix(r.ID, "ashiq-")))
+		}
+	}
+	ashiqBySlug, err := look.SlugOwners(ctx, domain.KindAshiq, slugs)
+	if err != nil {
+		return d, rep, err
+	}
+	resolve := func(id string) (string, bool) {
+		if ashiqs[domain.Ref{Kind: domain.KindAshiq, ID: id}] {
+			return id, true
+		}
+		for _, s := range []string{strings.ToLower(id), strings.ToLower(strings.TrimPrefix(id, "ashiq-"))} {
+			if owner, ok := ashiqBySlug[s]; ok {
+				return owner, true
+			}
+		}
+		return "", false
+	}
 	bySlug, err := look.SlugOwners(ctx, domain.KindHava, havaSlugs)
 	if err != nil {
 		return d, rep, err
@@ -296,14 +319,15 @@ func YouTubeCards(ctx context.Context, now time.Time, ms []MediaManifest, look M
 		}
 		me := domain.Ref{Kind: domain.KindMedia, ID: id}
 		for _, l := range e.AshiqLinks {
-			a := domain.Ref{Kind: domain.KindAshiq, ID: l.ID}
-			if !ashiqs[a] {
+			aid, ok := resolve(l.ID)
+			a := domain.Ref{Kind: domain.KindAshiq, ID: aid}
+			if !ok {
 				rep.Unresolved++
 				notes = append(notes, fmt.Sprintf("Aşıq bağlantısı tapılmadı: %s (%s)", l.ID, l.Role))
 				continue
 			}
 			role := l.Role
-			r := domain.Relation{ID: fmt.Sprintf("rel-yt-%s-%s-%s", l.Role, slug, l.ID), Status: domain.SrcChecking, Note: &role}
+			r := domain.Relation{ID: fmt.Sprintf("rel-yt-%s-%s-%s", l.Role, slug, aid), Status: domain.SrcChecking, Note: &role}
 			if l.Role == "about" { // the video is about the ashiq
 				r.Type, r.From, r.To = domain.RelAbout, me, a
 			} else { // performed, featured: the ashiq takes part

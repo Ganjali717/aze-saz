@@ -114,7 +114,7 @@ func TestYouTubeCards(t *testing.T) {
 	}
 	m := MediaManifest{file: "youtube-goyce.json", Collector: "EM", Collected: "2026-12-22", Items: []MediaEntry{
 		entry(func(e *MediaEntry) {
-			e.AshiqLinks = append(e.AshiqLinks, link("ashiq-ali", "about"), link("ashiq-haci", "performed"), link("ashiq-yox", "featured"))
+			e.AshiqLinks = append(e.AshiqLinks, link("ashiq-ali", "about"), link("ashiq-haci", "performed"), link("ashiq-yox", "featured"), link("fetulla", "featured"))
 			e.Note = str("Части I и II дастана")
 		}),
 		entry(func(e *MediaEntry) {
@@ -132,6 +132,7 @@ func TestYouTubeCards(t *testing.T) {
 		fakeDB: fakeDB{
 			{Kind: domain.KindAshiq, ID: "ashiq-ali"}:     "ali",
 			{Kind: domain.KindAshiq, ID: "ashiq-haci"}:    "haci",
+			{Kind: domain.KindAshiq, ID: "ashiq-fetulla"}: "fetulla", // linked by its slug
 			{Kind: domain.KindHava, ID: "hava-goycegulu"}: "goycegulu",
 		},
 		videos: map[string]string{"XOoFZ5APLGQ": "media-old"},
@@ -165,7 +166,7 @@ func TestYouTubeCards(t *testing.T) {
 		}
 		types[r.Type]++
 	}
-	if types[domain.RelAbout] != 1 || types[domain.RelParticipant] != 1 || types[domain.RelRecordingOf] != 1 {
+	if types[domain.RelAbout] != 1 || types[domain.RelParticipant] != 2 || types[domain.RelRecordingOf] != 1 {
 		t.Fatalf("relations %v", types)
 	}
 	// Run again with the cards stored: nothing new (idempotent by video ID).
