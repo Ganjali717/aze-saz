@@ -74,6 +74,14 @@ Settings → Environments:
 ### 1.6. Пакеты GHCR
 Профиль GitHub → Packages → `aze-saz-api` и `aze-saz-worker` → Package settings → Visibility: **Public**. Сервер тянет образы без логина.
 
+### 1.7. Обновить сервер после мержа инфраструктурного PR
+Скрипты сервера (`infra/server/**`: модули, `goyce-deploy`, `goyce-set-secret` …) на сервер сами **не** приезжают. Деплой берёт из git только `infra/compose`, `infra/caddy`, `scripts/postgres-init` и `research/*/data` — и только для того коммита, который выкатывает. После мержа PR, который меняет `infra/server/**`:
+```bash
+ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && git log -1 --format="%h %s" && sudo infra/server/bootstrap.sh | tail -3'
+```
+Полный прогон идемпотентен: меняется только то, что изменилось в git (`changed=N`), на работающие контейнеры он не влияет.
+**Пути:** `sudo` на Rocky не ищет команды в `/usr/local/sbin` (там лежат наши скрипты), поэтому в командах всегда полный путь: `sudo /usr/local/sbin/goyce-…`.
+
 ## 2. Каждый день
 
 | Задача | Как |
@@ -85,7 +93,7 @@ Settings → Environments:
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
 | Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
 | Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
-| R2 включить | §4 (staging) / I2 (prod): ключи через `sudo goyce-set-secret`; со следующим деплоем стартует media-worker |
+| R2 включить | §4 (staging) / I2 (prod): ключи через `sudo /usr/local/sbin/goyce-set-secret`; со следующим деплоем стартует media-worker |
 | Данные staging | каждый деплой staging импортирует `research/*/data` этого коммита как черновики (`api import`, повторный импорт не дублирует); staging показывает черновики с меткой «Yoxlanılır» |
 
 ## 3. Что проверяет `goyce-deploy`
@@ -108,9 +116,9 @@ Settings → Environments:
 
 Ключи на сервер — значение вводится скрыто, не попадает ни в чат, ни в историю, ни в список процессов:
 ```bash
-ssh -t goyce-prod sudo goyce-set-secret staging S3_ENDPOINT          # https://<account-id>.r2.cloudflarestorage.com
-ssh -t goyce-prod sudo goyce-set-secret staging S3_ACCESS_KEY_ID
-ssh -t goyce-prod sudo goyce-set-secret staging S3_SECRET_ACCESS_KEY
+ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_ENDPOINT          # https://<account-id>.r2.cloudflarestorage.com
+ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_ACCESS_KEY_ID
+ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_SECRET_ACCESS_KEY
 ```
 Файл `/etc/goyce/staging/app.env` остаётся `640 root:deploy`: читать его должен пользователь `deploy` (docker compose), менять — только root.
 Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`.
