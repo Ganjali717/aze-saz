@@ -126,3 +126,30 @@ ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_SECRET_ACCESS
 ssh goyce-prod 'for kv in S3_BUCKET_PUBLIC=goyce-public-staging S3_BUCKET_PROTECTED=goyce-protected-staging S3_BUCKET_MASTERS=goyce-masters-staging; do echo "${kv#*=}" | sudo /usr/local/sbin/goyce-set-secret staging "${kv%%=*}"; done'
 ```
 Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`; api при старте только проверяет бакеты (HeadBucket, `storage ready … created:false`) и не создаёт их.
+
+## 5. DataGrip (доступ к БД для Ganjali)
+
+База **не видна** ни снаружи, ни в tailnet: Postgres каждого окружения опубликован только на `127.0.0.1` сервера (prod — `15432`, staging — `15433`), попасть туда можно только SSH-туннелем. Роли — личные, не роли приложения:
+
+| Окружение | Порт на сервере | Роль | Права |
+|---|---|---|---|
+| staging | `127.0.0.1:15433` | `ganjali_rw` | чтение и запись данных, **без DDL** |
+| prod | `127.0.0.1:15432` | `ganjali_ro` | **только чтение** (правки в prod — через CMS) |
+
+- Роль создаёт и обновляет `goyce-deploy` при каждом деплое (после миграций — новые таблицы тоже доступны). Пароль сгенерирован на сервере (`goyce-secrets-init`) и лежит в `/etc/goyce/<env>/people-db.env` (640 root:deploy).
+- `pg_hba` (`infra/compose/postgres/pg_hba.conf`): с порта на хосте пускаются **только** `ganjali_rw`/`ganjali_ro` (scram-sha-256); `goyce_app`, `goyce_migrator`, `postgres` — отказ. Приложение ходит по внутренней сети `db`.
+- Каждое подключение и отключение пишется в лог Postgres: `sudo docker logs goyce-<env>-postgres-1 | grep "connection authorized"`.
+
+**Пароль** (читать на сервере, в чат не пересылать):
+```bash
+ssh goyce-prod 'sudo cat /etc/goyce/staging/people-db.env'    # staging: ganjali_rw
+ssh goyce-prod 'sudo cat /etc/goyce/prod/people-db.env'       # prod: ganjali_ro (после первого деплоя prod)
+```
+
+**Настройки DataGrip** (+ → Data Source → PostgreSQL):
+- вкладка **SSH/SSL** → Use SSH tunnel → `…` → новая SSH-конфигурация:
+  Host `goyce-prod` (или адрес сервера в tailnet), Port `22`, User `ganjali`,
+  Authentication type **Key pair**, Private key file — ваш ключ (`~/.ssh/id_ed25519_goyce`). Tailscale на ноутбуке должен быть включён.
+- вкладка **General**: Host `localhost`, Port `15433` (staging) или `15432` (prod), Authentication **User & Password**, User `ganjali_rw` / `ganjali_ro`, Password — из файла выше, Database `goyce`.
+- **Test Connection** → OK. Для prod в Options поставьте **Read-only** — роль и так только читает, так видно сразу.
+- Без DataGrip то же самое: `ssh -N -L 15433:127.0.0.1:15433 goyce-prod`, затем `localhost:15433`.

@@ -44,6 +44,15 @@ services:
       - maintenance_work_mem=32MB
       - -c
       - max_connections=30
+      - -c
+      - hba_file=/etc/goyce-pg/pg_hba.conf
+      - -c
+      - password_encryption=scram-sha-256
+      # Who connected (DataGrip roles included) goes to the container log (EM 22.12).
+      - -c
+      - log_connections=on
+      - -c
+      - log_disconnections=on
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       DB_NAME: goyce
@@ -53,11 +62,17 @@ services:
       - pgdata:/var/lib/postgresql
       # Roles goyce_migrator / goyce_app (ADR-0002); runs once on an empty volume.
       - ../../scripts/postgres-init:/docker-entrypoint-initdb.d:ro,z
+      - ./postgres/pg_hba.conf:/etc/goyce-pg/pg_hba.conf:ro,z
     tmpfs:
       - /var/run/postgresql:uid=70,gid=70,mode=0775
       - /tmp
     shm_size: 64m
-    networks: [db]
+    networks: [db, pg-host]
+    # DataGrip through an SSH tunnel only (EM 22.12): bound to 127.0.0.1 on the
+    # host, never in the tailnet or outside. Roles ganjali_rw (staging) and
+    # ganjali_ro (prod) from goyce-deploy; pg_hba lets only them in from here.
+    ports:
+      - "127.0.0.1:${PG_HOST_PORT:?}:5432"
     mem_limit: ${PG_MEM:?}
     cpus: 1.0
     pids_limit: 200
@@ -190,3 +205,11 @@ networks:
     name: goyce-edge-${GOYCE_ENV}
     external: true
   egress: {}
+  # Only for the published postgres port (an internal network cannot publish).
+  # No masquerading: postgres gets no route to the internet through it.
+  pg-host:
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false"
+    ipam:
+      config:
+        - subnet: ${PG_HOST_SUBNET:?}
