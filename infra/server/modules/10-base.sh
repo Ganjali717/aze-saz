@@ -63,7 +63,22 @@ else
   fi
 fi
 
-# --- SELinux must stay Enforcing (decision EM) --------------------------------------
-if ! is_test && selinux_active && [[ "$(getenforce)" != Enforcing ]]; then
-  die "SELinux is $(getenforce), expected Enforcing — fix /etc/selinux/config, do not disable it"
+# --- SELinux must be Enforcing (decision EM) ---------------------------------------
+# Some provider images ship SELinux Permissive. Permissive keeps labels, so switching
+# to Enforcing is safe after restoring labels on the paths that guard SSH login.
+# Disabled is different: it needs a full relabel and a reboot — done by hand.
+if ! is_test; then
+  selinux_active || die "SELinux is disabled — set SELINUX=enforcing in /etc/selinux/config, touch /.autorelabel, reboot, rerun"
+  if grep -qE '(^| )(selinux=0|enforcing=0)( |$)' /proc/cmdline; then
+    die "kernel cmdline has selinux=0 or enforcing=0 — remove it: grubby --update-kernel=ALL --remove-args='selinux enforcing', reboot, rerun"
+  fi
+  if ! grep -qx 'SELINUX=enforcing' /etc/selinux/config; then
+    sed -i 's/^SELINUX=.*/SELINUX=enforcing/' /etc/selinux/config
+    changed "/etc/selinux/config SELINUX=enforcing"
+  fi
+  if [[ "$(getenforce)" != Enforcing ]]; then
+    restorecon -R /root/.ssh /home /etc/ssh /etc/goyce 2>/dev/null || true
+    setenforce 1
+    changed "SELinux Enforcing (was Permissive)"
+  fi
 fi
