@@ -294,9 +294,13 @@ jobs:
   # back within ±20 % of idle. A 200-VU smoke run checks errors and p95.
   memory:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: read
+    defaults:
+      run:
+        # pipefail: `memcheck.py … | tee` must fail the step when over budget.
+        shell: bash --noprofile --norc -eo pipefail {0}
     env:
       K6_IMAGE: grafana/k6:1.4.2@sha256:3656673de3f30424e8ebcfa46acd9558d83b6a43612d0f668ffeac953950c6c7
     steps:
@@ -311,6 +315,20 @@ jobs:
           done
           curl -fsS http://localhost:8080/ > /dev/null
           docker compose ps
+      - name: Media queue drained (demo transcoding done)
+        run: |
+          # Idle means idle: the fresh database queues the demo media
+          # (Commons video ≈ 8 min of ffmpeg) before the stack is quiet.
+          for _ in $(seq 90); do
+            docker compose logs media-worker 2>&1 | grep -qE "demo media queued|demo media not queued" && break
+            sleep 10
+          done
+          for _ in $(seq 180); do
+            n="$(docker compose exec -T postgres psql -U postgres -d goyce -Atc "SELECT count(*) FROM media_jobs WHERE status IN ('queued','processing')" 2>/dev/null || echo x)"
+            [ "$n" = "0" ] && sleep 20 && n2="$(docker compose exec -T postgres psql -U postgres -d goyce -Atc "SELECT count(*) FROM media_jobs WHERE status IN ('queued','processing')")" && [ "$n2" = "0" ] && exit 0
+            sleep 10
+          done
+          echo "::error::media queue not drained in 30 min"; exit 1
       - name: Warm-up (1 min)
         run: |
           docker run --rm --network host -v "$PWD/scripts/k6:/k6:ro" -e VUS=20 -e DURATION=1m -e P95=5000 "$K6_IMAGE" run --quiet /k6/load.js
