@@ -10,7 +10,7 @@ import (
 
 // SitemapURL is one public page of the portal for sitemap.xml.
 type SitemapURL struct {
-	Path    string    // site path, e.g. /ashiq/asiq-e
+	Path    string    // site path, e.g. /ashiq/numune-asiq-1
 	LastMod time.Time // zero when unknown
 }
 

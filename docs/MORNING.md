@@ -15,7 +15,8 @@ docker compose up -d
 
 - **Первый запуск: 5–10 минут.** Скачиваются образы, Go-модули и npm-пакеты. Затем API сам делает `migrate → seed → import` (все найденные данные как черновики) и `storage init`.
 - Демо-медиа обрабатываются в фоне ещё около 10 минут: 3 файла Wikimedia Commons и 12 синтетических «Nümunə». Видео Commons перекодируется дольше всего, ~8 минут. Пока идёт обработка, у материала нет плеера.
-- Сайт: http://localhost:5173. API: http://localhost:8080/api/v1/health.
+- Сайт: http://localhost:8080 — продакшен-путь: сервис `site` собирает сайт, API отдаёт его с per-route `<title>`/meta, gzip и preload. API: http://localhost:8080/api/v1/health.
+- Для работы над фронтендом с горячей перезагрузкой: `docker compose --profile dev up -d` — Vite на http://localhost:5173.
 - Готовность: `docker compose logs -f api` → строка `api listening`, затем строки `media processed`.
 - Остановить: `docker compose down`. База и медиа остаются в томах; удалить всё: `docker compose down -v`.
 
@@ -31,8 +32,6 @@ docker compose up -d
 
 Повторный запуск ничего не меняет, только дописывает недостающее. `.env` в git не попадает. CI на `windows-latest` проверяет, что все переменные на месте и секреты случайные.
 
-**Продакшен-путь** — API сам отдаёт собранный сайт: per-route `<title>`/meta, gzip, preload. Проверен в CI-джобе `e2e`, но вне Docker. В compose он ещё не прописан [Dev, ждёт EM]. Сейчас в `docker compose up` сайт отдаёт Vite.
-
 ## 2. Первый администратор и вход в CMS
 
 Администратор создаётся только из терминала. Пароль вводите вы, при вводе он не показывается:
@@ -44,7 +43,7 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 1. Дважды введите пароль, не короче 12 символов.
 2. Команда один раз покажет **Setup key** и ссылку `otpauth://`.
 3. В Google Authenticator или Aegis: «+» → «Ввести ключ вручную» / «Enter a setup key». Тип — по времени (TOTP). Имя любое, ключ — Setup key.
-4. Откройте http://localhost:5173/cms/login: e-mail, пароль и 6-значный код.
+4. Откройте http://localhost:8080/cms/login: e-mail, пароль и 6-значный код.
 
 Другие команды:
 
@@ -60,25 +59,25 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 
 | Раздел | Ссылка | Что должно быть |
 |---|---|---|
-| Главная | http://localhost:5173/ | герой, поиск, счётчики, seçilmişlər, анатомия саза |
-| Aşıqlar | http://localhost:5173/ashiqlar | ашыги из импорта (бейдж «Yoxlanılır» у черновиков), фильтры (на телефоне — drawer) |
-| Профиль Ələsgər | http://localhost:5173/ashiq/elesger | вкладки, связи, источники |
-| Хава с плеером | http://localhost:5173/hava/goyce-gulu | плеер в шапке паспорта (синтетический «Nümunə») |
-| Аудио Commons | http://localhost:5173/media/saz-sesi-commons | плеер с волной, лицензия, автор, ссылка на источник |
-| Видео Commons | http://localhost:5173/media/saz-ve-baglama-hekayesi-commons | HLS-видео 480/720 (после ~8 мин обработки) |
-| Медиа-архив | http://localhost:5173/media | список; у `restricted` плеера нет |
-| Elmi irs | http://localhost:5173/kitabxana | публикации из импорта |
-| Göyçə | http://localhost:5173/goyce | факты, районы, хавы, фото Commons |
-| Поиск | Ctrl+K в шапке или http://localhost:5173/axtaris?q=Ələsgər | оверлей, результаты |
-| Формы | http://localhost:5173/haqqinda/teqdim, /haqqinda/elaqe | отправка → заявка в CMS → «Moderasiya» |
-| CMS: вход | http://localhost:5173/cms/login | e-mail + пароль + код |
-| CMS: материалы | http://localhost:5173/cms/material | KPI по статусам, поиск, фильтры, workflow |
+| Главная | http://localhost:8080/ | герой, поиск, счётчики, seçilmişlər, анатомия саза |
+| Aşıqlar | http://localhost:8080/ashiqlar | ашыги из импорта (бейдж «Yoxlanılır» у черновиков), фильтры (на телефоне — drawer) |
+| Профиль Ələsgər | http://localhost:8080/ashiq/elesger | вкладки, связи, источники |
+| Хава с плеером | http://localhost:8080/hava/goyce-gulu | плеер в шапке паспорта (синтетический «Nümunə») |
+| Аудио Commons | http://localhost:8080/media/saz-sesi-commons | плеер с волной, лицензия, автор, ссылка на источник |
+| Видео Commons | http://localhost:8080/media/saz-ve-baglama-hekayesi-commons | HLS-видео 480/720 (после ~8 мин обработки) |
+| Медиа-архив | http://localhost:8080/media | список; у `restricted` плеера нет |
+| Elmi irs | http://localhost:8080/kitabxana | публикации из импорта |
+| Göyçə | http://localhost:8080/goyce | факты, районы, хавы, фото Commons |
+| Поиск | Ctrl+K в шапке или http://localhost:8080/axtaris?q=Ələsgər | оверлей, результаты |
+| Формы | http://localhost:8080/haqqinda/teqdim, /haqqinda/elaqe | отправка → заявка в CMS → «Moderasiya» |
+| CMS: вход | http://localhost:8080/cms/login | e-mail + пароль + код |
+| CMS: материалы | http://localhost:8080/cms/material | KPI по статусам, поиск, фильтры, workflow |
 | CMS: редактор | клик по материалу | поля, права, источники, связи, история |
 | CMS: медиа | материал типа media → «Fayl» | загрузка файла → статус обработки → плеер |
-| CMS: модерация | http://localhost:5173/cms/moderasiya | заявки из форм |
-| CMS: аудит | http://localhost:5173/cms/audit | каждое действие с «было / стало», экспорт JSON |
-| CMS: пользователи | http://localhost:5173/cms/istifadeci | роли, отключение (себя менять нельзя) |
-| CMS: настройки | http://localhost:5173/cms/ayarlar | seçilmişlər главной |
+| CMS: модерация | http://localhost:8080/cms/moderasiya | заявки из форм |
+| CMS: аудит | http://localhost:8080/cms/audit | каждое действие с «было / стало», экспорт JSON |
+| CMS: пользователи | http://localhost:8080/cms/istifadeci | роли, отключение (себя менять нельзя) |
+| CMS: настройки | http://localhost:8080/cms/ayarlar | seçilmişlər главной |
 
 ### Скриншоты
 
@@ -179,18 +178,18 @@ Playwright на всех ширинах + axe: 366/366.
 - ClamAV в compose (без него PDF не проходит в публичный бакет, аудио и видео идут);
 - перенос объектов между бакетами при смене прав.
 
+**Решения EM 2026-12-22, сделано:** `docker compose up` = продакшен-путь (Vite — профиль `dev`); seed-ашыги переименованы в «Nümunə aşıq 1…9», тест проверяет, что ни одна запись `isSample` не связана с реальным ашыгом (ни связью, ни id, ни именем).
+
 **Известные проблемы:**
 
 - Видео Commons обрабатывается ~8 минут при первом старте. Синтетические «Nümunə» стоят в очереди за ним, поэтому плееры появляются не сразу.
 - Turnstile грузит скрипт с challenges.cloudflare.com: без интернета кнопка «Göndər» неактивна.
 - Изображения Göyçə грузятся напрямую с upload.wikimedia.org.
 - Lighthouse списка ашыгов: медиана ровно 90 локально, в CI прошло. Если начнёт мигать, следующий шаг: `content-visibility` для карточек ниже первого экрана, как на главной. Порог не трогать.
-- [Dev, ждёт EM] В seed синтетические материалы подписаны участниками «Aşıq Ə.», «Aşıq M.», «Aşıq İ.» — это seed-ашыги с бейджем «Nümunə». Но инициалы можно принять за реальных мастеров (Ə. ≈ Ələsgər). Предлагаю переименовать seed-ашыгов в явно вымышленные «Nümunə aşıq 1/2/3».
-- В dev-режиме (`docker compose up`) сайт отдаёт Vite, поэтому per-route `<title>` и preload там не видны.
+- В профиле `dev` (Vite, :5173) per-route `<title>` и preload не видны; они есть на :8080. Изменения фронтенда на :8080 появляются после следующего `docker compose up`.
 
 ## 6. Нужен доступ / одобрение
 
 - Пуш тегов и удаление веток на GitHub прокси этой среды не пропускает. Теги — командой из раздела 4. Ветку `chore/dryrun-base` удалит EM.
 - Создать тестового администратора в своей dev-базе для скриншотов auto mode не разрешил. Скриншоты CMS сняты на подменённых ответах API, а весь путь входа проверен интеграционными тестами на Postgres.
 - Commons API из этой среды отвечает rate limit, `upload.wikimedia.org` из shell — 429. Внутри контейнера api все 3 файла скачались. Лицензия и автор каждого файла взяты со страницы файла.
-- [Dev, ждёт EM] Продакшен-путь в compose: собрать `frontend/dist` и отдать его через `WEB_DIR` контейнера api. Нужно решение, делать ли это частью `docker compose up` по умолчанию.

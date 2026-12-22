@@ -16,16 +16,16 @@ describe('SEO head', () => {
   });
 
   it('sets title, description, canonical, OG and Person JSON-LD on an ashiq', async () => {
-    mockApi({ '/ashiqs/asiq-e': ashiqDetail('asiq-e', 'Aşıq Ə.', { altNames: ['Ələsgər'] }) });
+    mockApi({ '/ashiqs/numune-asiq-1': ashiqDetail('numune-asiq-1', 'Nümunə aşıq 1', { altNames: ['Ələsgər'] }) });
     renderWithApp(
       <Routes>
         <Route path="/ashiq/:slug" element={<AshiqPage />} />
       </Routes>,
-      { route: '/ashiq/asiq-e' },
+      { route: '/ashiq/numune-asiq-1' },
     );
     await screen.findByRole('heading', { level: 1 });
-    expect(document.title).toBe(`Aşıq Ə. — ${brand.name}`);
-    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${brand.siteUrl}/ashiq/asiq-e`);
+    expect(document.title).toBe(`Nümunə aşıq 1 — ${brand.name}`);
+    expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe(`${brand.siteUrl}/ashiq/numune-asiq-1`);
     expect(document.head.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('profile');
     expect(document.head.querySelector('meta[name="description"]')?.getAttribute('content')).toContain('XIX əsr');
     const person = ld();
@@ -39,7 +39,7 @@ describe('SEO head', () => {
       '/havas/h': havaDetail('h', 'Hava H', {
         ashiqs: [
           { slug: 'a', displayName: 'Aşıq A.', glyph: 'A', sourceStatus: 'checking', isSample: true, relation: 'attributed', relationStatus: 'checking' },
-          { slug: 'b', displayName: 'Aşıq B.', glyph: 'B', sourceStatus: 'checking', isSample: true, relation: 'created', relationStatus: 'checking' },
+          { slug: 'b', displayName: 'Nümunə aşıq 8', glyph: 'B', sourceStatus: 'checking', isSample: true, relation: 'created', relationStatus: 'checking' },
         ],
       }),
     });
@@ -52,6 +52,6 @@ describe('SEO head', () => {
     await screen.findByRole('heading', { level: 1 });
     const comp = ld();
     expect(comp?.['@type']).toBe('MusicComposition');
-    expect((comp?.composer as { name: string }[]).map((c) => c.name)).toEqual(['Aşıq B.']);
+    expect((comp?.composer as { name: string }[]).map((c) => c.name)).toEqual(['Nümunə aşıq 8']);
   });
 });

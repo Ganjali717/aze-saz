@@ -190,7 +190,9 @@ func storageInit(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	}
 	origins := []string{cfg.BaseURL}
 	if cfg.Env == config.EnvDevelopment {
-		origins = append(origins, "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173")
+		// :8080 is the default `docker compose up` (API serves the site), :5173
+		// the Vite `dev` profile, :4173 the e2e run.
+		origins = append(origins, "http://localhost:8080", "http://127.0.0.1:8080", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173")
 	}
 	if err := st.SetCORS(ctx, storage.BucketPublic, origins); err != nil {
 		return err

@@ -5,7 +5,7 @@ const base = 'http://127.0.0.1:4173';
 module.exports = {
   ci: {
     collect: {
-      url: ['/', '/ashiqlar', '/ashiq/asiq-e', '/hava/goyce-gulu'].map((p) => base + p),
+      url: ['/', '/ashiqlar', '/ashiq/numune-asiq-1', '/hava/goyce-gulu'].map((p) => base + p),
       numberOfRuns: 3,
       settings: {
         chromeFlags: '--no-sandbox --headless=new',

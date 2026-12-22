@@ -10,7 +10,7 @@ import { HavasPage } from './HavasPage';
 import { NotationsPage } from './NotationsPage';
 
 const list = page([havaCard('a', 'Hava A', { features: ['audio', 'notation'] }), havaCard('b', 'Hava B', { group: null })], {
-  facets: { group: [{ value: 'Qrup I', count: 1 }], performer: [{ value: 'asiq-e', count: 1 }] },
+  facets: { group: [{ value: 'Qrup I', count: 1 }], performer: [{ value: 'numune-asiq-1', count: 1 }] },
 });
 const names = { '/ashiqs?limit=100': page([]), '/havas?limit=100': page([]) };
 
@@ -55,8 +55,8 @@ describe('HavaPage', () => {
   const detail = havaDetail('goyce-gulu', 'Göyçə gülü', {
     durationSec: 200,
     ashiqs: [
-      { slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true, relation: 'attributed', relationStatus: 'checking' },
-      { slug: 'asiq-m', displayName: 'Aşıq M.', glyph: 'M', sourceStatus: 'confirmed', isSample: true, relation: 'performed', relationStatus: 'confirmed' },
+      { slug: 'numune-asiq-1', displayName: 'Nümunə aşıq 1', glyph: 'Ə', sourceStatus: 'checking', isSample: true, relation: 'attributed', relationStatus: 'checking' },
+      { slug: 'numune-asiq-2', displayName: 'Nümunə aşıq 2', glyph: 'M', sourceStatus: 'confirmed', isSample: true, relation: 'performed', relationStatus: 'confirmed' },
     ],
     counts: { recordings: 0, notations: 1, poems: 0, publications: 0, sources: 0 },
     prev: { slug: 'dubeyt', name: 'Dübeyt' },
@@ -68,8 +68,8 @@ describe('HavaPage', () => {
     renderWithApp(ui, { route: '/hava/goyce-gulu' });
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Göyçə gülü');
     expect(screen.getAllByText('Məlum deyil')).toHaveLength(3); // mode, meter, origin
-    expect(within(screen.getByRole('region', { name: 'İfaçıları' })).getByRole('link').textContent).toContain('Aşıq M.');
-    expect(within(screen.getByRole('region', { name: 'Aid edildiyi aşıqlar' })).getByRole('link').textContent).toContain('Aşıq Ə.');
+    expect(within(screen.getByRole('region', { name: 'İfaçıları' })).getByRole('link').textContent).toContain('Nümunə aşıq 2');
+    expect(within(screen.getByRole('region', { name: 'Aid edildiyi aşıqlar' })).getByRole('link').textContent).toContain('Nümunə aşıq 1');
     expect(screen.getByText('3:20')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Dinlə' }).hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('link', { name: '← Dübeyt' }).getAttribute('href')).toBe('/hava/dubeyt');

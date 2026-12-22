@@ -12,7 +12,7 @@ func BenchmarkRoutes(b *testing.B) {
 	t := &testing.T{}
 	h := newTestAPI(t, func(o *Options) { o.SearchLimit = RateLimit{PerMinute: 1 << 30, Burst: 1 << 30} })
 	for _, target := range []string{
-		"/api/v1/home", "/api/v1/ashiqs", "/api/v1/ashiqs/asiq-m", "/api/v1/havas/goyce-gulu",
+		"/api/v1/home", "/api/v1/ashiqs", "/api/v1/ashiqs/numune-asiq-2", "/api/v1/havas/goyce-gulu",
 		"/api/v1/search?q=goyce", "/api/v1/meta",
 	} {
 		b.Run(target, func(b *testing.B) {

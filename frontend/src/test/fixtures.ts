@@ -50,7 +50,7 @@ export function linkedHava(slug: string, name: string, relation: LinkedHava['rel
 
 export function homeData(extra: Partial<Home> = {}): Home {
   return {
-    ashiqs: [ashiqCard('asiq-e', 'Aşıq Ə.')],
+    ashiqs: [ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')],
     havas: [havaCard('goyce-gulu', 'Göyçə gülü')],
     havaOfWeek: null,
     publications: [],
@@ -88,7 +88,7 @@ export function poem(slug: string, title: string, extra: Partial<Poem> = {}): Po
     isEpic: false,
     chapters: [],
     text: { original: null, transcription: null, normalized: null, published: null, variants: [] },
-    author: { slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true },
+    author: { slug: 'numune-asiq-1', displayName: 'Nümunə aşıq 1', glyph: 'Ə', sourceStatus: 'checking', isSample: true },
     hava: { slug: 'goyce-gulu', name: 'Göyçə gülü' },
     ...extra,
   };

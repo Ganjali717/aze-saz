@@ -10,9 +10,13 @@ LDFLAGS := -s -w -X main.version=$(VERSION) -X main.commit=$(COMMIT)
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-10s %s\n", $$1, $$2}'
 
-dev: ## Run api + web + postgres in Docker (http://localhost:5173)
+up: ## Production path in Docker: built site served by the API (http://localhost:8080)
 	sh scripts/dev-env.sh
 	docker compose up
+
+dev: ## Same plus Vite with HMR (http://localhost:5173)
+	sh scripts/dev-env.sh
+	docker compose --profile dev up
 
 dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
 	cd frontend && npm ci --no-audit --no-fund
@@ -21,8 +25,8 @@ dev-local: ## Run api + web natively (needs Go 1.26+ and Node 22)
 	  (cd frontend && npm run dev) & \
 	  wait
 
-down: ## Stop the Docker dev stack
-	docker compose down
+down: ## Stop the Docker stack
+	docker compose --profile dev down
 
 # DSNs for the dev Postgres from the generated .env (never printed).
 PG_ENV = set -a && . ./.env && set +a && \

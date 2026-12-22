@@ -81,7 +81,7 @@ describe('SearchPage', () => {
 
 describe('hitPath', () => {
   it.each([
-    ['ashiq', 'asiq-e', '/ashiq/asiq-e'],
+    ['ashiq', 'numune-asiq-1', '/ashiq/numune-asiq-1'],
     ['poem', 'p', '/seir/p'],
     ['publication', 'p', '/kitabxana/p'],
     ['place', 'kend-a', '/yer/kend-a'],
