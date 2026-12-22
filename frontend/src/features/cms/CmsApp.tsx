@@ -1,3 +1,4 @@
+import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
@@ -54,6 +55,7 @@ const SECTIONS = [
   ['media', '▶', 'cms.nav.media'],
   ['istifadeci', '☺', 'cms.nav.users'],
   ['audit', '⧗', 'cms.nav.audit'],
+  ['seo', '⌕', 'cms.nav.seo'],
   ['zibil', '♻', 'cms.nav.trash'],
   ['ayarlar', '⚙', 'cms.nav.settings'],
 ] as const;
@@ -107,6 +109,7 @@ function Shell({ user }: { user: Principal }) {
           <Route path="istifadeci" element={<UsersPage user={user} />} />
           <Route path="audit" element={<AuditPage user={user} />} />
           <Route path="zibil" element={<TrashPage user={user} />} />
+          <Route path="seo" element={<SeoPage user={user} />} />
           <Route path="ayarlar" element={<SettingsPage user={user} />} />
           <Route path="*" element={<Navigate to="material" replace />} />
         </Routes>

@@ -564,3 +564,34 @@ table.diff th[scope='row'] {
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* SEO (M3 extended) */
+.cms-snippet {
+  display: grid;
+  gap: 2px;
+  padding: 0.75rem;
+  border: 1px solid var(--line, #e3d7c2);
+  border-radius: 8px;
+  background: #fff;
+  margin-bottom: 0.75rem;
+  font-family: Arial, sans-serif;
+}
+.cms-snippet .url { color: #1f6f3f; font-size: 0.8rem; overflow-wrap: anywhere; }
+.cms-snippet .t { color: #1a0dab; font-size: 1.05rem; }
+.cms-snippet .d { color: #4d5156; font-size: 0.85rem; }
+.count { display: block; font-size: 0.75rem; color: var(--muted, #6b6252); text-align: right; }
+.count.over { color: #a3341f; }
+.cms-redirect-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+.cms-redirect-form label {
+  display: grid;
+  gap: 4px;
+}
+.cms-redirect-form input {
+  min-height: 44px;
+}

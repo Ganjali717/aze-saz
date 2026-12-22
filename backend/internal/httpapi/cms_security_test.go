@@ -55,6 +55,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc = cms.NewService(e.repo, e.repo, e.repo, keys, logger)
 	e.svc.SetClock(func() time.Time { return e.now })
 	e.svc.SetHistory(e.repo)
+	e.svc.SetSEOStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
 		secret, err := e.svc.CreateUser(context.Background(), nil, string(role)+"@test.az", pw, role)
@@ -230,6 +231,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/items/{kind}/{id}/versions/{n}/restore": "/cms/items/ashiq/ashiq-x/versions/1/restore",
 		"/cms/trash/{kind}/{id}/restore":              "/cms/trash/ashiq/ashiq-x/restore",
 		"/cms/trash/{kind}/{id}":                      "/cms/trash/ashiq/ashiq-x",
+		"/cms/redirects/{id}":                         "/cms/redirects/99",
 	}
 	// What each route needs; "" = any signed-in editor.
 	need := map[string]cms.Action{
@@ -242,6 +244,11 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/trash":                                   cms.ActTrash,
 		"POST /cms/trash/{kind}/{id}/restore":              cms.ActTrash,
 		"DELETE /cms/trash/{kind}/{id}":                    cms.ActDelete,
+		"GET /cms/redirects":                               cms.ActSEO,
+		"POST /cms/redirects":                              cms.ActSEO,
+		"DELETE /cms/redirects/{id}":                       cms.ActSEO,
+		"GET /cms/sitemap":                                 cms.ActSEO,
+		"POST /cms/sitemap/rebuild":                        cms.ActSEO,
 		"PUT /cms/items/{kind}/{id}/relations":             "edit",
 		"PUT /cms/featured":                                cms.ActFeatured,
 		"GET /cms/audit":                                   cms.ActAudit,

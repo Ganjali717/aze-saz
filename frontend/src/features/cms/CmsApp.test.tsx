@@ -100,4 +100,19 @@ describe('CMS', () => {
       expect(calls).toContain('/cms/items/ashiq/ashiq-a/versions/1/restore');
     });
   });
+  it('manages redirects and rebuilds the sitemap', async () => {
+    const sci = { user: { ...session.user, role: 'science_editor' } };
+    const calls = mockApi({
+      '/cms/session': sci,
+      '/cms/redirects': { items: [{ id: 1, from: '/kohne', to: '/ashiq/yeni', note: 'slug: kohne → yeni', actorEmail: 'sci@test.az', createdAt: '2026-12-22T08:00:00Z' }] },
+      '/cms/sitemap': { urls: 120, builtAt: '2026-12-22T08:00:00Z', url: 'https://goycheashig.az/sitemap.xml' },
+      '/cms/sitemap/rebuild': { urls: 121, builtAt: '2026-12-22T09:00:00Z', url: 'https://goycheashig.az/sitemap.xml' },
+    });
+    renderWithApp(cmsRoutes, { route: '/cms/seo' });
+    expect(await screen.findByText('/kohne')).toBeTruthy();
+    expect(await screen.findByText('120')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Yenidən qur' }));
+    expect(await screen.findByText('121')).toBeTruthy();
+    expect(calls).toContain('/cms/sitemap/rebuild');
+  });
 });

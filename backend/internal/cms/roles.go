@@ -35,6 +35,7 @@ const (
 	ActPublish       Action = "publish"        // approve, publish, archive, send back
 	ActDelete        Action = "delete"         // remove from the trash for good (hard delete)
 	ActTrash         Action = "trash"          // move to the trash, list and restore it
+	ActSEO           Action = "seo"            // redirects, sitemap rebuild
 	ActFeatured      Action = "featured"       // change the home page selection
 	ActAudit         Action = "audit"          // read the audit log
 	ActUsers         Action = "users"          // manage editors
@@ -44,8 +45,8 @@ const (
 
 // matrix is the role × action table of docs/em/M3-plan.md §4. Deny by default.
 var matrix = map[Role][]Action{
-	RoleSuperAdmin:     {ActRead, ActEdit, ActPublish, ActDelete, ActTrash, ActFeatured, ActAudit, ActUsers, ActSubmissions, ActRestrictedURL},
-	RoleScienceEditor:  {ActRead, ActEdit, ActPublish, ActTrash, ActFeatured, ActAudit, ActSubmissions, ActRestrictedURL},
+	RoleSuperAdmin:     {ActRead, ActEdit, ActPublish, ActDelete, ActTrash, ActSEO, ActFeatured, ActAudit, ActUsers, ActSubmissions, ActRestrictedURL},
+	RoleScienceEditor:  {ActRead, ActEdit, ActPublish, ActTrash, ActSEO, ActFeatured, ActAudit, ActSubmissions, ActRestrictedURL},
 	RoleContentEditor:  {ActRead, ActEdit, ActSubmissions},
 	RoleMediaArchivist: {ActRead, ActEdit, ActRestrictedURL},
 }

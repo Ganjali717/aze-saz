@@ -128,6 +128,15 @@ type ItemField struct {
 	Value  string
 }
 
+type ItemSeo struct {
+	Kind        string
+	ID          string
+	Title       *string
+	Description *string
+	OgImage     *string
+	Noindex     bool
+}
+
 type ItemVersion struct {
 	Kind       string
 	ID         string
@@ -259,6 +268,15 @@ type Publication struct {
 	Field    *string
 	Abstract *string
 	Meta     []byte
+}
+
+type Redirect struct {
+	ID         int64
+	FromPath   string
+	ToPath     string
+	Note       *string
+	ActorEmail string
+	CreatedAt  time.Time
 }
 
 type Relation struct {

@@ -133,6 +133,7 @@ type api struct {
 	catalog  *service.Catalog
 	cms      *cms.Service
 	clientIP func(*http.Request) string
+	sitemaps sitemapCache
 }
 
 // New returns the root handler of the API with all middleware applied.
@@ -178,6 +179,15 @@ func New(opts Options) http.Handler {
 // the API yet (ARCHITECTURE §9, stage M4), so everything here is a JSON error.
 func (a *api) fallback(w http.ResponseWriter, r *http.Request) {
 	if a.opts.Web != nil && !strings.HasPrefix(r.URL.Path, apiPrefix+"/") && r.URL.Path != apiPrefix {
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			if to, ok := a.cms.Redirect(r.Context(), r.URL.Path); ok {
+				if r.URL.RawQuery != "" && !strings.Contains(to, "?") {
+					to += "?" + r.URL.RawQuery
+				}
+				http.Redirect(w, r, to, http.StatusMovedPermanently)
+				return
+			}
+		}
 		a.opts.Web.ServeHTTP(w, r)
 		return
 	}

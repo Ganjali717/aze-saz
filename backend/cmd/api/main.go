@@ -114,7 +114,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	}
 	var webHandler http.Handler
 	if cfg.WebDir != "" {
-		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog)
+		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog, cmsSvc.SEOFor)
 		if err != nil {
 			return err
 		}
@@ -217,6 +217,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	repo := postgres.NewCMS(pool)
 	svc := cms.NewService(repo, repo, repo, keys, logger)
 	svc.SetHistory(repo)
+	svc.SetSEOStore(repo)
 	return svc, nil
 }
 

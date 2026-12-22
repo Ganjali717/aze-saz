@@ -51,6 +51,14 @@ export interface ItemDoc {
   fields: Record<string, unknown>;
   relations: Relation[];
   nextStates: Workflow[] | null;
+  seo?: Seo | null;
+}
+
+export interface Seo {
+  title: string | null;
+  description: string | null;
+  ogImage: string | null;
+  noindex: boolean;
 }
 
 export interface AuditEntry {
@@ -132,4 +140,6 @@ export const cmsKeys = {
   versions: (kind: string, id: string) => ['cms', 'versions', kind, id] as const,
   version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
   trash: ['cms', 'trash'] as const,
+  redirects: ['cms', 'redirects'] as const,
+  sitemap: ['cms', 'sitemap'] as const,
 };

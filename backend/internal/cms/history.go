@@ -64,7 +64,7 @@ func (s *Service) snapshot(ctx context.Context, p Principal, old *ItemDoc, kind 
 			}
 		}
 	}
-	cur, err := s.content.Get(ctx, kind, id)
+	cur, err := s.load(ctx, kind, id)
 	if err != nil {
 		return err
 	}
@@ -116,7 +116,7 @@ func (s *Service) Version(ctx context.Context, p Principal, kind domain.Kind, id
 	if err != nil {
 		return VersionDiff{}, err
 	}
-	cur, err := s.content.Get(ctx, kind, id)
+	cur, err := s.load(ctx, kind, id)
 	if err != nil {
 		return VersionDiff{}, err
 	}
@@ -174,6 +174,9 @@ func (s *Service) RestoreTrash(ctx context.Context, p Principal, kind domain.Kin
 	}
 	doc.Workflow, doc.UpdatedAt = domain.WfDraft, s.now()
 	if err := s.content.Save(ctx, doc, true); err != nil {
+		return ItemDoc{}, err
+	}
+	if _, err := s.putSEO(ctx, doc, nil); err != nil {
 		return ItemDoc{}, err
 	}
 	self := domain.Ref{Kind: kind, ID: id}
