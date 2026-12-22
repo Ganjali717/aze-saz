@@ -30,6 +30,8 @@ if [ "${1:-}" = "worker" ]; then
 fi
 
 if [ -n "$mig_db" ]; then api migrate up; fi
+# System reference lists (genres, media types…): every environment, insert-only.
+if [ -n "$app_db" ]; then api reference sync; fi
 # Sample seed and research drafts belong to the local stack only; the
 # production image (docker/prod.Dockerfile) has no research data.
 if [ -n "$app_db" ] && [ "${APP_ENV:-development}" != production ]; then
