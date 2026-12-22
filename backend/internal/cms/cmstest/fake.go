@@ -32,6 +32,7 @@ type Repo struct {
 	trash     map[string]cms.TrashEntry
 	seo       map[string]cms.SEO
 	redirects map[string]cms.Redirect
+	settings  map[string]cms.Setting
 }
 
 var (
@@ -45,7 +46,8 @@ var (
 func New() *Repo {
 	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
 		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{},
-		seo: map[string]cms.SEO{}, redirects: map[string]cms.Redirect{}}
+		seo: map[string]cms.SEO{}, redirects: map[string]cms.Redirect{},
+		settings: map[string]cms.Setting{}}
 }
 
 func (r *Repo) id() string { r.nextID++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", r.nextID) }

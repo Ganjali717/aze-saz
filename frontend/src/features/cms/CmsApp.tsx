@@ -1,3 +1,4 @@
+import { DashboardPage } from './DashboardPage';
 import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -50,6 +51,7 @@ export function CmsApp() {
 }
 
 const SECTIONS = [
+  ['panel', '◈', 'cms.nav.dashboard'],
   ['material', '▤', 'cms.nav.material'],
   ['moderasiya', '⚑', 'cms.nav.moderation'],
   ['media', '▶', 'cms.nav.media'],
@@ -100,7 +102,8 @@ function Shell({ user }: { user: Principal }) {
         </div>
         {narrow && <p className="note">{t('cms.narrow')}</p>}
         <Routes>
-          <Route index element={<Navigate to="material" replace />} />
+          <Route index element={<Navigate to="panel" replace />} />
+          <Route path="panel" element={<DashboardPage user={user} />} />
           <Route path="material" element={<Desk user={user} />} />
           <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
           <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
@@ -111,7 +114,7 @@ function Shell({ user }: { user: Principal }) {
           <Route path="zibil" element={<TrashPage user={user} />} />
           <Route path="seo" element={<SeoPage user={user} />} />
           <Route path="ayarlar" element={<SettingsPage user={user} />} />
-          <Route path="*" element={<Navigate to="material" replace />} />
+          <Route path="*" element={<Navigate to="panel" replace />} />
         </Routes>
       </div>
     </div>

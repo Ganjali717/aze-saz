@@ -141,5 +141,7 @@ export const cmsKeys = {
   version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
   trash: ['cms', 'trash'] as const,
   redirects: ['cms', 'redirects'] as const,
+  siteSettings: ['cms', 'settings', 'site'] as const,
+  dashboard: ['cms', 'dashboard'] as const,
   sitemap: ['cms', 'sitemap'] as const,
 };

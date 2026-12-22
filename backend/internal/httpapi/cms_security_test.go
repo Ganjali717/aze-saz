@@ -56,6 +56,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetClock(func() time.Time { return e.now })
 	e.svc.SetHistory(e.repo)
 	e.svc.SetSEOStore(e.repo)
+	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
 		secret, err := e.svc.CreateUser(context.Background(), nil, string(role)+"@test.az", pw, role)
@@ -249,6 +250,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"DELETE /cms/redirects/{id}":                       cms.ActSEO,
 		"GET /cms/sitemap":                                 cms.ActSEO,
 		"POST /cms/sitemap/rebuild":                        cms.ActSEO,
+		"GET /cms/settings/site":                           cms.ActSettings,
+		"PUT /cms/settings/site":                           cms.ActSettings,
+		"GET /cms/dashboard":                               cms.ActRead,
 		"PUT /cms/items/{kind}/{id}/relations":             "edit",
 		"PUT /cms/featured":                                cms.ActFeatured,
 		"GET /cms/audit":                                   cms.ActAudit,

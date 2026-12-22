@@ -58,6 +58,22 @@ paths:
                 $ref: '#/components/schemas/Meta'
         '400': &id001
           $ref: '#/components/responses/BadRequest'
+  /site:
+    get:
+      operationId: site
+      summary: 'Public site settings: contacts, socials, active banner, maintenance mode, menus, home blocks, UI text overrides.'
+      tags:
+      - system
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /home:
     get:
       operationId: home
@@ -1474,6 +1490,74 @@ paths:
     post:
       operationId: cmsRebuildSitemap
       summary: Rebuild the sitemap now.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/settings/site:
+    get:
+      operationId: cmsSiteSettings
+      summary: Contacts, socials, banner, maintenance (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: cmsSetSiteSettings
+      summary: Replace the site settings (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/dashboard:
+    get:
+      operationId: cmsDashboard
+      summary: Counts by workflow and kind, inbox, trash, redirects, recent audit, sitemap.
       tags:
       - cms
       security:

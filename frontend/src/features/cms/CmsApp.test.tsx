@@ -115,4 +115,15 @@ describe('CMS', () => {
     expect(await screen.findByText('121')).toBeTruthy();
     expect(calls).toContain('/cms/sitemap/rebuild');
   });
+  it('opens on the dashboard with counts for the role', async () => {
+    mockApi({
+      '/cms/session': session,
+      '/cms/dashboard': { dashboard: { workflow: { draft: 4, published: 9 }, byKind: { ashiq: { draft: 4, published: 9 } }, newInbox: 2, trash: null, redirects: null, recentAudit: [] } },
+    });
+    renderWithApp(cmsRoutes, { route: '/cms' });
+    expect(await screen.findByRole('heading', { name: 'Bu gün nə gözləyir' })).toBeTruthy();
+    const inbox = screen.getByRole('link', { name: /Yeni təqdimatlar/ });
+    expect(inbox.textContent).toContain('2');
+    expect(screen.queryByRole('link', { name: /Zibil qutusu/ })?.closest('.cms-tiles')).toBeFalsy();
+  });
 });

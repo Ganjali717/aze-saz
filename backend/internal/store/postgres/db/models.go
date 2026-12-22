@@ -301,6 +301,13 @@ type Session struct {
 	ExpiresAt  time.Time
 }
 
+type SiteSetting struct {
+	Key        string
+	Value      []byte
+	UpdatedAt  time.Time
+	ActorEmail string
+}
+
 type Source struct {
 	Kind       string
 	ID         string

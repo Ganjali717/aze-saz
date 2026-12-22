@@ -455,3 +455,16 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - Redirects accept site paths only. A full address — even of this site — is refused: `//host` and `https://…` would make the manager an open redirect.
 - The table stays flat: a new target that is itself redirected is followed to its end, and redirects pointing at the moved path are re-pointed. Loops are refused.
 - Sitemap: cached 10 minutes on the server; «Yenidən qur» rebuilds it now. noindex pages are left out.
+
+## M3 extended — site settings and dashboard (Dev, 2026-12-22)
+
+- One table `site_settings` (key → JSON object, keys fixed by a CHECK: site, menu, footer, topbar, home, texts, pages) carries A3–A6. Values are validated in package cms; the database only guarantees a known key and an object.
+- Settings are super_admin only (new action `settings`). Security policy and secrets are deliberately not settings.
+- Maintenance answers 503 for pages only; the CMS stays open, so an editor can always switch it off.
+- «Kontaktlar» on «Əlaqə» is filled from the settings, as in the prototype («Əlavə olunacaq» until set).
+- **[Dev, ждёт Ganjali]** Two additions the prototype does not draw:
+  - the announcement strip under the header (existing note colours: gold for info, pomegranate for warning);
+  - social profiles as extra rows of the «Kontaktlar» panel.
+  
+  Both appear only when an admin fills them in.
+- The CMS now opens on «Panel» (dashboard) instead of «Materiallar».

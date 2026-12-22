@@ -1,3 +1,4 @@
+import { SiteSettingsForm } from './SiteSettingsForm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
@@ -10,7 +11,12 @@ export function SettingsPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const q = useQuery({ queryKey: cmsKeys.featured, queryFn: () => cms<Featured>('GET', '/cms/featured') });
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
-  return <FeaturedForm initial={q.data} editable={canPublish(user.role)} />;
+  return (
+    <>
+      {user.role === 'super_admin' && <SiteSettingsForm />}
+      <FeaturedForm initial={q.data} editable={canPublish(user.role)} />
+    </>
+  );
 }
 
 function FeaturedForm({ initial, editable }: { initial: Featured; editable: boolean }) {

@@ -606,3 +606,39 @@
     background: var(--parch);
   }
 }
+
+/* Announcement banner and maintenance page (CMS «Ayarlar», M3 extended) */
+.site-banner {
+  background: #f3e5c8;
+  color: #5a421a;
+  border-bottom: 1px solid var(--gold2);
+  font-size: 0.875rem;
+}
+.site-banner.warning {
+  background: #f6e1dc;
+  color: #6e2522;
+  border-bottom-color: var(--pom2);
+}
+.site-banner .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  padding-block: 10px;
+}
+.site-banner a {
+  color: inherit;
+  font-weight: 700;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.maintenance {
+  padding-block: 80px;
+  max-width: 720px;
+}
+.maintenance h1 {
+  font-family: var(--serif);
+  font-size: clamp(2rem, 5vw, 3rem);
+  margin: 0 0 16px;
+}
