@@ -20,8 +20,8 @@ async function post(path: string, body: unknown) {
     body: JSON.stringify(body),
   });
   if (!res.ok) {
-    const e = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText);
+    const e = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string; baseUrl?: string } };
+    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText, e.error?.baseUrl);
   }
 }
 

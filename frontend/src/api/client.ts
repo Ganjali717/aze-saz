@@ -5,6 +5,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** bad_origin: the address the portal must be opened at. */
+    readonly baseUrl?: string,
   ) {
     super(message);
     this.name = 'ApiError';
@@ -12,7 +14,7 @@ export class ApiError extends Error {
 }
 
 interface ErrorEnvelope {
-  error?: { code?: string; message?: string };
+  error?: { code?: string; message?: string; baseUrl?: string };
 }
 
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {

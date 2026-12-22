@@ -638,6 +638,7 @@ export const az = {
   'cms.login.wrong': 'E-poçt, parol və ya kod yanlışdır.',
   'cms.login.locked': 'Çox sayda uğursuz cəhd. Bir az sonra yenidən cəhd edin.',
   'cms.login.failed': 'Giriş alınmadı. Bir az sonra yenidən cəhd edin.',
+  'cms.login.badOrigin': 'Bu ünvandan giriş mümkün deyil. Portalı {url} ünvanında açın.',
   'cms.login.hint': 'Hesabları yalnız baş administrator yaradır. Kod Google Authenticator və ya Aegis tətbiqindədir.',
 
   // Public forms (M3) — prototype v2 «Material təqdim et», «Əlaqə forması»

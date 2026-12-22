@@ -548,3 +548,23 @@ func wrongPassword() string {
 	s, _ := auth.NewToken()
 	return s
 }
+
+// A login from another address (SSH tunnel, raw IP) is still refused, and
+// the answer names the portal's own address for the login page.
+func TestSecurityLoginBadOriginNamesBaseURL(t *testing.T) {
+	e := newCMSEnv(t)
+	for _, origin := range []string{"http://staging.example:8080", "http://127.0.0.1:8080"} {
+		req := httptest.NewRequest("POST", "/api/v1/cms/login", strings.NewReader(`{"email":"a@b.c","password":"x","code":"000000"}`))
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		e.h.ServeHTTP(rec, req)
+		var body struct {
+			Error struct{ Code, BaseURL string } `json:"error"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		if rec.Code != http.StatusForbidden || body.Error.Code != "bad_origin" || body.Error.BaseURL != testOrigin || rec.Header().Get("Set-Cookie") != "" {
+			t.Errorf("%s: %d %s", origin, rec.Code, rec.Body)
+		}
+	}
+}

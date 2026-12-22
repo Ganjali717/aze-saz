@@ -110,7 +110,7 @@ export function csrfToken() {
 }
 
 interface ErrorEnvelope {
-  error?: { code?: string; message?: string };
+  error?: { code?: string; message?: string; baseUrl?: string };
 }
 
 export async function cms<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -126,7 +126,7 @@ export async function cms<T>(method: string, path: string, body?: unknown): Prom
   if (res.status === 204) return undefined as T;
   if (!res.ok) {
     const e = (await res.json().catch(() => ({}))) as ErrorEnvelope;
-    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText);
+    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText, e.error?.baseUrl);
   }
   return (await res.json()) as T;
 }

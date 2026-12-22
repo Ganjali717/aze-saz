@@ -132,7 +132,7 @@ func (a *api) cmsServe(rt CMSRoute, w http.ResponseWriter, r *http.Request) {
 	}
 	mutating := r.Method != http.MethodGet && r.Method != http.MethodHead
 	if mutating && !a.originAllowed(r) {
-		writeError(w, http.StatusForbidden, "bad_origin", "request origin is not allowed")
+		writeBadOrigin(w, a.opts.BaseURL)
 		return
 	}
 	if rt.open {
