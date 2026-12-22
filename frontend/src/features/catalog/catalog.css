@@ -956,7 +956,7 @@ mark {
   .abc:hover:not(:disabled) {
     border-color: var(--gold);
   }
-  .facet-opt:hover:not(:disabled) {
+  .facet-opt:hover:not(:disabled):not(.on) {
     background: var(--parch);
   }
   .btn.light:hover {
