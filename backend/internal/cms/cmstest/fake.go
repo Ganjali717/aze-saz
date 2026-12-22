@@ -65,6 +65,25 @@ func (r *Repo) CreateUser(_ context.Context, email, hash string, sealed []byte, 
 	return id, nil
 }
 
+// UpsertDemoUser implements cms.DemoAccounts.
+func (r *Repo) UpsertDemoUser(_ context.Context, email, hash string, sealed []byte, role cms.Role) (created, skipped bool, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for id, u := range r.users {
+		if strings.EqualFold(u.Email, email) {
+			if !u.IsDemo {
+				return false, true, nil
+			}
+			u.PasswordHash, u.TOTPSealed, u.Role, u.Active, u.FailedLogins, u.LockedUntil = hash, sealed, role, true, 0, nil
+			r.users[id] = u
+			return false, false, nil
+		}
+	}
+	id := r.id()
+	r.users[id] = cms.User{ID: id, Email: email, PasswordHash: hash, TOTPSealed: sealed, Role: role, Active: true, IsDemo: true, CreatedAt: time.Now()}
+	return true, false, nil
+}
+
 func (r *Repo) UserByEmail(_ context.Context, email string) (cms.User, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -91,7 +110,7 @@ func (r *Repo) ListUsers(context.Context) ([]cms.UserInfo, error) {
 	defer r.mu.Unlock()
 	var out []cms.UserInfo
 	for _, u := range r.users {
-		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active})
+		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active, IsDemo: u.IsDemo})
 	}
 	return out, nil
 }

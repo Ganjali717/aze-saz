@@ -241,3 +241,11 @@ CI-джоба `memory` (свежая база, после прогрева и о
   - Lighthouse упал по performance 52–77 при пороге 0.9: CPU песочницы медленнее раннера GitHub (benchmarkIndex 560–1070). Сам порог не менялся.
   - Стадия stack упала, потому что я параллельно запустил compose из другого worktree (у compose один project name). На CI это проверяется джобами `full`.
 - `scripts/merge-green.sh` — мерж только при зелёном GitHub CI.
+## Тестовые пользователи для локальной разработки — PR —
+
+- Миграция 00008 (`users.is_demo`); `cms.EnsureDemoUser` / `DemoTOTPCode` / `SetDemoLogin`; `api dev users|totp|creds`; генерация в `dev-env.sh/.ps1`; вызов из `api-run.sh`; бейдж «Demo» в CMS.
+- Тесты:
+  - вход demo отклоняется без development и проходит в development;
+  - неверный код не принимается;
+  - код не выдаётся для реального аккаунта, реальный аккаунт не перезаписывается;
+  - `api dev …` отказывает в staging и production.

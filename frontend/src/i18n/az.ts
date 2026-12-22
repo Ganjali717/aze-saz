@@ -848,6 +848,8 @@ export const az = {
   'cms.menu': 'Menyu',
   'cms.close': 'Bağla',
   'cms.action.probe': 'Yoxlama',
+  'cms.users.demo': 'Demo',
+  'cms.users.demoHint': 'Lokal test istifadəçisi: yalnız development mühitində daxil ola bilər',
 } as const;
 
 export type MessageKey = keyof typeof az;

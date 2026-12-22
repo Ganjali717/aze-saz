@@ -542,3 +542,9 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Пакеты нужно сделать публичными (настройку делает Ganjali/EM); тогда серверу токен не нужен.
   - `scripts/check-prod-image.sh IMAGE api|worker` проверяет файлы через `docker export`: нет Node, не root, ELF нужной архитектуры; у api есть сайт, нет ffmpeg и shell; у worker есть ffmpeg.
   - Образ `ghcr.io/ganjali717/aze-saz:main` из #66 больше не обновляется.
+- **Тестовые пользователи для локальной разработки (EM по просьбе Ganjali, 22.12):** `demo-admin|science|content|media@goyce.local`, по одному на роль, с флагом `users.is_demo` (миграция 00008).
+  - Пароль (20 символов) и TOTP-секрет (base32) — случайные, `dev-env.*` пишет их в `.env`. Дефолтных паролей нет.
+  - Создаёт пользователей `api dev users` (запускается из `api-run.sh` после seed); операция идемпотентная, реальный аккаунт с тем же e-mail не трогается.
+  - TOTP не отключается: `api dev totp` печатает настоящий код и только для is_demo-пользователей.
+  - Вне development: `api dev …` отказывает, сервис отклоняет вход is_demo (`SetDemoLogin` включён только при `APP_ENV=development`).
+  - Это смягчает прежнее правило «первый admin — только через CLI» только для локального стека. Для staging и production правило в силе.

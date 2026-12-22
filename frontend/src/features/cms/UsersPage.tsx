@@ -39,7 +39,17 @@ export function UsersPage({ user }: { user: Principal }) {
           <tbody>
             {q.data?.items.map((u) => (
               <tr key={u.id}>
-                <td>{u.email}</td>
+                <td>
+                  {u.email}
+                  {u.isDemo && (
+                    <>
+                      {' '}
+                      <span className="badge demo" title={t('cms.users.demoHint')}>
+                        {t('cms.users.demo')}
+                      </span>
+                    </>
+                  )}
+                </td>
                 <td>
                   <select className="sel" aria-label={t('cms.users.role')} value={u.role} disabled={u.id === user.id} onChange={(e) => void update(u, e.target.value as Role, u.active)}>
                     {ROLES.map((r) => (

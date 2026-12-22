@@ -923,3 +923,7 @@ table.diff th[scope='row'] {
 .cms-root .meta {
   font-size: 12px;
 }
+.badge.demo {
+  background: #f3e3b8;
+  color: #6b4a00;
+}

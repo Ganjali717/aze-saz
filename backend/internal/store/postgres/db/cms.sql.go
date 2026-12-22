@@ -402,7 +402,7 @@ func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo
 FROM users ORDER BY email
 `
 
@@ -414,6 +414,7 @@ type ListUsersRow struct {
 	LockedUntil *time.Time
 	CreatedAt   time.Time
 	LastLoginAt *time.Time
+	IsDemo      bool
 }
 
 func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
@@ -433,6 +434,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 			&i.LockedUntil,
 			&i.CreatedAt,
 			&i.LastLoginAt,
+			&i.IsDemo,
 		); err != nil {
 			return nil, err
 		}
@@ -643,6 +645,42 @@ func (q *Queries) UpdateUserRole(ctx context.Context, arg UpdateUserRoleParams) 
 	return result.RowsAffected(), nil
 }
 
+const upsertDemoUser = `-- name: UpsertDemoUser :one
+INSERT INTO users (email, password_hash, totp_secret, role, is_demo)
+VALUES ($1, $2, $3, $4, true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = EXCLUDED.password_hash, totp_secret = EXCLUDED.totp_secret,
+    role = EXCLUDED.role, active = true, failed_logins = 0, locked_until = NULL
+WHERE users.is_demo
+RETURNING id, (xmax = 0) AS created
+`
+
+type UpsertDemoUserParams struct {
+	Email        string
+	PasswordHash string
+	TotpSecret   []byte
+	Role         string
+}
+
+type UpsertDemoUserRow struct {
+	ID      string
+	Created bool
+}
+
+// Local test users: created once, password and TOTP follow .env. A real
+// account with the same e-mail is never touched (is_demo stays false).
+func (q *Queries) UpsertDemoUser(ctx context.Context, arg UpsertDemoUserParams) (UpsertDemoUserRow, error) {
+	row := q.db.QueryRow(ctx, upsertDemoUser,
+		arg.Email,
+		arg.PasswordHash,
+		arg.TotpSecret,
+		arg.Role,
+	)
+	var i UpsertDemoUserRow
+	err := row.Scan(&i.ID, &i.Created)
+	return i, err
+}
+
 const upsertThrottle = `-- name: UpsertThrottle :exec
 INSERT INTO login_throttle (ip_key, failures, first_failure, locked_until)
 VALUES ($1, $2, $3, $4)
@@ -669,7 +707,7 @@ func (q *Queries) UpsertThrottle(ctx context.Context, arg UpsertThrottleParams) 
 
 const userByEmail = `-- name: UserByEmail :one
 SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
-       failed_logins, first_failure, locked_until, created_at, last_login_at
+       failed_logins, first_failure, locked_until, created_at, last_login_at, is_demo
 FROM users WHERE email = $1
 `
 
@@ -689,13 +727,14 @@ func (q *Queries) UserByEmail(ctx context.Context, email string) (User, error) {
 		&i.LockedUntil,
 		&i.CreatedAt,
 		&i.LastLoginAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
 
 const userByID = `-- name: UserByID :one
 SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
-       failed_logins, first_failure, locked_until, created_at, last_login_at
+       failed_logins, first_failure, locked_until, created_at, last_login_at, is_demo
 FROM users WHERE id = $1
 `
 
@@ -715,6 +754,7 @@ func (q *Queries) UserByID(ctx context.Context, id string) (User, error) {
 		&i.LockedUntil,
 		&i.CreatedAt,
 		&i.LastLoginAt,
+		&i.IsDemo,
 	)
 	return i, err
 }
