@@ -121,4 +121,8 @@ ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_ACCESS_KEY_ID
 ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging S3_SECRET_ACCESS_KEY
 ```
 Файл `/etc/goyce/staging/app.env` остаётся `640 root:deploy`: читать его должен пользователь `deploy` (docker compose), менять — только root.
-Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`.
+Имена бакетов и endpoint — не секреты, ставятся той же командой (без `-t`, значением из stdin):
+```bash
+ssh goyce-prod 'for kv in S3_BUCKET_PUBLIC=goyce-public-staging S3_BUCKET_PROTECTED=goyce-protected-staging S3_BUCKET_MASTERS=goyce-masters-staging; do echo "${kv#*=}" | sudo /usr/local/sbin/goyce-set-secret staging "${kv%%=*}"; done'
+```
+Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`; api при старте только проверяет бакеты (HeadBucket, `storage ready … created:false`) и не создаёт их.

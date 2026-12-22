@@ -67,7 +67,7 @@ else
 fi
 REL=$RELEASES/$SHA
 if [[ ! -d "$REL" ]]; then
-  mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data | tar -x -C "$REL.tmp"
+  mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data research/media | tar -x -C "$REL.tmp"
   # Public files from git; containers read them as their own non-root users
   # (postgres 70: initdb scripts, caddy 65534: Caddyfile). umask 027 would hide them.
   chmod -R a+rX "$REL.tmp"
@@ -119,6 +119,7 @@ fi
 
 compose "$REL" "$NEW" up -d --wait postgres || rollback "postgres not healthy"
 compose "$REL" "$NEW" run --rm migrate || rollback "migrations failed"
+compose "$REL" "$NEW" run --rm media-init || rollback "media volume init failed"
 if [[ "$ENV" == staging ]]; then
   # Research drafts (idempotent: existing items are matched, not duplicated).
   # A failed import does not block the deploy; the log says why.
