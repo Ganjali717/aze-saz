@@ -58,7 +58,7 @@ jobs:
               fi ;;
           esac
           if [ "$full" = true ] || [ "$EVENT" = push ]; then win=true; fi
-          if [ "$full" = true ] || [ "$EVENT" = push ]; then stack=true; fi
+          if [ "$full" = true ]; then stack=true; fi
           if [ "$code" = true ]; then data=true; fi
           echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "win=$win" >> "$GITHUB_OUTPUT"; echo "stack=$stack" >> "$GITHUB_OUTPUT"
           echo "code=$code data=$data full=$full"
@@ -382,7 +382,7 @@ jobs:
   # by digest from main and the daily schedule; PRs only build and check.
   image:
     needs: changes
-    if: needs.changes.outputs.stack == 'true'
+    if: needs.changes.outputs.stack == 'true' || github.event_name == 'push'
     strategy:
       fail-fast: false
       matrix:
@@ -430,7 +430,7 @@ jobs:
 
   image-manifest:
     needs: [changes, image]
-    if: needs.changes.outputs.stack == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
