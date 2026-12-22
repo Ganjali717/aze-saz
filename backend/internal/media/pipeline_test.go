@@ -56,7 +56,7 @@ func setup(t *testing.T) (*media.Pipeline, *storage.Fake, *repo, string) {
 	q := t.TempDir()
 	st := storage.NewFake()
 	r := &repo{files: map[string][]domain.MediaFile{}, jobs: map[string]string{}}
-	return &media.Pipeline{Store: st, Repo: r, Quarantine: q, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}, st, r, q
+	return &media.Pipeline{Store: st, Buckets: testBuckets, Repo: r, Quarantine: q, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}, st, r, q
 }
 
 func roles(fs []domain.MediaFile) string {
@@ -79,7 +79,7 @@ func TestPipelineAudioVideoImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Type != media.TypeAudio || roles(res.Files) != "original:goyce-masters,audio:goyce-public" {
+	if res.Type != media.TypeAudio || roles(res.Files) != "original:t-masters,audio:t-public" {
 		t.Fatalf("audio: %s %s", res.Type, roles(res.Files))
 	}
 	if len(res.Files[1].Peaks) != 400 || res.Files[1].DurationSec < 2.5 {
@@ -93,7 +93,7 @@ func TestPipelineAudioVideoImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if roles(res.Files) != "original:goyce-masters,hls:goyce-protected,poster:goyce-protected" {
+	if roles(res.Files) != "original:t-masters,hls:t-protected,poster:t-protected" {
 		t.Fatalf("video: %s", roles(res.Files))
 	}
 	var segs int
@@ -113,7 +113,7 @@ func TestPipelineAudioVideoImage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(roles(res.Files), "image:goyce-public") {
+	if !strings.Contains(roles(res.Files), "image:t-public") {
 		t.Fatalf("image: %s", roles(res.Files))
 	}
 	for _, f := range res.Files {
@@ -134,11 +134,11 @@ func TestPipelineRestrictedKeepsMasterOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if roles(res.Files) != "original:goyce-masters" {
+	if roles(res.Files) != "original:t-masters" {
 		t.Fatalf("restricted: %s", roles(res.Files))
 	}
 	for _, k := range st.Keys() {
-		if !strings.HasPrefix(k, storage.BucketMasters+"/") {
+		if !strings.HasPrefix(k, testBuckets.Masters+"/") {
 			t.Fatalf("restricted object outside masters: %s", k)
 		}
 	}

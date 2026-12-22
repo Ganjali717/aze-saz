@@ -18,11 +18,11 @@ func TestURLsByRights(t *testing.T) {
 	secret := []byte(strings.Repeat("k", 32))
 	now := time.Unix(1_900_000_000, 0)
 	files := map[string][]domain.MediaFile{
-		"open":  {{Role: "original", Bucket: storage.BucketMasters, Key: "m/a/original.wav"}, {Role: "audio", Bucket: storage.BucketPublic, Key: "m/a/audio.m4a"}},
-		"pro":   {{Role: "original", Bucket: storage.BucketMasters, Key: "m/b/original.mp4"}, {Role: "hls", Bucket: storage.BucketProtected, Key: "m/b/hls/master.m3u8"}},
-		"restr": {{Role: "original", Bucket: storage.BucketMasters, Key: "m/c/original.wav"}, {Role: "audio", Bucket: storage.BucketPublic, Key: "m/c/audio.m4a"}},
+		"open":  {{Role: "original", Bucket: testBuckets.Masters, Key: "m/a/original.wav"}, {Role: "audio", Bucket: testBuckets.Public, Key: "m/a/audio.m4a"}},
+		"pro":   {{Role: "original", Bucket: testBuckets.Masters, Key: "m/b/original.mp4"}, {Role: "hls", Bucket: testBuckets.Protected, Key: "m/b/hls/master.m3u8"}},
+		"restr": {{Role: "original", Bucket: testBuckets.Masters, Key: "m/c/original.wav"}, {Role: "audio", Bucket: testBuckets.Public, Key: "m/c/audio.m4a"}},
 	}
-	u := media.URLs{PublicBase: "https://cdn.example", SignedBase: "https://media.example", Secret: secret, Now: func() time.Time { return now },
+	u := media.URLs{PublicBase: "https://cdn.example", SignedBase: "https://media.example", Secret: secret, Buckets: testBuckets, Now: func() time.Time { return now },
 		Files: func(context.Context, []string) (map[string][]domain.MediaFile, error) { return files, nil }}
 	items := []domain.MediaAsset{
 		{ID: "open", Editorial: domain.Editorial{Rights: domain.RightsOpen}},
@@ -53,3 +53,7 @@ func TestURLsByRights(t *testing.T) {
 		}
 	}
 }
+
+// testBuckets are deliberately not the default names: the code must take
+// bucket names from configuration only.
+var testBuckets = storage.Names{Public: "t-public", Protected: "t-protected", Masters: "t-masters"}

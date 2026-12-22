@@ -87,6 +87,8 @@ func (f *Fake) PresignGet(_ context.Context, bucket, key string, ttl time.Durati
 
 func (f *Fake) EnsureBuckets(context.Context, []string) error { return nil }
 
+func (f *Fake) CheckBuckets(context.Context, []string) error { return nil }
+
 func (f *Fake) SetCORS(context.Context, string, []string) error { return nil }
 
 // Keys lists stored "bucket/key" names (tests).

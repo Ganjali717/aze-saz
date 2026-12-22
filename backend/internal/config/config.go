@@ -69,15 +69,19 @@ type Config struct {
 	DevDemoTOTPSecret string // DEV_DEMO_TOTP_SECRET (base32)
 	// Media (M3.5). S3 with a configurable endpoint (dev: SeaweedFS,
 	// production: R2). Keys and the HMAC secret are never logged.
-	S3Endpoint      string // S3_ENDPOINT
-	S3Region        string // S3_REGION (R2: auto)
-	S3AccessKey     string // S3_ACCESS_KEY_ID
-	S3SecretKey     string // S3_SECRET_ACCESS_KEY
-	QuarantineDir   string // QUARANTINE_DIR, never served
-	MediaPublicBase string // MEDIA_PUBLIC_BASE: URL prefix of goyce-public
-	MediaSignedBase string // MEDIA_SIGNED_BASE: origin of signed portal_only URLs
-	MediaHMACSecret string // MEDIA_HMAC_SECRET (base64url, ≥ 32 bytes)
-	ClamdAddr       string // CLAMD_ADDR, host:port of clamd (optional)
+	S3Endpoint  string // S3_ENDPOINT
+	S3Region    string // S3_REGION (R2: auto)
+	S3AccessKey string // S3_ACCESS_KEY_ID
+	S3SecretKey string // S3_SECRET_ACCESS_KEY
+	// Buckets by rights; staging has its own (goyce-*-staging).
+	S3BucketPublic    string // S3_BUCKET_PUBLIC
+	S3BucketProtected string // S3_BUCKET_PROTECTED
+	S3BucketMasters   string // S3_BUCKET_MASTERS
+	QuarantineDir     string // QUARANTINE_DIR, never served
+	MediaPublicBase   string // MEDIA_PUBLIC_BASE: URL prefix of the public bucket
+	MediaSignedBase   string // MEDIA_SIGNED_BASE: origin of signed portal_only URLs
+	MediaHMACSecret   string // MEDIA_HMAC_SECRET (base64url, ≥ 32 bytes)
+	ClamdAddr         string // CLAMD_ADDR, host:port of clamd (optional)
 	// ScanDir: shared directory of the host scan helper (SCAN_DIR; wins
 	// over CLAMD_ADDR). Neither set: PDFs wait as «scanning» (fail-closed).
 	ScanDir string
@@ -161,6 +165,9 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")
 	cfg.S3AccessKey = valueOr(lookup, "S3_ACCESS_KEY_ID", "")
 	cfg.S3SecretKey = valueOr(lookup, "S3_SECRET_ACCESS_KEY", "")
+	cfg.S3BucketPublic = valueOr(lookup, "S3_BUCKET_PUBLIC", "goyce-public")
+	cfg.S3BucketProtected = valueOr(lookup, "S3_BUCKET_PROTECTED", "goyce-protected")
+	cfg.S3BucketMasters = valueOr(lookup, "S3_BUCKET_MASTERS", "goyce-masters")
 	cfg.QuarantineDir = valueOr(lookup, "QUARANTINE_DIR", cfg.MediaDir+"/quarantine")
 	cfg.MediaPublicBase = valueOr(lookup, "MEDIA_PUBLIC_BASE", "")
 	cfg.MediaSignedBase = valueOr(lookup, "MEDIA_SIGNED_BASE", "")
@@ -171,7 +178,32 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	if cfg.Env == EnvProduction && cfg.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required when APP_ENV=production")
 	}
+	if err := validateBuckets(cfg.S3BucketPublic, cfg.S3BucketProtected, cfg.S3BucketMasters); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
+}
+
+// validateBuckets accepts S3 bucket names (3–63 of a-z 0-9 . -) and refuses
+// a bucket used for two purposes: masters must never share the public one.
+func validateBuckets(names ...string) error {
+	seen := map[string]bool{}
+	for _, n := range names {
+		ok := len(n) >= 3 && len(n) <= 63
+		for _, r := range n {
+			if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-' || r == '.') {
+				ok = false
+			}
+		}
+		if !ok {
+			return fmt.Errorf("config: S3 bucket name %q is not valid (3–63 characters a-z 0-9 . -)", n)
+		}
+		if seen[n] {
+			return fmt.Errorf("config: S3 bucket %q is used for two purposes", n)
+		}
+		seen[n] = true
+	}
+	return nil
 }
 
 func validateBaseURL(raw string) error {

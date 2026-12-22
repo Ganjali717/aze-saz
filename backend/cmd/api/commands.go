@@ -36,7 +36,7 @@ const usage = `usage:
   api user create --email EMAIL --role super_admin
                       create a CMS editor (DATABASE_URL, AUTH_KEY); see "api user" for more
   api cleanup         delete form submissions older than 12 months
-  api storage init    create the buckets (S3_ENDPOINT…); development also sets CORS
+  api storage init    development: create the buckets and CORS; staging/production: check them only
   api media ingest --file F --slug S --title T [--rights open] [--license …] [--author …] [--source-url …]
                       queue a file for the media pipeline as a media item
   api media demo      queue the demo media (Commons files + generated «Nümunə» samples; dev only)

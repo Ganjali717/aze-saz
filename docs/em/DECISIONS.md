@@ -609,3 +609,13 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 
 - **Глоссарий EN/RU утверждён (Ganjali, 22.12):** RU aşıq → «ашуг» (1 ашуг / 2 ашуга / 5 ашугов); EN aşıq → «ashiq» (как в списке ЮНЕСКО «Art of Azerbaijani Ashiq»); EN ustad → «ustad», при первом упоминании на странице — «ustad (master)» (`{g:ustad.first}`); EN Göyçə → «Goycha». Единственный источник терминов — `frontend/src/i18n/glossary.ts`.
 - **Лимиты времени CI (EM, 22.12):** «≤ 30 мин» — для джоб, которые идут на каждом PR. Для memory (только `full` и по расписанию, до 32 мин) подтверждён лимит 45 мин.
+- **Бакеты из конфигурации, staging fail-fast (EM/Infra, 22.12):** имена бакетов задают `S3_BUCKET_PUBLIC`, `S3_BUCKET_PROTECTED` и `S3_BUCKET_MASTERS`.
+  - По умолчанию: `goyce-public`, `goyce-protected`, `goyce-masters`. На staging используются `goyce-*-staging`.
+  - Значения по умолчанию есть только в `internal/config`. Тест `TestNoBucketNameInCode` проверяет, что больше нигде в коде имён нет.
+  - Config проверяет имена: 3–63 символа a-z 0-9 . -, все три разные.
+  - `api storage init` (и `api start`):
+    - в development создаёт бакеты и ставит CORS на публичный;
+    - в staging и production только делает HeadBucket всех трёх и ничего не создаёт;
+    - нет бакета или доступа → понятная ошибка и выход;
+    - CORS в staging и production настраивает Infra.
+  - Тест: `TestStorageInitCreatesBucketsOnlyInDevelopment`.

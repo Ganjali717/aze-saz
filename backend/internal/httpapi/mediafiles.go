@@ -23,6 +23,7 @@ import (
 // MediaOptions wires the media pipeline into the API (M3.5).
 type MediaOptions struct {
 	Store      storage.Store
+	Buckets    storage.Names
 	Secret     []byte // MEDIA_HMAC_SECRET
 	Quarantine string // QUARANTINE_DIR
 	// ServeSigned makes the API verify goyce-media-v1 paths itself under
@@ -68,7 +69,7 @@ func (a *api) serveSigned(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	body, info, err := m.Store.Get(r.Context(), storage.BucketProtected, key, r.Header.Get("Range"))
+	body, info, err := m.Store.Get(r.Context(), m.Buckets.Protected, key, r.Header.Get("Range"))
 	if errors.Is(err, storage.ErrNotFound) {
 		http.Error(w, "not found", http.StatusNotFound)
 		return

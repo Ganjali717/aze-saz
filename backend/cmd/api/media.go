@@ -71,9 +71,9 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 		repo:     repo,
 		content:  postgres.New(pool),
 		secret:   secret,
-		pipeline: &media.Pipeline{Store: st, Repo: repo, Scanner: scanner, Quarantine: cfg.QuarantineDir, Logger: logger},
+		pipeline: &media.Pipeline{Store: st, Buckets: buckets(cfg), Repo: repo, Scanner: scanner, Quarantine: cfg.QuarantineDir, Logger: logger},
 	}
-	m.urls = media.URLs{PublicBase: cfg.MediaPublicBase, SignedBase: cfg.MediaSignedBase, Secret: secret, Now: time.Now, Files: repo.Files}
+	m.urls = media.URLs{PublicBase: cfg.MediaPublicBase, SignedBase: cfg.MediaSignedBase, Secret: secret, Buckets: buckets(cfg), Now: time.Now, Files: repo.Files}
 	logger.Info("media pipeline", "s3_endpoint", cfg.S3Endpoint, "virus_scan", scanMode, "signed_urls", len(secret) > 0)
 	return m, nil
 }
@@ -92,7 +92,7 @@ func (m *mediaStack) item(ctx context.Context, id string) (domain.MediaAsset, er
 // options for the HTTP layer.
 func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
 	return &httpapi.MediaOptions{
-		Store: m.store, Secret: m.secret, Quarantine: cfg.QuarantineDir,
+		Store: m.store, Buckets: buckets(cfg), Secret: m.secret, Quarantine: cfg.QuarantineDir,
 		ServeSigned: cfg.Env == config.EnvDevelopment && len(m.secret) > 0,
 		Enqueue: func(ctx context.Context, id, name, orig string) error {
 			if _, err := m.item(ctx, id); err != nil {
@@ -188,8 +188,15 @@ func (m *mediaStack) catalog(c *service.Catalog) *service.Catalog {
 	return c.WithMediaFiles(m.urls.For)
 }
 
-// storageInit creates the buckets and, in development, lets the dev site
-// read goyce-public from the browser (CORS).
+// buckets are the bucket names from configuration (S3_BUCKET_*).
+func buckets(cfg config.Config) storage.Names {
+	return storage.Names{Public: cfg.S3BucketPublic, Protected: cfg.S3BucketProtected, Masters: cfg.S3BucketMasters}
+}
+
+// storageInit prepares the object store. Development creates the buckets
+// and lets the dev site read the public one from the browser (CORS).
+// Staging and production never create anything: Infra owns their buckets
+// and CORS, so a missing or inaccessible bucket stops the start (fail fast).
 func storageInit(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	if cfg.S3Endpoint == "" {
 		return errors.New("storage init: S3_ENDPOINT is not set")
@@ -198,25 +205,34 @@ func storageInit(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	if err != nil {
 		return err
 	}
+	return prepareStorage(ctx, st, cfg, logger, 30, 2*time.Second)
+}
+
+func prepareStorage(ctx context.Context, st storage.Store, cfg config.Config, logger *slog.Logger, tries int, wait time.Duration) error {
+	names := buckets(cfg).All()
+	if cfg.Env != config.EnvDevelopment {
+		if err := st.CheckBuckets(ctx, names); err != nil {
+			return fmt.Errorf("storage init (APP_ENV=%s): %w; the buckets are created by Infra, not by the API — check S3_BUCKET_* and the access key", cfg.Env, err)
+		}
+		logger.Info("storage ready", "buckets", strings.Join(names, ","), "created", false)
+		return nil
+	}
 	var lastErr error
-	for i := 0; i < 30; i++ { // the object store may still be starting
-		if lastErr = st.EnsureBuckets(ctx, storage.Buckets); lastErr == nil {
+	for i := 0; i < tries; i++ { // the object store may still be starting
+		if lastErr = st.EnsureBuckets(ctx, names); lastErr == nil {
 			break
 		}
-		time.Sleep(2 * time.Second)
+		time.Sleep(wait)
 	}
 	if lastErr != nil {
 		return lastErr
 	}
-	origins := []string{cfg.BaseURL}
-	if cfg.Env == config.EnvDevelopment {
-		// :8080 is the default `docker compose up` (API serves the site), :5173
-		// the Vite `dev` profile, :4173 the e2e run.
-		origins = append(origins, "http://localhost:8080", "http://127.0.0.1:8080", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173")
-	}
-	if err := st.SetCORS(ctx, storage.BucketPublic, origins); err != nil {
+	// :8080 is the default `docker compose up` (API serves the site), :5173
+	// the Vite `dev` profile, :4173 the e2e run.
+	origins := []string{cfg.BaseURL, "http://localhost:8080", "http://127.0.0.1:8080", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"}
+	if err := st.SetCORS(ctx, cfg.S3BucketPublic, origins); err != nil {
 		return err
 	}
-	logger.Info("storage ready", "buckets", strings.Join(storage.Buckets, ","))
+	logger.Info("storage ready", "buckets", strings.Join(names, ","), "created", true)
 	return nil
 }
