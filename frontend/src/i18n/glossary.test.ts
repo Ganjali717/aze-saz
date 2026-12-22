@@ -19,6 +19,6 @@ describe('glossary', () => {
     const ashiq = glossary.ashiq?.ru;
     if (!ashiq) throw new Error('no ashiq');
     const form = (n: number) => ashiq[ru.select(n) as 'one'];
-    expect([1, 2, 5, 21, 22, 25].map((n) => `${String(n)} ${form(n) ?? ''}`)).toEqual(['1 ашуг', '2 ашуга', '5 ашугов', '21 ашуг', '22 ашуга', '25 ашугов']);
+    expect([1, 2, 5, 21, 22, 25].map((n) => `${String(n)} ${form(n)}`)).toEqual(['1 ашуг', '2 ашуга', '5 ашугов', '21 ашуг', '22 ашуга', '25 ашугов']);
   });
 });
