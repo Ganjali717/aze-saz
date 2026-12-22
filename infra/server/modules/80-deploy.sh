@@ -41,5 +41,5 @@ else
   done
   CADDY_IMAGE=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' "$INFRA_DIR/../compose/edge.yml")
   out=$(DEPLOY_USER=$DEPLOY_USER CADDY_IMAGE=$CADDY_IMAGE /usr/local/sbin/goyce-secrets-init) || die "goyce-secrets-init failed"
-  while read -r line; do [[ -n "$line" ]] && changed "$line"; done <<<"$out"
+  while read -r line; do if [[ -n "$line" ]]; then changed "$line"; fi; done <<<"$out"
 fi
