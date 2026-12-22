@@ -397,3 +397,23 @@
     border-color: var(--gold);
   }
 }
+
+/* ---------- Empty and pending states (global: every page uses them) ---------- */
+/* Prototype v2: .empty{padding:50px;background:var(--paper);border:1px
+   dashed var(--line);border-radius:16px} — the paper background was
+   missing (D-005). */
+.empty {
+  padding: 50px 20px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r);
+  background: var(--paper);
+  text-align: center;
+  color: var(--muted);
+}
+/* Text the editors have not written yet: the same frame, less height. */
+.empty--pending {
+  padding: 28px 20px;
+}
+.empty > p {
+  margin: 0;
+}

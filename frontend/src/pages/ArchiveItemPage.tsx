@@ -11,6 +11,7 @@ import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
+import { Pending } from '../components/ui/Pending';
 
 export function ArchiveItemPage() {
   const { t, lang } = useI18n();
@@ -33,7 +34,7 @@ export function ArchiveItemPage() {
               <div className="archive-art art-parch pattern" aria-hidden="true">
                 <span className="glyph">{a.glyph}</span>
               </div>
-              {a.description ? <div className="prose">{a.description}</div> : <p className="muted">{t('archive.descriptionPending')}</p>}
+              {a.description ? <div className="prose">{a.description}</div> : <Pending>{t('archive.descriptionPending')}</Pending>}
               <PrevNext prev={a.prev} next={a.next} to={paths.archiveItem} label={t('archive.prevNext')} />
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>

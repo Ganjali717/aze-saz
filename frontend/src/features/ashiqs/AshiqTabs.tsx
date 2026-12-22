@@ -10,6 +10,7 @@ import { useLabels } from '../../lib/labels';
 import { useSubList } from '../catalog/api';
 import { MediaCard } from '../media/MediaCard';
 import { PublicationCard } from '../library/PublicationCard';
+import { Pending } from '../../components/ui/Pending';
 
 export type AshiqTab = 'bio' | 'havalar' | 'seirler' | 'media' | 'nesrler' | 'menbeler';
 
@@ -149,6 +150,6 @@ export function AshiqTabContent({ tab, ashiq }: { tab: AshiqTab; ashiq: AshiqDet
     case 'menbeler':
       return <SourcesList path={`/ashiqs/${slug}/sources`} />;
     default:
-      return ashiq.bio ? <div className="prose">{ashiq.bio}</div> : <p className="muted">{t('profile.bioPending')}</p>;
+      return ashiq.bio ? <div className="prose">{ashiq.bio}</div> : <Pending>{t('profile.bioPending')}</Pending>;
   }
 }

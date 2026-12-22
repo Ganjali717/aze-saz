@@ -10,6 +10,7 @@ import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
+import { Pending } from '../components/ui/Pending';
 
 // Bibliographic record. The full text is never linked here: files arrive
 // with the media pipeline (M3.5) and only for rights that allow it.
@@ -33,7 +34,7 @@ export function PublicationPage() {
           <div className="wrap prof">
             <div className="prof-main">
               <h2>{t('library.abstract')}</h2>
-              {p.abstract ? <div className="prose">{p.abstract}</div> : <p className="muted">{t('library.abstractPending')}</p>}
+              {p.abstract ? <div className="prose">{p.abstract}</div> : <Pending>{t('library.abstractPending')}</Pending>}
               <h2 className="h-gap">{t('profile.tab.sources')}</h2>
               <SourcesInline items={p.sources} />
             </div>
