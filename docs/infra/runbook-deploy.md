@@ -1,0 +1,96 @@
+# Runbook: деплой (I3)
+
+Как портал попадает на сервер и как это настроить с нуля. План — `PLAN.md` §8.3.
+
+## 0. Как устроено
+
+```
+push в main → CI собирает образы → ghcr.io/ganjali717/aze-saz-{api,worker}:sha-<12>
+          → deploy-staging (автоматически) ─┐
+тег vX.Y.Z → CI → :vX.Y.Z → deploy-prod (вручную, подтверждает Ganjali) ─┤
+                                                                         ▼
+   GitHub Actions → Tailscale (эфемерный узел tag:ci) → ssh deploy@goyce-prod
+   → goyce-deploy-gate <env> (forced command; окружение задаёт ключ)
+   → goyce-deploy: compose-файлы этого коммита → pull по digest → postgres
+     → миграции (отдельный контейнер, роль goyce_migrator) → api → health → иначе откат
+```
+
+| Что | Где на сервере |
+|---|---|
+| Стек окружения | `docker compose -p goyce-prod` / `goyce-staging` (`infra/compose/compose.yml`) |
+| Caddy для обоих окружений | `goyce-edge` (`infra/compose/edge.yml`), `127.0.0.1:8080` ← cloudflared |
+| Секреты | `/etc/goyce/<env>/db.env`, `/etc/goyce/<env>/app.env`, `/etc/goyce/edge.env` (640 root:deploy) — создаёт `goyce-secrets-init` случайными, не печатает |
+| Пароль staging (basic auth) | `sudo cat /etc/goyce/staging-basic-auth.txt` |
+| Ключи CI (публичные) | `/etc/goyce/deploy-ci-staging.pub`, `/etc/goyce/deploy-ci-prod.pub` |
+| Состояние | `/opt/goyce/deploy/<env>/current`, релизы — `/opt/goyce/deploy/releases/<sha>` |
+
+## 1. Настройка (один раз, ≈ 20 минут)
+
+### 1.1. Сервер
+```bash
+ssh ganjali@goyce-prod
+cd /opt/goyce/repo && sudo git pull -q
+sudo infra/server/bootstrap.sh 80-deploy     # скрипты, сети, секреты (created …)
+```
+
+### 1.2. Ключи деплоя — по одному на окружение
+На своём компьютере (не на сервере):
+```bash
+ssh-keygen -t ed25519 -N '' -C goyce-ci-staging -f goyce-ci-staging
+ssh-keygen -t ed25519 -N '' -C goyce-ci-prod    -f goyce-ci-prod
+gh secret set DEPLOY_SSH_KEY --env staging    --repo Ganjali717/aze-saz < goyce-ci-staging
+gh secret set DEPLOY_SSH_KEY --env production --repo Ganjali717/aze-saz < goyce-ci-prod
+cat goyce-ci-staging.pub goyce-ci-prod.pub     # публичные — их можно копировать
+```
+На сервере положить публичные части и применить:
+```bash
+echo 'ssh-ed25519 AAAA… goyce-ci-staging' | sudo tee /etc/goyce/deploy-ci-staging.pub
+echo 'ssh-ed25519 AAAA… goyce-ci-prod'    | sudo tee /etc/goyce/deploy-ci-prod.pub
+sudo /opt/goyce/repo/infra/server/bootstrap.sh 80-deploy
+```
+Затем **удалить приватные файлы** `goyce-ci-staging` и `goyce-ci-prod` с компьютера: они живут только в GitHub.
+
+### 1.3. Ключ хоста (known_hosts)
+На сервере:
+```bash
+ssh-keyscan -t ed25519 127.0.0.1 2>/dev/null | sed 's/^127.0.0.1/goyce-prod/'
+```
+Вывод (публичный) — в секрет `DEPLOY_KNOWN_HOSTS` обоих окружений (`gh secret set DEPLOY_KNOWN_HOSTS --env staging` и `--env production`).
+
+### 1.4. Tailscale для CI
+1. Админка Tailscale → **Settings → OAuth clients → Generate**: scope **Auth Keys: Write**, тег `tag:ci`.
+2. `TS_OAUTH_CLIENT_ID` и `TS_OAUTH_SECRET` → секреты обоих окружений.
+3. В ACL ограничить CI одним портом (вместо правила «всем ко всему»):
+   ```json
+   { "action": "accept", "src": ["tag:ci"], "dst": ["tag:server:22"] }
+   ```
+
+### 1.5. GitHub Environments
+Settings → Environments:
+- **staging**: Deployment branches — `main`. Variable `DEPLOY_HOST` = `goyce-prod`.
+- **production**: **Required reviewers — Ganjali**; Deployment branches and tags — только тег `v*`. Variable `DEPLOY_HOST` = `goyce-prod`.
+Секреты каждого: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`.
+
+### 1.6. Пакеты GHCR
+Профиль GitHub → Packages → `aze-saz-api` и `aze-saz-worker` → Package settings → Visibility: **Public**. Сервер тянет образы без логина.
+
+## 2. Каждый день
+
+| Задача | Как |
+|---|---|
+| Выкатить staging | merge в `main` → CI → `deploy-staging` сам |
+| Выкатить prod | `git tag v1.2.3 && git push origin v1.2.3` → дождаться CI → Actions → **deploy-prod** → Run workflow → Use workflow from: тег `v1.2.3` → подтвердить (Review deployments) |
+| Что сейчас запущено | `ssh ganjali@goyce-prod sudo -u deploy goyce-deploy prod status` |
+| Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
+| Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
+| Выкатить руками (без CI) | `sudo -u deploy goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
+| Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
+| R2 включить | `sudoedit /etc/goyce/<env>/app.env` → `S3_*`; со следующим деплоем стартует media-worker |
+
+## 3. Что проверяет `goyce-deploy`
+- окружение задаёт ключ (gate), команда — только `deploy <sha> <api-digest> <worker-digest>` и `status`;
+- staging — только коммиты из `main`, prod — только коммиты с тегом `vX.Y.Z`;
+- образы только по digest из `ghcr.io/ganjali717/aze-saz-*`;
+- compose-файлы берутся из этого же коммита (`git archive`), а не из рабочей копии;
+- миграции — до запуска нового api, под ролью с DDL; api работает под `goyce_app`;
+- нет health за 120 с → прежний релиз (по digest, перетягивается из GHCR при необходимости). **Миграции не откатываются** — Developer пишет их обратно совместимыми на один релиз.

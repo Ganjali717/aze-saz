@@ -1,0 +1,28 @@
+# Production: "Run workflow" from a vX.Y.Z tag. The job waits for Ganjali's
+# approval (Environment production, required reviewer); its secrets exist only there.
+name: deploy-prod
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: deploy-prod, cancel-in-progress: false }
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.g.outputs.tag }}
+    steps:
+      - id: g
+        env: { REF: "${{ github.ref }}", REF_NAME: "${{ github.ref_name }}" }
+        run: |
+          [[ "$REF" =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::run from a vX.Y.Z tag (got $REF)"; exit 1; }
+          echo "tag=$REF_NAME" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: guard
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: production
+      sha: ${{ github.sha }}
+      api_image: ghcr.io/ganjali717/aze-saz-api:${{ needs.guard.outputs.tag }}
+      worker_image: ghcr.io/ganjali717/aze-saz-worker:${{ needs.guard.outputs.tag }}
+    secrets: inherit

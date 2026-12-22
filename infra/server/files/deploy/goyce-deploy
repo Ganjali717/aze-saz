@@ -1,0 +1,131 @@
+#!/bin/bash
+# Deploys one environment from public GHCR by digest (PLAN §8.3).
+#   goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest>
+#   goyce-deploy <prod|staging> status
+# Runs as user deploy (docker group), also by hand: sudo -u deploy goyce-deploy ...
+# Steps: lock → release (compose files of that exact commit) → pull by digest →
+# postgres → migrations (separate container, migrator role) → up → health →
+# on failure: back to the previous release. Migrations are forward-only.
+# Managed by infra/server/modules/80-deploy.sh.
+set -euo pipefail
+umask 027
+
+REPO_URL=${GOYCE_REPO_URL:-https://github.com/Ganjali717/aze-saz.git}   # override: tests only
+MIRROR=/opt/goyce/deploy/mirror.git
+RELEASES=/opt/goyce/deploy/releases
+IMAGE_API=ghcr.io/ganjali717/aze-saz-api
+IMAGE_WORKER=ghcr.io/ganjali717/aze-saz-worker
+HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-120}
+
+log() { printf '[goyce-deploy %s] %s\n' "$ENV" "$*"; }
+die() { printf '[goyce-deploy %s] ERROR: %s\n' "$ENV" "$*" >&2; exit 1; }
+
+ENV=${1:-}
+[[ "$ENV" == prod || "$ENV" == staging ]] || { echo "usage: goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest> | status" >&2; exit 2; }
+STATE=/opt/goyce/deploy/$ENV
+mkdir -p "$STATE" "$RELEASES"
+
+compose() { # compose <release-dir> <images.env> args...
+  local rel=$1 images=$2; shift 2
+  local profiles=()
+  grep -qE '^S3_ENDPOINT=.+' "/etc/goyce/$ENV/app.env" && profiles=(--profile media)
+  docker compose -p "goyce-$ENV" -f "$rel/infra/compose/compose.yml" \
+    --env-file "$rel/infra/compose/env/$ENV.env" --env-file "/etc/goyce/$ENV/db.env" \
+    --env-file "$images" "${profiles[@]}" "$@"
+}
+edge() { # edge <release-dir> args...
+  local rel=$1; shift
+  docker compose -p goyce-edge -f "$rel/infra/compose/edge.yml" "$@"
+}
+
+if [[ "${2:-}" == status ]]; then
+  [[ -f "$STATE/current" ]] && cat "$STATE/current" || echo "no release yet"
+  docker ps --filter "label=com.docker.compose.project=goyce-$ENV" --format '{{.Names}}\t{{.Status}}'
+  exit 0
+fi
+
+[[ $# == 4 ]] || die "usage: goyce-deploy $ENV <git-sha> <api-digest> <worker-digest>"
+SHA=$2 API_DIGEST=$3 WORKER_DIGEST=$4
+[[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "git sha must be 40 hex characters"
+for d in "$API_DIGEST" "$WORKER_DIGEST"; do
+  [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || die "digest must be sha256:<64 hex>"
+done
+
+exec 9>"/opt/goyce/deploy/.lock"
+flock -w 600 9 || die "another deploy is running"
+
+# --- Release: compose files of exactly this commit, only from main or a v* tag --
+[[ -d "$MIRROR" ]] || git clone -q --mirror "$REPO_URL" "$MIRROR"
+git -C "$MIRROR" fetch -q --prune origin '+refs/heads/main:refs/heads/main' '+refs/tags/v*:refs/tags/v*'
+if [[ "$ENV" == prod ]]; then
+  grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$' <<<"$(git -C "$MIRROR" tag --points-at "$SHA")" \
+    || die "prod deploys only commits with a vX.Y.Z tag"
+else
+  git -C "$MIRROR" merge-base --is-ancestor "$SHA" main || die "staging deploys only commits on main"
+fi
+REL=$RELEASES/$SHA
+if [[ ! -d "$REL" ]]; then
+  mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init | tar -x -C "$REL.tmp"
+  mv "$REL.tmp" "$REL"
+fi
+
+NEW=$STATE/images.$SHA.env
+printf 'API_IMAGE=%s@%s\nWORKER_IMAGE=%s@%s\n' "$IMAGE_API" "$API_DIGEST" "$IMAGE_WORKER" "$WORKER_DIGEST" > "$NEW"
+PREV_REL="" PREV_IMAGES=""
+if [[ -f "$STATE/current" ]]; then
+  PREV_SHA=$(sed -n 's/^sha=//p' "$STATE/current")
+  PREV_REL=$RELEASES/$PREV_SHA PREV_IMAGES=$STATE/images.$PREV_SHA.env
+fi
+
+wait_healthy() {
+  local id deadline=$((SECONDS + HEALTH_TIMEOUT))
+  id=$(compose "$1" "$2" ps -q api)
+  [[ -n "$id" ]] || return 1
+  while (( SECONDS < deadline )); do
+    case "$(docker inspect -f '{{.State.Health.Status}}' "$id" 2>/dev/null)" in
+      healthy) return 0 ;;
+      unhealthy) return 1 ;;
+    esac
+    sleep 3
+  done
+  return 1
+}
+
+rollback() {
+  log "FAILED: $1"
+  if [[ -n "$PREV_REL" && -d "$PREV_REL" && -f "$PREV_IMAGES" ]]; then
+    log "rolling back to $(basename "$PREV_REL")"
+    compose "$PREV_REL" "$PREV_IMAGES" up -d --remove-orphans || true
+    if wait_healthy "$PREV_REL" "$PREV_IMAGES"; then log "rollback healthy"; else log "rollback NOT healthy — check by hand"; fi
+  else
+    log "no previous release to roll back to"
+  fi
+  die "deploy of $SHA failed: $1"
+}
+
+log "release $SHA, api $API_DIGEST"
+compose "$REL" "$NEW" config -q || die "compose config invalid (secrets files present?)"
+compose "$REL" "$NEW" pull -q --policy missing || die "pull failed (GHCR packages public? Docker Hub rate limit?)"
+
+# Edge: prod deploy always applies its Caddyfile; staging only starts Caddy if absent.
+if [[ "$ENV" == prod || -z "$(edge "$REL" ps -q caddy 2>/dev/null)" ]]; then
+  edge "$REL" up -d --pull missing || die "caddy did not start"
+fi
+
+compose "$REL" "$NEW" up -d --wait postgres || rollback "postgres not healthy"
+compose "$REL" "$NEW" run --rm migrate || rollback "migrations failed"
+compose "$REL" "$NEW" up -d --remove-orphans || rollback "compose up failed"
+wait_healthy "$REL" "$NEW" || rollback "api not healthy within ${HEALTH_TIMEOUT}s"
+
+printf 'sha=%s\napi=%s\nworker=%s\ndeployed_at=%s\n' "$SHA" "$API_DIGEST" "$WORKER_DIGEST" "$(date -u +%FT%TZ)" > "$STATE/current"
+log "healthy — $SHA is live"
+
+# Housekeeping: keep the last 5 releases per environment; unused images are
+# removed (a rollback pulls its digest again from GHCR).
+find "$STATE" -maxdepth 1 -name 'images.*.env' -printf '%T@ %p\n' | sort -rn | tail -n +6 | cut -d' ' -f2- | while read -r f; do
+  s=${f##*/images.}; s=${s%.env}
+  rm -f "$f"
+  # A release dir is shared by both environments: keep it while either still lists it.
+  if ! compgen -G "/opt/goyce/deploy/*/images.$s.env" >/dev/null; then rm -rf "${RELEASES:?}/$s"; fi
+done
+docker image prune -f >/dev/null || true

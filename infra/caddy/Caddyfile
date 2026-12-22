@@ -1,0 +1,58 @@
+# Edge of goycheashig.az: behind Cloudflare Tunnel (TLS ends at Cloudflare).
+# Hosts and the staging password hash come from /etc/goyce/edge.env:
+#   PROD_HOST, STAGING_HOST, STAGING_USER, STAGING_PASS_HASH (bcrypt, from goyce-secrets-init)
+# Media origins in the CSP: MEDIA_PUBLIC_ORIGIN (cdn.*), MEDIA_SIGNED_ORIGIN (media.*).
+{
+	admin off
+	auto_https off
+	persist_config off
+	servers {
+		# Only cloudflared on this host connects; it sets CF-Connecting-IP,
+		# which the api trusts (TRUSTED_PROXY=cloudflare).
+		trusted_proxies static 127.0.0.1/32 ::1/128
+	}
+	log {
+		output stdout
+		format json
+	}
+}
+
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self'; img-src 'self' data: blob: {$MEDIA_PUBLIC_ORIGIN} {$MEDIA_SIGNED_ORIGIN}; media-src 'self' blob: {$MEDIA_PUBLIC_ORIGIN} {$MEDIA_SIGNED_ORIGIN}; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+		-Via
+	}
+}
+
+:8080 {
+	# Liveness of Caddy itself (container healthcheck), no upstream.
+	handle /__caddy_health {
+		respond "ok" 200
+	}
+
+	@prod host {$PROD_HOST}
+	handle @prod {
+		import security_headers
+		reverse_proxy api-prod:8080
+	}
+
+	@staging host {$STAGING_HOST}
+	handle @staging {
+		import security_headers
+		header X-Robots-Tag "noindex, nofollow"
+		basic_auth {
+			{$STAGING_USER} {$STAGING_PASS_HASH}
+		}
+		reverse_proxy api-staging:8080
+	}
+
+	handle {
+		respond 404
+	}
+}
