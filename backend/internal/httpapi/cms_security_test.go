@@ -233,6 +233,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/trash/{kind}/{id}/restore":              "/cms/trash/ashiq/ashiq-x/restore",
 		"/cms/trash/{kind}/{id}":                      "/cms/trash/ashiq/ashiq-x",
 		"/cms/redirects/{id}":                         "/cms/redirects/99",
+		"/cms/settings/{key}":                         "/cms/settings/menu",
 	}
 	// What each route needs; "" = any signed-in editor.
 	need := map[string]cms.Action{
@@ -253,6 +254,8 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/settings/site":                           cms.ActSettings,
 		"PUT /cms/settings/site":                           cms.ActSettings,
 		"GET /cms/dashboard":                               cms.ActRead,
+		"GET /cms/settings/{key}":                          cms.ActSettings,
+		"PUT /cms/settings/{key}":                          cms.ActSettings,
 		"PUT /cms/items/{kind}/{id}/relations":             "edit",
 		"PUT /cms/featured":                                cms.ActFeatured,
 		"GET /cms/audit":                                   cms.ActAudit,

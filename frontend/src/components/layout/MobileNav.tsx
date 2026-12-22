@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import type { NavSection, NavSectionId } from '../../features/nav/navModel';
+import type { NavSection } from '../../features/nav/navModel';
 import { HeaderSearch } from '../../features/search/HeaderSearch';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { SubLink } from './SubLink';
+import { NavTo, SubLink } from './SubLink';
 
 // Full-screen menu below 1240px. Escape closes it; focus moves to the close
 // button on open and back to the burger on close (handled by Header).
@@ -18,7 +18,7 @@ export function MobileNav({
   onClose,
 }: {
   nav: NavSection[];
-  active: NavSectionId | null;
+  active: string | null;
   open: boolean;
   onClose: () => void;
 }) {
@@ -61,10 +61,10 @@ export function MobileNav({
       </Link>
       {nav.map((s) => (
         <details key={s.id} open={s.id === active}>
-          <summary aria-current={s.id === active ? 'true' : undefined}>{t(s.label)}</summary>
-          <Link className="sub-link sub-link--all" to={s.to} onClick={onClose}>
-            {t(s.label)} →
-          </Link>
+          <summary aria-current={s.id === active ? 'true' : undefined}>{s.text ?? t(s.label)}</summary>
+          <NavTo className="sub-link sub-link--all" to={s.to} onClick={onClose}>
+            {s.text ?? t(s.label)} →
+          </NavTo>
           {s.links.map((l) => (
             <SubLink key={l.to + String(l.disabled)} link={l} onNavigate={onClose} />
           ))}

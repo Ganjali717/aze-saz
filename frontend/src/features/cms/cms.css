@@ -629,3 +629,12 @@ table.diff th[scope='row'] {
 .cms-dash > * {
   min-width: 0; /* the table scrolls inside its region, not the page */
 }
+
+/* Menu editor (M3 extended) */
+.cms-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.cms-l10n { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 10px; }
+.cms-link-row { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.cms-links { display: grid; gap: 8px; }
+.cms-menu-section { display: grid; gap: 10px; border: 1px solid var(--line); border-radius: var(--r); padding: 14px; }
+.cms-builtin-links { display: grid; gap: 4px; }
+.cms-builtin-links code { font-size: 0.75rem; color: var(--muted); }

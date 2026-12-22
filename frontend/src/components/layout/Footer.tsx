@@ -2,21 +2,41 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
+import { useSite } from '../../api/site';
+import { pick, type FooterDoc } from '../../features/nav/applyMenu';
 import { BrandLink } from './BrandLink';
+import { NavTo } from './SubLink';
 
 const YEAR = 2026; // launch year of the portal; the © line does not follow the clock
 
 export function Footer() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { credit } = brand;
+  // Editors' footer (CMS «Menyu»): about text and link columns replace the
+  // built-in ones when set.
+  const doc = useSite()?.extra.footer as FooterDoc | undefined;
+  const cols = doc?.columns?.length ? doc.columns : null;
   return (
     <footer className="site-footer">
       <div className="wrap">
         <div className="fgrid">
           <div>
             <BrandLink onDark />
-            <p className="footer-about">{t('footer.about')}</p>
+            <p className="footer-about">{doc?.about ? pick(doc.about, lang) : t('footer.about')}</p>
           </div>
+          {cols
+            ? cols.map((c, i) => (
+                <nav key={i} aria-labelledby={`f-col-${i}`}>
+                  <h2 id={`f-col-${i}`}>{pick(c.title, lang)}</h2>
+                  {c.links.map((l) => (
+                    <NavTo key={l.to} to={l.to}>
+                      {pick(l.label, lang)}
+                    </NavTo>
+                  ))}
+                </nav>
+              ))
+            : (
+              <>
           <nav aria-labelledby="f-heritage">
             <h2 id="f-heritage">{t('footer.heritage')}</h2>
             <Link to={paths.ashiqs()}>{t('footer.ashiqs')}</Link>
@@ -41,6 +61,8 @@ export function Footer() {
             <Link to={paths.about('teqdim')}>{t('nav.about.teqdim')}</Link>
             <Link to={paths.about('huquq')}>{t('nav.about.huquq')}</Link>
           </nav>
+              </>
+            )}
         </div>
         <div className="fbottom">
           <span>

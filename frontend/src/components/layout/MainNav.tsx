@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import type { NavSection, NavSectionId } from '../../features/nav/navModel';
+import { useLocation } from 'react-router-dom';
+import type { NavSection } from '../../features/nav/navModel';
 import { useI18n } from '../../i18n/context';
-import { SubLink } from './SubLink';
+import { NavTo, SubLink } from './SubLink';
 
 const NO_HOVER = '(hover: none)';
 
@@ -11,10 +11,10 @@ const NO_HOVER = '(hover: none)';
 // On touch screens (no hover, e.g. a tablet in landscape) the first tap on
 // a section opens its menu and the second follows the link; a tap outside
 // or Escape closes it (EM M2.9 rule 3).
-export function MainNav({ nav, active }: { nav: NavSection[]; active: NavSectionId | null }) {
+export function MainNav({ nav, active }: { nav: NavSection[]; active: string | null }) {
   const { t } = useI18n();
   const { pathname } = useLocation();
-  const [opened, setOpened] = useState<{ id: NavSectionId; at: string } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; at: string } | null>(null);
   const openId = opened?.at === pathname ? opened.id : null;
   const navRef = useRef<HTMLElement>(null);
 
@@ -42,7 +42,7 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: NavSection
           const cls = ['nav-item', s.id === active && 'on', s.id === openId && 'open'].filter(Boolean).join(' ');
           return (
             <li key={s.id} className={cls}>
-              <Link
+              <NavTo
                 to={s.to}
                 aria-current={s.id === active ? 'true' : undefined}
                 aria-expanded={mega ? s.id === openId : undefined}
@@ -52,13 +52,13 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: NavSection
                   setOpened({ id: s.id, at: pathname });
                 }}
               >
-                {t(s.label)}
+                {s.text ?? t(s.label)}
                 {mega && (
                   <span className="chev" aria-hidden="true">
                     ▼
                   </span>
                 )}
-              </Link>
+              </NavTo>
               {mega && (
                 <div className="mega">
                   {s.links.map((l) => (

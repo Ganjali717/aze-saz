@@ -217,3 +217,10 @@ Every CMS route except the sign-in answers 401 without a session; mutating route
 - `GET /cms/dashboard` (any editor) — counts by workflow and by kind; new inbox items, trash, redirects, the last 8 audit entries and the sitemap size only for roles that may see them.
 - Public `GET /site` — contacts, socials, the banner while active and not expired, maintenance, and the other public settings documents (`extra`: menu, footer, topbar, home, texts). Cached 30 s.
 - Maintenance: site pages answer 503 (`Retry-After`, `X-Robots-Tag: noindex`) and the SPA shows the message; `/cms`, files and `/api` stay open.
+
+## M3 extended — menu, footer, topbar
+
+- `GET|PUT /cms/settings/{key}` for `menu`, `footer`, `topbar` (`settings`: super_admin). Strict JSON (unknown fields refused); labels AZ required, EN/RU optional, plain text; links are site paths or https.
+- `menu.sections[]`: `{id, hidden?, label?, to?, hide?: [built-in link targets], add?: [{label, to}]}`; ids of the frontend nav model override built-in sections, other ids are custom sections (need label and link). Sections not listed keep their built-in place.
+- `footer`: `{about?, columns?: [{title, links}]}` replaces the built-in about text / columns; `topbar`: `{links?}` replaces the built-in links (the editors' sign-in link always stays).
+- Published to the site through `GET /site` → `extra.menu|footer|topbar`.
