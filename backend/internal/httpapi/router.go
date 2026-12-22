@@ -139,6 +139,18 @@ type api struct {
 	cms      *cms.Service
 	clientIP func(*http.Request) string
 	sitemaps sitemapCache
+	micros   []*microCache // public caches, emptied after every CMS change
+}
+
+// contentChanged empties every public cache after a CMS change: the site
+// shows the change at once; the 30 s TTL is only the fallback.
+func (a *api) contentChanged() {
+	for _, m := range a.micros {
+		m.purge()
+	}
+	a.sitemaps.mu.Lock()
+	a.sitemaps.xml = nil
+	a.sitemaps.mu.Unlock()
 }
 
 // New returns the root handler of the API with all middleware applied.
@@ -157,9 +169,12 @@ func New(opts Options) http.Handler {
 	var micro *microCache
 	if a.opts.PublicCacheTTL > 0 {
 		micro = newMicroCache(a.opts.PublicCacheTTL)
+		a.micros = append(a.micros, micro)
 		if a.opts.Web != nil {
 			// Site pages and files: per-route heads cost catalog lookups.
-			a.opts.Web = newMicroCache(a.opts.PublicCacheTTL).wrap(a.opts.Web)
+			web := newMicroCache(a.opts.PublicCacheTTL)
+			a.micros = append(a.micros, web)
+			a.opts.Web = web.wrap(a.opts.Web)
 		}
 	}
 	for _, rt := range Routes {
