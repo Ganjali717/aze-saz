@@ -1,0 +1,53 @@
+name: Release images
+
+# Production images on tags v* only (EM 2026-12-22, free tier): api
+# (distroless, ~30 MB) and worker (ffmpeg), linux/amd64 + linux/arm64, on
+# ubuntu-latest. Go cross-compiles; QEMU is used only for the worker's
+# apt-get on arm64. Images: ghcr.io/<repo>-api and ghcr.io/<repo>-worker.
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: QEMU for the worker's arm64 apt-get
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-user-static binfmt-support
+      - name: Build, check, push
+        env:
+          TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          base="ghcr.io/$(printf '%s' "$REPO" | tr '[:upper:]' '[:lower:]')"
+          docker buildx create --use --name goyce > /dev/null
+          for t in api worker; do
+            for a in amd64 arm64; do
+              docker buildx build --platform "linux/$a" -f docker/prod.Dockerfile --target "$t" \
+                --build-arg VERSION="$TAG" --load -t "goyce-$t:$a" .
+              sh scripts/check-prod-image.sh "goyce-$t:$a" "$t"
+            done
+          done
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          for t in api worker; do
+            docker buildx build --platform linux/amd64,linux/arm64 -f docker/prod.Dockerfile --target "$t" \
+              --build-arg VERSION="$TAG" --push -t "$base-$t:$TAG" -t "$base-$t:sha-${GITHUB_SHA::12}" .
+            docker buildx imagetools inspect "$base-$t:$TAG"
+          done

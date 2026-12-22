@@ -3,7 +3,8 @@ import { expect, test } from '@playwright/test';
 import { routes } from './routes';
 
 // axe-core, WCAG 2.x A and AA, at 375 and 1440 px: no violations (EM M2.9).
-for (const width of [375, 1440]) {
+// GitHub CI smoke (E2E_SMOKE=1, free tier): 1280 px only.
+for (const width of process.env.E2E_SMOKE ? [1280] : [375, 1440]) {
   test.describe(`axe ${String(width)} px`, () => {
     test.use({ viewport: { width, height: 900 } });
     for (const r of routes) {

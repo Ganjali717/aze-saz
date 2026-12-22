@@ -525,3 +525,23 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - В production `api-run.sh` делает только migrate → storage init → serve: seed и импорт research — только для локального стека.
   - Размер около 800 MB, почти всё — ffmpeg и его библиотеки. Можно уменьшить статическим ffmpeg — [Dev, ждёт EM].
   - Для Infra: сервер только тянет образ (`docker compose pull && up -d`). Нужны env `DB_HOST` и `DB_*_PASSWORD` (или DSN), `BASE_URL`, ключи S3/R2, `MEDIA_HMAC_SECRET`. Тома: `MEDIA_DIR` и `QUARANTINE_DIR` (см. `.env.example`). Пакет ghcr сейчас приватный, серверу нужен read-токен — либо сделать пакет публичным; решает Ganjali.
+
+- **GitHub Actions — только бесплатный лимит (EM, 22.12):** приватный репозиторий, 2000 Linux-минут в месяц; цель ≤1500.
+  - На GitHub остался один workflow `CI` из двух джоб на ubuntu-latest, без расписания и без запуска на push в main.
+    - `go`: gofmt, vet, unit и PostgreSQL-тесты, sqlc diff, migrate/seed/import, gitleaks, govulncheck, gosec, LF в `*.sh` и Dockerfile.
+    - `web`: npm audit, tsc, eslint, vitest, fonts, сборка, бюджет JS, Playwright smoke 1280 по всем маршрутам + axe.
+  - Изменения только в docs/ и `*.md` CI не запускают. Есть concurrency с cancel-in-progress и кэши Go, npm, Playwright и Go-инструментов.
+  - Удалены: `security.yml` (проверки переехали в `go`/`web`), windows-latest, ubuntu-24.04-arm, memory, полный Playwright, Lighthouse, k6, compose-admin и прогоны по расписанию.
+  - Тяжёлое — `scripts/ci-full.sh` в песочнице перед каждым мержем кода:
+    - LF и compose config всех профилей; Go и PG; фронт; Playwright всех ширин; Lighthouse;
+    - стек compose: создание админа, память, k6 10 мин, 200 VU;
+    - оба prod-образа.
+    Сводка публикуется комментарием в PR с маркером `<!-- ci-full sha=… status=… -->`.
+  - `scripts/merge-green.sh` мержит только при двух условиях: GitHub-проверки success или skipped, и для PR с кодом есть ci-full pass за последний коммит. Если GitHub не стартовал джобы из-за лимита, в PR пишется «GitHub CI недоступен: лимит» и решает ci-full. После обнуления минут лёгкий CI догоняется на main через workflow_dispatch.
+- **Образы (EM, 22.12; заменяет запись о prod-образе выше):** `docker/prod.Dockerfile` с двумя целями.
+  - `api` — distroless static, nonroot, ~30 MB, без shell, Node и ffmpeg. Точка входа `api start` (migrate → storage init → serve), HEALTHCHECK через `api health`.
+  - `worker` — debian-slim с ffmpeg, около 750 MB.
+  - Сборка: Go кросс-компилируется на `$BUILDPLATFORM` (`GOARCH=$TARGETARCH`), Vite тоже работает на платформе сборки. QEMU нужен только для `apt-get` воркера под arm64.
+  - Сборка и push только по тегам `v*` (`release.yml`, ubuntu-latest): `ghcr.io/ganjali717/aze-saz-api` и `ghcr.io/ganjali717/aze-saz-worker`, linux/amd64 + linux/arm64.
+  - `scripts/check-prod-image.sh IMAGE api|worker` проверяет файлы через `docker export`: нет Node, не root, ELF нужной архитектуры; у api есть сайт, нет ffmpeg и shell; у worker есть ffmpeg.
+  - Образ `ghcr.io/ganjali717/aze-saz:main` из #66 больше не обновляется.

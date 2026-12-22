@@ -19,6 +19,9 @@ import (
 const usage = `usage:
   api                 serve the HTTP API (same as "api serve")
   api serve
+  api start           production entrypoint: migrate up (if MIGRATE_DATABASE_URL), storage init
+                      (if S3_ENDPOINT), then serve — the api image has no shell
+  api health          exit 0 when the local API answers /api/v1/health (container healthcheck)
   api migrate up      apply all pending migrations   (MIGRATE_DATABASE_URL, role goyce_migrator)
   api migrate down    roll back the last migration
   api migrate status  print the schema version

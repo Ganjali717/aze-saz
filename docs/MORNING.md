@@ -174,6 +174,15 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 ## 5. Состояние
 
+> **GitHub Actions — только бесплатный лимит (решение EM 22.12).** В декабре минуты исчерпаны, и GitHub не стартует джобы («recent account payments have failed or your spending limit needs to be increased»). Платить и открывать репозиторий не будем.
+> Как работаем:
+> - на GitHub остался лёгкий CI из двух джоб;
+> - полные проверки идут в песочнице (`scripts/ci-full.sh`), сводка публикуется комментарием в PR;
+> - мерж — только через `scripts/merge-green.sh`;
+> - после обнуления минут лёгкий CI прогоняется на main вручную: Actions → CI → Run workflow.
+>
+> #67 (только docs) слит при незапущенных проверках, до появления этих правил.
+
 **22.12, после запуска на Windows — все 4 замечания закрыты:**
 
 1. CRLF: `.gitattributes` держит `.sh` и Dockerfile в LF; CI клонирует с `core.autocrlf=true` (#61).
@@ -269,7 +278,7 @@ Smoke 200 VU: p95 17 мс, 0 ошибок.
   - unit, линтеры, сканеры;
   - Playwright 375/1024/1440 + axe + тест heap.
 - PR только с docs/*.md запускает только Security.
-- Тяжёлые проверки (все ширины, Lighthouse, Windows, memory + k6, ~35 мин) — по метке `full` на PR в main, ежедневно в 02:17 UTC и вручную (Actions → CI → Run workflow).
+- Тяжёлые проверки (все ширины, Lighthouse, стек compose с созданием админа, memory + k6, prod-образы) запускаются не на GitHub, а `bash scripts/ci-full.sh --comment <PR>` в песочнице разработчика перед каждым мержем кода.
 
 **Не начато из нового задания EM:**
 
