@@ -10,7 +10,7 @@
 | ОС | **Rocky Linux 10**, **SELinux Enforcing**, часовой пояс UTC, NTP (chrony), swap 2 GB (метка `swapfile_t`) |
 | Вход | Только по SSH-ключу. Пользователь `ganjali` (группа `wheel`), root-вход и пароли выключены |
 | Пользователь `deploy` | Без sudo, группа `docker`. Ключ CI с forced command добавляется на I3 |
-| Сеть | **Hetzner Firewall** снаружи + **firewalld** на хосте: зона `public` без сервисов и портов (`ssh` — только на время первичной настройки), `tailscale0` — в зоне `trusted`. 80/443 закрыты: веб идёт через Cloudflare Tunnel (I2) |
+| Сеть | **Публичных входящих портов нет** (с 22.12.2026). **Hetzner Firewall** снаружи (только ICMP) + **firewalld** на хосте: зона `public` без сервисов и портов (`ssh` — только на время первичной настройки), `tailscale0` — в зоне `trusted`. 80/443 закрыты: веб идёт через Cloudflare Tunnel (I2) |
 | Защита | fail2ban (sshd, recidive; баны через firewalld), **dnf-automatic** (только security-обновления, ежедневно в 04:30 UTC, перезагрузка только когда нужна), sysctl-hardening, journald ≤ 500 MB |
 | Docker | Docker CE + Compose v2 из репозитория Docker для RHEL (ключ проверяется по отпечатку), `container-selinux`, `selinux-enabled`. Логи ротируются (10 MB × 5); порты по умолчанию публикуются только на 127.0.0.1; `no-new-privileges`, `live-restore` |
 | Tailscale, cloudflared | Из RPM-репозиториев производителей (ключи по отпечатку). cloudflared — systemd-юнит `goyce-cloudflared` от отдельного пользователя, стартует после I2 |

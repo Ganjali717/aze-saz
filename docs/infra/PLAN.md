@@ -125,7 +125,7 @@ docs/infra/
 - [ ] **IP сервера** Ganjali передаёт Infra напрямую. **В репозиторий, issues, PR и коммиты IP не попадает** (репозиторий публичный); в документах — `<SERVER_IP>`.
 - [ ] **Hetzner Firewall** (Console → Firewalls → Create → применить к серверу):
   - [x] этап 1 (настройка, уже создан): Inbound — `TCP 22` и `ICMP`; Outbound — по умолчанию (всё разрешено);
-  - этап 2 (после проверки входа через Tailscale, runbook-server §1.5): **удалить правило `TCP 22`**, ICMP можно оставить — других входящих нет. Tailscale работает через исходящие соединения (NAT traversal или DERP), Cloudflare Tunnel — тоже исходящий.
+  - [x] этап 2 (22.12.2026, после проверки входа через Tailscale): правило `TCP 22` удалено. **Публичных входящих портов нет**: Hetzner Firewall пропускает только ICMP, firewalld в зоне `public` — ничего. Вход — только `ganjali@goyce-prod` через tailnet; CI — через эфемерный узел `tag:ci` — других входящих нет. Tailscale работает через исходящие соединения (NAT traversal или DERP), Cloudflare Tunnel — тоже исходящий.
 - [ ] 2FA в Hetzner Console, recovery-коды — в менеджер паролей (4.6).
 - [ ] Резервные копии Hetzner (Backups, +20 %) — **не включаем**: бэкапы данных делает restic (8.4), а сервер пересоздаётся из `infra/server` за час.
 
@@ -232,6 +232,7 @@ docs/infra/
 - **cloudflared — на хосте** (RPM, systemd-юнит `goyce-cloudflared`, отдельный пользователь, `NoNewPrivileges`, `ProtectSystem=strict`), а не в контейнере: обновляется через dnf-automatic вместе с системой.
 - **Порядок закрытия SSH:** вход по ключу на публичный 22 → `tailscale up` → вход по tailnet → `SSH_PUBLIC=0` → порт 22 снаружи закрыт. Модуль файрвола откажется закрывать 22, если нет установленной SSH-сессии с адреса tailnet: так исключается потеря доступа.
 - **Два слоя файрвола без конфликта:** снаружи — **Hetzner Firewall** (после настройки — только ICMP), на хосте — **firewalld**: зона `public` по умолчанию без сервисов и портов (только `ssh`, пока `SSH_PUBLIC=1`; `cockpit` и `dhcpv6-client` убраны), интерфейс `tailscale0` — в зоне `trusted`. Правила Hetzner применяются до сервера, firewalld — на сервере; они не пересекаются, поэтому порт открыт, только если его разрешают оба слоя. fail2ban банит через firewalld (`fail2ban-firewalld`).
+- **sshd слушает все интерфейсы, а не только `tailscale0`** (решение Infra, EM оставил на усмотрение). Снаружи порт 22 уже закрыт двумя слоями (Hetzner Firewall и firewalld). `ListenAddress <tailnet-IP>` добавил бы зависимость старта sshd от tailscaled: при сбое Tailscale или смене адреса sshd не поднялся бы и на консоли Hetzner остался бы только вход root без пароля. Риск потери доступа выше выгоды.
 - **Arm64:** скрипты не зависят от архитектуры (`$basearch` в репозиториях); Docker, Tailscale, cloudflared, restic и clamav есть под aarch64; образы api и worker собираются multi-arch. Контейнеры публикуют порты только на `127.0.0.1` (`daemon.json` `"ip"`), поэтому Docker не открывает порты наружу в обход firewalld.
 - Bash, а не Ansible: один сервер, без control node и коллекций, а bash проще передать заказчику (ТЗ §20.10).
 - **Пользователи (одобрено EM):** `ganjali` — администратор, группа `wheel` (sudo), вход по своему ключу через tailnet; `deploy` — **без sudo**, группа `docker`, ключ CI с `restrict,command=` (только `deploy`, `status`). Root-вход и пароли выключены. Это заменяет исходный пункт брифа «пользователь deploy с sudo».
@@ -560,7 +561,7 @@ NS зоны (выданы Cloudflare 21.12.2026, прописаны у реги�
 
 ### 14.1. Принято и внесено
 - Сервер **Hetzner CAX11** (Arm64, 2 vCPU, 4 GB, 40 GB, `fsn1`), **Rocky Linux 10** — §4.3, §7, §8.1, `runbook-server.md`, `infra/server/`. Сервер пересоздаётся с SSH-ключом Ganjali; IP Ganjali передаёт напрямую, в репозиторий IP не пишем.
-- **Hetzner Firewall** (уже создан): входящие — 22/tcp и ICMP; 22 закрывается после проверки Tailscale. На хосте — firewalld (§8.1).
+- **Hetzner Firewall `firewall-1`:** входящие — **только ICMP** (22/tcp удалён 22.12 после проверки входа через Tailscale). **Публичных входящих портов нет.** На хосте — firewalld (§8.1).
 - **Вариант C:** медиа — **R2** (как было: `cdn.*` custom domain, Worker `media.*` + HMAC, HLS, presign для restricted); бэкапы — **restic → B2** (ключ без `deleteFiles`, prune только Ganjali) — §4.4, §6, §8.4, `runbook-backup-restore.md`.
 - **Деплой:** Environment `production` с обязательным подтверждением Ganjali; `docker compose pull` по digest из публичного GHCR — §8.3, §5.
 - **Память:** бюджет EM, ClamAV ≤ 1,5 GB через helper на хосте, swap 2 GB, staging 320 MB — §7.1.
