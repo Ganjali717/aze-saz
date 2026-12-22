@@ -36,7 +36,7 @@ export function CmsTopbar({ user, drawer, menuOpen, onMenu, onSearch, onLogout }
       </button>
       <div className="cms-top-end">
         <a href={paths.home()} target="_blank" rel="noopener" className="cms-tosite">
-          {t('cms.toSite')} <span aria-hidden="true">↗</span>
+          <span className="lbl">{t('cms.toSite')}</span> <span aria-hidden="true">↗</span>
           <span className="sr-only"> {t('cms.newTab')}</span>
         </a>
         {features.languages.length > 1 && (
