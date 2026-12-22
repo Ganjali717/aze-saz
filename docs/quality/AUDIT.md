@@ -16,6 +16,7 @@ Severity: critical · high · medium · low.
 |---|---|---|---|---|
 | A-001 | low | `features/poems/PoemCard.tsx`, `features/havas/HavaTabs.tsx` | «Hava::» with a double colon: `profile.sungTo` already ends with «:». Visible on /seirler, poem cards, notations of a hava. | fixed in #76, test `PoemCard.test.tsx` |
 | A-002 | low | `features/catalog/catalog.css` (`content-visibility: auto; contain-intrinsic-size: auto 280px`) | The placeholder height (280 px) did not match the real cards: measured 336–366 px at 375/1440 and 374–486 px at 1024. The page height jumped by up to ~18 % while scrolling (scrollbar thumb jumps); full-page screenshots caught unrendered cards. Already visible cards did not move (the browser keeps them). | fixed (EM decision: keep content-visibility, real height: `auto 340px`, `auto 420px` at 768–1279); test `e2e/scroll-shift.pw.ts` (/seirler, /ashiqlar, /havalar × 375/1024/1440: visible cards move 0 px, page height changes ≤ 5 %; the old CSS fails it); snapshot harness made deterministic (BASELINE.md) |
+| A-003 | medium | `features/cms/AuditPage.tsx` | Nested interactive content (WCAG 4.1.2): a link to the material inside `<summary>` of an audit entry. A screen reader reads a button that contains a link; clicking the link also toggles the entry. Found by axe on /cms/audit (not covered before: axe ran only on public routes). | fixed: the link moved into the entry body; test `e2e/cms-axe.pw.ts` (axe on all 10 CMS sections at 375/1440 with a stubbed API; failed on audit before) |
 
 ## Go analyzers (main `99ca9c9`)
 
@@ -40,7 +41,23 @@ No critical or high findings from the analyzers.
 
 ## Still to do in the audit
 
-- TS: eslint strict-type-checked + jsx-a11y, knip; axe on every route at 320/375.
 - Manual pass: endpoints (validation, role matrix, pagination, transactions, EXPLAIN); CMS scenarios (double click, slow network, back/refresh); research import data; ASVS L2; mobile 320/375.
 - Every test set ×3 (flaky tests). memory.pw.ts: the cause was a race (the click came before the button rendered; fixed in #72, 3/3 green locally).
 - REPORT.md at the end.
+
+## TS analyzers (main `037a434`)
+
+- **tsc strict, eslint strict-type-checked + react-hooks:** already in CI with `--max-warnings=0`, 0 messages.
+- **eslint-plugin-jsx-a11y (strict)** was run once with a separate config (the plugin does not declare support for ESLint 10, so `--legacy-peer-deps`; not added to the project). 20 messages:
+
+| Rule | n | Verdict |
+|---|---|---|
+| no-noninteractive-tabindex | 7 | Not a bug. `tabindex=0` on `role=region` table wrappers and on a tabpanel: axe requires focusable scrollable regions; the WAI-ARIA tabs pattern. |
+| no-noninteractive-element-interactions / no-static-element-interactions | 4 | Not a bug. `onKeyDown` on dialogs (focus trap, Esc) and closing on a backdrop click; Esc and a close button exist. |
+| interactive-supports-focus (tablist) | 2 | False positive: the tabs are focusable (roving tabindex), not the tablist. |
+| click-events-have-key-events, no-noninteractive-element-to-interactive-role (CmsSearch) | 4 | Not a bug. Combobox pattern: keys go to the input (`aria-activedescendant`), options are clickable. |
+| no-autofocus (CmsSearch) | 1 | On purpose: focus moves into the modal search dialog when it opens. |
+| media-has-caption (audio, video) | 2 | **Remaining (content).** Video has no captions (WCAG 1.2.2). The media page shows a transcript, but there are no caption files yet; that needs a WebVTT step in the pipeline (a feature). → REPORT. |
+
+- **knip:** 11 unused exports, 5 unused exported types → dead code, REPORT. "Unused" `@fontsource/*` and `@lhci/cli` are false positives (used by `npm run fonts` and by CI through npx).
+- **axe:** public routes at 375/1440 already in CI (`a11y.pw.ts`). CMS sections behind the login were never checked → new `e2e/cms-axe.pw.ts`, which found A-003.

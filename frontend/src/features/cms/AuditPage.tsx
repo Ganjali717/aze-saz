@@ -40,15 +40,17 @@ export function AuditPage({ user }: { user: Principal }) {
           <details key={e.id}>
             <summary>
               <time dateTime={e.at}>{new Date(e.at).toLocaleString('az')}</time> · <b>{e.actor || <span className="nil">—</span>}</b> · {act(e.action)}
-              {e.entityKind && e.entityId && e.entityKind !== 'user' && e.entityKind !== 'submission' && e.entityKind !== 'featured' ? (
-                <>
-                  {' · '}
-                  <Link to={`${paths.cms()}/material/${e.entityKind}/${encodeURIComponent(e.entityId)}`}>{e.entityId}</Link>
-                </>
-              ) : e.entityId ? (
+              {/* Plain text here: a link inside <summary> is nested
+                  interactive content (audit A-003); it is in the body. */}
+              {e.entityId ? (
                 ` · ${e.entityId}`
               ) : null}
             </summary>
+            {e.entityKind && e.entityId && e.entityKind !== 'user' && e.entityKind !== 'submission' && e.entityKind !== 'featured' && (
+              <p>
+                <Link to={`${paths.cms()}/material/${e.entityKind}/${encodeURIComponent(e.entityId)}`}>{e.entityId}</Link>
+              </p>
+            )}
             <DiffView diff={e.diff} />
           </details>
         ))}
