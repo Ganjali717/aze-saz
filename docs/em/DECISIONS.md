@@ -581,3 +581,21 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - **CSP страниц сайта (22.12):** `web.CSP` — default/script 'self', для Turnstile `challenges.cloudflare.com`, `frame-src` youtube-nocookie и Turnstile, `img-src` плюс i.ytimg.com, origins медиа из `MEDIA_PUBLIC_BASE` и `MEDIA_SIGNED_BASE`, `object-src 'none'`, `frame-ancestors 'none'`.
   - `style-src` пока с `'unsafe-inline'`: его снимет nonce-работа из п.5.
   - Тесты: unit-тест политики и Playwright (заголовок есть, на ключевых страницах нет нарушений).
+
+- **ClamAV scan-dir, fail-closed (EM/Infra I3, 22.12):** в production нет clamd в сети и нет Docker-сокета в воркере.
+  - Воркер и хост-хелпер общаются через каталог `SCAN_DIR`.
+  - Контракт (`internal/media/scandir.go`):
+    - воркер пишет `in/.{id}.part`, затем атомарно переименовывает в `in/{id}`; `{id}` — 32 hex;
+    - хелпер (systemd path unit → одноразовый контейнер clamscan) сканирует, удаляет `in/{id}` и пишет `out/.{id}.json.part` → `out/{id}.json` с `{"status":"clean"|"infected"|"error","signature":"…"}`;
+    - воркер ждёт до 5 минут, читает и удаляет ответ; при таймауте удаляет `in/{id}`.
+  - Права: каталоги `in` и `out` должны быть доступны на запись и воркеру (uid 10001), и хелперу. Пути — на стороне Infra.
+  - Выбор сканера: `SCAN_DIR`, иначе `CLAMD_ADDR` (dev-профиль `scan`), иначе сканера нет.
+  - **Fail-closed:**
+    - нет сканера, нет ответа, ответ `error` или clamd недоступен → `ErrScanPending`;
+    - файл остаётся в карантине, задача получает статус `scanning` («Yoxlanılır»); ничего не сохраняется, не публикуется и не раздаётся; повтор через 10 минут (миграция 00009, `ClaimQueuedJob`);
+    - `infected` → `failed`, файл удаляется.
+    - PDF сканируется до любой записи в хранилище: оригинал в masters попадает только после «clean».
+  - Тесты: `TestScanFailClosed` (нет сканера, молчащий хелпер, infected, clean).
+- **Push образов в GHCR (I3, 22.12):** push теперь делает `buildx --push` (из того же кэша, `--provenance=false`) вместо `docker push` загруженного образа. На worker/arm64 тот путь дважды подряд дал «unknown blob».
+  - На push и на imagetools — 3 попытки с паузами 15 и 45 с.
+  - Smoke-тест повторяется один раз и только при сетевых ошибках curl (6/7/28/52/56).

@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ChangeEvent } from 'react';
 import { ApiError } from '../../api/client';
 import { useI18n } from '../../i18n/context';
+import { useLabel } from './msg';
 import { cms, csrfToken, type Principal } from './api';
 
 interface JobView {
@@ -14,13 +15,14 @@ interface JobView {
 // roles that may see restricted material (audited).
 export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
   const { t } = useI18n();
+  const lbl = useLabel();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const q = useQuery({
     queryKey: ['cms', 'media-job', id],
     queryFn: () => cms<JobView>('GET', `/cms/media/${encodeURIComponent(id)}/job`),
-    refetchInterval: (query) => (query.state.data?.job && ['queued', 'processing'].includes(query.state.data.job.status) ? 3000 : false),
+    refetchInterval: (query) => (query.state.data?.job && ['queued', 'processing'].includes(query.state.data.job.status) ? 3000 : query.state.data?.job?.status === 'scanning' ? 30000 : false),
   });
   const upload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -65,7 +67,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
       <h3>{t('cms.media.file')}</h3>
       {job && (
         <p className={job.status === 'failed' ? 'note pom' : 'note'}>
-          {t('cms.media.status')}: <b>{job.status}</b>
+          {t('cms.media.status')}: <b>{lbl(`cms.job.${job.status}`, job.status)}</b>
           {job.originalName ? ` · ${job.originalName}` : ''}
           {job.error ? ` — ${job.error}` : ''}
         </p>

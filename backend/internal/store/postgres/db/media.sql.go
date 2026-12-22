@@ -13,7 +13,9 @@ import (
 const claimQueuedJob = `-- name: ClaimQueuedJob :one
 UPDATE media_jobs SET status = 'processing', updated_at = now()
 WHERE media_id = (
-    SELECT media_id FROM media_jobs WHERE status = 'queued' ORDER BY updated_at FOR UPDATE SKIP LOCKED LIMIT 1
+    SELECT media_id FROM media_jobs
+    WHERE status = 'queued' OR (status = 'scanning' AND updated_at < now() - interval '10 minutes')
+    ORDER BY updated_at FOR UPDATE SKIP LOCKED LIMIT 1
 )
 RETURNING media_id, quarantine, original_name
 `
@@ -24,7 +26,8 @@ type ClaimQueuedJobRow struct {
 	OriginalName *string
 }
 
-// Takes the oldest queued job; SKIP LOCKED lets several workers run.
+// Takes the oldest queued job, or a job waiting for the virus scan for 10
+// minutes (retry); SKIP LOCKED lets several workers run.
 func (q *Queries) ClaimQueuedJob(ctx context.Context) (ClaimQueuedJobRow, error) {
 	row := q.db.QueryRow(ctx, claimQueuedJob)
 	var i ClaimQueuedJobRow

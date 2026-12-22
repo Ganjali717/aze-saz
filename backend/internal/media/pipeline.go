@@ -67,6 +67,15 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	}
 	defer func() {
 		_ = os.RemoveAll(work)
+		// Fail-closed (EM I3): a file the scanner has not cleared stays in
+		// the quarantine as «scanning» (Yoxlanılır) and is retried; nothing
+		// of it has been stored, published or served.
+		if errors.Is(err, ErrScanPending) {
+			if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, "scanning", publicError(err), filepath.Base(qfile), originalName); jerr != nil {
+				err = jerr
+			}
+			return
+		}
 		_ = os.Remove(src)
 		status, msg := "ready", ""
 		if err != nil {
@@ -82,6 +91,16 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	typ, format, err := Detect(src)
 	if err != nil {
 		return Result{}, err
+	}
+	// Files kept without re-encoding (PDF) are scanned before anything is
+	// stored. No scanner, no answer or a scanner error: ErrScanPending.
+	if typ == TypePDF {
+		if p.Scanner == nil {
+			return Result{}, fmt.Errorf("%w: no virus scanner configured", ErrScanPending)
+		}
+		if err := p.Scanner.Scan(ctx, src); err != nil {
+			return Result{}, err
+		}
 	}
 	probe := Probe{}
 	if typ != TypePDF {
@@ -135,12 +154,7 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 
 	switch typ {
 	case TypePDF:
-		if p.Scanner == nil {
-			return Result{}, errors.New("media: PDF needs the ClamAV scanner, which is not configured")
-		}
-		if err := p.Scanner.Scan(ctx, src); err != nil {
-			return Result{}, err
-		}
+		// Scanned above, before the original was stored.
 	case TypeAudio:
 		if web == "" {
 			break
@@ -226,6 +240,8 @@ func publicError(err error) string {
 		return "file type is not allowed"
 	case errors.Is(err, ErrInfected):
 		return "file failed the virus check"
+	case errors.Is(err, ErrScanPending):
+		return "waiting for the virus check"
 	}
 	s := err.Error()
 	if i := strings.Index(s, ":"); i > 0 && len(s) > 200 {
@@ -259,6 +275,10 @@ func putFile(ctx context.Context, st storage.Store, bucket, key, path, ct string
 	}
 	return info.Size(), st.Put(ctx, bucket, key, f, info.Size(), ct)
 }
+
+// ErrScanPending: the file could not be scanned yet (no scanner, no answer,
+// scanner error). It stays in the quarantine, status «scanning».
+var ErrScanPending = errors.New("media: virus scan pending")
 
 // ErrInfected is returned by a Scanner for a dangerous file.
 var ErrInfected = errors.New("media: virus scanner rejected the file")
