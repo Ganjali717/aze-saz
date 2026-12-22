@@ -486,3 +486,14 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - k6: p95 is a threshold of the 200-VU smoke run (3 s on shared CI runners). The 10-minute memory run gates on errors (<1 %), not latency, because k6 shares the runner's CPUs with the stack.
 - Public API answers and site pages go through a bounded LRU micro-cache: 30 s, ≤ 512 entries, ≤ 8 MB, ≤ 512 KB per entry, 200 answers only, key = URI + gzip. Concurrent misses for one key are coalesced. CMS edits show on the site within 30 s. The CMS API, search (rate-limited) and non-GET requests are never cached.
 - api `cpus: 2.0` (the target server has 4 vCPU).
+
+## CI economy (Dev, 2026-12-22, EM order)
+
+- Job `changes` decides what a run checks:
+  - docs-only or `*.md`-only PRs start no code job (only the Security workflow);
+  - `research/` starts backend and PostgreSQL (imported data);
+  - anything else starts the normal set.
+- Every PR runs: backend unit, PostgreSQL, frontend (lint, types, unit), S3 contract, Playwright at 375/1024/1440 with axe and the heap test, and the Security workflow.
+- `full` runs: on a PR to main with label `full`, daily at 02:17 UTC, or by hand (`workflow_dispatch`). They add Playwright at all 8 widths, Lighthouse, the Windows dev-env job and the memory job (k6). Thresholds unchanged.
+- `concurrency` with `cancel-in-progress` was already in place. Go and npm caches were already on; Playwright browsers are now cached by version.
+- A skipped job counts as passed for required checks. EM decides whether the `full` label is required before merging changes to compose, the media pipeline or performance code.
