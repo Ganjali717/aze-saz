@@ -154,6 +154,8 @@ stage stack stack
 stage image image
 
 status=pass; [ $failed -eq 0 ] || status=fail
+# A run with skipped stages never counts as a pass for merge-green.sh.
+if [ "$status" = pass ] && [ -n "$SKIP" ]; then status=partial; fi
 {
 	echo "<!-- ci-full sha=$SHA status=$status -->"
 	echo "### ci-full: $status"
