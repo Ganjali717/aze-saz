@@ -68,6 +68,9 @@ fi
 REL=$RELEASES/$SHA
 if [[ ! -d "$REL" ]]; then
   mkdir -p "$REL.tmp" && git -C "$MIRROR" archive "$SHA" infra/compose infra/caddy scripts/postgres-init | tar -x -C "$REL.tmp"
+  # Public files from git; containers read them as their own non-root users
+  # (postgres 70: initdb scripts, caddy 65534: Caddyfile). umask 027 would hide them.
+  chmod -R a+rX "$REL.tmp"
   mv "$REL.tmp" "$REL"
 fi
 
