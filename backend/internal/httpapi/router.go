@@ -69,6 +69,7 @@ var Routes = []Route{
 	{Method: "GET", Pattern: "/health", cache: cacheNone, handler: (*api).health},
 	{Method: "GET", Pattern: "/ready", cache: cacheNone, handler: (*api).ready},
 	{Method: "GET", Pattern: "/meta", handler: (*api).meta},
+	{Method: "GET", Pattern: "/site", handler: (*api).site},
 	{Method: "GET", Pattern: "/home", handler: (*api).home},
 
 	{Method: "GET", Pattern: "/ashiqs", handler: (*api).ashiqs},
@@ -187,6 +188,13 @@ func (a *api) fallback(w http.ResponseWriter, r *http.Request) {
 				http.Redirect(w, r, to, http.StatusMovedPermanently)
 				return
 			}
+		}
+		if a.maintenanceClosed(r) {
+			// The SPA shows the maintenance message from GET /site.
+			w.Header().Set("Retry-After", "3600")
+			w.Header().Set("X-Robots-Tag", "noindex")
+			a.opts.Web.ServeHTTP(&statusWriter{ResponseWriter: w, status: http.StatusServiceUnavailable}, r)
+			return
 		}
 		a.opts.Web.ServeHTTP(w, r)
 		return

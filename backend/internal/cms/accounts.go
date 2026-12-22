@@ -150,6 +150,8 @@ type Service struct {
 	seo       SEOStore // nil: no SEO overrides and redirects
 	redirects *redirectCache
 	seoCache  *seoCache
+	settings  SettingsStore // nil: no site settings, dashboard or /site
+	public    *publicCache
 	keys      auth.Keys
 	logger    *slog.Logger
 	now       func() time.Time

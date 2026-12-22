@@ -53,8 +53,8 @@ func TestRoutesMatchSpec(t *testing.T) {
 	if !slices.Equal(inSpec, inRouter) {
 		t.Fatalf("routes and openapi.yaml differ\nrouter: %v\nspec:   %v", inRouter, inSpec)
 	}
-	if len(inRouter) != 42+len(CMSRoutes)+len(FormRoutes) || len(Routes) != 42 {
-		t.Fatalf("M3 has %d routes, want 42 public + %d CMS + %d forms", len(inRouter), len(CMSRoutes), len(FormRoutes))
+	if len(inRouter) != 43+len(CMSRoutes)+len(FormRoutes) || len(Routes) != 43 {
+		t.Fatalf("M3 has %d routes, want 43 public + %d CMS + %d forms", len(inRouter), len(CMSRoutes), len(FormRoutes))
 	}
 }
 
@@ -70,7 +70,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 	h := newTestAPI(t, nil)
 
 	targets := []string{
-		"/health", "/ready", "/meta", "/home", "/lineage",
+		"/health", "/ready", "/meta", "/site", "/home", "/lineage",
 		"/ashiqs", "/ashiqs?role=ustad&limit=2", "/ashiqs/numune-asiq-1", "/ashiqs/numune-asiq-1/poems", "/ashiqs/numune-asiq-1/havas",
 		"/ashiqs/numune-asiq-1/media", "/ashiqs/numune-asiq-1/publications", "/ashiqs/numune-asiq-1/sources",
 		"/havas", "/havas/goyce-gulu", "/havas/goyce-gulu/recordings", "/havas/goyce-gulu/notations",

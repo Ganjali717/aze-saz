@@ -218,6 +218,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc := cms.NewService(repo, repo, repo, keys, logger)
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
+	svc.SetSettingsStore(repo)
 	return svc, nil
 }
 

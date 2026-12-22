@@ -210,3 +210,10 @@ Every CMS route except the sign-in answers 401 without a session; mutating route
 - `GET|POST /cms/redirects`, `DELETE /cms/redirects/{id}` — 301 manager (`seo`: super_admin, science_editor). Site paths only; chains are flattened, loops refused, `/api`, `/assets`, `/cms` cannot be redirected. A slug change adds its redirect by itself.
 - `GET /cms/sitemap`, `POST /cms/sitemap/rebuild` — URL count and build time; the sitemap is cached for 10 minutes.
 - Public: `GET|HEAD` of a redirected site path answers 301 (query kept); `/api` is never redirected.
+
+## M3 extended — site settings, dashboard
+
+- `GET|PUT /cms/settings/site` (`settings`: super_admin) — contacts, socials (known networks, https only), announcement banner (plain text, site path or https link, info/warning, optional end time), maintenance mode with a message. Login/TOTP policy, CSP, CORS, rate limits and secrets are not settings: they stay in env and code.
+- `GET /cms/dashboard` (any editor) — counts by workflow and by kind; new inbox items, trash, redirects, the last 8 audit entries and the sitemap size only for roles that may see them.
+- Public `GET /site` — contacts, socials, the banner while active and not expired, maintenance, and the other public settings documents (`extra`: menu, footer, topbar, home, texts). Cached 30 s.
+- Maintenance: site pages answer 503 (`Retry-After`, `X-Robots-Tag: noindex`) and the SPA shows the message; `/cms`, files and `/api` stay open.

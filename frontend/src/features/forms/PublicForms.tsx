@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import type { MessageKey } from '../../i18n/az';
+import { useSite } from '../../api/site';
 import { useI18n } from '../../i18n/context';
 import { Turnstile } from './Turnstile';
 import '../cms/cms.css';
@@ -230,14 +231,7 @@ export function ContactForm() {
       <aside>
         <div className="panel">
           <h4>{t('form.contacts')}</h4>
-          <div className="facts facts--one">
-            {(['form.contact.email', 'form.contact.phone', 'form.contact.address'] as const).map((k) => (
-              <div className="fact" key={k}>
-                <small>{t(k)}</small>
-                <span className="na">{t('form.contact.later')}</span>
-              </div>
-            ))}
-          </div>
+          <Contacts />
         </div>
       </aside>
       {s.done && <Done kind="contact" onClose={() => { s.setDone(false); }} />}
@@ -253,6 +247,36 @@ function Honeypot() {
         Website
         <input name="website" tabIndex={-1} autoComplete="off" />
       </label>
+    </div>
+  );
+}
+
+// «Kontaktlar»: values from the CMS settings; «Əlavə olunacaq» until set.
+function Contacts() {
+  const { t } = useI18n();
+  const site = useSite();
+  const c = site?.contacts;
+  const rows: [MessageKey, string | null | undefined, string | null][] = [
+    ['form.contact.email', c?.email, c?.email ? `mailto:${c.email}` : null],
+    ['form.contact.phone', c?.phone, c?.phone ? `tel:${c.phone.replace(/[^+0-9]/g, '')}` : null],
+    ['form.contact.address', c?.address, null],
+  ];
+  return (
+    <div className="facts facts--one">
+      {rows.map(([k, v, href]) => (
+        <div className="fact" key={k}>
+          <small>{t(k)}</small>
+          {v ? href ? <a href={href}>{v}</a> : <span>{v}</span> : <span className="na">{t('form.contact.later')}</span>}
+        </div>
+      ))}
+      {(site?.socials ?? []).map((s) => (
+        <div className="fact" key={s.url}>
+          <small>{t(`social.${s.network}` as MessageKey)}</small>
+          <a href={s.url} rel="noopener me" target="_blank">
+            {s.url.replace(/^https:\/\/(www\.)?/, '')}
+          </a>
+        </div>
+      ))}
     </div>
   );
 }

@@ -1,0 +1,98 @@
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { paths } from '../../app/paths';
+import { useI18n } from '../../i18n/context';
+import { cms, cmsKeys, type AuditEntry, type Principal, type Workflow } from './api';
+import { useLabel } from './msg';
+
+interface Dash {
+  dashboard: {
+    workflow: Partial<Record<Workflow, number>>;
+    byKind: Record<string, Partial<Record<Workflow, number>>>;
+    newInbox: number | null;
+    trash: number | null;
+    redirects: number | null;
+    recentAudit: AuditEntry[];
+  };
+  sitemap?: { urls: number; builtAt: string };
+}
+
+const FLOW: Workflow[] = ['draft', 'in_edit', 'in_review', 'approved', 'published', 'archived'];
+
+// «Panel»: what is waiting for whom, at a glance.
+export function DashboardPage({ user }: { user: Principal }) {
+  const { t } = useI18n();
+  const lbl = useLabel();
+  const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
+  if (q.isError) return <p className="note pom">{q.error.message}</p>;
+  if (!q.data) return <p role="status">{t('page.loading')}</p>;
+  const d = q.data.dashboard;
+  const kinds = Object.keys(d.byKind).sort();
+  const tile = (label: string, n: number | null | undefined, to: string) =>
+    n === null || n === undefined ? null : (
+      <Link className="cms-tile" to={to}>
+        <b>{n}</b>
+        <span>{label}</span>
+      </Link>
+    );
+  const waiting = (d.workflow.in_review ?? 0) + (d.workflow.approved ?? 0);
+  return (
+    <div className="cms-dash">
+      <section className="panel">
+        <h2>{t('cms.dash.title')}</h2>
+        <div className="cms-tiles">
+          {tile(t('cms.dash.waiting'), user.role === 'content_editor' || user.role === 'media_archivist' ? null : waiting, `${paths.cms()}/material?workflow=in_review`)}
+          {tile(t('cms.dash.inbox'), d.newInbox, `${paths.cms()}/moderasiya`)}
+          {tile(t('cms.dash.drafts'), d.workflow.draft ?? 0, `${paths.cms()}/material?workflow=draft`)}
+          {tile(t('cms.dash.published'), d.workflow.published ?? 0, `${paths.cms()}/material?workflow=published`)}
+          {tile(t('cms.nav.trash'), d.trash, `${paths.cms()}/zibil`)}
+          {tile(t('cms.seo.redirects'), d.redirects, `${paths.cms()}/seo`)}
+          {q.data.sitemap && tile(t('cms.dash.sitemap'), q.data.sitemap.urls, `${paths.cms()}/seo`)}
+        </div>
+      </section>
+      <section className="panel">
+        <h2>{t('cms.dash.byKind')}</h2>
+        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.dash.byKind')}>
+          <table className="t">
+            <thead>
+              <tr>
+                <th scope="col">{t('cms.col.type')}</th>
+                {FLOW.map((w) => (
+                  <th scope="col" key={w}>
+                    {t(`cms.wf.${w}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {kinds.map((k) => (
+                <tr key={k}>
+                  <td>
+                    <Link to={`${paths.cms()}/material?kind=${k}`}>{lbl(`cms.kind.${k}`, k)}</Link>
+                  </td>
+                  {FLOW.map((w) => (
+                    <td key={w}>{d.byKind[k]?.[w] ?? '—'}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      {d.recentAudit.length > 0 && (
+        <section className="panel">
+          <h2>{t('cms.dash.recent')}</h2>
+          <ul className="cms-recent">
+            {d.recentAudit.map((e) => (
+              <li key={e.id}>
+                {new Date(e.at).toLocaleString('az')} · {e.actor} · {lbl(`cms.action.${e.action}`, e.action)}
+                {e.entityId && <code> {e.entityId}</code>}
+              </li>
+            ))}
+          </ul>
+          <Link to={`${paths.cms()}/audit`}>{t('cms.nav.audit')} →</Link>
+        </section>
+      )}
+    </div>
+  );
+}

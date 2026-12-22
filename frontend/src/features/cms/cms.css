@@ -595,3 +595,37 @@ table.diff th[scope='row'] {
 .cms-redirect-form input {
   min-height: 44px;
 }
+
+/* Dashboard and site settings (M3 extended) */
+.cms-dash { display: grid; gap: 20px; }
+.cms-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 12px;
+}
+.cms-tile {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--r);
+  background: var(--parch);
+  color: var(--ink);
+  text-decoration: none;
+  min-height: 44px;
+}
+.cms-tile b { font-family: var(--serif); font-size: 2rem; line-height: 1; }
+.cms-tile span { font-size: 0.8125rem; color: var(--ink2); }
+.cms-tile:hover, .cms-tile:focus-visible { background: var(--parch2); }
+.cms-recent { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; font-size: 0.875rem; }
+.cms-social {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr auto;
+  gap: 10px;
+  align-items: end;
+}
+@media (max-width: 560px) {
+  .cms-social { grid-template-columns: 1fr; }
+}
+.cms-dash > * {
+  min-width: 0; /* the table scrolls inside its region, not the page */
+}
