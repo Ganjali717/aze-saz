@@ -575,8 +575,9 @@
 
 /* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
 @media (hover: hover) {
+  /* Not the current language: gold text on its gold pill (D-003). */
   .top-links a:hover,
-.lang button:hover {
+  .lang button:hover:not(.on) {
     color: var(--gold2);
   }
   .icon-btn:hover {
