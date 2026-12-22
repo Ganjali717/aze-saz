@@ -57,6 +57,7 @@ type User struct {
 	LockedUntil  *time.Time
 	CreatedAt    time.Time
 	LastLoginAt  *time.Time
+	IsDemo       bool // local test user (api dev users); login only in development
 }
 
 // UserInfo is the public view of an editor (no secrets).
@@ -68,6 +69,7 @@ type UserInfo struct {
 	LockedUntil *time.Time `json:"lockedUntil,omitempty"`
 	CreatedAt   time.Time  `json:"createdAt"`
 	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
+	IsDemo      bool       `json:"isDemo,omitempty"`
 }
 
 // SessionRow is a stored session joined with its user.
@@ -155,6 +157,66 @@ type Service struct {
 	keys      auth.Keys
 	logger    *slog.Logger
 	now       func() time.Time
+	// demoLogin lets is_demo users sign in: APP_ENV=development only.
+	demoLogin bool
+	youtube   YouTubeLookup // nil: no oEmbed metadata
+	ytState
+}
+
+// SetDemoLogin allows the local test users (is_demo) to sign in. serve
+// turns it on only with APP_ENV=development; off, their login fails like a
+// wrong password.
+func (s *Service) SetDemoLogin(on bool) { s.demoLogin = on }
+
+// DemoAccounts stores the local test users (development only).
+type DemoAccounts interface {
+	// UpsertDemoUser creates the user or refreshes its password and TOTP
+	// secret. A non-demo account with that e-mail is left alone
+	// (skipped=true).
+	UpsertDemoUser(ctx context.Context, email, hash string, totpSealed []byte, role Role) (created, skipped bool, err error)
+}
+
+// EnsureDemoUser creates or refreshes one local test user. Callers check
+// the environment first (api dev users refuses outside development).
+func (s *Service) EnsureDemoUser(ctx context.Context, email, password string, totpSecret []byte, role Role) (created, skipped bool, err error) {
+	d, ok := s.acc.(DemoAccounts)
+	if !ok {
+		return false, false, errors.New("cms: storage has no demo users")
+	}
+	if !ValidRole(role) || !validEmail(email) {
+		return false, false, ValidationError{"invalid demo user"}
+	}
+	hash, err := auth.HashPassword(password)
+	if err != nil {
+		return false, false, ValidationError{err.Error()}
+	}
+	sealed, err := s.keys.Seal(totpSecret)
+	if err != nil {
+		return false, false, err
+	}
+	created, skipped, err = d.UpsertDemoUser(ctx, email, hash, sealed, role)
+	if err == nil && created {
+		s.audit(ctx, AuditEntry{ActorEmail: "cli", Action: "user_created", EntityKind: "user", EntityID: email, Diff: map[string]any{"email": email, "role": role, "demo": true}})
+	}
+	return created, skipped, err
+}
+
+// DemoTOTPCode is the current code of a local test user and the seconds it
+// stays valid (api dev totp). Only is_demo users: real accounts never.
+func (s *Service) DemoTOTPCode(ctx context.Context, email string) (string, int, error) {
+	u, err := s.acc.UserByEmail(ctx, email)
+	if err != nil {
+		return "", 0, err
+	}
+	if !u.IsDemo {
+		return "", 0, ErrForbidden
+	}
+	secret, err := s.keys.Open(u.TOTPSealed)
+	if err != nil {
+		return "", 0, err
+	}
+	now := s.now()
+	return auth.TOTPCode(secret, now), int(30 - now.Unix()%30), nil
 }
 
 // NewService wires the CMS. content and inbox may be nil until set.
@@ -208,6 +270,9 @@ func (s *Service) Login(ctx context.Context, email, password, code, ip string) (
 	}
 	ok := auth.VerifyPassword(hash, password) // runs even for unknown users (timing)
 	var step int64
+	if known && u.IsDemo && !s.demoLogin {
+		ok = false // test users exist for development only
+	}
 	if ok && known && u.Active {
 		secret, err := s.keys.Open(u.TOTPSealed)
 		if err != nil {

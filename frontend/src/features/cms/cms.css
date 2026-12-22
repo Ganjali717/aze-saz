@@ -923,3 +923,15 @@ table.diff th[scope='row'] {
 .cms-root .meta {
   font-size: 12px;
 }
+.badge.demo {
+  background: #f3e3b8;
+  color: #6b4a00;
+}
+.cms-yt {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}

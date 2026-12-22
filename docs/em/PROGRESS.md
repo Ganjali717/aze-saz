@@ -233,7 +233,7 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
 - Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
 
-## Полный CI (репо публичный) + образы api/worker — PR #68
+## Полный CI (репо публичный) + образы api/worker — PR #68, слит dd6a254
 
 - Решение «бесплатный лимит» отменено. Полный CI возвращён; `security.yml` на месте.
 - Образы: `api` (distroless, 31–33 MiB, `api start`/`api health`) и `worker` (ffmpeg, ~750–790 MiB). Матрица target × arch на нативных раннерах. Push из main и `v*`, затем мульти-арх-теги.
@@ -241,3 +241,24 @@ CI-джоба `memory` (свежая база, после прогрева и о
   - Lighthouse упал по performance 52–77 при пороге 0.9: CPU песочницы медленнее раннера GitHub (benchmarkIndex 560–1070). Сам порог не менялся.
   - Стадия stack упала, потому что я параллельно запустил compose из другого worktree (у compose один project name). На CI это проверяется джобами `full`.
 - `scripts/merge-green.sh` — мерж только при зелёном GitHub CI.
+## Тестовые пользователи для локальной разработки — PR #69, слит ad280b8
+
+- Миграция 00008 (`users.is_demo`); `cms.EnsureDemoUser` / `DemoTOTPCode` / `SetDemoLogin`; `api dev users|totp|creds`; генерация в `dev-env.sh/.ps1`; вызов из `api-run.sh`; бейдж «Demo» в CMS.
+- Тесты:
+  - вход demo отклоняется без development и проходит в development;
+  - неверный код не принимается;
+  - код не выдаётся для реального аккаунта, реальный аккаунт не перезаписывается;
+  - `api dev …` отказывает в staging и production.
+- compose-admin на поднятом стеке проверяет: 4 тестовых пользователя есть; `api dev totp` выдаёт 6 цифр; для реального аккаунта код не выдаётся; `api dev creds` указывает на `.env`.
+- Флейки: `e2e/memory.pw.ts` иногда не видит запрос `audio.m4a`: плеер не успевает загрузить аудио до замера. Один раз упал на #69 и прошёл на повторе. Исправить ожиданием запроса — [Dev, следующий шаг].
+
+## YouTube-медиа + CSP страниц — PR —
+
+- Backend:
+  - `media.ParseYouTube` и `media.OEmbed` (защита от SSRF, тесты);
+  - `cms.normYouTube` при сохранении медиа (тесты прав, полей, недоступных видео);
+  - `CheckYouTube` раз в сутки и `youtubeBroken` в дашборде;
+  - публичный API скрывает YouTube у не-open и недоступных видео.
+- Frontend: `YouTubePlayer` (iframe только по клику), `YouTubeSource` в редакторе CMS, список битых видео на дашборде, тесты.
+- `web.CSP` + `WithCSP` на страницах сайта; Playwright `csp.pw.ts`. Локально прошли memory, responsive, axe и cms-shell на 1440 (118 тестов).
+- Дальше: схема ключей хранилища R2 (вторая часть задачи EM).

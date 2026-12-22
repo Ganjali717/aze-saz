@@ -1,0 +1,66 @@
+/* Lite YouTube player: fixed 16:9 box (no layout shift), site colours. */
+.yt {
+  margin: 0 0 24px;
+}
+.yt-box {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--night);
+}
+.yt-audio .yt-box {
+  aspect-ratio: 32 / 9;
+}
+.yt-box iframe,
+.yt-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.yt-poster {
+  display: block;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+.yt-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+.yt-btn {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: var(--accent, #8b1e1e);
+  color: #fff;
+  font-size: 26px;
+  transform: translate(-50%, -50%);
+  transition: transform 0.15s ease;
+}
+.yt-poster:hover .yt-btn,
+.yt-poster:focus-visible .yt-btn {
+  transform: translate(-50%, -50%) scale(1.08);
+}
+.yt-poster:focus-visible {
+  outline: 3px solid var(--gold2, #c9a45c);
+  outline-offset: -3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .yt-btn {
+    transition: none;
+  }
+}
+.yt figcaption {
+  margin-top: 8px;
+  font-size: 0.875rem;
+}

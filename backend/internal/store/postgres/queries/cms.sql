@@ -7,17 +7,28 @@ RETURNING id;
 
 -- name: UserByEmail :one
 SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
-       failed_logins, first_failure, locked_until, created_at, last_login_at
+       failed_logins, first_failure, locked_until, created_at, last_login_at, is_demo
 FROM users WHERE email = @email;
 
 -- name: UserByID :one
 SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
-       failed_logins, first_failure, locked_until, created_at, last_login_at
+       failed_logins, first_failure, locked_until, created_at, last_login_at, is_demo
 FROM users WHERE id = @id;
 
 -- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo
 FROM users ORDER BY email;
+
+-- name: UpsertDemoUser :one
+-- Local test users: created once, password and TOTP follow .env. A real
+-- account with the same e-mail is never touched (is_demo stays false).
+INSERT INTO users (email, password_hash, totp_secret, role, is_demo)
+VALUES (@email, @password_hash, @totp_secret, @role, true)
+ON CONFLICT (email) DO UPDATE
+SET password_hash = EXCLUDED.password_hash, totp_secret = EXCLUDED.totp_secret,
+    role = EXCLUDED.role, active = true, failed_logins = 0, locked_until = NULL
+WHERE users.is_demo
+RETURNING id, (xmax = 0) AS created;
 
 -- name: CountUsers :one
 SELECT count(*) FROM users;

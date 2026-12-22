@@ -363,4 +363,5 @@ type User struct {
 	LockedUntil  *time.Time
 	CreatedAt    time.Time
 	LastLoginAt  *time.Time
+	IsDemo       bool
 }
