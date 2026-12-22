@@ -143,5 +143,6 @@ export const cmsKeys = {
   redirects: ['cms', 'redirects'] as const,
   siteSettings: ['cms', 'settings', 'site'] as const,
   dashboard: ['cms', 'dashboard'] as const,
+  doc: (key: string) => ['cms', 'settings', key] as const,
   sitemap: ['cms', 'sitemap'] as const,
 };

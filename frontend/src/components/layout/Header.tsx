@@ -1,3 +1,5 @@
+import { useSite } from '../../api/site';
+import { applyMenu } from '../../features/nav/applyMenu';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useMeta } from '../../api/meta';
@@ -21,7 +23,8 @@ export function Header() {
   const { t, lang } = useI18n();
   const meta = useMeta();
   const { pathname } = useLocation();
-  const nav = useMemo(() => buildNav(meta.data, lang), [meta.data, lang]);
+  const menu = useSite()?.extra.menu;
+  const nav = useMemo(() => applyMenu(buildNav(meta.data, lang), menu, lang), [meta.data, lang, menu]);
   const active = sectionFor(pathname, nav);
 
   // The menu remembers the page it was opened on, so navigating by any

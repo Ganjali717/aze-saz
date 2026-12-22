@@ -12,8 +12,11 @@ export interface NavLink {
 }
 
 export interface NavSection {
-  id: NavSectionId;
+  // A built-in NavSectionId, or an editor-made section (CMS «Menyu»).
+  id: string;
   label: MessageKey;
+  // Editors' label (CMS), shown instead of label.
+  text?: string;
   to: string;
   // URL prefixes that mark this section as active (see sectionFor).
   match: readonly string[];
@@ -141,7 +144,7 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
 }
 
 // The section a pathname belongs to, or null (home, search, 404).
-export function sectionFor(pathname: string, nav: readonly NavSection[]): NavSectionId | null {
+export function sectionFor(pathname: string, nav: readonly NavSection[]): string | null {
   for (const s of nav) {
     for (const m of s.match) {
       if (m.endsWith('/') ? pathname.startsWith(m) : pathname === m || pathname.startsWith(`${m}/`)) {

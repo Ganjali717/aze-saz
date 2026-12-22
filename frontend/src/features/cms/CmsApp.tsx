@@ -1,3 +1,4 @@
+import { NavEditor } from './NavEditor';
 import { DashboardPage } from './DashboardPage';
 import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';
@@ -58,6 +59,7 @@ const SECTIONS = [
   ['istifadeci', '☺', 'cms.nav.users'],
   ['audit', '⧗', 'cms.nav.audit'],
   ['seo', '⌕', 'cms.nav.seo'],
+  ['menyu', '☰', 'cms.nav.menus'],
   ['zibil', '♻', 'cms.nav.trash'],
   ['ayarlar', '⚙', 'cms.nav.settings'],
 ] as const;
@@ -113,6 +115,7 @@ function Shell({ user }: { user: Principal }) {
           <Route path="audit" element={<AuditPage user={user} />} />
           <Route path="zibil" element={<TrashPage user={user} />} />
           <Route path="seo" element={<SeoPage user={user} />} />
+          <Route path="menyu" element={<NavEditor user={user} />} />
           <Route path="ayarlar" element={<SettingsPage user={user} />} />
           <Route path="*" element={<Navigate to="panel" replace />} />
         </Routes>

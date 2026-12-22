@@ -468,3 +468,8 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   
   Both appear only when an admin fills them in.
 - The CMS now opens on «Panel» (dashboard) instead of «Materiallar».
+
+## M3 extended — menu, footer, topbar (Dev, 2026-12-22)
+
+- The editors' menu is an override over the built-in navigation (`applyMenu`), not a replacement: a section added in code still appears, taxonomy sub-links from /meta stay live, and a broken or empty document changes nothing.
+- The «Redaksiya girişi» link in the topbar is not editable, so no setting can lock editors out.

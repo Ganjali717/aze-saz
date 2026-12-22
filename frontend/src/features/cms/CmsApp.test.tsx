@@ -126,4 +126,17 @@ describe('CMS', () => {
     expect(inbox.textContent).toContain('2');
     expect(screen.queryByRole('link', { name: /Zibil qutusu/ })?.closest('.cms-tiles')).toBeFalsy();
   });
+  it('edits the topbar links as a super admin', async () => {
+    const adminS = { user: { ...session.user, role: 'super_admin' } };
+    mockApi({
+      '/cms/session': adminS,
+      '/cms/settings/menu': { value: {}, updatedAt: '0001-01-01T00:00:00Z', actorEmail: '' },
+      '/cms/settings/topbar': { value: { links: [{ label: { az: 'Festival' }, to: 'https://festival.example.az' }] }, updatedAt: '2026-12-22T08:00:00Z', actorEmail: 'a@test.az' },
+    });
+    renderWithApp(cmsRoutes, { route: '/cms/menyu' });
+    expect(await screen.findByRole('heading', { name: 'Menyu, futer, topbar' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Üst zolaq' }));
+    expect(await screen.findByDisplayValue('https://festival.example.az')).toBeTruthy();
+    expect(screen.getByDisplayValue('Festival')).toBeTruthy();
+  });
 });

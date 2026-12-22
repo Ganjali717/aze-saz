@@ -1575,6 +1575,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/settings/{key}:
+    get:
+      operationId: cmsDoc
+      summary: 'A settings document — menu, footer or topbar (super_admin).'
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: cmsSetDoc
+      summary: Replace a settings document after validation (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/featured:
     get:
       operationId: cmsFeatured

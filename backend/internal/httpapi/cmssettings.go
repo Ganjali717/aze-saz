@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"encoding/json"
 	"net/http"
 	"path"
 	"strings"
@@ -94,4 +95,28 @@ func (s *statusWriter) WriteHeader(int) {
 func (s *statusWriter) Write(b []byte) (int, error) {
 	s.WriteHeader(0)
 	return s.ResponseWriter.Write(b)
+}
+
+// cmsDoc and cmsSetDoc serve the settings documents (menu, footer, topbar).
+func (a *api) cmsDoc(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	st, err := a.cms.Doc(r.Context(), p, r.PathValue("key"))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
+}
+
+func (a *api) cmsSetDoc(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var raw json.RawMessage
+	if err := decodeStrict(r, &raw); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	st, err := a.cms.SetDoc(r.Context(), p, r.PathValue("key"), raw)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, st)
 }
