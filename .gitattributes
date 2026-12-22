@@ -1,0 +1,17 @@
+# Line endings (Windows with core.autocrlf=true must not turn shell scripts
+# into CRLF: containers run them with sh and fail on \r).
+* text=auto
+*.sh text eol=lf
+*.ps1 text eol=crlf
+Dockerfile* text eol=lf
+*.Dockerfile text eol=lf
+
+# Binary fixtures and assets.
+*.png binary
+*.webp binary
+*.avif binary
+*.jpg binary
+*.woff2 binary
+*.m4a binary
+*.mpeg binary
+*.pdf binary

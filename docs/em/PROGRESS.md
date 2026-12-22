@@ -197,3 +197,9 @@ CI-джоба `memory` (свежая база, после прогрева и о
 
 - Микрокэш: сброс публичных кэшей и sitemap после каждого успешного изменения в CMS; не кэшируются сессия, Set-Cookie, private, черновики, restricted, /api/v1/cms/*; ключ — путь, query, gzip и язык. Тесты на каждое правило и интеграционный тест сброса.
 - В DECISIONS записаны: 503 + Retry-After, отказ от виртуализации, ClamAV в prod — вариант (б).
+
+## Windows: порт 5432 и CRLF (PR —, в работе)
+
+- Postgres не публикуется на хосте по умолчанию; доступ — профиль `db` (socat) на `127.0.0.1:${PG_HOST_PORT:-15432}`; `scripts/test-pg.sh` ходит через него.
+- `.gitattributes`: `*.sh` и Dockerfile — LF, `*.ps1` — CRLF.
+- Windows-джоба CI клонирует с `core.autocrlf=true`, проверяет отсутствие `\r` в `.sh`/Dockerfile и `docker compose config` для всех профилей. Запускается на PR со скриптами/compose/Docker и на `full`.

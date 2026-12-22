@@ -81,7 +81,7 @@ make dev-local
 ```
 
 Without `DATABASE_URL` the API serves the sample data from memory. To use the
-dev Postgres from Docker instead: `docker compose up -d postgres`, then
+dev Postgres from Docker instead: `docker compose --profile db up -d postgres-port` (127.0.0.1:${PG_HOST_PORT:-15432}), then
 `make migrate seed import` and export the two DSNs from `.env.example`.
 
 ## Make targets

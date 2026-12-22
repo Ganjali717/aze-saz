@@ -41,6 +41,16 @@ swap=2GB
 
 ClamAV — только `docker compose --profile scan up -d`, ~1 GB.
 
+**Если порт занят.** Postgres больше не публикуется на хосте: API ходит к нему по внутренней сети Docker, поэтому занятый или зарезервированный 5432 не мешает `docker compose up`. Для DBeaver/psql:
+
+- запустите `docker compose --profile db up -d`;
+- подключайтесь к `127.0.0.1:15432`;
+- другой порт задаётся строкой `PG_HOST_PORT=…` в `.env`.
+
+Свои правки портов и томов кладите в `docker-compose.override.yml`: он в `.gitignore`.
+
+**Окончания строк.** `.gitattributes` держит `*.sh` и Dockerfile в LF даже при `core.autocrlf=true`, поэтому контейнеры (s3, api, postgres-init) стартуют. Если репозиторий клонирован до этого исправления: `git pull`, затем `git rm --cached -r -q . && git reset --hard`.
+
 **Запасной путь, если `dev-env.ps1` не сработал:** Git Bash в папке проекта → `sh scripts/dev-env.sh`, затем `docker compose up -d`.
 
 `dev-env` создаёт `.env`:

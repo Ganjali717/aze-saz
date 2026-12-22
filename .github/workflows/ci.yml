@@ -30,6 +30,7 @@ jobs:
       code: ${{ steps.c.outputs.code }}
       data: ${{ steps.c.outputs.data }}
       full: ${{ steps.c.outputs.full }}
+      win: ${{ steps.c.outputs.win }}
     steps:
       - id: c
         env:
@@ -40,7 +41,7 @@ jobs:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
           REPO: ${{ github.repository }}
         run: |
-          code=true; data=true; full=false
+          code=true; data=true; full=false; win=false
           case "$EVENT" in
             schedule|workflow_dispatch) full=true ;;
             pull_request)
@@ -49,10 +50,13 @@ jobs:
               if [ -n "$files" ] && [ "$(printf '%s\n' "$files" | wc -l)" -lt 3000 ]; then
                 printf '%s\n' "$files" | grep -qvE '^(docs/|research/)|\.md$' || code=false
                 printf '%s\n' "$files" | grep -qE '^research/' || data=false
+                # Windows checkout: scripts, compose, Dockerfiles, line endings.
+                printf '%s\n' "$files" | grep -qE '^(scripts/|docker/|docker-compose|\.gitattributes|\.github/workflows/ci\.yml)' && win=true
               fi ;;
           esac
+          if [ "$full" = true ] || [ "$EVENT" = push ]; then win=true; fi
           if [ "$code" = true ]; then data=true; fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"; echo "data=$data" >> "$GITHUB_OUTPUT"; echo "full=$full" >> "$GITHUB_OUTPUT"; echo "win=$win" >> "$GITHUB_OUTPUT"
           echo "code=$code data=$data full=$full"
 
   backend:
@@ -204,13 +208,29 @@ jobs:
   windows-dev-env:
     runs-on: windows-latest
     needs: changes
-    if: needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.win == 'true'
     permissions:
       contents: read
     steps:
+      # Like Ganjali's Windows: git converts line endings on checkout.
+      - name: core.autocrlf=true
+        run: git config --global core.autocrlf true
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Shell scripts and Dockerfiles keep LF; compose parses
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ((git config --get core.autocrlf) -ne 'true') { throw 'autocrlf not set' }
+          $bad = Get-ChildItem -Recurse -File -Include *.sh,Dockerfile*,*.Dockerfile | Where-Object { $_.FullName -notmatch '\\node_modules\\' } | Where-Object { [IO.File]::ReadAllText($_.FullName).Contains("`r") }
+          if ($bad) { $bad | ForEach-Object { Write-Host "::error::CRLF in $($_.FullName)" }; throw 'CRLF in files that run in Linux containers' }
+          $ps1 = [IO.File]::ReadAllText("scripts/dev-env.ps1")
+          if (-not $ps1.Contains("`r`n")) { throw 'dev-env.ps1 should be CRLF on Windows' }
+          Copy-Item .env.example .env
+          docker compose config -q
+          docker compose --profile dev --profile db --profile scan config -q
+          Remove-Item .env
       - name: dev-env.ps1 creates .env
         shell: pwsh
         run: |

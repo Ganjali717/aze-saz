@@ -10,3 +10,6 @@ dist/
 frontend/test-results/
 frontend/playwright-report/
 frontend/.lighthouseci/
+
+# Local compose overrides (ports, mounts) stay on the machine.
+docker-compose.override.yml
