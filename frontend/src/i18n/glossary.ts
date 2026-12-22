@@ -1,11 +1,12 @@
 // Domain terms in one place (EM, L10N): interface strings refer to them as
 // {g:ashiq}, {g:ashiq.other}, {g:hava.few} …, so a change such as «ашуг» →
 // «ашыг» is one edit here. Forms follow Intl.PluralRules of the language:
-// az/en one|other; ru one|few|many|other. Draft — awaiting Ganjali's
-// approval (docs/i18n/glossary.md).
+// az/en one|other; ru one|few|many|other. `first` is the form for the
+// first mention on a page ({g:ustad.first}). Draft —
+// approval → approved by Ganjali 22.12 (docs/i18n/glossary.md).
 import type { Lang } from './translate';
 
-export type TermForms = Partial<Record<'one' | 'few' | 'many' | 'other', string>> & { one: string; other: string };
+export type TermForms = Partial<Record<'one' | 'few' | 'many' | 'other' | 'first', string>> & { one: string; other: string };
 
 export const glossary: Record<string, Record<Lang, TermForms>> = {
   ashiq: {
@@ -35,7 +36,7 @@ export const glossary: Record<string, Record<Lang, TermForms>> = {
   },
   ustad: {
     az: { one: 'ustad', other: 'ustad' },
-    en: { one: 'master', other: 'masters' },
+    en: { one: 'ustad', other: 'ustads', first: 'ustad (master)' },
     ru: { one: 'устад', few: 'устада', many: 'устадов', other: 'устада' },
   },
   apprentice: {
