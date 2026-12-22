@@ -40,7 +40,7 @@ Checked without findings:
 - **Link fields:** validated by key name (`url`, `…Url`). A typed `Link` in the domain model would make it explicit.
 - **Importer:** the duplicate rule (normalised title + authors + year) and the slug cleaning could live in one «normalise publication» step.
 - **Headers:** after Infra removes the Caddy CSP, document in SECURITY.md who sets which header (app: CSP and nosniff; Caddy: HSTS, Referrer-Policy, Permissions-Policy, COOP).
-- **CI robustness:** on #87 `apt-get install ffmpeg` in the `backend` job took 21 minutes (Ubuntu mirror), and the job has no `timeout-minutes` (default 6 hours). Done in #91: `timeout-minutes` on every job (actual maximum × 2, at least 5; memory 45 because it really takes up to 32 min), ffmpeg via apt with a 5-minute timeout, one retry and no man-db trigger.
+- **CI robustness:** on #87 `apt-get install ffmpeg` in the `backend` job took 21 minutes (Ubuntu mirror), and the job has no `timeout-minutes` (default 6 hours). Done in #92: `timeout-minutes` on every job (actual maximum × 2, at least 5; memory 45 because it really takes up to 32 min), ffmpeg via apt with a 5-minute timeout, one retry and no man-db trigger.
 - **Style:** ST1005 (error strings with punctuation in the CLI usage text), ST1023.
 
 ## Metrics before and after
