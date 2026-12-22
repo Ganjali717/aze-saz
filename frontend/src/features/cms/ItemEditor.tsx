@@ -1,3 +1,4 @@
+import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
@@ -7,7 +8,8 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useLabel } from './msg';
 import { useMeta } from '../../api/meta';
-import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
+import { cms, cmsKeys, type AuditEntry, type Editorial,
+  type Seo, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Flow } from './Flow';
 import { LONG_FIELDS, READONLY_FIELDS, RELATION_TYPES, blank, canEdit } from './model';
 import { DiffView } from './AuditPage';
@@ -64,6 +66,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
   const meta = useMeta();
   const [fields, setFields] = useState<Record<string, unknown>>(doc.fields);
   const [ed, setEd] = useState<Editorial>(doc.editorial);
+  const [seo, setSeo] = useState<Seo>(doc.seo ?? { title: null, description: null, ogImage: null, noindex: false });
   const [rels, setRels] = useState<Relation[]>(doc.relations.filter((r) => r.from.kind === doc.kind && r.from.id === doc.id));
   const [dirty, setDirty] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -96,7 +99,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
 
   const save = () =>
     run(async () => {
-      const body = { editorial: ed, fields };
+      const body = { editorial: ed, fields, seo };
       const saved = create
         ? await cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body)
         : await cms<ItemDoc>('PUT', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}`, body);
@@ -238,6 +241,17 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             </label>
             {ed.isSample && <p className="note">{t('cms.sample')}</p>}
           </div>
+          <SeoPanel
+            kind={doc.kind}
+            slug={typeof fields.slug === 'string' ? fields.slug : ''}
+            title={titleOf(fields, doc.id)}
+            value={seo}
+            disabled={!editable}
+            onChange={(v) => {
+              setSeo(v);
+              setDirty(true);
+            }}
+          />
           {!create && (
             <div className="panel">
               <h3>{t('cms.workflow')}</h3>

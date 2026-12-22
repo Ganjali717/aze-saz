@@ -448,3 +448,10 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 - Delete → trash for super_admin and science_editor (new action `trash`); hard delete stays super_admin (`delete`) and also removes the versions. Published items must be archived first, as before.
 - Restore from trash returns a draft; relations whose other end is gone are dropped and counted in the audit entry.
 - `web.Site` reloads when `index.html` changes (once a second at most): with `docker compose up` the `site` service rebuilds dist while the API keeps running; a half-written build keeps the previous one serving.
+
+## M3 extended — SEO, redirects, sitemap (Dev, 2026-12-22)
+
+- SEO overrides live in `item_seo` (cascade with the item), not in the typed tables: one place for every kind, and the public head looks them up by kind/slug through a one-minute cache that every save invalidates.
+- Redirects accept site paths only. A full address — even of this site — is refused: `//host` and `https://…` would make the manager an open redirect.
+- The table stays flat: a new target that is itself redirected is followed to its end, and redirects pointing at the moved path are re-pointed. Loops are refused.
+- Sitemap: cached 10 minutes on the server; «Yenidən qur» rebuilds it now. noindex pages are left out.

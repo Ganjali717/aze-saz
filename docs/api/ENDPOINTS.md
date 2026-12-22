@@ -203,3 +203,10 @@ Every CMS route except the sign-in answers 401 without a session; mutating route
 - `GET …/versions/{n}` — version n and its difference to the current item; `POST …/versions/{n}/restore` — saves its fields and editorial envelope as a new version; workflow and relations stay (`edit` right for the kind).
 - `DELETE /cms/items/{kind}/{id}` now moves a draft or archived item to the trash with every relation touching it (`trash`: super_admin, science_editor).
 - `GET /cms/trash`, `POST /cms/trash/{kind}/{id}/restore` (back as a draft, relations whose other end exists; a re-used id is 422), `DELETE /cms/trash/{kind}/{id}` — removes the item and its versions for good (`delete`: super_admin only).
+
+## M3 extended — SEO, redirects, sitemap
+
+- Item SEO travels in the editor document: `seo: {title, description, ogImage, noindex}` on `GET|PUT /cms/items/{kind}/{id}` (not sent = unchanged, all empty = removed). It overrides the per-route head of the item's page; `noindex` also adds `<meta name="robots" content="noindex">` and drops the page from the sitemap.
+- `GET|POST /cms/redirects`, `DELETE /cms/redirects/{id}` — 301 manager (`seo`: super_admin, science_editor). Site paths only; chains are flattened, loops refused, `/api`, `/assets`, `/cms` cannot be redirected. A slug change adds its redirect by itself.
+- `GET /cms/sitemap`, `POST /cms/sitemap/rebuild` — URL count and build time; the sitemap is cached for 10 minutes.
+- Public: `GET|HEAD` of a redirected site path answers 301 (query kept); `/api` is never redirected.

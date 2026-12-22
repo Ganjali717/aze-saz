@@ -8,13 +8,15 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
 	"github.com/Ganjali717/aze-saz/backend/internal/web"
 )
 
 // openWeb serves the built SPA from WEB_DIR with per-route heads (M4). The
 // section titles come from dist/head.json (written from az.ts by Vite).
-func openWeb(dir, baseURL string, c *service.Catalog) (*web.Site, error) {
+func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, domain.Kind, string) (cms.SEO, bool)) (*web.Site, error) {
 	titles := map[string]string{}
 	if raw, err := os.ReadFile(filepath.Join(dir, "head.json")); err == nil { // #nosec G304 -- operator-configured WEB_DIR
 		if err := json.Unmarshal(raw, &titles); err != nil {
@@ -123,7 +125,55 @@ func openWeb(dir, baseURL string, c *service.Catalog) (*web.Site, error) {
 		{Pattern: "/cms/{a}/{b}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
 		{Pattern: "/cms/{a}/{b}/{c}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
 	}
+	// Editors' SEO overrides (CMS) win over the generated head of a detail
+	// page: title, description, Open Graph image, noindex.
+	for i, r := range routes {
+		kind, ok := detailKind(r.Pattern)
+		if !ok {
+			continue
+		}
+		gen := r.Head
+		routes[i].Head = func(ctx context.Context, p map[string]string) (web.Head, bool) {
+			h, ok := gen(ctx, p)
+			if !ok {
+				return h, false
+			}
+			v, found := seo(ctx, kind, p["slug"])
+			if !found {
+				return h, true
+			}
+			if v.Title != nil {
+				h.Title = *v.Title
+			}
+			if v.Description != nil {
+				h.Description = *v.Description
+			}
+			if v.OGImage != nil {
+				h.Image = absolute(baseURL, *v.OGImage)
+			}
+			h.NoIndex = h.NoIndex || v.NoIndex
+			return h, true
+		}
+	}
 	return web.New(dir, baseURL, routes)
+}
+
+// detailKind finds the kind of a detail route ("/ashiq/{slug}" → ashiq).
+func detailKind(pattern string) (domain.Kind, bool) {
+	for _, k := range []domain.Kind{domain.KindAshiq, domain.KindInstrument, domain.KindHava, domain.KindPoem,
+		domain.KindPublication, domain.KindMedia, domain.KindArchive, domain.KindPlace, domain.KindLesson, domain.KindNews} {
+		if p, _ := domain.PublicPath(k, "{slug}"); p == pattern {
+			return k, true
+		}
+	}
+	return "", false
+}
+
+func absolute(base, p string) string {
+	if strings.HasPrefix(p, "/") {
+		return strings.TrimRight(base, "/") + p
+	}
+	return p
 }
 
 func noindex(title string) web.Resolver {

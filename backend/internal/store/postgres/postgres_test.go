@@ -55,6 +55,20 @@ func fresh(t *testing.T, d store.Dataset) *pgxpool.Pool {
 	if _, err := p.DownTo(ctx, 0); err != nil {
 		t.Fatal(err)
 	}
+	// Leave an empty database behind: the next test, or the CI step that
+	// seeds this database after the tests, must not see this test's rows.
+	// Registered first, so it runs after the pool below is closed.
+	t.Cleanup(func() {
+		db := stdlib.OpenDB(*cfg.ConnConfig)
+		defer func() { _ = db.Close() }()
+		down, err := goose.NewProvider(goose.DialectPostgres, db, migrations.FS)
+		if err == nil {
+			_, err = down.DownTo(context.Background(), 0)
+		}
+		if err != nil {
+			t.Errorf("cleanup: %v", err)
+		}
+	})
 	if _, err := postgres.Migrate(ctx, url, "up"); err != nil {
 		t.Fatal(err)
 	}

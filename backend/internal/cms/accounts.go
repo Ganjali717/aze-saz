@@ -143,13 +143,16 @@ type Principal struct {
 
 // Service is the CMS: accounts plus content and inbox (content.go, inbox.go).
 type Service struct {
-	acc     Accounts
-	content Content
-	inbox   Inbox
-	hist    History // nil: no versions, delete is final (M3)
-	keys    auth.Keys
-	logger  *slog.Logger
-	now     func() time.Time
+	acc       Accounts
+	content   Content
+	inbox     Inbox
+	hist      History  // nil: no versions, delete is final (M3)
+	seo       SEOStore // nil: no SEO overrides and redirects
+	redirects *redirectCache
+	seoCache  *seoCache
+	keys      auth.Keys
+	logger    *slog.Logger
+	now       func() time.Time
 }
 
 // NewService wires the CMS. content and inbox may be nil until set.

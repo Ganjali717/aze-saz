@@ -77,6 +77,7 @@ docker compose exec api sh scripts/user.sh create --email ВАШ_EMAIL --role su
 | CMS: модерация | http://localhost:8080/cms/moderasiya | заявки из форм |
 | CMS: аудит | http://localhost:8080/cms/audit | каждое действие с «было / стало», экспорт JSON |
 | CMS: версии | редактор → панель «Versiyalar» | каждая версия, разница с текущей, «Bu versiyanı bərpa et» |
+| CMS: SEO | редактор → «Axtarış sistemləri (SEO)»; http://localhost:8080/cms/seo | превью сниппета, noindex; 301-редиректы (смена slug добавляет сама), «Yenidən qur» для sitemap |
 | CMS: корзина | http://localhost:8080/cms/zibil | удалённые материалы; «Bərpa et», «Həmişəlik sil» (только super_admin) |
 | CMS: пользователи | http://localhost:8080/cms/istifadeci | роли, отключение (себя менять нельзя) |
 | CMS: настройки | http://localhost:8080/cms/ayarlar | seçilmişlər главной |
@@ -147,7 +148,6 @@ Playwright на всех ширинах + axe: 366/366.
 - переопределение текстов интерфейса AZ/EN/RU;
 - публикация по расписанию;
 - приглашение по одноразовой ссылке, сброс 2FA и отзыв сессий из UI (сейчас только CLI);
-- SEO-поля материала, менеджер 301, пересборка sitemap;
 - настройки сайта (контакты, соцсети, баннер, режим обслуживания);
 - дашборд;
 - импорт/экспорт CSV/JSON с dry-run;
@@ -163,6 +163,7 @@ Playwright на всех ширинах + axe: 366/366.
 - workflow;
 - аудит с diff и экспортом;
 - версии с diff и восстановлением, корзина с восстановлением связей;
+- SEO-поля материала, менеджер 301 (смена slug — автоматически), пересборка sitemap;
 - входящие;
 - пользователи;
 - seçilmişlər;

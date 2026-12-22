@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
@@ -53,6 +54,8 @@ type ItemDoc struct {
 	Editorial EditorialDoc      `json:"editorial"`
 	Fields    json.RawMessage   `json:"fields"`
 	Relations []domain.Relation `json:"relations"`
+	// SEO overrides of the item's page; nil = none (or not sent: unchanged).
+	SEO *SEO `json:"seo,omitempty"`
 	// NextStates is filled for the requesting editor.
 	NextStates []domain.Workflow `json:"nextStates"`
 }
@@ -124,7 +127,7 @@ func (s *Service) Get(ctx context.Context, p Principal, kind domain.Kind, id str
 	if !slices.Contains(EditableKinds, kind) {
 		return ItemDoc{}, ErrNotFound
 	}
-	doc, err := s.content.Get(ctx, kind, id)
+	doc, err := s.load(ctx, kind, id)
 	if err != nil {
 		return ItemDoc{}, err
 	}
@@ -155,6 +158,11 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	if err := validateEditorial(doc.Editorial); err != nil {
 		return ItemDoc{}, err
 	}
+	if doc.SEO != nil {
+		if err := validateSEO(normSEO(*doc.SEO)); err != nil {
+			return ItemDoc{}, err
+		}
+	}
 	var fields map[string]any
 	dec := json.NewDecoder(bytes.NewReader(doc.Fields))
 	dec.UseNumber()
@@ -173,7 +181,7 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 		doc.Workflow = domain.WfDraft
 	} else {
 		var err error
-		old, err = s.content.Get(ctx, doc.Kind, doc.ID)
+		old, err = s.load(ctx, doc.Kind, doc.ID)
 		if err != nil {
 			return ItemDoc{}, err
 		}
@@ -189,9 +197,25 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	if err := s.content.Save(ctx, doc, create); err != nil {
 		return ItemDoc{}, err
 	}
+	seoDiff, err := s.putSEO(ctx, doc, old.SEO)
+	if err != nil {
+		return ItemDoc{}, err
+	}
 	act, diff := "item_created", map[string]any{"fields": "created"}
 	if !create {
 		act, diff = "item_updated", Diff(old, doc)
+		// SEO not sent means unchanged: only putSEO's own diff counts.
+		for k := range diff {
+			if strings.HasPrefix(k, "seo.") {
+				delete(diff, k)
+			}
+		}
+		for k, v := range seoDiff {
+			diff[k] = v
+		}
+		if err := s.slugMoved(ctx, p, doc.Kind, slugOf(old.Fields), slug); err != nil {
+			return ItemDoc{}, err
+		}
 	}
 	if action != "" {
 		act = action
@@ -277,7 +301,7 @@ func (s *Service) Delete(ctx context.Context, p Principal, kind domain.Kind, id 
 	if err := Require(p, act); err != nil {
 		return err
 	}
-	doc, err := s.content.Get(ctx, kind, id)
+	doc, err := s.load(ctx, kind, id)
 	if err != nil {
 		return err
 	}
@@ -464,7 +488,29 @@ func Diff(old, cur ItemDoc) map[string]any {
 			out["editorial."+k] = []any{ma[k], mb[k]}
 		}
 	}
+	sa, sb := old.SEO, cur.SEO
+	if sa == nil {
+		sa = &SEO{}
+	}
+	if sb == nil {
+		sb = &SEO{}
+	}
+	for k, pair := range map[string][2]any{
+		"seo.title": {deref(sa.Title), deref(sb.Title)}, "seo.description": {deref(sa.Description), deref(sb.Description)},
+		"seo.ogImage": {deref(sa.OGImage), deref(sb.OGImage)}, "seo.noindex": {sa.NoIndex, sb.NoIndex},
+	} {
+		if pair[0] != pair[1] {
+			out[k] = []any{pair[0], pair[1]}
+		}
+	}
 	return out
+}
+
+func deref(p *string) any {
+	if p == nil {
+		return nil
+	}
+	return *p
 }
 
 // ReadyToPublish is the rule of prototype v2: «Mənbə və hüquq sahələri

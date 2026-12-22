@@ -121,6 +121,10 @@ Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждё�
 - `docker compose up` = продакшен-путь на :8080, Vite — профиль `dev`. README «Demo on Windows».
 - Seed-ашыги → «Nümunə aşıq 1…9»; тест: ни одна запись `isSample` не связана с реальным ашыгом.
 
-## A1 — версии и корзина (PR —, в работе)
+## A1 — версии и корзина (PR #52, merged `4ff831e`)
 
 - Версии с diff к текущему и восстановлением; корзина с восстановлением связей; удаление навсегда — только super_admin.
+
+## A2 — SEO, 301, sitemap (PR —, в работе)
+
+- SEO-поля материала (title, description, og-image, noindex) с превью сниппета; редирект при смене slug; менеджер 301; пересборка sitemap.

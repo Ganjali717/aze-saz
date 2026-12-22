@@ -18,18 +18,20 @@ import (
 
 // Repo implements cms.Accounts, cms.Content and cms.Inbox in memory.
 type Repo struct {
-	mu       sync.Mutex
-	users    map[string]cms.User
-	sessions map[string]cms.SessionRow
-	throttle map[string]cms.Throttle
-	AuditLog []cms.AuditEntry
-	items    map[string]cms.ItemDoc
-	rels     []domain.Relation
-	featured domain.Featured
-	Subs     []cms.Submission
-	nextID   int
-	versions map[string][]cms.Version // kind/id → oldest first
-	trash    map[string]cms.TrashEntry
+	mu        sync.Mutex
+	users     map[string]cms.User
+	sessions  map[string]cms.SessionRow
+	throttle  map[string]cms.Throttle
+	AuditLog  []cms.AuditEntry
+	items     map[string]cms.ItemDoc
+	rels      []domain.Relation
+	featured  domain.Featured
+	Subs      []cms.Submission
+	nextID    int
+	versions  map[string][]cms.Version // kind/id → oldest first
+	trash     map[string]cms.TrashEntry
+	seo       map[string]cms.SEO
+	redirects map[string]cms.Redirect
 }
 
 var (
@@ -42,7 +44,8 @@ var (
 // New returns an empty repository.
 func New() *Repo {
 	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
-		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{}}
+		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{},
+		seo: map[string]cms.SEO{}, redirects: map[string]cms.Redirect{}}
 }
 
 func (r *Repo) id() string { r.nextID++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", r.nextID) }
@@ -326,6 +329,7 @@ func (r *Repo) Delete(_ context.Context, k domain.Kind, id string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	delete(r.items, key(k, id))
+	delete(r.seo, hkey(k, id))
 	// Like ON DELETE CASCADE: relations touching the item go with it.
 	self := domain.Ref{Kind: k, ID: id}
 	keep := r.rels[:0]
