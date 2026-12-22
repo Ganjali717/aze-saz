@@ -70,6 +70,9 @@ func (s *Service) SetSEOStore(st SEOStore) {
 	s.seoCache = &seoCache{}
 }
 
+// MaxRedirects bounds the redirect table and its in-memory copy.
+const MaxRedirects = 5000
+
 const (
 	maxSEOTitle       = 120
 	maxSEODescription = 300
@@ -239,6 +242,10 @@ func (s *Service) addRedirect(ctx context.Context, p Principal, r Redirect) (Red
 	all, err := s.seo.Redirects(ctx)
 	if err != nil {
 		return Redirect{}, err
+	}
+	// Bounded table, bounded in-memory copy (M4.1): ~100 bytes a row.
+	if len(all) >= MaxRedirects {
+		return Redirect{}, ValidationError{fmt.Sprintf("at most %d redirects", MaxRedirects)}
 	}
 	next := map[string]string{}
 	for _, x := range all {

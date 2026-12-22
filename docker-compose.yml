@@ -1,53 +1,93 @@
 # Local stack. `docker compose up`: production path, the API serves the built
 # site on http://localhost:8080 with per-route <title>/meta (WEB_DIR).
 # `docker compose --profile dev up`: adds Vite with HMR on http://localhost:5173.
+# `docker compose --profile scan up`: adds ClamAV (PDF scanning; ~1 GB RAM).
 # Production compose lives in deploy/ (later stage).
+#
+# Memory budgets (EM M4.1, checked in CI job "memory"): api 120 MB idle /
+# 300 MB peak, postgres 256/400, s3 150/250, media-worker 600 peak (one job
+# at a time), whole stack without ClamAV ≤ 700 MB idle. mem_limit is the
+# peak budget; GOMEMLIMIT keeps the Go heap under it.
 name: goyce-portal-dev
+
+x-api-env: &api-env
+  API_ADDR: ":8080"
+  MEDIA_DIR: /var/lib/goyce/media
+  GOMEMLIMIT: 250MiB
+  # api-run.sh builds DATABASE_URL and MIGRATE_DATABASE_URL from DB_HOST
+  # and the role passwords in .env (scripts/dev-env.sh).
+  DB_HOST: postgres
+  # M3.5 media: SeaweedFS S3 (keys and MEDIA_HMAC_SECRET from .env).
+  # goyce-public is read by the browser directly; portal_only files go
+  # through signed /_media paths that the dev API verifies.
+  S3_ENDPOINT: http://s3:8333
+  S3_REGION: auto
+  QUARANTINE_DIR: /var/lib/goyce/quarantine
+  MEDIA_PUBLIC_BASE: http://localhost:8333/goyce-public
+  MEDIA_SIGNED_BASE: /_media
 
 services:
   api:
     build:
       context: .
-      dockerfile: docker/dev-api.Dockerfile
-    working_dir: /repo
-    command: ["sh", "scripts/dev-api.sh"]
+      dockerfile: docker/api.Dockerfile
     env_file:
       - path: .env
         required: false
     environment:
-      API_ADDR: ":8080"
-      MEDIA_DIR: /tmp/goyce-media
-      # M1.5: the API reads PostgreSQL. dev-api.sh builds DATABASE_URL and
-      # MIGRATE_DATABASE_URL from DB_HOST and the role passwords in .env
-      # (scripts/dev-env.sh), then runs migrate → seed → serve.
-      DB_HOST: postgres
-      # M3.5 media: SeaweedFS S3 (keys and MEDIA_HMAC_SECRET from .env).
-      # goyce-public is read by the browser directly; portal_only files go
-      # through signed /_media paths that the dev API verifies.
-      S3_ENDPOINT: http://s3:8333
-      S3_REGION: auto
-      QUARANTINE_DIR: /tmp/goyce-quarantine
-      MEDIA_PUBLIC_BASE: http://localhost:8333/goyce-public
-      MEDIA_SIGNED_BASE: /_media
+      <<: *api-env
       # Built by the `site` service into the site-dist volume.
       WEB_DIR: /site
+      # Transcoding runs in media-worker, with its own memory limit.
+      MEDIA_WORKER: "off"
     depends_on:
-      site:
-        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       s3:
-        condition: service_started
+        condition: service_healthy
+      site:
+        condition: service_completed_successfully
     ports:
       - "8080:8080"
     volumes:
-      - .:/repo
-      - go-mod:/go/pkg/mod
-      - go-build:/root/.cache/go-build
       - site-dist:/site:ro
+      - media-work:/var/lib/goyce
+    mem_limit: 300m
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/api/v1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 30
+      start_period: 120s
     stop_signal: SIGTERM
 
-  # Builds frontend/dist once per `up` for the production path.
+  # ffmpeg jobs from the PostgreSQL queue, one at a time (-threads 2).
+  media-worker:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    command: ["sh", "/usr/local/bin/api-run.sh", "worker"]
+    env_file:
+      - path: .env
+        required: false
+    environment: *api-env
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - media-work:/var/lib/goyce
+    mem_limit: 600m
+    cpus: 2.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "kill -0 1"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Builds frontend/dist once per `up` for the production path, then exits.
   site:
     image: node:22
     working_dir: /repo
@@ -55,10 +95,13 @@ services:
     environment:
       # Public Turnstile site key only (dev: Cloudflare's test key).
       VITE_TURNSTILE_SITEKEY: ${VITE_TURNSTILE_SITEKEY:-}
+      NODE_OPTIONS: --max-old-space-size=768
     volumes:
       - .:/repo
       - site-node-modules:/repo/frontend/node_modules
       - site-dist:/repo/frontend/dist
+    mem_limit: 1g
+    cpus: 2.0
 
   web:
     profiles: ["dev"]
@@ -79,12 +122,27 @@ services:
       - web-node-modules:/repo/frontend/node_modules
     depends_on:
       - api
+    mem_limit: 700m
+    cpus: 2.0
+    restart: unless-stopped
 
-  # PostgreSQL 18 (ADR-0002). The API connects to it from M1.5. The three
-  # database passwords come only from .env, which `make dev` generates with
-  # random values (scripts/dev-env.sh); without .env this service does not start.
+  # PostgreSQL 18 (ADR-0002). The three database passwords come only from
+  # .env, which scripts/dev-env.sh generates with random values; without
+  # .env this service does not start. Tuned for the 256/400 MB budget.
   postgres:
     image: postgres:18-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=30
+      - -c
+      - effective_cache_size=256MB
     env_file:
       - path: .env
         required: true
@@ -95,6 +153,9 @@ services:
     volumes:
       - pg-data:/var/lib/postgresql
       - ./scripts/postgres-init:/docker-entrypoint-initdb.d:ro
+    mem_limit: 400m
+    cpus: 1.0
+    restart: unless-stopped
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d goyce"]
       interval: 5s
@@ -109,17 +170,37 @@ services:
     environment:
       S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      GOMEMLIMIT: 200MiB
     ports:
       - "127.0.0.1:8333:8333"
     volumes:
       - s3-data:/data
       - ./scripts/seaweedfs.sh:/seaweedfs.sh:ro
+    mem_limit: 250m
+    cpus: 1.0
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/status || nc -z 127.0.0.1 8333"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # ClamAV for PDF uploads: off by default (≈1 GB RAM). With it, set
+  # CLAMD_ADDR=clamav:3310 in .env. Production: decision with Infra.
+  clamav:
+    profiles: ["scan"]
+    image: clamav/clamav:1.4@sha256:e52e6f2993b54546561fc1f574e5ceba98c05f1b09fc74471f54297cabb3f89b
+    volumes:
+      - clamav-db:/var/lib/clamav
+    mem_limit: 1500m
+    cpus: 1.0
+    restart: unless-stopped
 
 volumes:
   s3-data:
   pg-data:
-  go-mod:
-  go-build:
+  media-work:
   web-node-modules:
   site-node-modules:
   site-dist:
+  clamav-db:

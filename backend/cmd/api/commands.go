@@ -30,8 +30,9 @@ const usage = `usage:
   api cleanup         delete form submissions older than 12 months
   api storage init    create the buckets (S3_ENDPOINT…); development also sets CORS
   api media ingest --file F --slug S --title T [--rights open] [--license …] [--author …] [--source-url …]
-                      run a file through the media pipeline as a media item
-  api media demo      load the demo media (Commons files + generated «Nümunə» samples; dev only)`
+                      queue a file for the media pipeline as a media item
+  api media demo      queue the demo media (Commons files + generated «Nümunə» samples; dev only)
+  api media worker    transcode queued media, one job at a time (serve does it unless MEDIA_WORKER=off)`
 
 // migrateCmd runs goose migrations as the schema owner. It logs only
 // versions: never the DSN.

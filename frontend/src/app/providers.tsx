@@ -8,7 +8,8 @@ import { prefetchForPath } from './prefetch';
 function createQueryClient() {
   const client = new QueryClient({
     // A 404 is an answer, not a failure: never retried.
-    defaultOptions: { queries: { staleTime: 60_000, retry: (n, err) => n < 1 && !isNotFound(err) } },
+    // gcTime: unused query data leaves memory after 5 minutes (M4.1).
+    defaultOptions: { queries: { staleTime: 60_000, gcTime: 5 * 60_000, retry: (n, err) => n < 1 && !isNotFound(err) } },
   });
   prefetchForPath(client, window.location.pathname, window.location.search);
   return client;

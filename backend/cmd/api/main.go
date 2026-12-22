@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -33,7 +34,15 @@ var (
 
 const shutdownTimeout = 10 * time.Second
 
+// defaultMemLimit is the soft heap limit when GOMEMLIMIT is not set: the
+// API's budget is 120 MB idle / 300 MB peak (EM M4.1), so the GC works
+// harder before the container limit is near.
+const defaultMemLimit = 250 << 20
+
 func main() {
+	if os.Getenv("GOMEMLIMIT") == "" {
+		debug.SetMemoryLimit(defaultMemLimit)
+	}
 	if err := run(os.Args[1:]); err != nil {
 		// Errors pass through the redacting logger: no DSN reaches stderr/stdout.
 		slog.Error("api stopped", "err", err)
@@ -110,7 +119,11 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	if ms != nil {
 		catalog = ms.catalog(catalog)
 		mediaOpts = ms.options(cfg)
-		go ms.worker(ctx, logger)
+		// MEDIA_WORKER=off: a separate `api media worker` process transcodes
+		// (docker compose); otherwise this process does, one job at a time.
+		if os.Getenv("MEDIA_WORKER") != "off" {
+			go ms.worker(ctx, logger)
+		}
 	}
 	var webHandler http.Handler
 	if cfg.WebDir != "" {
