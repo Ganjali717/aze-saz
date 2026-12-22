@@ -111,7 +111,7 @@ func (a *api) submit(w http.ResponseWriter, r *http.Request, form string) {
 		return
 	}
 	if !a.originAllowed(r) {
-		writeError(w, http.StatusForbidden, "bad_origin", "request origin is not allowed")
+		writeBadOrigin(w, a.opts.BaseURL)
 		return
 	}
 	var in formBody

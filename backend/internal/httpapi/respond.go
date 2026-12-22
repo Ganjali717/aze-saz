@@ -18,6 +18,16 @@ type errorBody struct {
 type errorDetail struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	// BaseURL is set on bad_origin: the address the portal must be opened
+	// at, so the login page can say where (it is public, BASE_URL).
+	BaseURL string `json:"baseUrl,omitempty"`
+}
+
+// writeBadOrigin refuses a mutating request from another origin and names
+// the site's own address. The check itself is unchanged (Origin == BASE_URL).
+func writeBadOrigin(w http.ResponseWriter, baseURL string) {
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusForbidden, errorBody{Error: errorDetail{Code: "bad_origin", Message: "request origin is not allowed; open the portal at its own address", BaseURL: baseURL}})
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {

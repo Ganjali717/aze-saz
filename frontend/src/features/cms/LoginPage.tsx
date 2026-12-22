@@ -1,10 +1,10 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, setCsrf, type Principal } from './api';
+import { loginError } from './loginError';
 
 // Sign-in: e-mail, password and the 6-digit authenticator code (M3).
 export function LoginPage() {
@@ -29,7 +29,7 @@ export function LoginPage() {
       qc.setQueryData(cmsKeys.session, s.user);
       void navigate(paths.cms(), { replace: true });
     } catch (err) {
-      setError(err instanceof ApiError && err.status === 429 ? t('cms.login.locked') : err instanceof ApiError && err.status === 401 ? t('cms.login.wrong') : t('cms.login.failed'));
+      setError(loginError(err, t));
     } finally {
       setBusy(false);
     }
@@ -72,3 +72,4 @@ function str(f: FormData, k: string): string {
   const v = f.get(k);
   return typeof v === 'string' ? v : '';
 }
+

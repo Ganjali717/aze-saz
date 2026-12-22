@@ -2255,6 +2255,9 @@ components:
           properties:
             code: *id002
             message: *id002
+            baseUrl:
+              type: string
+              description: Only on 403 bad_origin — the address the portal must be opened at (BASE_URL).
           required:
           - code
           - message
