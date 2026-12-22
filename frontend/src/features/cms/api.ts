@@ -91,6 +91,8 @@ export interface UserInfo {
   lockedUntil?: string;
   createdAt: string;
   lastLoginAt?: string;
+  // Local test user (api dev users, development only).
+  isDemo?: boolean;
 }
 
 export interface Featured {

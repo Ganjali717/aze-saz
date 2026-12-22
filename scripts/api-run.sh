@@ -34,6 +34,11 @@ if [ -n "$mig_db" ]; then api migrate up; fi
 # production image (docker/prod.Dockerfile) has no research data.
 if [ -n "$app_db" ] && [ "${APP_ENV:-development}" != production ]; then
 	api seed
+	# Local test users demo-*@goyce.local, one per role (development only;
+	# password and TOTP secret from .env, see MORNING.md «Тестовый вход»).
+	if [ "${APP_ENV:-development}" = development ] && [ -n "${DEV_DEMO_PASSWORD:-}" ]; then
+		api dev users || echo "api-run: test users not created"
+	fi
 	if [ -d /app/research/wiki-goyce-ashiqs/data ]; then
 		api import /app/research/wiki-goyce-ashiqs/data /app/research/goyce-elmi-irs/data
 	fi

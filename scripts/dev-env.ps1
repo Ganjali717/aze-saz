@@ -11,6 +11,26 @@ function New-B64Url([int]$bytes = 32) {
     [Convert]::ToBase64String($buf).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }
 
+# Local test users (api dev users): a 20-character password and a base32
+# TOTP secret of 20 bytes.
+function New-Password([int]$length = 20) {
+    $chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
+    $buf = New-Object byte[] ($length * 4)
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buf)
+    $s = ''
+    foreach ($b in $buf) { if ($b -lt 248 -and $s.Length -lt $length) { $s += $chars[$b % 62] } }
+    return $s
+}
+function New-Base32([int]$bytes = 20) {
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
+    $buf = New-Object byte[] $bytes
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buf)
+    $bits = ''
+    foreach ($b in $buf) { $bits += [Convert]::ToString($b, 2).PadLeft(8, '0') }
+    $s = ''
+    for ($i = 0; $i -lt $bits.Length; $i += 5) { $s += $alphabet[[Convert]::ToInt32($bits.Substring($i, [Math]::Min(5, $bits.Length - $i)).PadRight(5, '0'), 2)] }
+    return $s
+}
 function New-Hex([int]$bytes = 24) {
     $buf = New-Object byte[] $bytes
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buf)
@@ -39,6 +59,8 @@ $values = [ordered]@{
     S3_ACCESS_KEY_ID       = (New-Hex 12)
     S3_SECRET_ACCESS_KEY   = (New-Hex 24)
     MEDIA_HMAC_SECRET      = (New-B64Url 32)
+    DEV_DEMO_PASSWORD      = (New-Password 20)
+    DEV_DEMO_TOTP_SECRET   = (New-Base32 20)
     TURNSTILE_SECRET       = $tsSecret
     VITE_TURNSTILE_SITEKEY = $tsSite
 }

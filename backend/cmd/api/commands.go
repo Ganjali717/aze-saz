@@ -19,6 +19,11 @@ import (
 const usage = `usage:
   api                 serve the HTTP API (same as "api serve")
   api serve
+  api dev users       development only: create or refresh the test users demo-*@goyce.local
+                      (one per role; DEV_DEMO_PASSWORD, DEV_DEMO_TOTP_SECRET from .env)
+  api dev totp --email demo-admin@goyce.local
+                      development only: the current 6-digit code of a test user
+  api dev creds       development only: the test users and where their password is
   api migrate up      apply all pending migrations   (MIGRATE_DATABASE_URL, role goyce_migrator)
   api migrate down    roll back the last migration
   api migrate status  print the schema version

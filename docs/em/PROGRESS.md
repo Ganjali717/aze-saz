@@ -232,3 +232,12 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Локально (amd64): образ собирается, проверка пройдена, smoke без БД — 88 MiB RSS, `<title>` отдаётся.
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
 - Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
+
+## Тестовые пользователи для локальной разработки — PR —
+
+- Миграция 00008 (`users.is_demo`); `cms.EnsureDemoUser` / `DemoTOTPCode` / `SetDemoLogin`; `api dev users|totp|creds`; генерация в `dev-env.sh/.ps1`; вызов из `api-run.sh`; бейдж «Demo» в CMS.
+- Тесты:
+  - вход demo отклоняется без development и проходит в development;
+  - неверный код не принимается;
+  - код не выдаётся для реального аккаунта, реальный аккаунт не перезаписывается;
+  - `api dev …` отказывает в staging и production.

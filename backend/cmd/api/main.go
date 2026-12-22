@@ -72,6 +72,8 @@ func run(args []string) error {
 			return errors.New(usage)
 		}
 		return serve(ctx, cfg, logger)
+	case "dev":
+		return devCmd(ctx, cfg, logger, args)
 	case "migrate":
 		return migrateCmd(ctx, cfg, logger, args)
 	case "seed":
@@ -231,6 +233,8 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	}
 	repo := postgres.NewCMS(pool)
 	svc := cms.NewService(repo, repo, repo, keys, logger)
+	// Local test users sign in only in development (EM 2026-12-22).
+	svc.SetDemoLogin(cfg.Env == config.EnvDevelopment)
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetSettingsStore(repo)

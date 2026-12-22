@@ -525,3 +525,10 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - В production `api-run.sh` делает только migrate → storage init → serve: seed и импорт research — только для локального стека.
   - Размер около 800 MB, почти всё — ffmpeg и его библиотеки. Можно уменьшить статическим ffmpeg — [Dev, ждёт EM].
   - Для Infra: сервер только тянет образ (`docker compose pull && up -d`). Нужны env `DB_HOST` и `DB_*_PASSWORD` (или DSN), `BASE_URL`, ключи S3/R2, `MEDIA_HMAC_SECRET`. Тома: `MEDIA_DIR` и `QUARANTINE_DIR` (см. `.env.example`). Пакет ghcr сейчас приватный, серверу нужен read-токен — либо сделать пакет публичным; решает Ganjali.
+
+- **Тестовые пользователи для локальной разработки (EM по просьбе Ganjali, 22.12):** `demo-admin|science|content|media@goyce.local`, по одному на роль, с флагом `users.is_demo` (миграция 00008).
+  - Пароль (20 символов) и TOTP-секрет (base32) — случайные, `dev-env.*` пишет их в `.env`. Дефолтных паролей нет.
+  - Создаёт пользователей `api dev users` (запускается из `api-run.sh` после seed); операция идемпотентная, реальный аккаунт с тем же e-mail не трогается.
+  - TOTP не отключается: `api dev totp` печатает настоящий код и только для is_demo-пользователей.
+  - Вне development: `api dev …` отказывает, сервис отклоняет вход is_demo (`SetDemoLogin` включён только при `APP_ENV=development`).
+  - Это смягчает прежнее правило «первый admin — только через CLI» только для локального стека. Для staging и production правило в силе.
