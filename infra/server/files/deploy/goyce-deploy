@@ -24,6 +24,8 @@ ENV=${1:-}
 [[ "$ENV" == prod || "$ENV" == staging ]] || { echo "usage: goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest> | status" >&2; exit 2; }
 STATE=/opt/goyce/deploy/$ENV
 mkdir -p "$STATE" "$RELEASES"
+# sudo -u deploy keeps the caller's cwd (e.g. /home/ganjali, unreadable to deploy); compose stats ".".
+cd "$STATE"
 
 compose() { # compose <release-dir> <images.env> args...
   local rel=$1 images=$2; shift 2
