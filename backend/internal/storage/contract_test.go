@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 )
 
@@ -139,6 +140,12 @@ func httpChecks(t *testing.T, s storage.Store, endpoint, key string, body []byte
 	_ = body
 }
 
-// testBuckets are deliberately not the default names: the code must take
-// bucket names from configuration only.
-var testBuckets = storage.Names{Public: "t-public", Protected: "t-protected", Masters: "t-masters"}
+// testBuckets come from configuration (S3_BUCKET_*, defaults in
+// internal/config): the dev SeaweedFS grants anonymous reads by bucket name.
+var testBuckets = func() storage.Names {
+	cfg, err := config.FromLookup(os.LookupEnv)
+	if err != nil {
+		panic(err)
+	}
+	return storage.Names{Public: cfg.S3BucketPublic, Protected: cfg.S3BucketProtected, Masters: cfg.S3BucketMasters}
+}()
