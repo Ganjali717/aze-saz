@@ -1,6 +1,8 @@
 package web
 
 import (
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -30,5 +32,44 @@ func TestCSP(t *testing.T) {
 	}
 	if strings.Contains(p, "youtube.com ") || strings.Contains(dir["script-src"], "unsafe") || strings.Contains(p, "javascript") {
 		t.Fatalf("policy too wide: %s", p)
+	}
+}
+
+// Audit A-008: every answer carries a CSP — pages, assets, API, Go errors —
+// and a handler's own stricter policy (/_media) wins.
+func TestSecurityHeadersEverywhere(t *testing.T) {
+	page := CSP("https://media.example.org")
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/v1/ashiqs", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{}`)) })
+	mux.HandleFunc("GET /_media/x", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	})
+	mux.HandleFunc("GET /boom", func(http.ResponseWriter, *http.Request) { panic("x") })
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("<html>")) })
+	h := SecurityHeaders(mux, page)
+	for path, want := range map[string]string{
+		"/": page, "/ashiqlar": page, "/assets/x.js": page,
+		"/api/v1/ashiqs": APICSP, "/api/v1/nope": APICSP, "/api": APICSP,
+		"/_media/x": "default-src 'none'; sandbox", "/_media/missing": MediaCSP,
+	} {
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, path, nil))
+		if got := rec.Header().Get("Content-Security-Policy"); got != want {
+			t.Errorf("%s (%d): CSP %q, want %q", path, rec.Code, got, want)
+		}
+		if rec.Header().Get("X-Content-Type-Options") != "nosniff" {
+			t.Errorf("%s: no nosniff", path)
+		}
+	}
+	// A wrong method (405 from the mux) still carries the policy.
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/api/v1/ashiqs", nil))
+	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Content-Security-Policy") != APICSP {
+		t.Errorf("405: %d %q", rec.Code, rec.Header().Get("Content-Security-Policy"))
+	}
+	for _, need := range []string{"https://www.youtube-nocookie.com", "https://i.ytimg.com", "https://challenges.cloudflare.com", "https://media.example.org"} {
+		if !strings.Contains(page, need) {
+			t.Errorf("page CSP lacks %s", need)
+		}
 	}
 }

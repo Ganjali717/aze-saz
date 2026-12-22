@@ -61,6 +61,33 @@ func contains(xs []string, x string) bool {
 	return false
 }
 
+// MediaCSP is the policy of media files served by the API (/_media/).
+const MediaCSP = "default-src 'none'; sandbox"
+
+// APICSP is the policy of JSON answers: nothing may load or frame them.
+const APICSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+// SecurityHeaders sets a Content-Security-Policy on every response of the
+// server, before the handler runs (audit A-008: the CSP belongs to the
+// application, not to Caddy): page for everything outside /api/, APICSP for
+// /api/. A handler may set a stricter one itself (/_media does). Errors
+// written by Go (404, 405, 500 after a panic) carry it too, and so does
+// X-Content-Type-Options.
+func SecurityHeaders(h http.Handler, page string) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := page
+		switch {
+		case r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/"):
+			p = APICSP
+		case strings.HasPrefix(r.URL.Path, "/_media/"):
+			p = MediaCSP // files, and their errors, never run anything
+		}
+		w.Header().Set("Content-Security-Policy", p)
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		h.ServeHTTP(w, r)
+	})
+}
+
 // WithCSP sets the policy on every response of h (the site's pages and
 // assets).
 func WithCSP(h http.Handler, policy string) http.Handler {
