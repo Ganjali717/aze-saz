@@ -16,15 +16,14 @@
 
 ## 1. Первичная настройка (≈ 30 минут)
 
-Нужно: VPS Debian 13 с ключом Ganjali у root (PLAN §4.3), аккаунт Tailscale, ACL с тегом `tag:server` (шаг 1.4).
+Нужно: Hetzner CAX11 (Arm64) с Debian 13 и ключом Ganjali у root (PLAN §4.3), **Hetzner Firewall этапа 1** (Inbound только `TCP 22`), аккаунт Tailscale, ACL с тегом `tag:server` (шаг 1.4). IP сервера в командах ниже — `<SERVER_IP>`; **в репозиторий и чаты IP не записывать** (репозиторий публичный).
 
 ### 1.1. Первый вход и копия репозитория
 ```bash
-ssh root@<IPv4>                       # ключ, указанный при заказе
+ssh root@<SERVER_IP>                       # ключ, указанный при заказе
 apt-get update && apt-get install -y git
-git clone https://github.com/Ganjali717/aze-saz.git /opt/goyce/repo   # приватный репо: deploy key read-only или временный токен Ganjali
+git clone https://github.com/Ganjali717/aze-saz.git /opt/goyce/repo   # репозиторий публичный — креды не нужны
 ```
-> Для приватного репозитория клонирование выполняет Ganjali со своими кредами, либо он копирует папку `infra/server` через `scp`. Креды на сервере не оставляем.
 
 ### 1.2. Настройки
 ```bash
@@ -44,8 +43,8 @@ install -m 600 /opt/goyce/repo/infra/server/config.env.example /etc/goyce/infra.
 
 **Не закрывая текущую сессию**, во втором терминале проверьте:
 ```bash
-ssh ganjali@<IPv4> 'sudo -n true && echo OK'     # должно вывести OK
-ssh root@<IPv4>                                   # должно быть: Permission denied
+ssh ganjali@<SERVER_IP> 'sudo -n true && echo OK'     # должно вывести OK
+ssh root@<SERVER_IP>                                   # должно быть: Permission denied
 ```
 Если вход `ganjali` не работает — исправляйте в первой (root) сессии, она ещё открыта.
 
@@ -74,12 +73,13 @@ ssh root@<IPv4>                                   # должно быть: Permi
 sudo sed -i 's/^SSH_PUBLIC=.*/SSH_PUBLIC=0/' /etc/goyce/infra.env
 sudo /opt/goyce/repo/infra/server/bootstrap.sh 60-firewall
 ```
+Затем в **Hetzner Console → Firewalls** удалить правило `TCP 22`: Inbound-правил не остаётся (этап 2, PLAN §4.3).
 Модуль откажется закрывать порт 22, если tailscale не поднят или **нет открытой SSH-сессии с адреса tailnet** — это защита от потери доступа.
 
 Проверка снаружи (с компьютера, **с выключенным** Tailscale):
 ```bash
-nc -vz -w 5 <IPv4> 22     # timeout — порт закрыт
-nc -vz -w 5 <IPv4> 443    # timeout — веб только через Cloudflare Tunnel
+nc -vz -w 5 <SERVER_IP> 22     # timeout — порт закрыт
+nc -vz -w 5 <SERVER_IP> 443    # timeout — веб только через Cloudflare Tunnel
 ```
 
 ### 1.6. Проверка
@@ -118,9 +118,9 @@ docker info --format '{{.LoggingDriver}} {{.LiveRestoreEnabled}}'   # json-file 
 
 | Ситуация | Что делать |
 |---|---|
-| Tailscale не работает, порт 22 закрыт | Netcup SCP → сервер → **Console (VNC)**. Войти нельзя паролем (его нет) → в SCP «Rescue system» или временно: в консоли через Rescue смонтировать диск и выставить `SSH_PUBLIC=1` в `/etc/goyce/infra.env` + `ufw allow 22/tcp`. После починки — снова шаг 1.5 |
-| Потерян ключ Ganjali | Rescue system Netcup → смонтировать диск → добавить новый публичный ключ в `/home/ganjali/.ssh/authorized_keys` → перезагрузка |
-| Сломан sshd | Скрипт не перезагружает sshd при ошибке `sshd -t`. Если всё же сломан — VNC/Rescue, как выше |
+| Tailscale не работает, порт 22 закрыт | Hetzner Console → сервер → **Console** (веб-консоль). Пароля у root нет, поэтому: **Rescue** → включить Rescue-систему с SSH-ключом Ganjali → временно добавить в Hetzner Firewall правило `TCP 22` с IP Ganjali → загрузиться в Rescue, смонтировать диск, в `/etc/goyce/infra.env` выставить `SSH_PUBLIC=1` → перезагрузка в систему → починить Tailscale → снова шаг 1.5 и удалить правило 22 из Hetzner Firewall |
+| Потерян ключ Ganjali | Hetzner Console → **Rescue** с новым ключом (+ временное правило `TCP 22` в Hetzner Firewall) → смонтировать диск → добавить новый публичный ключ в `/home/ganjali/.ssh/authorized_keys` → перезагрузка → убрать правило 22 |
+| Сломан sshd | Скрипт не перезагружает sshd при ошибке `sshd -t`. Если всё же сломан — веб-консоль или Rescue в Hetzner Console, как выше |
 
 ## 4. Решения и почему так
 

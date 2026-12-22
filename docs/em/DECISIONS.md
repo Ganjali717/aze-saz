@@ -4,6 +4,26 @@
 > При расхождении с брифами агентов приоритет у этого журнала, затем у SECURITY.md, ARCHITECTURE.md и ADR.
 > Новые записи добавляются сверху.
 
+## 2026-12-22 — Сервер Hetzner CAX11, хранилища (EM → Infra)
+
+**Решения EM:**
+- **Сервер куплен:** Hetzner Cloud **CAX11** — Arm64, 2 vCPU, 4 GB RAM, 40 GB, Nuremberg (`nbg1`), €5,99/мес. ОС — **Debian 13** (если образа нет — Ubuntu 26.04, Infra адаптирует скрипты).
+- **IP сервера в репозиторий не пишется** (репозиторий публичный): только локальные и секретные заметки. В документах — `<SERVER_IP>`.
+- **Hetzner Firewall:** 22/tcp — только на время настройки Tailscale; затем все входящие закрыты; доступ только через Tailscale и Cloudflare Tunnel.
+- **Бюджет памяти (4 GB):** api + postgres + caddy + cloudflared ≤ 1 GB; media-worker (ffmpeg) ≤ 600 MB только во время задачи; ClamAV — одноразовый контейнер при загрузке, ≤ 1,2 GB кратковременно, не одновременно с ffmpeg (очередь воркера последовательная); swap 2 GB — страховка.
+- **Медиа:** Hetzner Object Storage в `nbg1` (вместо R2). **Бэкапы:** restic → Storage Box BX11 (вместо B2).
+- Ключи — только в файлах mode 600 на сервере, не через чат. I2 стартует, когда зона станет Active.
+
+**Infra внесла** (PLAN v10, `runbook-server.md`): сервер, Hetzner Firewall в два этапа, бюджет памяти, диск 40 GB (worker хранит 3 тега), Storage Box (HEL1, sub-account, автоснапшоты), аварийный доступ через Hetzner Console/Rescue, публичный репозиторий без кредов для `git clone`.
+
+**[Infra, ждёт EM] — PLAN §14:**
+1. **Бюджет:** вариант A (медиа в Hetzner Object Storage €6,49/мес + Storage Box €3,20 + CAX11 €5,99 + домен) ≈ **393–408 ₼/год** — выше лимита 300 ₼. Вариант B (медиа остаются в R2) ≈ 249–276 ₼, вариант C (R2 + B2) ≈ 178–219 ₼. Рекомендация Infra — **B**.
+2. **Раздача из Object Storage:** своего домена у бакета нет; проксировать медиа через Cloudflare с внешнего хранилища нельзя по условиям CDN → прямые URL `*.nbg1.your-objectstorage.com`, presigned для portal_only/restricted; Worker, HMAC v1 и квота Workers становятся не нужны. HLS для portal_only — прогрессивный MP4 (рекомендация) или переписывание плейлистов в api.
+3. **Бэкапы у того же провайдера** (Hetzner): риск блокировки аккаунта задевает и прод, и бэкапы — принять или B2.
+4. **Prune restic:** со Storage Box защита — снапшоты; предлагается prune по расписанию на сервере вместо ручного.
+5. **Публичный репозиторий:** доступны GitHub Environments с required reviewers и публичные пакеты GHCR → предлагается `docker compose pull` по digest вместо `docker save | ssh` и секреты prod — в Environment `production`.
+6. **ClamAV ≤ 1,2 GB:** пик `clamscan` 1,2–1,5 GB — замер на I5; запуск — host-side helper (spool-каталог + systemd path unit), без Docker-сокета в воркере.
+
 ## 2026-12-21 — ответы заказчика по ТЗ v2 (`docs/spec/TZ-v2-updates.*`)
 
 **Для Developer, этап M1:**
