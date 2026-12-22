@@ -14,5 +14,10 @@ INFRA=$(cd "$(dirname "$0")/.." && pwd)
 
 extra=()
 [[ -n "${TEST_EXTRA_CA:-}" ]] && extra=(-v "$TEST_EXTRA_CA:/tmp/extra-ca.crt:ro")
-docker run --rm -v "$INFRA/..:/opt/goyce/infra:ro" "${extra[@]}" -e GOYCE_TEST=1 "$IMAGE" \
+# Test only files git tracks (as on the server after git clone): an ignored or
+# untracked file must not make the test pass.
+REPO=$(git -C "$INFRA" rev-parse --show-toplevel)
+SNAP=$(mktemp -d); trap 'rm -rf "$SNAP"' EXIT
+git -C "$REPO" ls-files -z --cached -- infra | (cd "$REPO" && xargs -0 cp --parents -t "$SNAP")
+docker run --rm -v "$SNAP/infra:/opt/goyce/infra:ro" "${extra[@]}" -e GOYCE_TEST=1 "$IMAGE" \
   bash /opt/goyce/infra/server/test/in-container.sh </dev/null

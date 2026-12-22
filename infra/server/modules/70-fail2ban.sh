@@ -13,7 +13,7 @@ if [[ ! -f /var/log/fail2ban.log ]]; then
   changed "/var/log/fail2ban.log"
 fi
 
-if install_file "$INFRA_DIR/files/fail2ban/jail.local" /etc/fail2ban/jail.d/90-goyce.local 644; then
+if install_file "$INFRA_DIR/files/fail2ban/jail-goyce.conf" /etc/fail2ban/jail.d/90-goyce.local 644; then
   fail2ban-client -t >/dev/null || die "fail2ban config test failed"
   svc restart fail2ban
 fi
