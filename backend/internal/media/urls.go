@@ -7,16 +7,18 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/mediaurl"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 )
 
 // URLs turns stored files into the URLs a visitor may use (SECURITY.md §4):
-// open → the public base (CDN; dev: SeaweedFS goyce-public), portal_only →
+// open → the public base (CDN; dev: the SeaweedFS public bucket), portal_only →
 // a goyce-media-v1 signed path under the signed base (Worker; dev: the API),
 // everything else → nothing. Originals are never listed.
 type URLs struct {
 	PublicBase string // MEDIA_PUBLIC_BASE, e.g. https://cdn.goycheashig.az
 	SignedBase string // MEDIA_SIGNED_BASE, e.g. https://media.goycheashig.az
 	Secret     []byte // MEDIA_HMAC_SECRET
+	Buckets    storage.Names
 	Now        func() time.Time
 	Files      func(ctx context.Context, ids []string) (map[string][]domain.MediaFile, error)
 }
@@ -67,7 +69,7 @@ func (u URLs) For(ctx context.Context, items []domain.MediaAsset) (map[string]*d
 		r := rights[id]
 		mf := &domain.MediaFiles{}
 		for _, f := range files {
-			if f.Bucket != WebBucket(r) { // never an original, never a stale bucket
+			if f.Bucket != WebBucket(u.Buckets, r) { // never an original, never a stale bucket
 				continue
 			}
 			switch f.Role {

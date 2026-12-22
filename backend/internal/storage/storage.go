@@ -11,16 +11,22 @@ import (
 	"time"
 )
 
-// Buckets by rights (SECURITY.md §4): open web versions, portal_only web
-// versions, and masters (originals and restricted material, never public).
-const (
-	BucketPublic    = "goyce-public"
-	BucketProtected = "goyce-protected"
-	BucketMasters   = "goyce-masters"
-)
+// Names are the buckets by rights (SECURITY.md §4): open web versions,
+// portal_only web versions, and masters (originals and restricted material,
+// never public). They come from configuration (S3_BUCKET_PUBLIC,
+// S3_BUCKET_PROTECTED, S3_BUCKET_MASTERS): staging uses its own buckets, so
+// no bucket name is written in the code.
+type Names struct {
+	Public    string
+	Protected string
+	Masters   string
+}
 
-// Buckets lists every bucket the portal uses.
-var Buckets = []string{BucketPublic, BucketProtected, BucketMasters}
+// All lists every bucket the portal uses.
+func (n Names) All() []string { return []string{n.Public, n.Protected, n.Masters} }
+
+// ErrBucket is returned when a bucket is missing or not accessible.
+var ErrBucket = errors.New("storage: bucket missing or not accessible")
 
 // ErrNotFound is returned for a missing object.
 var ErrNotFound = errors.New("storage: object not found")
@@ -44,6 +50,9 @@ type Store interface {
 	PresignGet(ctx context.Context, bucket, key string, ttl time.Duration) (string, error)
 	// EnsureBuckets creates missing buckets (development and CI only).
 	EnsureBuckets(ctx context.Context, names []string) error
+	// CheckBuckets makes sure every bucket exists and is accessible; it
+	// never creates one (staging and production, where Infra owns them).
+	CheckBuckets(ctx context.Context, names []string) error
 	// SetCORS allows GET/HEAD from the given origins on a bucket.
 	SetCORS(ctx context.Context, bucket string, origins []string) error
 }

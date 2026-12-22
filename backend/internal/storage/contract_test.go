@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 )
 
@@ -34,24 +35,24 @@ func TestContractS3(t *testing.T) {
 
 func contract(t *testing.T, s storage.Store, endpoint string) {
 	ctx := context.Background()
-	if err := s.EnsureBuckets(ctx, storage.Buckets); err != nil {
+	if err := s.EnsureBuckets(ctx, testBuckets.All()); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.EnsureBuckets(ctx, storage.Buckets); err != nil {
+	if err := s.EnsureBuckets(ctx, testBuckets.All()); err != nil {
 		t.Fatalf("second EnsureBuckets: %v", err)
 	}
 	body := []byte("0123456789abcdefghij")
 	key := "test/" + time.Now().Format("150405.000000") + "/obj.bin"
-	for _, b := range storage.Buckets {
+	for _, b := range testBuckets.All() {
 		if err := s.Put(ctx, b, key, bytes.NewReader(body), int64(len(body)), "application/octet-stream"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	info, err := s.Head(ctx, storage.BucketProtected, key)
+	info, err := s.Head(ctx, testBuckets.Protected, key)
 	if err != nil || info.Size != int64(len(body)) {
 		t.Fatalf("head: %v %+v", err, info)
 	}
-	rc, _, err := s.Get(ctx, storage.BucketProtected, key, "")
+	rc, _, err := s.Get(ctx, testBuckets.Protected, key, "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +61,7 @@ func contract(t *testing.T, s storage.Store, endpoint string) {
 	if !bytes.Equal(got, body) {
 		t.Fatalf("get: %q", got)
 	}
-	rc, info, err = s.Get(ctx, storage.BucketProtected, key, "bytes=5-9")
+	rc, info, err = s.Get(ctx, testBuckets.Protected, key, "bytes=5-9")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,21 +70,21 @@ func contract(t *testing.T, s storage.Store, endpoint string) {
 	if string(got) != "56789" || !strings.HasPrefix(info.ContentRange, "bytes 5-9/20") {
 		t.Fatalf("range: %q %q", got, info.ContentRange)
 	}
-	if _, err := s.Head(ctx, storage.BucketProtected, key+".missing"); err != storage.ErrNotFound {
+	if _, err := s.Head(ctx, testBuckets.Protected, key+".missing"); err != storage.ErrNotFound {
 		t.Fatalf("missing head: %v", err)
 	}
-	if err := s.SetCORS(ctx, storage.BucketPublic, []string{"http://localhost:5173"}); err != nil {
+	if err := s.SetCORS(ctx, testBuckets.Public, []string{"http://localhost:5173"}); err != nil {
 		t.Fatalf("cors: %v", err)
 	}
 	if endpoint != "" {
 		httpChecks(t, s, endpoint, key, body)
 	}
-	for _, b := range storage.Buckets {
+	for _, b := range testBuckets.All() {
 		if err := s.Delete(ctx, b, key); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.Head(ctx, storage.BucketProtected, key); err != storage.ErrNotFound {
+	if _, err := s.Head(ctx, testBuckets.Protected, key); err != storage.ErrNotFound {
 		t.Fatalf("after delete: %v", err)
 	}
 }
@@ -104,21 +105,21 @@ func httpChecks(t *testing.T, s storage.Store, endpoint, key string, body []byte
 		return resp
 	}
 	// Anonymous: only goyce-public.
-	if r := get(endpoint + "/" + storage.BucketPublic + "/" + key); r.StatusCode != http.StatusOK {
+	if r := get(endpoint + "/" + testBuckets.Public + "/" + key); r.StatusCode != http.StatusOK {
 		t.Errorf("anonymous read of goyce-public: %d", r.StatusCode)
 	}
-	for _, b := range []string{storage.BucketProtected, storage.BucketMasters} {
+	for _, b := range []string{testBuckets.Protected, testBuckets.Masters} {
 		if r := get(endpoint + "/" + b + "/" + key); r.StatusCode == http.StatusOK {
 			t.Errorf("anonymous read of %s allowed", b)
 		}
 	}
 	// CORS on goyce-public for the dev site.
-	r := get(endpoint+"/"+storage.BucketPublic+"/"+key, "Origin", "http://localhost:5173")
+	r := get(endpoint+"/"+testBuckets.Public+"/"+key, "Origin", "http://localhost:5173")
 	if r.Header.Get("Access-Control-Allow-Origin") == "" {
 		t.Errorf("no CORS header for an allowed origin")
 	}
 	// Presigned GET: works now, refused after expiry.
-	url, err := s.PresignGet(ctx, storage.BucketMasters, key, 5*time.Minute)
+	url, err := s.PresignGet(ctx, testBuckets.Masters, key, 5*time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +129,7 @@ func httpChecks(t *testing.T, s storage.Store, endpoint, key string, body []byte
 	if r := get(url); r.StatusCode != http.StatusOK {
 		t.Errorf("presigned GET: %d", r.StatusCode)
 	}
-	short, err := s.PresignGet(ctx, storage.BucketMasters, key, time.Second)
+	short, err := s.PresignGet(ctx, testBuckets.Masters, key, time.Second)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,3 +139,13 @@ func httpChecks(t *testing.T, s storage.Store, endpoint, key string, body []byte
 	}
 	_ = body
 }
+
+// testBuckets come from configuration (S3_BUCKET_*, defaults in
+// internal/config): the dev SeaweedFS grants anonymous reads by bucket name.
+var testBuckets = func() storage.Names {
+	cfg, err := config.FromLookup(os.LookupEnv)
+	if err != nil {
+		panic(err)
+	}
+	return storage.Names{Public: cfg.S3BucketPublic, Protected: cfg.S3BucketProtected, Masters: cfg.S3BucketMasters}
+}()
