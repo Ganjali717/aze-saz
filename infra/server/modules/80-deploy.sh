@@ -8,7 +8,7 @@
 
 ensure_pkgs git openssl
 
-for f in goyce-deploy goyce-deploy-gate goyce-secrets-init; do
+for f in goyce-deploy goyce-deploy-gate goyce-secrets-init goyce-set-secret; do
   install_file "$INFRA_DIR/files/deploy/$f" "/usr/local/sbin/$f" 755 || true
 done
 

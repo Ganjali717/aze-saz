@@ -85,7 +85,8 @@ Settings → Environments:
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
 | Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
 | Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
-| R2 включить | `sudoedit /etc/goyce/<env>/app.env` → `S3_*`; со следующим деплоем стартует media-worker |
+| R2 включить | §4 (staging) / I2 (prod): ключи через `sudo goyce-set-secret`; со следующим деплоем стартует media-worker |
+| Данные staging | каждый деплой staging импортирует `research/*/data` этого коммита как черновики (`api import`, повторный импорт не дублирует); staging показывает черновики с меткой «Yoxlanılır» |
 
 ## 3. Что проверяет `goyce-deploy`
 - окружение задаёт ключ (gate), команда — только `deploy <sha> <api-digest> <worker-digest>` и `status`;
@@ -94,3 +95,22 @@ Settings → Environments:
 - compose-файлы берутся из этого же коммита (`git archive`), а не из рабочей копии;
 - миграции — до запуска нового api, под ролью с DDL; api работает под `goyce_app`;
 - нет health за 120 с → прежний релиз (по digest, перетягивается из GHCR при необходимости). **Миграции не откатываются** — Developer пишет их обратно совместимыми на один релиз.
+
+## 4. R2 для staging (Ganjali, ≈ 5 минут)
+
+Токен — **только на три staging-бакета**, без доступа к prod-бакетам и к аккаунту.
+1. Cloudflare → **R2 Object Storage** → справа **Manage R2 API Tokens** (или *API → Manage API tokens*) → **Create Account API token**.
+2. Token name: `goyce-staging-r2`.
+3. Permissions: **Object Read & Write**.
+4. Specify bucket(s): **Apply to specific buckets only** → `goyce-public-staging`, `goyce-protected-staging`, `goyce-masters-staging`. Ни одного бакета без `-staging`.
+5. TTL: Forever (ротация — раз в 6 месяцев вместе с ключами деплоя). Client IP filtering — пусто.
+6. **Create**. Покажутся *Access Key ID*, *Secret Access Key* и endpoint `https://<account-id>.r2.cloudflarestorage.com`. Окно не закрывать, пока ключи не на сервере: секрет показывается один раз.
+
+Ключи на сервер — значение вводится скрыто, не попадает ни в чат, ни в историю, ни в список процессов:
+```bash
+ssh -t goyce-prod sudo goyce-set-secret staging S3_ENDPOINT          # https://<account-id>.r2.cloudflarestorage.com
+ssh -t goyce-prod sudo goyce-set-secret staging S3_ACCESS_KEY_ID
+ssh -t goyce-prod sudo goyce-set-secret staging S3_SECRET_ACCESS_KEY
+```
+Файл `/etc/goyce/staging/app.env` остаётся `640 root:deploy`: читать его должен пользователь `deploy` (docker compose), менять — только root.
+Со следующим деплоем staging (merge в `main` или Re-run в Actions) запустится `media-worker`.

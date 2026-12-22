@@ -86,6 +86,24 @@ services:
     mem_limit: 128m
     pids_limit: 50
 
+  # One-shot, staging only (goyce-deploy, after migrate): research packages from
+  # research/*/data of the same commit, imported as drafts. The api refuses it
+  # when APP_ENV=production; staging shows drafts with the «Yoxlanılır» badge.
+  import:
+    <<: *hardening
+    image: ${API_IMAGE:?}
+    profiles: [tools]
+    restart: "no"
+    command: ["import", "/research/wiki-goyce-ashiqs/data", "/research/goyce-elmi-irs/data"]
+    user: "65532:65532"
+    environment:
+      <<: *app-env
+    volumes:
+      - ../../research:/research:ro,z
+    networks: [db]
+    mem_limit: 256m
+    pids_limit: 50
+
   api:
     <<: *hardening
     image: ${API_IMAGE:?}
