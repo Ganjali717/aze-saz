@@ -383,7 +383,7 @@ func (q *Queries) GetLessons(ctx context.Context, ids []string) ([]GetLessonsRow
 }
 
 const getMediaAssets = `-- name: GetMediaAssets :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript, t.license, t.license_url, t.author, t.source_url
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript, t.license, t.license_url, t.author, t.source_url, t.youtube
 FROM items i JOIN media_assets t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'media' AND i.id = ANY($1::text[])
 `
@@ -427,6 +427,7 @@ func (q *Queries) GetMediaAssets(ctx context.Context, ids []string) ([]GetMediaA
 			&i.MediaAsset.LicenseUrl,
 			&i.MediaAsset.Author,
 			&i.MediaAsset.SourceUrl,
+			&i.MediaAsset.Youtube,
 		); err != nil {
 			return nil, err
 		}
@@ -805,6 +806,35 @@ func (q *Queries) GetSources(ctx context.Context, ids []string) ([]GetSourcesRow
 	return items, nil
 }
 
+const mediaByYouTube = `-- name: MediaByYouTube :many
+SELECT id, (youtube ->> 'id')::text AS youtube_id FROM media_assets WHERE youtube ->> 'id' = ANY($1::text[])
+`
+
+type MediaByYouTubeRow struct {
+	ID        string
+	YoutubeID string
+}
+
+func (q *Queries) MediaByYouTube(ctx context.Context, youtubeIds []string) ([]MediaByYouTubeRow, error) {
+	rows, err := q.db.Query(ctx, mediaByYouTube, youtubeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MediaByYouTubeRow{}
+	for rows.Next() {
+		var i MediaByYouTubeRow
+		if err := rows.Scan(&i.ID, &i.YoutubeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertArchiveItem = `-- name: UpsertArchiveItem :exec
 INSERT INTO archive_items (id, title, archive_type, glyph, description, item_date)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -1074,9 +1104,10 @@ func (q *Queries) UpsertLesson(ctx context.Context, arg UpsertLessonParams) erro
 }
 
 const upsertMediaAsset = `-- name: UpsertMediaAsset :exec
-INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO media_assets (id, title, media_type, media_kind, duration_sec, recorded_at, transcript, license, license_url, author, source_url, youtube)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT (id) DO UPDATE SET
+    youtube = EXCLUDED.youtube,
     license = EXCLUDED.license,
     license_url = EXCLUDED.license_url,
     author = EXCLUDED.author,
@@ -1101,6 +1132,7 @@ type UpsertMediaAssetParams struct {
 	LicenseUrl  *string
 	Author      *string
 	SourceUrl   *string
+	Youtube     []byte
 }
 
 func (q *Queries) UpsertMediaAsset(ctx context.Context, arg UpsertMediaAssetParams) error {
@@ -1116,6 +1148,7 @@ func (q *Queries) UpsertMediaAsset(ctx context.Context, arg UpsertMediaAssetPara
 		arg.LicenseUrl,
 		arg.Author,
 		arg.SourceUrl,
+		arg.Youtube,
 	)
 	return err
 }

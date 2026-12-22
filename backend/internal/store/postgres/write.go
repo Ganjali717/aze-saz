@@ -235,8 +235,16 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		}))
 	}
 	for _, m := range d.Media {
+		var yt []byte
+		if m.YouTube != nil {
+			var err error
+			if yt, err = json.Marshal(m.YouTube); err != nil {
+				return fmt.Errorf("media %s: youtube: %w", m.ID, err)
+			}
+		}
 		check("media", m.ID, q.UpsertMediaAsset(ctx, db.UpsertMediaAssetParams{
-			ID: m.ID, Title: m.Title, MediaType: m.Type, MediaKind: string(m.Kind), DurationSec: toInt32(m.DurationSec),
+			Youtube: yt,
+			ID:      m.ID, Title: m.Title, MediaType: m.Type, MediaKind: string(m.Kind), DurationSec: toInt32(m.DurationSec),
 			RecordedAt: m.RecordedAt, Transcript: m.Transcript,
 			License: m.License, LicenseUrl: m.LicenseURL, Author: m.Author, SourceUrl: m.SourceURL,
 		}))
@@ -315,4 +323,18 @@ func clampInt32(v int) int32 {
 	default:
 		return int32(v)
 	}
+}
+
+// MediaByYouTube returns the stored media items that play the given YouTube
+// videos, keyed by video ID (the research import is idempotent by it).
+func MediaByYouTube(ctx context.Context, pool *pgxpool.Pool, ids []string) (map[string]string, error) {
+	rows, err := db.New(pool).MediaByYouTube(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, r := range rows {
+		out[r.YoutubeID] = r.ID
+	}
+	return out, nil
 }

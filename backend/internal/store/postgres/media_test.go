@@ -71,3 +71,33 @@ func TestMediaJobsAndFiles(t *testing.T) {
 		t.Fatalf("job: %+v %v %v", job, ok, err)
 	}
 }
+
+// TestMediaYouTubeStored: the YouTube reference survives the database (it
+// was dropped on save before migration 00010) and finds its item.
+func TestMediaYouTubeStored(t *testing.T) {
+	pool := fresh(t, storetest.Fixture())
+	ctx := context.Background()
+	lic := "YouTube"
+	m := domain.MediaAsset{Editorial: domain.Editorial{Workflow: domain.WfDraft, SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, UpdatedAt: time.Now().UTC()},
+		ID: "media-yt", Slug: "media-yt", Title: "YT", Type: "diger", Kind: domain.MediaVideo, License: &lic,
+		YouTube: &domain.YouTubeRef{ID: "559pKmJs27c", Start: 12, Title: "T", Channel: "C"}}
+	if _, err := postgres.Import(ctx, pool, store.Dataset{Media: []domain.MediaAsset{m}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := postgres.New(pool).Media().ByIDs(ctx, []string{"media-yt"}, store.AllStates)
+	if err != nil || len(got) != 1 || got[0].YouTube == nil || *got[0].YouTube != *m.YouTube {
+		t.Fatalf("youtube not stored: %v %+v", err, got)
+	}
+	ids, err := postgres.MediaByYouTube(ctx, pool, []string{"559pKmJs27c", "zzzzzzzzzzz"})
+	if err != nil || len(ids) != 1 || ids["559pKmJs27c"] != "media-yt" {
+		t.Fatalf("by youtube: %v %v", ids, err)
+	}
+	// Saved again without a video, the reference goes away.
+	m.YouTube = nil
+	if _, err := postgres.Import(ctx, pool, store.Dataset{Media: []domain.MediaAsset{m}}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := postgres.New(pool).Media().ByIDs(ctx, []string{"media-yt"}, store.AllStates); len(got) != 1 || got[0].YouTube != nil {
+		t.Fatalf("youtube kept: %+v", got)
+	}
+}
