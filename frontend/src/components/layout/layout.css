@@ -416,7 +416,7 @@
     --hdr-h: 64px;
   }
   .wrap {
-    padding: 0 18px;
+    padding-inline: 18px;
   }
   .topbar-name {
     display: none;
