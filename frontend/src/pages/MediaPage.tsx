@@ -15,6 +15,7 @@ import { describe } from '../lib/head';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
+import { Pending } from '../components/ui/Pending';
 
 // Media record. The API returns playable files only for open and
 // portal_only material (M3.5); restricted material keeps the stub.
@@ -48,7 +49,7 @@ export function MediaPage() {
               {m.files?.video && <VideoPlayer title={m.title} video={m.files.video} />}
               {m.youtube && <YouTubePlayer title={m.title} video={m.youtube} audio={m.kind === 'audio'} />}
               <h2>{t('media.transcript')}</h2>
-              {m.transcript ? <div className="prose">{m.transcript}</div> : <p className="muted">{t('media.transcriptPending')}</p>}
+              {m.transcript ? <div className="prose">{m.transcript}</div> : <Pending>{t('media.transcriptPending')}</Pending>}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
               <dl className="kv">

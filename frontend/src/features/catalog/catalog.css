@@ -198,13 +198,6 @@
   font-size: 0.8125rem;
   color: var(--muted);
 }
-.empty {
-  padding: 50px 20px;
-  border: 1px dashed var(--line);
-  border-radius: var(--r);
-  text-align: center;
-  color: var(--muted);
-}
 .more {
   display: flex;
   justify-content: center;

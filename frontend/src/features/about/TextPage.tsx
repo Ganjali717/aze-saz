@@ -7,6 +7,7 @@ import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
 import { isNotFound } from '../../lib/apiErrors';
 import { sourceLabel } from './sourceLabel';
+import { Pending } from '../../components/ui/Pending';
 
 // Numbers the sources of a page in order of first use, so every fact can
 // point at its footnotes.
@@ -99,7 +100,7 @@ export function TextPage({ slug, lead }: { slug: string; lead?: string }) {
   const { t } = useI18n();
   const q = useQuery(queries.page(slug));
   if (q.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
-  if (q.isError) return isNotFound(q.error) ? <p className="muted">{t('page.textPending')}</p> : <ErrorBlock onRetry={() => void q.refetch()} />;
+  if (q.isError) return isNotFound(q.error) ? <Pending>{t('page.textPending')}</Pending> : <ErrorBlock onRetry={() => void q.refetch()} />;
   const p = q.data;
   const hasData = p.facts.length > 0 || p.lists.length > 0;
   return (
@@ -109,7 +110,7 @@ export function TextPage({ slug, lead }: { slug: string; lead?: string }) {
       </h2>
       {/* The section's own lead (prototype v2) wins over the page's lead. */}
       {(lead ?? p.lead) && <p className="lead-text">{lead ?? p.lead}</p>}
-      {p.body ? <div className="prose">{p.body}</div> : !(lead ?? p.lead) && !hasData && <p className="muted">{t('page.textPending')}</p>}
+      {p.body ? <div className="prose">{p.body}</div> : !(lead ?? p.lead) && !hasData && <Pending>{t('page.textPending')}</Pending>}
       {hasData && <Facts page={p} />}
     </div>
   );

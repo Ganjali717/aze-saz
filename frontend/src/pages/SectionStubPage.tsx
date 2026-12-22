@@ -1,3 +1,4 @@
+import { Pending } from '../components/ui/Pending';
 import { useI18n } from '../i18n/context';
 
 // Placeholder for sections whose UI lands in M2.2–M2.6. Keeps every menu
@@ -8,7 +9,7 @@ export function SectionStubPage() {
     <div className="page wrap stub">
       <p className="eyebrow">{t('nav.soon')}</p>
       <h1>{t('page.stubTitle')}</h1>
-      <p className="muted">{t('page.stubText')}</p>
+      <Pending>{t('page.stubText')}</Pending>
     </div>
   );
 }

@@ -13,6 +13,7 @@ import { SourcesList } from '../ashiqs/AshiqTabs';
 import { useSubList } from '../catalog/api';
 import { PublicationCard } from '../library/PublicationCard';
 import { MediaCard } from '../media/MediaCard';
+import { Pending } from '../../components/ui/Pending';
 
 export type HavaTab = 'pasport' | 'ifalar' | 'not' | 'seirler' | 'nesrler' | 'menbeler';
 
@@ -53,7 +54,7 @@ function Passport({ hava }: { hava: HavaDetail }) {
               ))}
         </dd>
       </dl>
-      <div className="prose passport-text">{hava.description ?? <p className="muted">{t('hava.descriptionPending')}</p>}</div>
+      <div className="prose passport-text">{hava.description ?? <Pending>{t('hava.descriptionPending')}</Pending>}</div>
       {(['created', 'performed', 'attributed'] as const).map((rel) => {
         const group = hava.ashiqs.filter((a) => a.relation === rel);
         return (
