@@ -21,7 +21,7 @@
 ```
 Интернет → Cloudflare (WAF, rate limit, bot, DDoS; медиа — Worker + R2)
          → Cloudflare Tunnel (на VPS нет открытых 80/443)
-         → Caddy (заголовки безопасности, лимиты размера тела запроса)
+         → Caddy (HSTS и прочие заголовки безопасности, запасная CSP, лимиты размера тела запроса)
          → Go API (auth, RBAC, валидация, CSRF, rate limit)
          → данные (БД без внешнего доступа, медиа за проверкой прав)
          → бэкапы (неудаляемые с сервера, вне провайдера)
@@ -55,7 +55,15 @@
 - **SQL.** PostgreSQL 18, pgx и sqlc — только параметризованные запросы, никакой конкатенации.
 - **Ошибки.** Клиент получает только `{error:{code,message}}`. Стектрейсы, SQL и пути остаются в логах.
 - **Rate limit в API** (второй слой после Cloudflare): логин, формы, поиск.
-- **Заголовки.** CSP, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `frame-ancestors 'none'`. Кто именно ставит заголовки — Caddy или api — решают Developer и Infra, это должно быть в одном месте.
+- **Заголовки.** CSP, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `frame-ancestors 'none'`. Где какой заголовок ставится (решение EM 22.12, аудит A-008):
+
+  | Заголовок | Кто ставит | Где |
+  |---|---|---|
+  | `Content-Security-Policy` | **приложение**: своя политика для страниц, для `/api` и для `/_media` | `backend/internal/web/csp.go` |
+  | `Content-Security-Policy` (запасная, `default-src 'none'; frame-ancestors 'none'`) | Caddy, **только если в ответе CSP нет**, — то есть на собственных ответах Caddy (404, 401, 502) | `infra/caddy/Caddyfile` (`header ?…`) |
+  | `Strict-Transport-Security`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` | Caddy, на всех ответах; приложение их не дублирует | `infra/caddy/Caddyfile` |
+
+  Проверка — CI `deploy-edge-checks` (`infra/caddy/test/edge-check.sh`): страница через Caddy отдаёт CSP приложения, собственные ответы Caddy — запасную CSP, остальные заголовки — на всех.
 - **Права на медиа.** Хранение в Cloudflare R2, бакет выбирается по `rights`:
   - `open` → `goyce-public`, отдаётся с `cdn.goycheashig.az` из кэша на краю, без токена;
   - `portal_only` → `goyce-protected`, отдаётся через Worker на `media.goycheashig.az`, только с HMAC-токеном от API (≤ 15 мин; Worker дополнительно отклоняет токен с `rights` ≠ `portal_only`);

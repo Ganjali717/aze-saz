@@ -4,6 +4,13 @@
 > При расхождении с брифами агентов приоритет у этого журнала, затем у SECURITY.md, ARCHITECTURE.md и ADR.
 > Новые записи добавляются сверху.
 
+## 2026-12-22 — A-008: CSP — зона приложения (EM → Infra)
+
+- `Content-Security-Policy` ставит **приложение** (`backend/internal/web/csp.go`): своя политика для страниц (в т.ч. youtube-nocookie.com, i.ytimg.com, Turnstile, медиа-домены), для `/api` и для `/_media`.
+- Caddy задаёт CSP только по умолчанию, если её нет в ответе: `header ?Content-Security-Policy "default-src 'none'; frame-ancestors 'none'"` — жёсткий запасной вариант для собственных ответов Caddy (404 неизвестного хоста, 401 basic auth staging, 502 при недоступном api; для ошибок — `handle_errors`).
+- HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` (и COOP) остаются в Caddy на всех ответах; приложение их не дублирует.
+- SECURITY.md «Заголовки» — таблица «где какой заголовок». Проверка — CI `deploy-edge-checks`.
+
 ## 2026-12-22 — Сервер Hetzner CAX11, ОС, хранилища, деплой (EM → Infra, итог)
 
 **Решения EM (ответ на PR #70 и сообщение «сервер готов к I1»):**
