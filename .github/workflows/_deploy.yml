@@ -1,0 +1,57 @@
+# Reusable deploy job (PLAN §8.3): joins the tailnet as an ephemeral tag:ci node and
+# asks the server's forced command to deploy images by digest. The SSH key decides
+# the environment on the server side (goyce-deploy-gate <env>).
+# Environment secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET.
+# Environment variable: DEPLOY_HOST (tailnet name of the server, e.g. goyce-prod).
+name: _deploy
+on:
+  workflow_call:
+    inputs:
+      environment: { type: string, required: true }   # staging | production
+      sha: { type: string, required: true }
+      api_image: { type: string, required: true }      # ghcr.io/...:tag to resolve
+      worker_image: { type: string, required: true }
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ inputs.environment == 'production' && 'https://goycheashig.az' || 'https://staging.goycheashig.az' }}
+    steps:
+      - name: Resolve digests (public GHCR, no login)
+        id: img
+        env:
+          API: ${{ inputs.api_image }}
+          WORKER: ${{ inputs.worker_image }}
+        run: |
+          for pair in "api=$API" "worker=$WORKER"; do
+            name=${pair%%=*} ref=${pair#*=}
+            d=$(docker buildx imagetools inspect "$ref" --format '{{.Manifest.Digest}}')
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::no digest for $ref"; exit 1; }
+            echo "$name=$d" >> "$GITHUB_OUTPUT"; echo "$ref → $d"
+          done
+      - name: Join tailnet (ephemeral, tag:ci)
+        uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+      - name: Deploy over SSH (forced command)
+        env:
+          KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          SHA: ${{ inputs.sha }}
+          API_DIGEST: ${{ steps.img.outputs.api }}
+          WORKER_DIGEST: ${{ steps.img.outputs.worker }}
+        run: |
+          umask 077; mkdir -p ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 \
+            "deploy@$HOST" "deploy $SHA $API_DIGEST $WORKER_DIGEST"
+      - name: Remove key
+        if: always()
+        run: rm -f ~/.ssh/deploy

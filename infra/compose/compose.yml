@@ -1,0 +1,152 @@
+# Portal stack of one environment (prod or staging) on the server.
+# Started only by /usr/local/sbin/goyce-deploy (infra/server/files/deploy/goyce-deploy):
+#   docker compose -p goyce-<env> -f compose.yml \
+#     --env-file env/<env>.env --env-file /etc/goyce/<env>/db.env --env-file <state>/images.env ...
+# Images come from public GHCR by digest only (API_IMAGE / WORKER_IMAGE = repo@sha256:...).
+# No ports are published: Caddy (edge.yml) reaches api over the external network
+# goyce-edge-<env>; postgres is on an internal network with no route out.
+# Memory limits: PLAN §7.1 (EM budget 22.12.2026).
+name: goyce-${GOYCE_ENV:?}
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+x-app-env: &app-env
+  APP_ENV: ${APP_ENV:?}
+  BASE_URL: ${BASE_URL:?}
+  LOG_FORMAT: json
+  TRUSTED_PROXY: cloudflare
+  DB_HOST: postgres
+  DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+  MEDIA_DIR: /var/lib/goyce/media
+  QUARANTINE_DIR: /var/lib/goyce/quarantine
+
+services:
+  postgres:
+    <<: *hardening
+    image: postgres:18-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+    user: "70:70"          # postgres user of the alpine image; no root, no gosu
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:?}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE:?}
+      - -c
+      - work_mem=4MB
+      - -c
+      - maintenance_work_mem=32MB
+      - -c
+      - max_connections=30
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      DB_NAME: goyce
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      # Roles goyce_migrator / goyce_app (ADR-0002); runs once on an empty volume.
+      - ../../scripts/postgres-init:/docker-entrypoint-initdb.d:ro,z
+    tmpfs: [/var/run/postgresql, /tmp]
+    shm_size: 64m
+    networks: [db]
+    mem_limit: ${PG_MEM:?}
+    cpus: 1.0
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d goyce"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: `docker compose run --rm migrate` (goyce-deploy, before api starts).
+  # Only this container gets the migrator (DDL) password; api runs as goyce_app.
+  migrate:
+    <<: *hardening
+    image: ${API_IMAGE:?}
+    profiles: [tools]
+    restart: "no"
+    command: ["migrate", "up"]
+    environment:
+      APP_ENV: ${APP_ENV:?}
+      BASE_URL: ${BASE_URL:?}
+      LOG_FORMAT: json
+      DB_HOST: postgres
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+    networks: [db]
+    mem_limit: 128m
+    pids_limit: 50
+
+  api:
+    <<: *hardening
+    image: ${API_IMAGE:?}
+    command: ["start"]     # storage init (when S3 is set) + serve; no migrations here
+    user: "65532:65532"
+    env_file:
+      - path: /etc/goyce/${GOYCE_ENV}/app.env
+        required: true
+    environment:
+      <<: *app-env
+      GOMEMLIMIT: ${API_GOMEMLIMIT:?}
+      MEDIA_WORKER: "off"
+    volumes:
+      - media:/var/lib/goyce
+    tmpfs: [/tmp]
+    networks:
+      db: {}
+      edge:
+        aliases: ["api-${GOYCE_ENV}"]
+    mem_limit: ${API_MEM:?}
+    cpus: 1.0
+    pids_limit: 200
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/api", "health"]
+      interval: 15s
+      timeout: 4s
+      retries: 3
+      start_period: 30s
+
+  # Transcoding queue, one job at a time. Started only with --profile media
+  # (goyce-deploy adds it once S3_ENDPOINT is set in app.env). ClamAV runs on the host
+  # through goyce-clamscan (PLAN §7.1), never in this container.
+  media-worker:
+    <<: *hardening
+    image: ${WORKER_IMAGE:?}
+    profiles: [media]
+    env_file:
+      - path: /etc/goyce/${GOYCE_ENV}/app.env
+        required: true
+    environment:
+      <<: *app-env
+      GOMEMLIMIT: 450MiB
+    volumes:
+      - media:/var/lib/goyce
+    tmpfs: [/tmp]
+    networks: [db, egress]
+    mem_limit: 600m
+    cpus: 1.0
+    pids_limit: 200
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  pgdata:
+  media:
+
+networks:
+  db:
+    internal: true          # postgres has no route to the internet
+  # api needs egress too (R2, Turnstile): the edge network is a normal bridge.
+  edge:
+    name: goyce-edge-${GOYCE_ENV}
+    external: true
+  egress: {}

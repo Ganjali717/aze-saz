@@ -1,0 +1,47 @@
+# Caddy in front of both environments (one instance, PLAN §8.2):
+# cloudflared (systemd on the host) → 127.0.0.1:8080 → Caddy → api-prod / api-staging.
+# Security headers are set here and only here (SECURITY.md §4).
+# Started by goyce-deploy: on every prod deploy, and on a staging deploy only if
+# it is not running yet (staging must not change what prod is served with).
+name: goyce-edge
+
+services:
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: "65534:65534"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
+    env_file:
+      - path: /etc/goyce/edge.env
+        required: true
+    environment:
+      XDG_DATA_HOME: /tmp/data
+      XDG_CONFIG_HOME: /tmp/config
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ../caddy/Caddyfile:/etc/caddy/Caddyfile:ro,z
+    tmpfs: [/tmp]
+    networks: [edge-prod, edge-staging]
+    mem_limit: 64m
+    cpus: 0.5
+    pids_limit: 100
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "5" }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/__caddy_health"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+
+networks:
+  edge-prod:
+    name: goyce-edge-prod
+    external: true
+  edge-staging:
+    name: goyce-edge-staging
+    external: true

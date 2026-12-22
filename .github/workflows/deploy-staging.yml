@@ -1,0 +1,37 @@
+# Staging: automatically after CI has pushed the images of a main commit.
+# Only workflow_run of CI on a push to main (no PRs, no forks): checked in the job.
+name: deploy-staging
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: read
+concurrency: { group: deploy-staging, cancel-in-progress: false }
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    outputs:
+      sha: ${{ steps.s.outputs.sha }}
+      short: ${{ steps.s.outputs.short }}
+    steps:
+      - id: s
+        env: { SHA: "${{ github.event.workflow_run.head_sha }}" }
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"; echo "short=${SHA::12}" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: guard
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      environment: staging
+      sha: ${{ needs.guard.outputs.sha }}
+      api_image: ghcr.io/ganjali717/aze-saz-api:sha-${{ needs.guard.outputs.short }}
+      worker_image: ghcr.io/ganjali717/aze-saz-worker:sha-${{ needs.guard.outputs.short }}
+    secrets: inherit

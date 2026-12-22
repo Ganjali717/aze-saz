@@ -70,6 +70,20 @@ ok "dnf-automatic security only"        grep -q '^upgrade_type = security' /etc/
 ok "cloudflared config installed"       grep -q 'http://127.0.0.1:8080' /etc/cloudflared/config.yml
 ok "cloudflared unit non-root"          grep -q '^User=cloudflared' /etc/systemd/system/goyce-cloudflared.service
 
+echo "== deploy plumbing (80-deploy)"
+ok "deploy scripts installed"           test -x /usr/local/sbin/goyce-deploy -a -x /usr/local/sbin/goyce-deploy-gate
+ok "deploy keys file has no keys yet"   test "$(grep -vc '^#' /home/deploy/.ssh/authorized_keys)" = 0
+ssh-keygen -q -t ed25519 -N '' -f /tmp/ci-staging
+mkdir -p /etc/goyce && cp /tmp/ci-staging.pub /etc/goyce/deploy-ci-staging.pub
+$B 80-deploy > /tmp/run6.log 2>&1 || { cat /tmp/run6.log; fail "80-deploy with key"; }
+ok "staging key bound to the gate"      grep -q '^restrict,command="/usr/local/sbin/goyce-deploy-gate staging" ssh-ed25519 ' /home/deploy/.ssh/authorized_keys
+# sshd 9.9 PerSourcePenalties blocks 127.0.0.1 after the refused logins above: restart it.
+pkill -x sshd || true; sleep 1; /usr/sbin/sshd -E /tmp/sshd.log
+out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 'bash -c id' 2>&1 || true)
+ok "gate refuses a shell command"       grep -q "only 'deploy" <<<"$out"
+out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 'deploy nothex a b' 2>&1 || true)
+ok "gate passes deploy, script validates" grep -q "git sha must be 40 hex" <<<"$out"
+
 echo "== versions"
 # shellcheck source=/dev/null
 . /etc/os-release; echo "  $PRETTY_NAME"
