@@ -91,6 +91,9 @@ async function audit(page: Page, route: string): Promise<Finding[]> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
   await cdp.send('CSS.enable');
+  // Colours are measured at rest: a transition caught half-way (0.15s on
+  // chips and cards) would report a mix of two states.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
   const ids = await nodeIds(cdp);
   await page.evaluate((sel) => {
     document.querySelectorAll(sel).forEach((e) => {
