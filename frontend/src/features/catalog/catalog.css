@@ -1016,5 +1016,13 @@ mark {
 .catalog .grid > *,
 .passports > * {
   content-visibility: auto;
-  contain-intrinsic-size: auto 280px;
+  /* Real average card height (audit A-002, measured 22.12: 336–366 px at
+     375 and 1440, 374–486 px at 1024); "auto" keeps the last real size. */
+  contain-intrinsic-size: auto 340px;
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .catalog .grid > *,
+  .passports > * {
+    contain-intrinsic-size: auto 420px;
+  }
 }

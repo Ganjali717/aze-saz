@@ -14,7 +14,14 @@ for (const width of [375, 1024, 1440]) {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.goto(r.path);
         await page.waitForLoadState('networkidle');
+        // Lazy pages show a loading line first: wait for the page itself.
+        await page.waitForFunction(() => !document.querySelector('.page-loading'));
         await page.evaluate(() => document.fonts.ready);
+        // content-visibility skips cards far from the viewport; a
+        // full-page screenshot would catch them at random (A-002). The
+        // harness renders them all; layout is the same either way.
+        await page.addStyleTag({ content: '* { content-visibility: visible !important; }' });
+        await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
         await page.screenshot({ path: `${dir ?? ''}/${r.name}-${String(width)}.png`, fullPage: true, animations: 'disabled' });
       });
     }
