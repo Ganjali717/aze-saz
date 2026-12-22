@@ -134,6 +134,7 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	logger.Info("research imported as drafts", args...)
 	logger.Info("research left out",
 		"candidates", rep.SkippedCandidates, "duplicate_publications", rep.SkippedDuplicates,
+		"same_as_duplicates", rep.SameAsDuplicates, "untitled_publications", rep.SkippedUntitled,
 		"unusable_images", rep.SkippedImages, "invalid_relations", rep.SkippedRelations,
 		"relations_to_candidates", rep.CandidateRelations, "relations_missing_ends", rep.MissingRelationEnds,
 		"dropped_source_ids", rep.DroppedSourceIDs, "unknown_genres", rep.UnknownGenres,
