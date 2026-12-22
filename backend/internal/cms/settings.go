@@ -336,6 +336,9 @@ type Dashboard struct {
 	Redirects   *int                                    `json:"redirects"` // nil: no right
 	RecentAudit []AuditEntry                            `json:"recentAudit"`
 	Settings    map[string]time.Time                    `json:"settingsUpdated,omitempty"`
+	// YouTubeBroken: media whose YouTube video was unavailable at the last
+	// daily check (media editors and up).
+	YouTubeBroken []YouTubeBroken `json:"youtubeBroken,omitempty"`
 }
 
 // Dashboard collects the counts an editor may see.
@@ -382,6 +385,9 @@ func (s *Service) Dashboard(ctx context.Context, p Principal) (Dashboard, error)
 		}
 		n := len(r)
 		d.Redirects = &n
+	}
+	if CanEditKind(p.Role, domain.KindMedia) {
+		d.YouTubeBroken = s.youtubeBroken()
 	}
 	if Can(p.Role, ActAudit) {
 		a, err := s.acc.ListAudit(ctx, "", "", 0, 8)

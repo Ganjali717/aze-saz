@@ -14,6 +14,7 @@ import { Flow } from './Flow';
 import { LONG_FIELDS, READONLY_FIELDS, RELATION_TYPES, blank, canEdit } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
+import { YouTubeSource } from './YouTubeSource';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -123,7 +124,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
     }, t('cms.deleted'));
   };
 
-  const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k)), [doc.fields]);
+  const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube'), [doc.fields]);
 
   return (
     <div className="cms-editor">
@@ -148,6 +149,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             {keys.map((k) => (
               <Field key={k} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
             ))}
+            {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>
           {!create && (
             <fieldset disabled={!editable} className="cms-rels">

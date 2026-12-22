@@ -850,6 +850,17 @@ export const az = {
   'cms.action.probe': 'Yoxlama',
   'cms.users.demo': 'Demo',
   'cms.users.demoHint': 'Lokal test istifadəçisi: yalnız development mühitində daxil ola bilər',
+  'yt.play': 'Oxut: {title}',
+  'yt.source': 'YouTube',
+  'yt.open': 'YouTube-da aç',
+  'yt.consent': 'Video YouTube-dan (youtube-nocookie.com) yüklənəcək.',
+  'cms.yt.source': 'Mənbə',
+  'cms.yt.file': 'Fayl yüklə',
+  'cms.yt.link': 'YouTube linki',
+  'cms.yt.url': 'YouTube linki (youtube.com, youtu.be, /shorts, music.youtube.com)',
+  'cms.yt.onlyOpen': 'YouTube yalnız açıq giriş (public) materiallar üçündür.',
+  'cms.yt.saved': 'Saxlanılıb: video {id}{start}',
+  'cms.dash.ytBroken': 'Video əlçatan deyil',
 } as const;
 
 export type MessageKey = keyof typeof az;

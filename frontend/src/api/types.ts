@@ -83,6 +83,15 @@ export interface MediaCard extends Editorial {
   author?: string | null;
   sourceUrl?: string | null;
   files?: MediaFiles;
+  // Played from YouTube instead of a file (open material only).
+  youtube?: YouTubeRef;
+}
+
+export interface YouTubeRef {
+  id: string;
+  start?: number;
+  title?: string;
+  channel?: string;
 }
 
 export interface Publication extends Editorial {
