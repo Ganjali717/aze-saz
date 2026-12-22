@@ -169,6 +169,9 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	if err := dec.Decode(&fields); err != nil || fields == nil {
 		return ItemDoc{}, ValidationError{"fields must be a JSON object"}
 	}
+	if err := checkURLFields(fields, ""); err != nil {
+		return ItemDoc{}, err
+	}
 	if doc.Kind == domain.KindMedia {
 		if err := s.normYouTube(ctx, fields, doc.Editorial.Rights); err != nil {
 			return ItemDoc{}, err
