@@ -1,0 +1,13 @@
+# Build context of docker/*.Dockerfile: only sources.
+.git
+**/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+backend/tmp
+docs
+infra
+.env
+.env.*
+!.env.example
+docker-compose.override.yml

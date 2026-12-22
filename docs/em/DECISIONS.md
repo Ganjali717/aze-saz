@@ -518,3 +518,10 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Handed to Infra: the prod compose service definitions and how the worker starts the container. A Docker socket in the worker is not acceptable, so Infra chooses the runner, e.g. a host-side helper or a separate scanner service that starts per job.
 
 - **Каркас CMS (EM, 22.12):** CMS больше не вкладывается в публичный Layout прототипа: свой каркас и плотность рабочего инструмента на токенах прототипа. Это отклонение от блока «.cms» прототипа v2 по прямому решению EM. [Dev, ждёт Ganjali] — посмотреть скриншоты в MORNING.md.
+
+- **Prod-образ (EM п.3, 22.12):** `docker/prod.Dockerfile` состоит из Go-бинарника, собранного сайта (`/app/web`) и ffmpeg на debian:bookworm-slim. Пользователь не root (uid 10001), есть HEALTHCHECK.
+  - Node есть только в build-стадии; `scripts/check-prod-image.sh` в CI проверяет: Node нет, пользователь не root, архитектура бинарника правильная, данных research в образе нет.
+  - CI собирает amd64 на ubuntu-24.04 и arm64 на ubuntu-24.04-arm нативно. Из main и по расписанию образ публикуется в `ghcr.io/ganjali717/aze-saz` с тегами `main` и `sha-<12>`, манифест multi-arch.
+  - В production `api-run.sh` делает только migrate → storage init → serve: seed и импорт research — только для локального стека.
+  - Размер около 800 MB, почти всё — ffmpeg и его библиотеки. Можно уменьшить статическим ffmpeg — [Dev, ждёт EM].
+  - Для Infra: сервер только тянет образ (`docker compose pull && up -d`). Нужны env `DB_HOST` и `DB_*_PASSWORD` (или DSN), `BASE_URL`, ключи S3/R2, `MEDIA_HMAC_SECRET`. Тома: `MEDIA_DIR` и `QUARANTINE_DIR` (см. `.env.example`). Пакет ghcr сейчас приватный, серверу нужен read-токен — либо сделать пакет публичным; решает Ganjali.

@@ -30,9 +30,13 @@ if [ "${1:-}" = "worker" ]; then
 fi
 
 if [ -n "$mig_db" ]; then api migrate up; fi
-if [ -n "$app_db" ]; then
+# Sample seed and research drafts belong to the local stack only; the
+# production image (docker/prod.Dockerfile) has no research data.
+if [ -n "$app_db" ] && [ "${APP_ENV:-development}" != production ]; then
 	api seed
-	api import /app/research/wiki-goyce-ashiqs/data /app/research/goyce-elmi-irs/data
+	if [ -d /app/research/wiki-goyce-ashiqs/data ]; then
+		api import /app/research/wiki-goyce-ashiqs/data /app/research/goyce-elmi-irs/data
+	fi
 fi
 if [ -n "${S3_ENDPOINT:-}" ]; then api storage init; fi
 exec api serve

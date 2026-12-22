@@ -222,3 +222,12 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Тест: в az-локали CMS нет английских строк; у каждого поля API есть подпись.
 - Playwright `cms-shell.pw.ts` на 1440 и 1920 и drawer на 800: полоса 48–56 px, h1 24–28 px, нет текста мельче 12 px, контент ≤1440 px, сворачивание сохраняется, Ctrl+K работает.
 - Скриншоты: `docs/screens/cms-*-{1440,1920}.webp`; ссылки на них в MORNING.md.
+
+## п.0 compose-admin по путям — PR #65, слит 1ee7bde
+
+## п.3a prod-образ multi-arch без Node — PR —
+
+- `docker/prod.Dockerfile`, `.dockerignore`, `scripts/check-prod-image.sh`. В `api-run.sh` для `APP_ENV=production` нет seed и импорта.
+- CI: `image` (amd64 и arm64 нативно; сборка, проверка, smoke) и `image-manifest` (только main и расписание, ghcr.io).
+- Локально (amd64): образ собирается, проверка пройдена, smoke без БД — 88 MiB RSS, `<title>` отдаётся.
+- Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
