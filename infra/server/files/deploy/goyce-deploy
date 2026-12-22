@@ -2,7 +2,7 @@
 # Deploys one environment from public GHCR by digest (PLAN §8.3).
 #   goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest>
 #   goyce-deploy <prod|staging> status
-# Runs as user deploy (docker group), also by hand: sudo -u deploy goyce-deploy ...
+# Runs as user deploy (docker group), also by hand: sudo -u deploy /usr/local/sbin/goyce-deploy ...
 # Steps: lock → release (compose files of that exact commit) → pull by digest →
 # postgres → migrations (separate container, migrator role) → up → health →
 # on failure: back to the previous release. Migrations are forward-only.
