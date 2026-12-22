@@ -23,7 +23,7 @@ import { PlacePage } from './PlacePage';
 import { PublicationPage } from './PublicationPage';
 
 const pub: PublicationDetail = { ...editorial, id: 'p1', slug: 'p1', title: 'Monoqrafiya A', type: 'monoqrafiya', authors: ['Müəllif A.'], year: null, field: 'Folklorşünaslıq', abstract: null, meta: {}, about: [], sources: [] };
-const media: MediaDetail = { ...editorial, id: 'm1', slug: 'm1', title: 'Konsert A', type: 'konsert', kind: 'video', durationSec: 95, recordedAt: null, transcript: null, ashiqs: [{ slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true }], havas: [] };
+const media: MediaDetail = { ...editorial, id: 'm1', slug: 'm1', title: 'Konsert A', type: 'konsert', kind: 'video', durationSec: 95, recordedAt: null, transcript: null, ashiqs: [{ slug: 'numune-asiq-1', displayName: 'Nümunə aşıq 1', glyph: 'Ə', sourceStatus: 'checking', isSample: true }], havas: [] };
 const arch: ArchiveDetail = { ...editorial, id: 'a1', slug: 'a1', title: 'Əlyazma A', type: 'elyazmalar', glyph: '✎', description: null, date: null, prev: null, next: { slug: 'a2', title: 'Əlyazma B' } };
 const lesson: Lesson = { ...editorial, id: 'l1', slug: 'l1', title: 'Dərs A', category: 'sazin-esaslari', level: null, steps: ['Birinci', 'İkinci'] };
 const news: NewsDetail = { ...editorial, id: 'n1', slug: 'n1', title: 'Xəbər A', category: 'konsertler', date: '2026-12-01', lead: 'Qısa məzmun.', body: null, prev: null, next: null, other: [] };
@@ -220,7 +220,7 @@ describe('PlacePage', () => {
         { slug: 'goyce', name: 'Göyçə', level: 'mahal' },
       ],
       children: [],
-      ashiqs: [{ slug: 'asiq-e', displayName: 'Aşıq Ə.', glyph: 'Ə', sourceStatus: 'checking', isSample: true }],
+      ashiqs: [{ slug: 'numune-asiq-1', displayName: 'Nümunə aşıq 1', glyph: 'Ə', sourceStatus: 'checking', isSample: true }],
       sources: [],
     };
     mockApi({ '/places/kend-a': detail });
@@ -230,7 +230,7 @@ describe('PlacePage', () => {
       </Routes>,
       { route: '/yer/kend-a' },
     );
-    expect((await screen.findByRole('link', { name: 'Aşıq Ə.' })).getAttribute('href')).toBe('/ashiq/asiq-e');
+    expect((await screen.findByRole('link', { name: 'Nümunə aşıq 1' })).getAttribute('href')).toBe('/ashiq/numune-asiq-1');
     expect(screen.getAllByRole('link', { name: 'Göyçə' }).some((a) => a.getAttribute('href') === '/yer/goyce')).toBe(true);
     // Names, coordinates as text and the closed map (EM M2.8).
     expect(screen.getByText('Kənd A / Ayrk')).toBeTruthy();

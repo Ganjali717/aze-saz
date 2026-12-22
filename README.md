@@ -18,11 +18,16 @@ Stack: Go + React (TypeScript, Vite). DB: seçilməyib (ADR-0002).
 Requires Docker only:
 
 ```sh
-make dev
+make up        # or: docker compose up -d
 ```
 
-- SPA: http://localhost:5173
-- API: http://localhost:5173/api/v1/health (proxied by Vite) or http://localhost:8080/api/v1/health
+- Site: http://localhost:8080 — the production path: the API serves the built
+  `frontend/dist` (service `site` builds it on every `up`) with a per-route
+  `<title>`, description, Open Graph and preloads (`WEB_DIR`).
+- API: http://localhost:8080/api/v1/health
+
+For frontend work with hot reload: `make dev` (`docker compose --profile dev up`)
+adds Vite on http://localhost:5173, proxying the API.
 
 The first start creates `.env` with random dev database passwords and installs
 npm packages into a Docker volume, so it takes a minute. The API starts with
@@ -30,13 +35,29 @@ npm packages into a Docker volume, so it takes a minute. The API starts with
 `goyce_migrator` / `goyce_app`, ADR-0002); every step is idempotent.
 `import` loads the research packages (`research/*/data`) as drafts; development
 and staging show drafts with the «Yoxlanılır» badge, production never does.
-Go code is rebuilt and restarted on save; the frontend uses Vite HMR. File
+Go code is rebuilt and restarted on save; with the `dev` profile the frontend
+uses Vite HMR (the built site on :8080 changes only on the next `up`). File
 watching polls, so it also works on macOS and Windows bind mounts.
 
 Stop with `Ctrl+C` or `make down`.
 
-On Windows without `make`: `powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1`
-then `docker compose up -d` (Git Bash fallback: `sh scripts/dev-env.sh`).
+### Demo on Windows
+
+Needs Git and Docker Desktop (running). In PowerShell:
+
+```powershell
+git clone https://github.com/Ganjali717/aze-saz.git
+cd aze-saz
+powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
+docker compose up -d
+```
+
+Open http://localhost:8080. The first start takes 5–10 minutes (images,
+modules, the site build, migrate → seed → import); demo media is processed
+in the background for about 10 more minutes (`docker compose logs -f api`,
+lines `media processed`). If `dev-env.ps1` fails, run `sh scripts/dev-env.sh`
+in Git Bash instead. Stop with `docker compose down`; `down -v` also deletes
+the database and media volumes.
 
 ### CMS: the first editor
 
@@ -48,7 +69,7 @@ docker compose exec api sh scripts/user.sh create --email you@example.az --role 
 
 Type the password twice (hidden, 12+ characters). The command shows the TOTP
 setup key once: add it to Google Authenticator or Aegis ("Enter a setup key"),
-then sign in at http://localhost:5173/cms/login with e-mail, password and the
+then sign in at http://localhost:8080/cms/login with e-mail, password and the
 6-digit code. See `docs/MORNING.md` for the full walkthrough.
 
 ### Without Docker

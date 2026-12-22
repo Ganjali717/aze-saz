@@ -1458,5 +1458,50 @@
     "text": "Rəqəmsal mədəni irs portalı",
     "reason": "tz-v2",
     "note": "topbar text replaced by TZ v2 §1 (brand.fullName)"
+  },
+  {
+    "text": "Aşıq Ə.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq M.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq H.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq İ.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq Q.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq S.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq N.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq B.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
+  },
+  {
+    "text": "Aşıq Z.",
+    "reason": "decision",
+    "note": "prototype placeholder ashiq; seed renamed to «Nümunə aşıq N» (EM 2026-12-22) so initials are not read as real masters"
   }
 ]

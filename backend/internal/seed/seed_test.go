@@ -62,7 +62,9 @@ func TestSeedFollowsEditorialRules(t *testing.T) {
 		if !a.IsSample || !a.Published() || a.SourceIDs[0] != PlaceholderSourceID {
 			t.Errorf("ashiq %s: sample/published/source wrong: %+v", a.ID, a.Editorial)
 		}
-		if strings.HasPrefix(a.Name, "Aşıq") || !strings.HasPrefix(a.DisplayName, "Aşıq ") {
+		// Sample ashiqs are visibly fictional (EM 2026-12-22): no initials
+		// that could be read as a real master.
+		if !strings.HasPrefix(a.DisplayName, "Nümunə aşıq ") || a.Name != a.DisplayName {
 			t.Errorf("ashiq %s: name %q, displayName %q", a.ID, a.Name, a.DisplayName)
 		}
 	}

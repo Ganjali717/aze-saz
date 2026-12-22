@@ -58,7 +58,7 @@ func TestSitemapListsPublicPagesOnBaseURL(t *testing.T) {
 	}
 	for _, want := range []string{
 		"https://goycheashig.az/",
-		"https://goycheashig.az/ashiq/asiq-e",
+		"https://goycheashig.az/ashiq/numune-asiq-1",
 		"https://goycheashig.az/hava/goyce-gulu",
 		"https://goycheashig.az/haqqinda/redaksiya",
 		"https://goycheashig.az/goyce/umumi",

@@ -5,7 +5,7 @@ export const routes: { name: string; path: string }[] = [
   { name: 'ashiqs', path: '/ashiqlar' },
   { name: 'ashiqs-period', path: '/ashiqlar?view=period' },
   { name: 'lineage', path: '/ashiqlar/ustad-sagird' },
-  { name: 'ashiq', path: '/ashiq/asiq-e' },
+  { name: 'ashiq', path: '/ashiq/numune-asiq-1' },
   { name: 'instruments', path: '/ashiq-aletleri' },
   { name: 'instrument', path: '/ashiq-aletleri/saz' },
   { name: 'havas', path: '/havalar' },

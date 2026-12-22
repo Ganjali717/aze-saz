@@ -71,8 +71,8 @@ func TestResponsesMatchSpec(t *testing.T) {
 
 	targets := []string{
 		"/health", "/ready", "/meta", "/home", "/lineage",
-		"/ashiqs", "/ashiqs?role=ustad&limit=2", "/ashiqs/asiq-e", "/ashiqs/asiq-e/poems", "/ashiqs/asiq-e/havas",
-		"/ashiqs/asiq-e/media", "/ashiqs/asiq-e/publications", "/ashiqs/asiq-e/sources",
+		"/ashiqs", "/ashiqs?role=ustad&limit=2", "/ashiqs/numune-asiq-1", "/ashiqs/numune-asiq-1/poems", "/ashiqs/numune-asiq-1/havas",
+		"/ashiqs/numune-asiq-1/media", "/ashiqs/numune-asiq-1/publications", "/ashiqs/numune-asiq-1/sources",
 		"/havas", "/havas/goyce-gulu", "/havas/goyce-gulu/recordings", "/havas/goyce-gulu/notations",
 		"/havas/goyce-gulu/poems", "/havas/goyce-gulu/publications", "/havas/goyce-gulu/sources",
 		"/poems?genre=qosma", "/poems/qosma-numune-metn-1",

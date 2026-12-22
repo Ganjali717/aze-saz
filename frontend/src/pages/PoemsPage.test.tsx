@@ -63,7 +63,7 @@ describe('PoemPage', () => {
     expect(screen.getByRole('tabpanel').textContent).toBe('Orijinal mətn');
     await userEvent.click(screen.getByRole('tab', { name: 'Variantlar' }));
     expect(screen.getByRole('tabpanel').textContent).toContain('Variant mətn');
-    expect(screen.getByRole('link', { name: 'Aşıq Ə.' }).getAttribute('href')).toBe('/ashiq/asiq-e');
+    expect(screen.getByRole('link', { name: 'Nümunə aşıq 1' }).getAttribute('href')).toBe('/ashiq/numune-asiq-1');
   });
 
   it('says the text is pending when there is none, and handles 404', async () => {

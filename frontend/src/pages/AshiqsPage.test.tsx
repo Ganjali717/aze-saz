@@ -6,7 +6,7 @@ import { mockApi } from '../test/mockApi';
 import { renderWithApp, sampleMeta } from '../test/render';
 import { AshiqsPage } from './AshiqsPage';
 
-const list = page([ashiqCard('asiq-b', 'Aşıq B.', { period: 'Müasir' }), ashiqCard('asiq-e', 'Aşıq Ə.')], {
+const list = page([ashiqCard('numune-asiq-8', 'Nümunə aşıq 8', { period: 'Müasir' }), ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')], {
   total: 2,
   facets: {
     role: [{ value: 'ustad', count: 2 }],
@@ -32,23 +32,23 @@ describe('AshiqsPage', () => {
   it('renders the list in API order with facets, alphabet and "show more"', async () => {
     const calls = mockApi({
       '/ashiqs?limit=24': list,
-      '/ashiqs?limit=24&cursor=c1': page([ashiqCard('asiq-h', 'Aşıq H.')]),
+      '/ashiqs?limit=24&cursor=c1': page([ashiqCard('numune-asiq-3', 'Nümunə aşıq 3')]),
       '/places': page([]),
     });
     renderWithApp(<AshiqsPage />, { route: '/ashiqlar', meta: { ...sampleMeta, ...meta } });
     const titles = async () => (await screen.findAllByRole('article')).map((a) => within(a).getByRole('heading').textContent);
-    expect(await titles()).toEqual(['Aşıq B.', 'Aşıq Ə.']);
+    expect(await titles()).toEqual(['Nümunə aşıq 8', 'Nümunə aşıq 1']);
     expect(screen.getByText(/Cəmi: 2/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'A (0)' }).hasAttribute('disabled')).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Daha çox göstər' }));
     await waitFor(async () => {
-      expect(await titles()).toEqual(['Aşıq B.', 'Aşıq Ə.', 'Aşıq H.']);
+      expect(await titles()).toEqual(['Nümunə aşıq 8', 'Nümunə aşıq 1', 'Nümunə aşıq 3']);
     });
     expect(calls).toContain('/ashiqs?limit=24&cursor=c1');
   });
 
   it('puts a facet into the URL and the API query', async () => {
-    const calls = mockApi({ '/ashiqs?limit=24': list, '/ashiqs?role=ustad&limit=24': page([ashiqCard('asiq-e', 'Aşıq Ə.')]), '/places': page([]) });
+    const calls = mockApi({ '/ashiqs?limit=24': list, '/ashiqs?role=ustad&limit=24': page([ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')]), '/places': page([]) });
     renderWithApp(<AshiqsPage />, { route: '/ashiqlar' });
     const roles = await screen.findByRole('group', { name: 'Rol' });
     await userEvent.click(within(roles).getByRole('button', { name: /Ustad/ }));

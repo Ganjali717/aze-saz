@@ -107,7 +107,7 @@ func TestErrors(t *testing.T) {
 		{"unknown slug", "/api/v1/ashiqs/asiq-yox", 404, "not_found"},
 		{"unknown query parameter", "/api/v1/ashiqs?workflow=draft", 400, "bad_request"},
 		{"repeated parameter", "/api/v1/ashiqs?role=ustad&role=ifaci", 400, "bad_request"},
-		{"parameter on a detail route", "/api/v1/ashiqs/asiq-e?x=1", 400, "bad_request"},
+		{"parameter on a detail route", "/api/v1/ashiqs/numune-asiq-1?x=1", 400, "bad_request"},
 		{"limit too big", "/api/v1/havas?limit=101", 400, "bad_request"},
 		{"limit not a number", "/api/v1/havas?limit=ten", 400, "bad_request"},
 		{"bad cursor", "/api/v1/havas?cursor=%7Bnot", 400, "bad_request"},
@@ -182,9 +182,15 @@ func TestFiltersAndAzerbaijaniQuery(t *testing.T) {
 			t.Errorf("%s: total %v, want 2", target, body["total"])
 		}
 	}
+	// Seed ashiqs are «Nümunə aşıq N»; the Azerbaijani letter still decodes
+	// (no 400) and matches nothing.
 	body := decode(t, get(h, "/api/v1/ashiqs?letter=%C6%8F")) // Ə
-	if body["total"] != float64(1) {
+	if body["total"] != float64(0) {
 		t.Errorf("letter Ə: total %v", body["total"])
+	}
+	body = decode(t, get(h, "/api/v1/ashiqs?letter=N"))
+	if body["total"] != float64(9) {
+		t.Errorf("letter N: total %v", body["total"])
 	}
 	body = decode(t, get(h, "/api/v1/ashiqs?place=goyce"))
 	if body["total"] != float64(9) {
@@ -196,8 +202,8 @@ func TestDetailRoutes(t *testing.T) {
 	h := newTestAPI(t, nil)
 	for _, target := range []string{
 		"/api/v1/meta", "/api/v1/home", "/api/v1/lineage",
-		"/api/v1/ashiqs/asiq-e", "/api/v1/ashiqs/asiq-e/poems", "/api/v1/ashiqs/asiq-e/havas",
-		"/api/v1/ashiqs/asiq-e/media", "/api/v1/ashiqs/asiq-e/publications", "/api/v1/ashiqs/asiq-e/sources",
+		"/api/v1/ashiqs/numune-asiq-1", "/api/v1/ashiqs/numune-asiq-1/poems", "/api/v1/ashiqs/numune-asiq-1/havas",
+		"/api/v1/ashiqs/numune-asiq-1/media", "/api/v1/ashiqs/numune-asiq-1/publications", "/api/v1/ashiqs/numune-asiq-1/sources",
 		"/api/v1/havas/goyce-gulu", "/api/v1/havas/goyce-gulu/recordings", "/api/v1/havas/goyce-gulu/notations",
 		"/api/v1/havas/goyce-gulu/poems", "/api/v1/havas/goyce-gulu/publications", "/api/v1/havas/goyce-gulu/sources",
 		"/api/v1/poems/qosma-numune-metn-1", "/api/v1/publications/asiq-seneti-ve-musiqi-enenesi-numune",
@@ -215,7 +221,7 @@ func TestDetailRoutes(t *testing.T) {
 }
 
 func TestUnknownValuesAreNull(t *testing.T) {
-	body := decode(t, get(newTestAPI(t, nil), "/api/v1/ashiqs/asiq-e"))
+	body := decode(t, get(newTestAPI(t, nil), "/api/v1/ashiqs/numune-asiq-1"))
 	for _, k := range []string{"birthYear", "deathYear", "bio", "portrait"} {
 		v, ok := body[k]
 		if !ok || v != nil {

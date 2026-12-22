@@ -46,26 +46,26 @@ func must[T any](t *testing.T) func(T, error) T {
 
 func TestAshiqProfileExpandsRelations(t *testing.T) {
 	c := seeded(t)
-	d := must[AshiqDetail](t)(c.Ashiq(ctx, "asiq-m"))
+	d := must[AshiqDetail](t)(c.Ashiq(ctx, "numune-asiq-2"))
 
 	if got := placeNames(d.Places); !slices.Equal(got, []string{"Kənd B", "Göyçə"}) {
 		t.Errorf("place chain = %v, want [Kənd B Göyçə] (rayon level skipped)", got)
 	}
-	if len(d.Teachers) != 1 || d.Teachers[0].Slug != "asiq-e" || d.Teachers[0].Relation != domain.RelTeacherOf {
+	if len(d.Teachers) != 1 || d.Teachers[0].Slug != "numune-asiq-1" || d.Teachers[0].Relation != domain.RelTeacherOf {
 		t.Errorf("teachers = %+v", d.Teachers)
 	}
 	var students []string
 	for _, s := range d.Students {
 		students = append(students, s.Slug)
 	}
-	if !slices.Equal(students, []string{"asiq-i", "asiq-q"}) {
+	if !slices.Equal(students, []string{"numune-asiq-4", "numune-asiq-5"}) {
 		t.Errorf("students = %v", students)
 	}
 	if d.Counts.Havas != 3 || d.Counts.Sources != 1 || d.Counts.Links != 3 {
 		t.Errorf("counts = %+v", d.Counts)
 	}
 
-	havas := must[[]LinkedHava](t)(c.AshiqHavas(ctx, "asiq-m"))
+	havas := must[[]LinkedHava](t)(c.AshiqHavas(ctx, "numune-asiq-2"))
 	for _, h := range havas {
 		if h.Relation != domain.RelAttributed || h.RelationStatus != domain.SrcChecking {
 			t.Errorf("hava %s: relation %s/%s, want attributed/checking", h.Slug, h.Relation, h.RelationStatus)

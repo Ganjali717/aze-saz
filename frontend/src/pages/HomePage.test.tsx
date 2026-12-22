@@ -13,8 +13,8 @@ function hava(slug: string, name: string, extra: Partial<HavaCard> = {}): HavaCa
 const ashiq: AshiqCard = {
   ...editorial,
   id: 'ashiq-1',
-  slug: 'asiq-e',
-  displayName: 'Aşıq Ə.',
+  slug: 'numune-asiq-1',
+  displayName: 'Nümunə aşıq 1',
   name: 'Ə.',
   role: 'ustad',
   period: null,
@@ -30,7 +30,7 @@ const week = hava('goyce-gulu', 'Göyçə gülü', { durationSec: 185 });
 
 function home(extra: Partial<Home> = {}): Home {
   return {
-    ashiqs: [ashiq, { ...ashiq, id: 'ashiq-2', slug: 'asiq-m', displayName: 'Aşıq M.', isSample: false, sourceStatus: 'confirmed', period: 'XIX əsr' }],
+    ashiqs: [ashiq, { ...ashiq, id: 'ashiq-2', slug: 'numune-asiq-2', displayName: 'Nümunə aşıq 2', isSample: false, sourceStatus: 'confirmed', period: 'XIX əsr' }],
     havas: [week, hava('a', 'Hava A'), hava('b', 'Hava B'), hava('c', 'Hava C'), hava('d', 'Hava D'), hava('e', 'Hava E')],
     havaOfWeek: week,
     publications: [],
@@ -61,14 +61,14 @@ describe('HomePage', () => {
 
   it('follows the card standard: two tags, source status, «Nümunə» only for samples', () => {
     renderWithApp(<HomePage />, { data: { home: home() } });
-    const sample = within(card('Aşıq Ə.'));
+    const sample = within(card('Nümunə aşıq 1'));
     expect(sample.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Dövr məlum deyil', // null period is shown as unknown, not invented
       'Kənd A, Göyçə',
       'Mənbə yoxlanılır',
       'Nümunə',
     ]);
-    const real = within(card('Aşıq M.'));
+    const real = within(card('Nümunə aşıq 2'));
     expect(real.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['XIX əsr', 'Kənd A, Göyçə', 'Təsdiqlənib']);
   });
 

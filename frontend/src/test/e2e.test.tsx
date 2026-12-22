@@ -42,15 +42,15 @@ describe('critical paths', () => {
   it('home → featured ashiq → profile → hava passport', async () => {
     mockApi({
       ...base,
-      '/home': homeData({ ashiqs: [ashiqCard('asiq-e', 'Aşıq Ə.')] }),
-      '/ashiqs/asiq-e': ashiqDetail('asiq-e', 'Aşıq Ə.', { counts: { poems: 0, havas: 1, media: 0, publications: 0, sources: 0, links: 0 } }),
-      '/ashiqs/asiq-e/havas': page([linkedHava('goyce-gulu', 'Göyçə gülü', 'attributed')]),
+      '/home': homeData({ ashiqs: [ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')] }),
+      '/ashiqs/numune-asiq-1': ashiqDetail('numune-asiq-1', 'Nümunə aşıq 1', { counts: { poems: 0, havas: 1, media: 0, publications: 0, sources: 0, links: 0 } }),
+      '/ashiqs/numune-asiq-1/havas': page([linkedHava('goyce-gulu', 'Göyçə gülü', 'attributed')]),
       '/havas/goyce-gulu': havaDetail('goyce-gulu', 'Göyçə gülü'),
     });
     start('/');
     const featured = await screen.findByRole('region', { name: 'Seçilmiş aşıqlar' });
-    await userEvent.click(await within(featured).findByRole('link', { name: 'Aşıq Ə.' }));
-    expect((await screen.findByRole('heading', { level: 1, name: 'Aşıq Ə.' })).textContent).toBe('Aşıq Ə.');
+    await userEvent.click(await within(featured).findByRole('link', { name: 'Nümunə aşıq 1' }));
+    expect((await screen.findByRole('heading', { level: 1, name: 'Nümunə aşıq 1' })).textContent).toBe('Nümunə aşıq 1');
     await userEvent.click(screen.getByRole('tab', { name: /Havalar/ }));
     await userEvent.click(await screen.findByRole('link', { name: 'Göyçə gülü' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();
@@ -62,8 +62,8 @@ describe('critical paths', () => {
     mockApi({
       ...base,
       '/home': homeData(),
-      '/ashiqs?limit=24': page([ashiqCard('asiq-b', 'Aşıq B.'), ashiqCard('asiq-e', 'Aşıq Ə.')], { facets: { letter: [{ value: 'Ə', count: 1 }] } }),
-      '/ashiqs?letter=%C6%8F&limit=24': page([ashiqCard('asiq-e', 'Aşıq Ə.')], { facets: { letter: [{ value: 'Ə', count: 1 }] } }),
+      '/ashiqs?limit=24': page([ashiqCard('numune-asiq-8', 'Nümunə aşıq 8'), ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')], { facets: { letter: [{ value: 'Ə', count: 1 }] } }),
+      '/ashiqs?letter=%C6%8F&limit=24': page([ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')], { facets: { letter: [{ value: 'Ə', count: 1 }] } }),
     });
     start('/');
     await userEvent.click(await screen.findByRole('button', { name: 'Menyunu aç' }));

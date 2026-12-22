@@ -1,4 +1,7 @@
-# Local development stack: `make dev`. Production compose lives in deploy/ (later stage).
+# Local stack. `docker compose up`: production path, the API serves the built
+# site on http://localhost:8080 with per-route <title>/meta (WEB_DIR).
+# `docker compose --profile dev up`: adds Vite with HMR on http://localhost:5173.
+# Production compose lives in deploy/ (later stage).
 name: goyce-portal-dev
 
 services:
@@ -26,7 +29,11 @@ services:
       QUARANTINE_DIR: /tmp/goyce-quarantine
       MEDIA_PUBLIC_BASE: http://localhost:8333/goyce-public
       MEDIA_SIGNED_BASE: /_media
+      # Built by the `site` service into the site-dist volume.
+      WEB_DIR: /site
     depends_on:
+      site:
+        condition: service_completed_successfully
       postgres:
         condition: service_healthy
       s3:
@@ -37,9 +44,24 @@ services:
       - .:/repo
       - go-mod:/go/pkg/mod
       - go-build:/root/.cache/go-build
+      - site-dist:/site:ro
     stop_signal: SIGTERM
 
+  # Builds frontend/dist once per `up` for the production path.
+  site:
+    image: node:22
+    working_dir: /repo
+    command: ["sh", "scripts/build-site.sh"]
+    environment:
+      # Public Turnstile site key only (dev: Cloudflare's test key).
+      VITE_TURNSTILE_SITEKEY: ${VITE_TURNSTILE_SITEKEY:-}
+    volumes:
+      - .:/repo
+      - site-node-modules:/repo/frontend/node_modules
+      - site-dist:/repo/frontend/dist
+
   web:
+    profiles: ["dev"]
     image: node:22
     working_dir: /repo
     command: ["sh", "scripts/dev-web.sh"]
@@ -99,3 +121,5 @@ volumes:
   go-mod:
   go-build:
   web-node-modules:
+  site-node-modules:
+  site-dist:
