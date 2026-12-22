@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { useLabel } from './msg';
 import { cms, cmsKeys, type ItemDoc, type ItemSummary, type Principal, type Workflow } from './api';
 import { Flow } from './Flow';
@@ -71,6 +72,7 @@ export function Desk({ user }: { user: Principal }) {
 
   return (
     <>
+      <QueryError error={list.error} />
       <div className="kpis">
         {FLOW.slice(0, 4).map((w, i) => {
           const r = counts[i]?.data;

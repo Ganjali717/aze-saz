@@ -2,6 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { useActionLabel } from './msg';
 import { cms, type AuditEntry, type Principal } from './api';
 
@@ -29,6 +30,7 @@ export function AuditPage({ user }: { user: Principal }) {
   };
   return (
     <div className="panel">
+      <QueryError error={q.error} />
       <div className="cms-bar">
         <span />
         <button type="button" className="btn light sm" onClick={exportJSON} disabled={items.length === 0}>

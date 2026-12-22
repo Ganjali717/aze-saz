@@ -26,7 +26,7 @@ export function DashboardPage({ user }: { user: Principal }) {
   const lbl = useLabel();
   const act = useActionLabel();
   const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
-  if (q.isError) return <p className="note pom">{q.error.message}</p>;
+  if (q.isError) return <p className="note pom" role="alert">{q.error.message}</p>;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
   const d = q.data.dashboard;
   const kinds = Object.keys(d.byKind).sort();

@@ -39,7 +39,7 @@ export function NavEditor({ user }: { user: Principal }) {
 function Loader({ docKey }: { docKey: Key }) {
   const { t } = useI18n();
   const q = useQuery({ queryKey: cmsKeys.doc(docKey), queryFn: () => cms<Stored>('GET', `/cms/settings/${docKey}`) });
-  if (q.isError) return <p className="note pom">{q.error.message}</p>;
+  if (q.isError) return <p className="note pom" role="alert">{q.error.message}</p>;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
   if (docKey === 'menu') return <MenuForm key={q.data.updatedAt} initial={q.data.value as MenuDoc} />;
   if (docKey === 'footer') return <FooterForm key={q.data.updatedAt} initial={q.data.value as FooterDoc} />;

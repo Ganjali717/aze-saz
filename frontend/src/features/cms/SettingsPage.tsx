@@ -2,6 +2,7 @@ import { SiteSettingsForm } from './SiteSettingsForm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Featured, type Principal } from './api';
 import { canPublish } from './model';
 
@@ -10,6 +11,7 @@ import { canPublish } from './model';
 export function SettingsPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const q = useQuery({ queryKey: cmsKeys.featured, queryFn: () => cms<Featured>('GET', '/cms/featured') });
+  if (q.isError) return <QueryError error={q.error} />;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
   return (
     <>

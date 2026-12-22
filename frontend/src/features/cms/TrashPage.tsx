@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { QueryError } from './QueryError';
 import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
 
@@ -43,6 +44,7 @@ export function TrashPage({ user }: { user: Principal }) {
   const items = q.data?.items ?? [];
   return (
     <section className="panel">
+      <QueryError error={q.error} />
       <p className="muted">{t('cms.trash.note')}</p>
       {msg && (
         <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>
