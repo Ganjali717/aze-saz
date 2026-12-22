@@ -935,3 +935,30 @@ table.diff th[scope='row'] {
   border: 1px solid var(--line);
   border-radius: 12px;
 }
+/* Narrow phones (audit A-011): at 320 px the bar was 65 px wider than the
+   screen and the user menu (Çıxış) fell off it. Icons only below 480 px. */
+@media (max-width: 479px) {
+  .cms-top {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .cms-brand span,
+  .cms-find .lbl,
+  .cms-find kbd,
+  .cms-tosite .lbl {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .cms-find {
+    flex: 0 0 auto;
+    margin-left: 0;
+    padding: 0 10px;
+  }
+  .cms-top-end {
+    gap: 8px;
+  }
+}
