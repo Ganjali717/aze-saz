@@ -41,17 +41,21 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
   if (box.seen !== f.q) setBox({ text: f.q === box.sent ? box.text : f.q, seen: f.q, sent: f.q });
   const typing = useRef(0);
   useEffect(() => () => { window.clearTimeout(typing.current); }, []);
+  // The address as of now, not of the last render: the text typed a moment
+  // ago must not undo a filter chosen since.
+  const address = useRef(params);
+  useEffect(() => { address.current = params; }, [params]);
   const set = (k: ListKey, v: string) => {
-    setParams((old) => {
-      const next = new URLSearchParams(old);
-      if (v) next.set(k, v);
-      else next.delete(k);
-      return next;
-    }, { replace: true });
+    const next = new URLSearchParams(address.current);
+    if (v) next.set(k, v);
+    else next.delete(k);
+    address.current = next;
+    setParams(next, { replace: true });
   };
   const open = (query: string) => {
     window.clearTimeout(typing.current);
-    setParams(new URLSearchParams(query));
+    address.current = new URLSearchParams(query);
+    setParams(address.current);
   };
 
   const query = filterQuery(f);
@@ -83,14 +87,6 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
     </button>
   );
   const moreShown = more || MORE.some((k) => k === f.kind);
-  const filter = (k: ListKey, label: string, options: readonly Choice[]) => {
-    const current = options.find((o) => o.value === f[k]);
-    return (
-      <Menu label={f[k] ? `${label}: ${current?.label ?? f[k]}` : label} active={f[k] !== ''}>
-        <Choices options={[{ value: '', label: t('cms.filter.all') }, ...options]} value={f[k]} onChoose={(v) => { set(k, v); }} />
-      </Menu>
-    );
-  };
   const head = (label: string, sort?: 'title' | '') =>
     sort === undefined ? (
       <th scope="col">{label}</th>
@@ -143,14 +139,21 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
             }, 250);
           }}
         />
-        {filter('workflow', t('cms.filter.workflow'), [...FLOW, 'archived' as const].map((w) => ({ value: w, label: t(`cms.wf.${w}`) })))}
-        {filter('assignee', t('cms.filter.assignee'), [
-          { value: 'me', label: t('cms.list.mine') },
-          { value: 'none', label: t('cms.list.nobody') },
-          ...(people.data?.editors ?? []).filter((p) => p.id !== user.id).map((p) => ({ value: p.id, label: personName(p.email) })),
-        ])}
-        {filter('source', t('cms.filter.source'), SOURCES.map((s) => ({ value: s, label: t(`cms.src.${s}`) })))}
-        {(people.data?.tags.length ?? 0) > 0 && filter('tag', t('cms.filter.tag'), (people.data?.tags ?? []).map((x) => ({ value: x, label: x })))}
+        <Filter label={t('cms.filter.workflow')} value={f.workflow} onChoose={(v) => { set('workflow', v); }} options={[...FLOW, 'archived' as const].map((w) => ({ value: w, label: t(`cms.wf.${w}`) }))} />
+        <Filter
+          label={t('cms.filter.assignee')}
+          value={f.assignee}
+          onChoose={(v) => { set('assignee', v); }}
+          options={[
+            { value: 'me', label: t('cms.list.mine') },
+            { value: 'none', label: t('cms.list.nobody') },
+            ...(people.data?.editors ?? []).filter((p) => p.id !== user.id).map((p) => ({ value: p.id, label: personName(p.email) })),
+          ]}
+        />
+        <Filter label={t('cms.filter.source')} value={f.source} onChoose={(v) => { set('source', v); }} options={SOURCES.map((s) => ({ value: s, label: t(`cms.src.${s}`) }))} />
+        {(people.data?.tags.length ?? 0) > 0 && (
+          <Filter label={t('cms.filter.tag')} value={f.tag} onChoose={(v) => { set('tag', v); }} options={(people.data?.tags ?? []).map((x) => ({ value: x, label: x }))} />
+        )}
         {isFiltered(f) && (
           <button type="button" className="cms-btn plain" onClick={() => { open(filterQuery({ ...f, workflow: '', assignee: '', source: '', tag: '', q: '' })); }}>
             {t('cms.list.reset')}
@@ -203,6 +206,15 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
       {list.isSuccess && items.length === 0 && <Nothing filtered={isFiltered(f)} />}
       {isFetchingNextPage && <p role="status" className="muted">{t('page.loading')}</p>}
     </>
+  );
+}
+
+function Filter({ label, value, options, onChoose }: { label: string; value: string; options: readonly Choice[]; onChoose: (v: string) => void }) {
+  const { t } = useI18n();
+  return (
+    <Menu label={value ? `${label}: ${options.find((o) => o.value === value)?.label ?? value}` : label} active={value !== ''}>
+      <Choices options={[{ value: '', label: t('cms.filter.all') }, ...options]} value={value} onChoose={onChoose} />
+    </Menu>
   );
 }
 

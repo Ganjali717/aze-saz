@@ -107,6 +107,10 @@ test('tabs, filters and search live in the address; Back returns', async ({ page
   await expect(page.getByRole('searchbox')).toHaveValue('Göyçə');
   await page.goForward();
   await expect(page.getByRole('searchbox')).toHaveValue('');
+  // A filter chosen while the typed text still waits is not lost.
+  await page.getByRole('searchbox').fill('saz');
+  await page.getByRole('button', { name: /^Havalar/ }).click();
+  await expect(page).toHaveURL(/kind=hava&q=saz|q=saz&kind=hava/);
   await page.getByRole('button', { name: /^Material/ }).click();
   await expect(page.getByRole('columnheader', { name: 'Material' })).toHaveAttribute('aria-sort', 'ascending');
   await page.getByRole('button', { name: /Daha 7 növ/ }).click();
