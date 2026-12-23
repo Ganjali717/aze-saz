@@ -1,7 +1,7 @@
-# CMS mockups (approved direction, EM 23.12)
+# CMS mockups — FINAL (23.12)
 
 Source of the admin redesign. Each `*.dc.html` is one screen from the Design canvas
-"Redaksiya — yeni admin panel" (page «Bütün səhifələr» + «Variant 2»). Open the file in a
+"Redaksiya — yeni admin panel" (single page «Final»). There are no variants any more: this set is the only reference. Open the file in a
 browser and read the markup: layout, copy, states and colours are the reference. They are
 mockups, not production code — rebuild them with our components and tokens.
 
@@ -15,8 +15,8 @@ Names in the mockups (Nigar M., Ramil H., …) and numbers are placeholders.
 | A03Materiallar | Items list: type tabs, search, filters, saved views, bulk actions |
 | V2Redaktor | Ashiq editor (Notion-like: chips, "/" block menu, live phone preview, checklist) |
 | A04RedHava … A09RedMekan | Editors per type: hava, poem, publication, media (file/YouTube), news, place |
-| Media | Media library: folders, drag-drop upload, scan status, file panel, usage |
-| AnaSehife | Home page builder: blocks drag/hide/edit + live preview |
+| A19Media | Media library: folders, drag-drop upload, scan status, file panel, usage |
+| A20AnaSehife | Home page builder: blocks drag/hide/edit + live preview |
 | A10Menyu | Site structure: menu (drag, nested, AZ/EN/RU), footer, top bar, pages |
 | A11Muraciet | Submissions inbox → create draft / reply / reject |
 | A12Istifadeci | Team: invite, roles, permission matrix |
