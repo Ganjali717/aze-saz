@@ -10,6 +10,18 @@ import (
 	"time"
 )
 
+const clearSampleFeatured = `-- name: ClearSampleFeatured :exec
+UPDATE featured_slots SET
+    ashiq_ids = ARRAY(SELECT x FROM unnest(ashiq_ids) AS x WHERE x <> ALL($1::text[])),
+    hava_ids = ARRAY(SELECT x FROM unnest(hava_ids) AS x WHERE x <> ALL($1::text[])),
+    hava_of_week_id = CASE WHEN hava_of_week_id = ANY($1::text[]) THEN NULL ELSE hava_of_week_id END
+`
+
+func (q *Queries) ClearSampleFeatured(ctx context.Context, ids []string) error {
+	_, err := q.db.Exec(ctx, clearSampleFeatured, ids)
+	return err
+}
+
 const countItemFields = `-- name: CountItemFields :one
 SELECT count(*)::integer FROM item_fields WHERE kind = $1 AND item_id = $2
 `
@@ -56,6 +68,17 @@ func (q *Queries) CountItems(ctx context.Context, arg CountItemsParams) (int32, 
 	return column_1, err
 }
 
+const countSampleItems = `-- name: CountSampleItems :one
+SELECT count(*) FROM items WHERE is_sample
+`
+
+func (q *Queries) CountSampleItems(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, countSampleItems)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteItem = `-- name: DeleteItem :execrows
 DELETE FROM items WHERE kind = $1 AND id = $2
 `
@@ -85,6 +108,52 @@ type DeleteItemFieldsParams struct {
 func (q *Queries) DeleteItemFields(ctx context.Context, arg DeleteItemFieldsParams) error {
 	_, err := q.db.Exec(ctx, deleteItemFields, arg.Kind, arg.ItemID)
 	return err
+}
+
+const deleteSampleHistory = `-- name: DeleteSampleHistory :execrows
+DELETE FROM item_versions v
+USING (SELECT a.kind, b.id
+       FROM unnest($1::text[]) WITH ORDINALITY AS a(kind, n)
+       JOIN unnest($2::text[]) WITH ORDINALITY AS b(id, n) USING (n)) AS k
+WHERE v.kind = k.kind AND v.id = k.id
+`
+
+type DeleteSampleHistoryParams struct {
+	Kinds []string
+	Ids   []string
+}
+
+func (q *Queries) DeleteSampleHistory(ctx context.Context, arg DeleteSampleHistoryParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSampleHistory, arg.Kinds, arg.Ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteSampleItems = `-- name: DeleteSampleItems :execrows
+DELETE FROM items WHERE is_sample
+`
+
+// Typed rows, relations, files, jobs and SEO go with them (ON DELETE CASCADE).
+func (q *Queries) DeleteSampleItems(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSampleItems)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteSampleTrash = `-- name: DeleteSampleTrash :execrows
+DELETE FROM trash WHERE (doc -> 'editorial' ->> 'isSample')::boolean IS TRUE
+`
+
+func (q *Queries) DeleteSampleTrash(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSampleTrash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const existingRefs = `-- name: ExistingRefs :many
@@ -472,6 +541,65 @@ func (q *Queries) Neighbours(ctx context.Context, arg NeighboursParams) (Neighbo
 	var i NeighboursRow
 	err := row.Scan(&i.Total, &i.PrevID, &i.NextID)
 	return i, err
+}
+
+const sampleItems = `-- name: SampleItems :many
+SELECT kind, id FROM items WHERE is_sample ORDER BY kind, id
+`
+
+type SampleItemsRow struct {
+	Kind string
+	ID   string
+}
+
+// Synthetic «Nümunə» items (seed), for `api sample purge`.
+func (q *Queries) SampleItems(ctx context.Context) ([]SampleItemsRow, error) {
+	rows, err := q.db.Query(ctx, sampleItems)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SampleItemsRow{}
+	for rows.Next() {
+		var i SampleItemsRow
+		if err := rows.Scan(&i.Kind, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const sampleMediaFiles = `-- name: SampleMediaFiles :many
+SELECT f.bucket, f.object_key FROM media_files f JOIN items i ON i.kind = 'media' AND i.id = f.media_id WHERE i.is_sample
+`
+
+type SampleMediaFilesRow struct {
+	Bucket    string
+	ObjectKey string
+}
+
+func (q *Queries) SampleMediaFiles(ctx context.Context) ([]SampleMediaFilesRow, error) {
+	rows, err := q.db.Query(ctx, sampleMediaFiles)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SampleMediaFilesRow{}
+	for rows.Next() {
+		var i SampleMediaFilesRow
+		if err := rows.Scan(&i.Bucket, &i.ObjectKey); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const slugOwners = `-- name: SlugOwners :many

@@ -130,3 +130,33 @@ FROM (SELECT a.kind, b.id
 LEFT JOIN items i ON i.kind = k.kind AND i.id = k.id
 WHERE i.id IS NOT NULL
    OR EXISTS (SELECT 1 FROM trash t WHERE t.kind = k.kind AND t.id = k.id);
+
+-- name: SampleItems :many
+-- Synthetic «Nümunə» items (seed), for `api sample purge`.
+SELECT kind, id FROM items WHERE is_sample ORDER BY kind, id;
+
+-- name: SampleMediaFiles :many
+SELECT f.bucket, f.object_key FROM media_files f JOIN items i ON i.kind = 'media' AND i.id = f.media_id WHERE i.is_sample;
+
+-- name: DeleteSampleItems :execrows
+-- Typed rows, relations, files, jobs and SEO go with them (ON DELETE CASCADE).
+DELETE FROM items WHERE is_sample;
+
+-- name: DeleteSampleHistory :execrows
+DELETE FROM item_versions v
+USING (SELECT a.kind, b.id
+       FROM unnest(@kinds::text[]) WITH ORDINALITY AS a(kind, n)
+       JOIN unnest(@ids::text[]) WITH ORDINALITY AS b(id, n) USING (n)) AS k
+WHERE v.kind = k.kind AND v.id = k.id;
+
+-- name: DeleteSampleTrash :execrows
+DELETE FROM trash WHERE (doc -> 'editorial' ->> 'isSample')::boolean IS TRUE;
+
+-- name: ClearSampleFeatured :exec
+UPDATE featured_slots SET
+    ashiq_ids = ARRAY(SELECT x FROM unnest(ashiq_ids) AS x WHERE x <> ALL(@ids::text[])),
+    hava_ids = ARRAY(SELECT x FROM unnest(hava_ids) AS x WHERE x <> ALL(@ids::text[])),
+    hava_of_week_id = CASE WHEN hava_of_week_id = ANY(@ids::text[]) THEN NULL ELSE hava_of_week_id END;
+
+-- name: CountSampleItems :one
+SELECT count(*) FROM items WHERE is_sample;
