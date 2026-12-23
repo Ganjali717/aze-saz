@@ -1,11 +1,17 @@
 package main
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
+	"net/http"
+	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -309,9 +315,75 @@ func sampleCheck(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	if err != nil {
 		return err
 	}
-	logger.Info("sample items", "count", n, "env", string(cfg.Env))
+	var dbName string
+	_ = pool.QueryRow(ctx, "SELECT current_database()").Scan(&dbName)
+	logger.Info("sample items", "count", n, "database", dbName, "env", string(cfg.Env))
+	// What the running API serves (SAMPLE_CHECK_API, e.g. http://127.0.0.1:8080):
+	// every public list, a page of each, must carry no isSample item.
+	if base := os.Getenv("SAMPLE_CHECK_API"); base != "" {
+		served, err := servedSamples(ctx, base)
+		if err != nil {
+			return fmt.Errorf("sample check: API: %w", err)
+		}
+		logger.Info("sample items served by the API", "count", len(served), "items", strings.Join(served, ","))
+		if len(served) > 0 && cfg.Env != config.EnvDevelopment {
+			return fmt.Errorf("sample check: the API serves %d «Nümunə» items with APP_ENV=%s", len(served), cfg.Env)
+		}
+	}
 	if n > 0 && cfg.Env != config.EnvDevelopment {
 		return fmt.Errorf("sample check: %d «Nümunə» items exist with APP_ENV=%s (run api sample purge)", n, cfg.Env)
 	}
 	return nil
+}
+
+// publicLists are the public list endpoints sample check reads.
+var publicLists = []string{"ashiqs", "havas", "poems", "publications", "media", "notations", "places", "archive", "lessons", "news", "instruments", "glossary", "sources"}
+
+// servedSamples returns kind/slug of every isSample item the API serves.
+func servedSamples(ctx context.Context, base string) ([]string, error) {
+	client := &http.Client{Timeout: 15 * time.Second}
+	var out []string
+	for _, l := range publicLists {
+		cursor := ""
+		for page := 0; page < 100; page++ { // at most 10 000 items a list
+			u := strings.TrimRight(base, "/") + "/api/v1/" + l + "?limit=100"
+			if cursor != "" {
+				u += "&cursor=" + url.QueryEscape(cursor)
+			}
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
+			if err != nil {
+				return nil, err
+			}
+			resp, err := client.Do(req)
+			if err != nil {
+				return nil, err
+			}
+			var body struct {
+				Items []struct {
+					Slug     string `json:"slug"`
+					ID       string `json:"id"`
+					IsSample bool   `json:"isSample"`
+				} `json:"items"`
+				NextCursor *string `json:"nextCursor"`
+			}
+			err = json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&body)
+			_ = resp.Body.Close()
+			if resp.StatusCode == http.StatusNotFound {
+				break
+			}
+			if resp.StatusCode != http.StatusOK || err != nil {
+				return nil, fmt.Errorf("%s: HTTP %d %v", l, resp.StatusCode, err)
+			}
+			for _, it := range body.Items {
+				if it.IsSample {
+					out = append(out, l+"/"+cmp.Or(it.Slug, it.ID))
+				}
+			}
+			if body.NextCursor == nil || *body.NextCursor == "" {
+				break
+			}
+			cursor = *body.NextCursor
+		}
+	}
+	return out, nil
 }
