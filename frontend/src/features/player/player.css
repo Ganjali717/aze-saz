@@ -6,10 +6,10 @@
 }
 .wave {
   display: flex;
-  gap: 2px;
+  gap: var(--sp-2);
   align-items: center;
   height: 28px;
-  margin-top: 6px;
+  margin-top: var(--sp-6);
   cursor: pointer;
 }
 .wave span {
@@ -30,7 +30,7 @@
 .vplayer {
   position: relative;
   width: 100%;
-  margin: 0 0 24px;
+  margin: 0 0 var(--sp-24);
   overflow: hidden;
   border-radius: 14px;
   background: #000;

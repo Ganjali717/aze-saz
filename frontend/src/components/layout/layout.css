@@ -12,7 +12,7 @@
   justify-content: space-between;
   align-items: center;
   min-height: 44px;
-  gap: 16px;
+  gap: var(--sp-16);
 }
 .topbar-name {
   font-weight: 600;
@@ -21,21 +21,21 @@
 .topbar-right {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: var(--sp-26);
 }
 .top-links {
   display: flex;
-  gap: 22px;
+  gap: var(--sp-22);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .lang {
   display: flex;
-  gap: 4px;
+  gap: var(--sp-4);
 }
 .lang button {
-  padding: 5px 12px;
+  padding: var(--sp-5) var(--sp-12);
   border-radius: 20px;
   font-size: 0.7812rem;
   font-weight: 700;
@@ -58,13 +58,13 @@
 .hdr {
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: var(--sp-22);
   height: var(--hdr-h);
 }
 .brand {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-12);
   flex-shrink: 0;
 }
 .brand-mark {
@@ -86,7 +86,7 @@
   line-height: 1;
 }
 .brand-s {
-  margin-top: 5px;
+  margin-top: var(--sp-5);
   font-size: 0.5938rem;
   font-weight: 700;
   letter-spacing: 0.26em;
@@ -117,7 +117,7 @@
 }
 .hdr-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--sp-8);
   align-items: center;
 }
 
@@ -137,7 +137,7 @@
 }
 .hsearch select {
   height: 100%;
-  padding: 0 30px 0 18px;
+  padding: 0 var(--sp-30) 0 var(--sp-18);
   border: 0;
   border-right: 1px solid var(--line);
   border-radius: 999px 0 0 999px;
@@ -152,7 +152,7 @@
   flex: 1;
   min-width: 0;
   height: 100%;
-  padding: 0 12px 0 16px;
+  padding: 0 var(--sp-12) 0 var(--sp-16);
   border: 0;
   background: none;
   font-size: 0.875rem;
@@ -167,7 +167,7 @@
 .hsearch-go {
   width: 38px;
   height: 38px;
-  margin-right: 4px;
+  margin-right: var(--sp-4);
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -194,8 +194,8 @@
 .nav-item > a {
   display: flex;
   align-items: center;
-  gap: 5px;
-  padding: 10px 9px;
+  gap: var(--sp-5);
+  padding: var(--sp-10) var(--sp-9);
   border-radius: 9px;
   white-space: nowrap;
   font-size: 0.8125rem;
@@ -218,7 +218,7 @@
   top: 100%;
   left: 0;
   min-width: 250px;
-  padding: 10px;
+  padding: var(--sp-10);
   background: var(--paper);
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -240,7 +240,7 @@
 }
 .sub-link {
   display: block;
-  padding: 8px 12px;
+  padding: var(--sp-8) var(--sp-12);
   border-radius: 8px;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -252,8 +252,8 @@
 }
 .soon {
   color: var(--ink2);
-  margin-left: 6px;
-  padding: 2px 8px;
+  margin-left: var(--sp-6);
+  padding: var(--sp-2) var(--sp-8);
   border-radius: 999px;
   background: var(--parch2);
   font-size: 0.6562rem;
@@ -268,7 +268,7 @@
   inset: 0;
   z-index: 120;
   overflow: auto;
-  padding: 20px;
+  padding: var(--sp-20);
   background: var(--paper);
 }
 .mnav[hidden] {
@@ -278,19 +278,19 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 14px;
+  margin-bottom: var(--sp-14);
   font-family: var(--serif);
   font-size: 1.4375rem;
 }
 .mnav .hsearch {
   max-width: none;
-  margin: 0 0 10px;
+  margin: 0 0 var(--sp-10);
 }
 .mnav-row,
 .mnav summary {
   display: flex;
   justify-content: space-between;
-  padding: 16px 4px;
+  padding: var(--sp-16) var(--sp-4);
   font-weight: 800;
   border-bottom: 1px solid var(--line);
   cursor: pointer;
@@ -310,7 +310,7 @@
   color: var(--pom);
 }
 .mnav details[open] {
-  padding-bottom: 8px;
+  padding-bottom: var(--sp-8);
   border-bottom: 1px solid var(--line);
 }
 .mnav details[open] summary {
@@ -322,31 +322,31 @@
 .mnav-utility {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
-  padding: 20px 4px;
+  gap: var(--sp-10) var(--sp-22);
+  padding: var(--sp-20) var(--sp-4);
   font-weight: 700;
   color: var(--ink2);
 }
 
 /* ---------- Footer ---------- */
 .site-footer {
-  margin-top: 40px;
-  padding: 60px 0 26px;
+  margin-top: var(--sp-40);
+  padding: var(--sp-60) 0 var(--sp-26);
   background: var(--night);
   color: #c9bea8;
 }
 .fgrid {
   display: grid;
   grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 30px;
+  gap: var(--sp-30);
 }
 .footer-about {
   max-width: 320px;
-  margin-top: 16px;
+  margin-top: var(--sp-16);
   font-size: 0.8125rem;
 }
 .site-footer h2 {
-  margin: 0 0 14px;
+  margin: 0 0 var(--sp-14);
   font-family: var(--sans);
   font-size: 0.6875rem;
   font-weight: 800;
@@ -356,7 +356,7 @@
 }
 .site-footer nav a {
   display: block;
-  padding: 4px 0;
+  padding: var(--sp-4) 0;
   font-size: 0.8438rem;
 }
 
@@ -364,9 +364,9 @@
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  margin-top: 40px;
-  padding-top: 20px;
+  gap: var(--sp-12) var(--sp-24);
+  margin-top: var(--sp-40);
+  padding-top: var(--sp-20);
   border-top: 1px solid #ffffff1a;
   font-size: 0.75rem;
 }
@@ -408,7 +408,7 @@
     display: none;
   }
   .hsearch input {
-    padding-left: 20px;
+    padding-left: var(--sp-20);
   }
 }
 @media (max-width: 560px) {
@@ -416,7 +416,7 @@
     --hdr-h: 64px;
   }
   .wrap {
-    padding-inline: 18px;
+    padding-inline: var(--sp-18);
   }
   .topbar-name {
     display: none;
@@ -425,10 +425,10 @@
     justify-content: flex-end;
   }
   .hdr {
-    gap: 12px;
+    gap: var(--sp-12);
   }
   .hdr-actions {
-    gap: 6px;
+    gap: var(--sp-6);
   }
   .brand-t {
     font-size: 1.1875rem;
@@ -458,7 +458,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 10vh 18px 6vh;
+  padding: 10vh var(--sp-18) 6vh;
   overflow: auto;
   background: #120d08aa;
   backdrop-filter: blur(4px);
@@ -480,12 +480,12 @@
 .sbox-in {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 16px 20px;
+  gap: var(--sp-10);
+  padding: var(--sp-16) var(--sp-20);
   border-bottom: 1px solid var(--line);
 }
 .sbox-in select {
-  padding: 8px 10px;
+  padding: var(--sp-8) var(--sp-10);
   border: 0;
   border-radius: 10px;
   background: var(--parch);
@@ -496,14 +496,14 @@
 .sbox-in input {
   flex: 1;
   min-width: 0;
-  padding: 6px 0;
+  padding: var(--sp-6) 0;
   border: 0;
   outline: none;
   background: transparent;
   font-size: 1.1875rem;
 }
 .sbox-in .kbd {
-  padding: 4px 8px;
+  padding: var(--sp-4) var(--sp-8);
   border-radius: 6px;
   background: var(--parch);
   font-family: inherit;
@@ -514,11 +514,11 @@
 .sres {
   max-height: 56vh;
   overflow: auto;
-  padding: 10px;
+  padding: var(--sp-10);
 }
 .sres .grp {
   margin: 0;
-  padding: 12px 10px 6px;
+  padding: var(--sp-12) var(--sp-10) var(--sp-6);
   font-size: 0.6562rem;
   font-weight: 800;
   letter-spacing: 0.16em;
@@ -527,9 +527,9 @@
 }
 .sres a {
   display: flex;
-  gap: 12px;
+  gap: var(--sp-12);
   align-items: center;
-  padding: 10px;
+  padding: var(--sp-10);
   border-radius: 10px;
 }
 .sres a:focus-visible {
@@ -623,9 +623,9 @@
 .site-banner .wrap {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  gap: var(--sp-4) var(--sp-16);
   align-items: center;
-  padding-block: 10px;
+  padding-block: var(--sp-10);
 }
 .site-banner a {
   color: inherit;
@@ -635,11 +635,11 @@
   align-items: center;
 }
 .maintenance {
-  padding-block: 80px;
+  padding-block: var(--sp-80);
   max-width: 720px;
 }
 .maintenance h1 {
   font-family: var(--serif);
   font-size: clamp(2rem, 5vw, 3rem);
-  margin: 0 0 16px;
+  margin: 0 0 var(--sp-16);
 }

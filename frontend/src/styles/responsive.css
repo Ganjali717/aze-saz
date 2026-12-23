@@ -34,8 +34,8 @@
 .site-header .wrap,
 .topbar .wrap,
 .site-footer .wrap {
-  padding-left: max(28px, env(safe-area-inset-left));
-  padding-right: max(28px, env(safe-area-inset-right));
+  padding-left: max(var(--sp-28), env(safe-area-inset-left));
+  padding-right: max(var(--sp-28), env(safe-area-inset-right));
 }
 .site-footer {
   padding-bottom: env(safe-area-inset-bottom);
@@ -47,8 +47,8 @@
   .site-header .wrap,
   .topbar .wrap,
   .site-footer .wrap {
-    padding-left: max(18px, env(safe-area-inset-left));
-    padding-right: max(18px, env(safe-area-inset-right));
+    padding-left: max(var(--sp-18), env(safe-area-inset-left));
+    padding-right: max(var(--sp-18), env(safe-area-inset-right));
   }
   /* The search overlay takes the whole phone screen (rule 2). */
   .overlay.sov {
@@ -123,8 +123,8 @@
   #main::after {
     content: attr(data-source);
     display: block;
-    margin-top: 24px;
-    padding-top: 8px;
+    margin-top: var(--sp-24);
+    padding-top: var(--sp-8);
     border-top: 1px solid #999;
     font-size: 0.8em;
   }

@@ -199,6 +199,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npx tsc -b
       - run: npx eslint . --max-warnings=0
+      - name: stylelint (spacing only from var(--sp-*) tokens)
+        run: npm run lint:css
       - run: npx vitest run
       - name: fonts.css is up to date
         run: npm run fonts && git diff --exit-code -- src/styles/fonts.css

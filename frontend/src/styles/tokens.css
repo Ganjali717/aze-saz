@@ -1,5 +1,45 @@
 /* Design tokens, carried over verbatim from docs/design/prototype-v2.html. */
 :root {
+  /* Spacing scale (margin, padding, gap): every value the design uses,
+     named by its size in px. Bare px in those properties are refused by
+     stylelint (only 0 and 1px). */
+  --sp-2: 2px;
+  --sp-3: 3px;
+  --sp-4: 4px;
+  --sp-5: 5px;
+  --sp-6: 6px;
+  --sp-7: 7px;
+  --sp-8: 8px;
+  --sp-9: 9px;
+  --sp-10: 10px;
+  --sp-11: 11px;
+  --sp-12: 12px;
+  --sp-13: 13px;
+  --sp-14: 14px;
+  --sp-16: 16px;
+  --sp-18: 18px;
+  --sp-20: 20px;
+  --sp-22: 22px;
+  --sp-24: 24px;
+  --sp-26: 26px;
+  --sp-28: 28px;
+  --sp-30: 30px;
+  --sp-32: 32px;
+  --sp-34: 34px;
+  --sp-36: 36px;
+  --sp-38: 38px;
+  --sp-40: 40px;
+  --sp-44: 44px;
+  --sp-48: 48px;
+  --sp-50: 50px;
+  --sp-52: 52px;
+  --sp-60: 60px;
+  --sp-72: 72px;
+  --sp-78: 78px;
+  --sp-80: 80px;
+  --sp-92: 92px;
+  --sp-100: 100px;
+
   --ink: #1b1916;
   --ink2: #3a352f;
   --muted: #6a6257; /* prototype #7a7166 darkened: ≥4.5:1 on paper, parch and parch2 (WCAG AA) */
