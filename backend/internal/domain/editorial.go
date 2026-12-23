@@ -111,6 +111,7 @@ type Editorial struct {
 	Rich         RichDocs     `json:"-"` // formatted versions of long texts
 	Image        *ItemImage   `json:"-"`
 	Picture      *Picture     `json:"image,omitempty"` // Image for the site, set by the service
+	Lang         string       `json:"lang,omitempty"`  // of the texts when not Azerbaijani
 	Rev          int64        `json:"-"`               // number of this state, +1 with every write
 	IsSample     bool         `json:"isSample"`
 	UpdatedAt    time.Time    `json:"updatedAt"`

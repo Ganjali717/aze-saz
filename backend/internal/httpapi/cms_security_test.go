@@ -58,6 +58,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetSEOStore(e.repo)
 	e.svc.SetViews(e.repo)
 	e.svc.SetTeamwork(e.repo)
+	e.svc.SetTranslations(e.repo)
 	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
@@ -244,6 +245,8 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/items/{kind}/{id}/team":                 "/cms/items/ashiq/ashiq-x/team",
 		"/cms/items/{kind}/{id}/comments":             "/cms/items/ashiq/ashiq-x/comments",
 		"/cms/items/{kind}/{id}/plan":                 "/cms/items/ashiq/ashiq-x/plan",
+		"/cms/items/{kind}/{id}/translations":         "/cms/items/ashiq/ashiq-x/translations",
+		"/cms/items/{kind}/{id}/translations/{lang}":  "/cms/items/ashiq/ashiq-x/translations/en",
 		"/cms/comments/{id}":                          "/cms/comments/00000000-0000-4000-8000-000000000099",
 		"/cms/views/{id}":                             "/cms/views/00000000-0000-4000-8000-000000000099",
 	}
@@ -285,6 +288,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"PUT /cms/items/{kind}/{id}/plan":                  cms.ActPublish,
 		"PUT /cms/comments/{id}":                           cms.ActRead,
 		"DELETE /cms/comments/{id}":                        cms.ActRead, // whose: TestComments
+		"GET /cms/translations":                            cms.ActRead,
+		"GET /cms/items/{kind}/{id}/translations":          cms.ActRead,
+		"PUT /cms/items/{kind}/{id}/translations/{lang}":   "edit",
 		"GET /cms/titles":                                  cms.ActRead,
 		"GET /cms/mentions":                                cms.ActRead,
 		"GET /cms/views":                                   cms.ActRead,

@@ -6,6 +6,7 @@ import { queries } from '../../api/queries';
 import { routes } from '../../app/routes';
 import { ErrorBoundary } from '../../components/layout/ErrorBoundary';
 import { I18nProvider } from '../../i18n/I18nProvider';
+import type { Lang } from '../../i18n/translate';
 import { useI18n } from '../../i18n/context';
 import { HeadOff } from '../../lib/headOff';
 import { TextPage } from '../about/TextPage';
@@ -53,7 +54,7 @@ function copyStyles(to: Document) {
 // The public page of the item as it is typed (mockup V2Redaktor). It is the
 // site's own page in a frame of its own size, drawn from the editor's data:
 // a draft gets no address anybody could open.
-export default function LivePreview({ doc, fields }: { doc: ItemDoc; fields: Record<string, unknown> }) {
+export default function LivePreview({ doc, fields, lang }: { doc: ItemDoc; fields: Record<string, unknown>; lang: Lang }) {
   const { t } = useI18n();
   const [view, setView] = useState<keyof typeof VIEWS>('phone');
   const frame = useRef<HTMLIFrameElement>(null);
@@ -107,7 +108,7 @@ export default function LivePreview({ doc, fields }: { doc: ItemDoc; fields: Rec
     root.render(
       <HeadOff.Provider value>
         <QueryClientProvider client={client}>
-          <I18nProvider>
+          <I18nProvider initial={lang}>
             <MemoryRouter initialEntries={[publicPath(doc.kind, slug) ?? '/']} key={slug}>
               <ErrorBoundary>
                 <Suspense fallback={<div className="page profile-skeleton skeleton" />}>
@@ -119,7 +120,7 @@ export default function LivePreview({ doc, fields }: { doc: ItemDoc; fields: Rec
         </QueryClientProvider>
       </HeadOff.Provider>,
     );
-  }, [root, client, saved.data, typed, doc.kind, slug]);
+  }, [root, client, saved.data, typed, doc.kind, slug, lang]);
 
   const page = publicPath(doc.kind, slug);
   const scale = size.width / VIEWS[view];

@@ -52,9 +52,9 @@ describe('CMS navigation', () => {
   const ids = (role: Role) => flat(navFor(role)).map((x) => x.id);
   // The same rights as the server's matrix (backend internal/cms/roles.go).
   it('offers each role only the screens the server lets it open', () => {
-    expect(ids('super_admin')).toEqual(['panel', 'material', 'zibil', 'media', 'menyu', 'seo', 'moderasiya', 'istifadeci', 'ayarlar', 'audit']);
-    expect(ids('science_editor')).toEqual(['panel', 'material', 'zibil', 'media', 'seo', 'moderasiya', 'ayarlar', 'audit']);
-    expect(ids('content_editor')).toEqual(['panel', 'material', 'media', 'moderasiya']);
+    expect(ids('super_admin')).toEqual(['panel', 'material', 'zibil', 'media', 'menyu', 'seo', 'moderasiya', 'istifadeci', 'tercume', 'ayarlar', 'audit']);
+    expect(ids('science_editor')).toEqual(['panel', 'material', 'zibil', 'media', 'seo', 'moderasiya', 'tercume', 'ayarlar', 'audit']);
+    expect(ids('content_editor')).toEqual(['panel', 'material', 'media', 'moderasiya', 'tercume']);
     expect(ids('media_archivist')).toEqual(['panel', 'material', 'media']);
     expect(navFor('science_editor').find((e) => e.icon === 'site')?.id).toBe('seo');
   });

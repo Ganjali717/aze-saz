@@ -180,6 +180,7 @@ func New(opts Options) http.Handler {
 	for _, rt := range Routes {
 		handle := rt.handler
 		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { handle(a, w, r) })
+		h = inLanguage(h)
 		if rt.cache == cachePublic {
 			if micro != nil && !rt.limited {
 				h = micro.wrap(h)

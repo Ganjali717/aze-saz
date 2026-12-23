@@ -7,11 +7,12 @@ import { Flow } from './Flow';
 import { Choices, Menu } from './Menu';
 import { FLOW } from './model';
 import { useLabel } from './msg';
+import type { OtherLang } from './TranslationEditor';
 import { SaveStatus } from './SaveState';
 
 /** The bar over the editor (mockup V2Redaktor): where we are, how much is
  * ready, whether it is saved, and the next stage. */
-export function EditorHead({ doc, title, state, create, editable, busy, mayDelete, previewOn, onPreview, onMove, onDelete }: {
+export function EditorHead({ doc, title, state, create, editable, busy, mayDelete, previewOn, onPreview, onMove, onDelete, lang, onLang }: {
   doc: ItemDoc;
   title: string;
   state: DraftState;
@@ -24,6 +25,8 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
   onPreview?: () => void;
   onMove: (to: Workflow) => void;
   onDelete: () => void;
+  lang: 'az' | OtherLang;
+  onLang?: (lang: 'az' | OtherLang) => void;
 }) {
   const { t } = useI18n();
   const lbl = useLabel();
@@ -49,6 +52,15 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
         </p>
       )}
       {!create && editable && <SaveStatus state={state} published={doc.workflow === 'published'} />}
+      {onLang && (
+        <div className="cms-langs" role="group" aria-label={t('cms.tr.langs')}>
+          {(['az', 'en', 'ru'] as const).map((l) => (
+            <button key={l} type="button" aria-pressed={lang === l} onClick={() => { onLang(l); }}>
+              {l.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="cms-moves">
         {onPreview && (
           <button type="button" className="cms-btn" aria-pressed={previewOn} onClick={onPreview}>
@@ -63,7 +75,7 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
             />
           </Menu>
         )}
-        {editable && (
+        {editable && lang === 'az' && (
           <button className="cms-btn" disabled={busy}>
             {t(create ? 'cms.create' : 'cms.save')}
           </button>

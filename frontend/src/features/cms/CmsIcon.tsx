@@ -24,6 +24,7 @@ const SHAPES: Record<IconName, ReactNode> = {
     </>
   ),
   site: <path d="M3 11l9-7 9 7v9H3z" />,
+  translate: <path d="M3 6h10M8 3v3c0 5-2 8-5 9M5 10c1 3 4 5 7 5M12 21l4.5-11L21 21M13.6 17h5.8" />,
   inbox: <path d="M4 4h16v12H8l-4 4z" />,
   team: (
     <>

@@ -8,10 +8,14 @@ import (
 
 type enveloped interface{ Envelope() *domain.Editorial }
 
-// withPictures fills the picture of every item that has one. A picture that
+// withPictures puts the items into the language of the request and fills the
+// picture of every one that has it. A picture that
 // is not published, or not for this visitor, is left out: the page shows its
 // medallion or cover instead.
 func withPictures[T any](ctx context.Context, c *Catalog, items []T) error {
+	if err := localise(ctx, c, items); err != nil {
+		return err
+	}
 	want := map[string][]*domain.Editorial{}
 	var ids []string
 	for i := range items {

@@ -449,3 +449,23 @@ test('relations and lists without ids', async () => {
   await expect(form.getByRole('group', { name: 'Şeirləri' }).getByRole('link', { name: /Sınaq poem/ })).toBeVisible();
   await expect(form.getByRole('group', { name: 'İfa etdiyi havalar' })).toContainText('Sınaq source');
 });
+
+test('a translation goes to the site only when it is ready', async () => {
+  const slug = `${RUN}-news`;
+  await page.goto(`/cms/material/news/news-${slug}?dil=en`);
+  const title = page.getByRole('textbox', { name: 'Başlıq (EN)' });
+  await title.fill('Test news');
+  await page.getByRole('textbox', { name: 'Mətn (EN)', exact: true }).click();
+  await page.keyboard.type('Text in English');
+  await page.getByRole('button', { name: 'Qaralama kimi saxla' }).click();
+  await expect(page.getByText('Tərcümə yoxlanılır').first()).toBeVisible();
+  const site = async () => ((await (await page.request.get(`/api/v1/news/${slug}?lang=en`)).json()) as { title: string }).title;
+  // Development shows drafts of items, never a draft of a translation.
+  expect(await site()).toContain('Sınaq news');
+  await page.getByRole('button', { name: 'Hazırdır, saytda göstər' }).click();
+  await expect(page.locator('.cms-tr-state')).toContainText('Hazır');
+  await expect.poll(site).toBe('Test news');
+  await page.goto('/cms/tercume');
+  await page.getByLabel('Növ').selectOption('news');
+  await expect(page.getByRole('row', { name: /Sınaq news 2/ }).first()).toContainText('Hazır');
+});

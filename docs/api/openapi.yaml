@@ -1553,6 +1553,109 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/translations:
+    get:
+      operationId: cmsTranslations
+      summary: Items and the state of their translations
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+      - name: state
+        in: query
+        schema:
+          type: string
+      - name: offset
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/translations:
+    get:
+      operationId: cmsItemTranslations
+      summary: Texts of an item in English and Russian
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/items/{kind}/{id}/translations/{lang}:
+    put:
+      operationId: cmsSaveTranslation
+      summary: Save the texts of an item in one language
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: lang
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

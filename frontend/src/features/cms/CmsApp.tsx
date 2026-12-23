@@ -15,6 +15,7 @@ import { ItemEditor } from './ItemEditor';
 import { LoginPage } from './LoginPage';
 import { NewPage } from './NewPage';
 import { MediaPage } from './MediaPage';
+import { TranslationsPage } from './TranslationsPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
 import { CmsRail } from './CmsRail';
@@ -142,6 +143,7 @@ function Shell({ user }: { user: Principal }) {
             <Route path="moderasiya" element={<Inbox user={user} />} />
             <Route path="media" element={<MediaPage />} />
             <Route path="istifadeci" element={<UsersPage user={user} />} />
+            <Route path="tercume" element={<TranslationsPage />} />
             <Route path="audit" element={<AuditPage user={user} />} />
             <Route path="zibil" element={<TrashPage user={user} />} />
             <Route path="seo" element={<SeoPage user={user} />} />
