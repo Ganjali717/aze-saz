@@ -278,6 +278,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/items/{kind}/{id}":                       cms.ActRead,
 		"GET /cms/featured":                                cms.ActRead,
 		"GET /cms/session":                                 "",
+		"POST /cms/media/drop":                             "edit-media",
 		"POST /cms/media/{id}/file":                        "edit-media",
 		"GET /cms/media/{id}/job":                          cms.ActRead,
 		"GET /cms/media/{id}/original":                     cms.ActRestrictedURL,

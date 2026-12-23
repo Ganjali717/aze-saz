@@ -13,6 +13,7 @@ import { MaterialsPage } from './MaterialsPage';
 import { Inbox } from './Inbox';
 import { ItemEditor } from './ItemEditor';
 import { LoginPage } from './LoginPage';
+import { NewPage } from './NewPage';
 import { MediaPage } from './MediaPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
@@ -110,7 +111,7 @@ function Shell({ user }: { user: Principal }) {
     </nav>
   );
   // These screens draw their own heading.
-  const ownHead = segment === 'panel' || pathname === `${paths.cms()}/material`;
+  const ownHead = segment === 'panel' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni`;
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -136,6 +137,7 @@ function Shell({ user }: { user: Principal }) {
             <Route path="panel" element={<DashboardPage user={user} onSearch={search} />} />
             <Route path="material" element={<MaterialsPage user={user} tabs={tabs} />} />
             <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
+            <Route path="yeni" element={<NewPage user={user} />} />
             <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
             <Route path="moderasiya" element={<Inbox user={user} />} />
             <Route path="media" element={<MediaPage />} />

@@ -1663,3 +1663,99 @@ table.diff th[scope='row'] {
   background: var(--pom);
   color: #fff;
 }
+a.cms-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+/* «Nə əlavə edirik?» (mockup A02). */
+.cms-page-head p a {
+  color: inherit;
+}
+.cms-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--sp-14);
+  margin-bottom: var(--sp-20);
+}
+.cms-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 162px;
+  padding: var(--sp-20);
+  border: 1px solid var(--cms-line2);
+  border-radius: 18px;
+  background: var(--cms-card);
+  color: var(--ink);
+  text-decoration: none;
+}
+.cms-card span {
+  color: var(--pom);
+  font-size: 12px;
+}
+.cms-card b {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+}
+.cms-card:hover {
+  box-shadow: 0 14px 30px -18px #0007;
+}
+.cms-card.teal {
+  background: var(--teal);
+  color: var(--cms-toast-ink);
+}
+.cms-card.dark {
+  background: var(--cms-toast);
+  color: var(--cms-toast-ink);
+}
+.cms-card.teal span,
+.cms-card.dark span {
+  color: var(--cms-toast-gold);
+}
+.cms-card.gold {
+  background: var(--gold);
+}
+.cms-card.gold span {
+  color: var(--cms-toast);
+}
+.cms-card.sand {
+  background: #e9dfcc;
+}
+.cms-card.sand span {
+  color: var(--teal);
+}
+.cms-drop {
+  padding: var(--sp-20);
+  border: 1px solid var(--cms-line);
+  border-radius: 18px;
+  background: var(--cms-card);
+}
+.cms-drop h2 {
+  margin: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cms-drop > p {
+  margin: var(--sp-6) 0 var(--sp-14);
+  color: var(--muted);
+  font-size: 14px;
+}
+.cms-drop > p[role='status'] {
+  margin: var(--sp-14) 0 0;
+}
+@media (max-width: 767px) {
+  .cms-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-10);
+  }
+  .cms-card {
+    min-height: 116px;
+    padding: var(--sp-14);
+  }
+  .cms-card b {
+    font-size: 24px;
+  }
+}

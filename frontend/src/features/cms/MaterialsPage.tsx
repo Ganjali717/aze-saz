@@ -1,6 +1,6 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useMeta } from '../../api/meta';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -9,7 +9,7 @@ import { QueryError } from './QueryError';
 import { ago, num, personName } from './hello';
 import { filterQuery, isFiltered, readFilter, type ListKey } from './listParams';
 import { Choices, Menu, type Choice } from './Menu';
-import { FLOW, KINDS, canEdit, type Kind } from './model';
+import { FLOW, KINDS, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { publicPath } from './seoPaths';
 import { ImportDialog } from './ImportDialog';
@@ -35,7 +35,6 @@ const SOURCES = ['any', 'none', 'confirmed', 'checking', 'oral', 'disputed'] as 
 export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode }) {
   const { t } = useI18n();
   const lbl = useLabel();
-  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const f = readFilter(params);
   const [importing, setImporting] = useState(false);
@@ -131,9 +130,9 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
             }}
           />
         </Menu>
-        <Menu label={t('cms.newItem')} primary>
-          <Choices options={KINDS.filter((k) => canEdit(user.role, k)).map((k) => ({ value: k, label: lbl(`cms.kind.${k}`, k) }))} value="" onChoose={(k) => void navigate(`${paths.cms()}/yeni/${k}`)} />
-        </Menu>
+          <Link className="cms-btn primary" to={`${paths.cms()}/yeni`}>
+            {t('cms.newItem')}
+          </Link>
         </div>
       </div>
       {tabs}

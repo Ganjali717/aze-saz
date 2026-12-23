@@ -34,7 +34,7 @@ export function MediaPage() {
               <RightsBadge rights={m.rights} />
               <Marks of={m} />
             </div>
-            {m.kind !== 'image' && !m.files?.video && !m.youtube && (
+            {m.kind !== 'image' && m.kind !== 'document' && !m.files?.video && !m.youtube && (
               <div className="phead-player">
                 {m.files?.audio ? (
                   <AudioPlayer title={m.title} subtitle={m.ashiqs.map((a) => a.displayName).join(', ') || undefined} audio={m.files.audio} />

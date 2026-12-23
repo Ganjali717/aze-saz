@@ -16,6 +16,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/mediaurl"
 	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 )
@@ -100,6 +101,119 @@ func (a *api) serveSigned(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// uploadTime is how long one file may take: 2 GB at 3 Mbit/s.
+const uploadTime = 100 * time.Minute
+
+// receiveFile stores the first file of a multipart request in the
+// quarantine under a name of its own. It answers the request itself when
+// that fails (ok = false).
+func (a *api) receiveFile(w http.ResponseWriter, r *http.Request, m *MediaOptions) (name, orig string, ok bool) {
+	// The server's own limits (30 s to read a request) are for JSON; they
+	// cut every upload that took longer.
+	rc := http.NewResponseController(w)
+	until := time.Now().Add(uploadTime)
+	if err := errors.Join(rc.SetReadDeadline(until), rc.SetWriteDeadline(until.Add(time.Minute))); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		a.cmsFail(w, r, err)
+		return "", "", false
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxCMSUpload)
+	mr, err := r.MultipartReader()
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "multipart/form-data with a file is required")
+		return "", "", false
+	}
+	var part *multipart.Part
+	for {
+		part, err = mr.NextPart()
+		if err != nil {
+			writeError(w, http.StatusBadRequest, "bad_request", "no file in the request")
+			return "", "", false
+		}
+		if part.FormName() == "file" {
+			break
+		}
+	}
+	if err := os.MkdirAll(m.Quarantine, 0o750); err != nil {
+		a.cmsFail(w, r, err)
+		return "", "", false
+	}
+	// The server names the file; the original name is metadata only.
+	rnd := make([]byte, 16)
+	_, _ = rand.Read(rnd)
+	name = "up-" + hex.EncodeToString(rnd)
+	root, err := os.OpenRoot(m.Quarantine)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return "", "", false
+	}
+	defer func() { _ = root.Close() }()
+	f, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return "", "", false
+	}
+	_, cerr := io.Copy(f, part)
+	ferr := f.Close()
+	if cerr != nil || ferr != nil {
+		_ = root.Remove(name)
+		var mbe *http.MaxBytesError
+		if errors.As(cerr, &mbe) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "the file is larger than 2 GB")
+			return "", "", false
+		}
+		a.cmsFail(w, r, errors.Join(cerr, ferr))
+		return "", "", false
+	}
+	return name, uploadName(part.FileName()), true
+}
+
+// discard removes a file of the quarantine; os.Root keeps the name inside it.
+func (m *MediaOptions) discard(name string) {
+	root, err := os.OpenRoot(m.Quarantine)
+	if err != nil {
+		return
+	}
+	_ = root.Remove(name)
+	_ = root.Close()
+}
+
+// cmsMediaDrop takes a file without an item (mockup A02): the type comes
+// from its first bytes, the draft is created for it. A file that is not
+// allowed leaves nothing behind.
+func (a *api) cmsMediaDrop(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if !cms.CanEditKind(p.Role, domain.KindMedia) {
+		a.cmsFail(w, r, cms.ErrForbidden)
+		return
+	}
+	m := a.opts.Media
+	if m == nil {
+		writeError(w, http.StatusServiceUnavailable, "media_unavailable", "the media pipeline is not configured")
+		return
+	}
+	name, orig, ok := a.receiveFile(w, r, m)
+	if !ok {
+		return
+	}
+	typ, _, err := media.Detect(filepath.Join(m.Quarantine, name))
+	if errors.Is(err, media.ErrUnsupported) {
+		err = cms.ErrFileType
+	}
+	var doc cms.ItemDoc
+	if err == nil {
+		doc, err = a.cms.DraftFromFile(r.Context(), p, orig, typ)
+	}
+	if err == nil {
+		err = m.Enqueue(r.Context(), doc.ID, name, orig)
+	}
+	if err != nil {
+		m.discard(name)
+		a.cmsFail(w, r, err)
+		return
+	}
+	a.cms.Record(r.Context(), p, "media_uploaded", "media", doc.ID, map[string]any{"file": orig})
+	writeJSON(w, http.StatusCreated, doc)
+}
+
 // CMS media routes (registered with the CMS table: session, CSRF, roles).
 func (a *api) cmsMediaUpload(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 	if !cms.CanEditKind(p.Role, domain.KindMedia) {
@@ -112,51 +226,12 @@ func (a *api) cmsMediaUpload(w http.ResponseWriter, r *http.Request, p cms.Princ
 		return
 	}
 	id := r.PathValue("id")
-	r.Body = http.MaxBytesReader(w, r.Body, maxCMSUpload)
-	mr, err := r.MultipartReader()
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "bad_request", "multipart/form-data with a file is required")
+	name, orig, ok := a.receiveFile(w, r, m)
+	if !ok {
 		return
 	}
-	var part *multipart.Part
-	for {
-		part, err = mr.NextPart()
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "bad_request", "no file in the request")
-			return
-		}
-		if part.FormName() == "file" {
-			break
-		}
-	}
-	if err := os.MkdirAll(m.Quarantine, 0o750); err != nil {
-		a.cmsFail(w, r, err)
-		return
-	}
-	// The server names the file; the original name is metadata only.
-	rnd := make([]byte, 16)
-	_, _ = rand.Read(rnd)
-	name := "up-" + hex.EncodeToString(rnd)
-	f, err := os.OpenFile(filepath.Join(m.Quarantine, name), os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600) // #nosec G304 -- server-generated name
-	if err != nil {
-		a.cmsFail(w, r, err)
-		return
-	}
-	_, cerr := io.Copy(f, part)
-	ferr := f.Close()
-	if cerr != nil || ferr != nil {
-		_ = os.Remove(filepath.Join(m.Quarantine, name))
-		var mbe *http.MaxBytesError
-		if errors.As(cerr, &mbe) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "the file is larger than 2 GB")
-			return
-		}
-		a.cmsFail(w, r, errors.Join(cerr, ferr))
-		return
-	}
-	orig := uploadName(part.FileName())
 	if err := m.Enqueue(r.Context(), id, name, orig); err != nil {
-		_ = os.Remove(filepath.Join(m.Quarantine, name))
+		m.discard(name)
 		a.cmsFail(w, r, err)
 		return
 	}

@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/context';
 import { useLabel } from './msg';
 import { cms, type Principal } from './api';
 import { errorText } from './errors';
-import { MEDIA_ACCEPT, MEDIA_MAX, uploadMedia } from './upload';
+import { MEDIA_ACCEPT, MEDIA_MAX, uploadFile } from './upload';
 
 interface JobView {
   job?: { status: string; error?: string; originalName?: string; updatedAt: string };
@@ -35,7 +35,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
     setSent(entry);
     abort.current = new AbortController();
     try {
-      await uploadMedia(id, file, (progress) => { setSent({ ...entry, progress }); }, abort.current.signal);
+      await uploadFile(`/cms/media/${encodeURIComponent(id)}/file`, file, (progress) => { setSent({ ...entry, progress }); }, abort.current.signal);
       // The new job first: the old one may still say «ready».
       await qc.invalidateQueries({ queryKey: ['cms', 'media-job', id] });
       setSent({ ...entry, status: 'checking' });

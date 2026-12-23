@@ -1155,6 +1155,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/media/drop:
+    post:
+      operationId: cmsMediaDrop
+      summary: A file without an item; the type is read from its content, a media draft is created and the file queued (multipart, field file, 2 GB).
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

@@ -59,6 +59,7 @@ const RULES: readonly Rule[] = [
   [/^a field value is not allowed \((.*)\)$/, 'cms.err.value', (m, t) => ({ f: fieldLabel(constraintField(at(m, 1)), t) })],
   [/^fields (do not match|must be)|^value: /, 'cms.err.format'],
   [/^file: at most (\d+) MB/, 'cms.err.csvSize', count],
+  [/^file: this type is not/, 'cms.err.fileType'],
   [/^file: save it as/, 'cms.err.csvUtf8'],
   [/^file: line (\d+)/, 'cms.err.csvLine', count],
   [/^file: unknown column "?(.*?)"?$/, 'cms.err.csvColumn', count],

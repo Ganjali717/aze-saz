@@ -230,6 +230,14 @@ Ctrl K и сообщения (на макете нарисовано тольк�
 
 Выделение и массовые действия (на макете не нарисованы): [1440](screens/cms-v2/c2-secim-1440.webp), [теги](screens/cms-v2/c2-secim-etiket-1440.webp), [390](screens/cms-v2/c2-secim-390.webp). [Görünüşlər](screens/cms-v2/c2-gorunusler-1280.webp). Импорт CSV: [1440](screens/cms-v2/c2-csv-1440.webp), [390](screens/cms-v2/c2-csv-390.webp).
 
+«Yeni material» (A02):
+
+| Макет | Наш экран, 1440 | 390 |
+|---|---|---|
+| ![Макет](screens/cms-v2/c2-yeni-maket.webp) | ![1440](screens/cms-v2/c2-yeni-1440.webp) | ![390](screens/cms-v2/c2-yeni-390.webp) |
+
+Ещё: [768](screens/cms-v2/c2-yeni-768.webp), [несколько файлов](screens/cms-v2/c2-yeni-fayllar-1440.webp).
+
 Выбор файла, единый на всём сайте: [пусто](screens/cms-v2/filedrop-bos-1440.webp), [файл над зоной](screens/cms-v2/filedrop-ustunde-1440.webp), [ошибка](screens/cms-v2/filedrop-xeta-1440.webp), [выбран](screens/cms-v2/filedrop-secilib-1440.webp), [390](screens/cms-v2/filedrop-secilib-390.webp).
 
 **YouTube (23.12).** Обложки теперь лежат у нас: до клика страница не обращается к YouTube. Для карточек, созданных раньше, один раз запустите на staging `api media research` в `media-worker`; до этого виден нейтральный постер.

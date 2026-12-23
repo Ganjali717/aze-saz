@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
+import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/context';
 import { fits, sizeText, typeOf } from './fileDropRules';
 import './FileDrop.css';
@@ -16,6 +17,8 @@ export interface FileEntry {
   progress?: number;
   /** Why it failed. */
   error?: string;
+  /** Where the name leads (the draft made from the file). */
+  href?: string;
 }
 
 interface Props {
@@ -158,7 +161,7 @@ function Chip({ file, onRemove }: { file: FileEntry; onRemove?: () => void }) {
         <path d={ICONS[typeOf(file)]} />
       </svg>
       <span className="filedrop-name" title={file.name}>
-        {file.name}
+        {file.href ? <Link to={file.href}>{file.name}</Link> : file.name}
       </span>
       <span className="filedrop-size">{sizeText(file.size)}</span>
       {status && (

@@ -23,7 +23,7 @@ export function commandsFor(role: Role, t: T): Command[] {
     label: t('cms.cmd.new').replace('{kind}', lowerFirst(t(`cms.kind.${k}`))),
     words: t('cms.cmd.newWords'),
   }));
-  return [...create, { id: 'upload', to: 'yeni/media', label: t('cms.cmd.upload'), words: t('cms.cmd.uploadWords') }];
+  return [...create, { id: 'upload', to: 'yeni#fayl', label: t('cms.cmd.upload'), words: t('cms.cmd.uploadWords') }];
 }
 
 const lowerFirst = (s: string) => s.charAt(0).toLocaleLowerCase('az') + s.slice(1);
