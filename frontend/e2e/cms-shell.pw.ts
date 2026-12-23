@@ -103,8 +103,11 @@ test('greeting, commands and the inbox badge', async ({ page }) => {
   await expect(page.getByRole('link', { name: /4 material sizi gözləyir/ })).toHaveAttribute('href', '/cms/material?workflow=in_review');
   await page.getByRole('button', { name: /Nə etmək istəyirsiniz/ }).click();
   await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Control+k');
+  // Reopened at once, before the dialog has reported its closing.
+  await page.evaluate(() => {
+    document.querySelector('dialog')?.close();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  });
   await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
 });
 

@@ -19,7 +19,7 @@ import { UsersPage } from './UsersPage';
 import { CmsRail } from './CmsRail';
 import { CmsSearch } from './CmsSearch';
 import { NAV, entryOf, flat, navFor } from './sections';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 
@@ -67,20 +67,27 @@ function Shell({ user }: { user: Principal }) {
   const phone = useMediaQuery('(max-width: 767px)');
   // The phone menu is open for the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = useState<string | null>(null);
-  const [searching, setSearching] = useState(false);
+  // Counts openings: the dialog reports its closing a moment later, and that
+  // must not close a search opened again in between.
+  const opened = useRef(0);
+  const [searching, setSearching] = useState(0);
+  const search = useCallback(() => {
+    opened.current += 1;
+    setSearching(opened.current);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setOpenAt(null);
-        setSearching(true);
+        search();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
+  }, [search]);
   const logout = async () => {
     await cms('POST', '/cms/logout').catch(() => undefined);
     qc.removeQueries({ queryKey: ['cms'] });
@@ -92,7 +99,6 @@ function Shell({ user }: { user: Principal }) {
   const segment = pathname.slice(paths.cms().length + 1).split('/')[0] ?? '';
   const current = entryOf(nav, segment);
   const section = flat(NAV).find((s) => s.id === segment) ?? (segment === 'yeni' ? { id: 'yeni', label: 'cms.nav.material' as const } : undefined);
-  const search = () => { setSearching(true); };
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -139,7 +145,7 @@ function Shell({ user }: { user: Principal }) {
           </Routes>
         </div>
       </main>
-      {searching && <CmsSearch nav={nav} onClose={() => { setSearching(false); }} />}
+      {searching > 0 && <CmsSearch key={searching} nav={nav} onClose={() => { setSearching((n) => (n === searching ? 0 : n)); }} />}
     </div>
   );
 }
