@@ -234,3 +234,30 @@ test('the board shows who called me, and leads there', async ({ page }) => {
   await page.getByRole('region', { name: 'Sizi çağırıblar' }).getByRole('link', { name: /mənbə hanı/ }).click();
   await expect(page).toHaveURL(/material\/news\/news-numune$/);
 });
+
+for (const [kind, name] of [['hava', 'hava'], ['poem', 'seir']] as const) {
+  for (const width of [1440, 390]) {
+    test(`editor of a ${kind} without ids ${String(width)}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await stub(page);
+      await page.goto(`/cms/material/${kind}/${kind}-1`);
+      const form = page.locator('form.cms-editor');
+      await expect(form.getByRole('link', { name: 'Nümunə mənbə' })).toBeVisible();
+      if (kind === 'hava') {
+        const by = form.getByRole('group', { name: 'İfaçılar' });
+        await expect(by.getByRole('link')).toHaveText(['Aşıq Nümunə', 'Aşıq İkinci']);
+        await expect(by).toContainText('Nümunə kitab');
+        await expect(by).toContainText('mənbəsiz');
+      } else {
+        await expect(form.getByLabel('Şeirin mətni')).toHaveValue('Birinci misra\nİkinci misra');
+        await form.getByRole('group', { name: 'Müəllif' }).getByRole('button').click();
+      }
+      await expect(form.getByText('JSON')).toHaveCount(0);
+      await axe(page);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await expect(page.locator('.cms-rich-text, .verse').first()).toBeVisible();
+      await form.locator(kind === 'hava' ? '.cms-rels' : '.cms-poem').evaluate((x) => { x.scrollIntoView(); window.scrollBy({ top: -160, behavior: 'instant' }); });
+      await shot(page, `c4-${name}-${String(width)}`);
+    });
+  }
+}

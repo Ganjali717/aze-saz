@@ -66,6 +66,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "PUT", Pattern: "/cms/items/{kind}/{id}/plan", handler: (*api).cmsPlan},
 	{Method: "PUT", Pattern: "/cms/comments/{id}", handler: (*api).cmsResolveComment},
 	{Method: "DELETE", Pattern: "/cms/comments/{id}", handler: (*api).cmsDeleteComment},
+	{Method: "GET", Pattern: "/cms/titles", handler: (*api).cmsTitles},
 	{Method: "GET", Pattern: "/cms/mentions", handler: (*api).cmsMentions},
 	{Method: "GET", Pattern: "/cms/trash", handler: (*api).cmsTrash},
 	{Method: "POST", Pattern: "/cms/trash/{kind}/{id}/restore", handler: (*api).cmsRestoreTrash},
@@ -490,6 +491,8 @@ type saveBody struct {
 	SEO       *cms.SEO         `json:"seo"`
 	// Relations absent keeps them; a list replaces those starting here.
 	Relations *[]domain.Relation `json:"relations"`
+	// Incoming is the same for the relations of other items that end here.
+	Incoming *[]domain.Relation `json:"incoming"`
 	// Rev is the state the editor started from (ItemDoc.Rev): a save over a
 	// newer one answers 409 "stale".
 	Rev int64 `json:"rev"`
@@ -504,7 +507,7 @@ func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Princi
 		return
 	}
 	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields, SEO: in.SEO, Rev: in.Rev}
-	out, err := a.cms.SaveItem(r.Context(), p, cms.SaveInput{Doc: doc, Create: create, Relations: in.Relations, Auto: in.Auto})
+	out, err := a.cms.SaveItem(r.Context(), p, cms.SaveInput{Doc: doc, Create: create, Relations: in.Relations, Incoming: in.Incoming, Auto: in.Auto})
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return

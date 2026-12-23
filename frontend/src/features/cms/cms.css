@@ -2286,7 +2286,7 @@ a.cms-btn {
   background: var(--cms-warn-bg);
   color: var(--cms-warn-ink);
 }
-.cms-check button.more {
+.cms-check button.rest {
   border-style: dashed;
   background: none;
 }
@@ -2529,4 +2529,146 @@ a.cms-btn {
 .cms-mentions time {
   color: var(--muted);
   font-size: 13px;
+}
+
+/* Chips of related items, lists of records (C4). */
+.cms-rels {
+  display: grid;
+  gap: var(--sp-14);
+}
+.cms-rels h2 {
+  margin: var(--sp-12) 0 0;
+  font-size: 24px;
+}
+.cms-refs {
+  display: grid;
+  gap: var(--sp-6);
+}
+.cms-refs-label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+.cms-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-chips li {
+  display: inline-flex;
+  gap: var(--sp-6);
+  align-items: center;
+  min-height: 34px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 0 var(--sp-6) 0 var(--sp-12);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--cms-card);
+  font-size: 14px;
+}
+.cms-chips a {
+  overflow: hidden;
+  color: var(--ink);
+  text-overflow: ellipsis;
+}
+.cms-chips small {
+  color: var(--muted);
+}
+.cms-chips small.bad {
+  color: var(--cms-warn-ink);
+}
+.cms-chips button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.cms-chips .add {
+  padding: 0 var(--sp-6);
+  border-style: dashed;
+  background: none;
+}
+.cms-chips .add button {
+  padding: 0 var(--sp-6);
+  color: var(--cms-gold-ink);
+}
+.form .cms-chips .type {
+  flex: 1 0 140px;
+  padding: 0;
+  border-style: dashed;
+  background: none;
+}
+.form .cms-chips .type input {
+  min-height: 32px;
+  padding: 0 var(--sp-12);
+  border: 0;
+  background: none;
+}
+.cms-checks,
+.cms-records,
+.cms-poem {
+  display: grid;
+  gap: var(--sp-10);
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-14);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.cms-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-18);
+}
+.cms-records > .cms-btn,
+.cms-poem > .cms-btn {
+  justify-self: start;
+}
+.cms-records ol {
+  display: grid;
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-records li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--sp-10);
+  padding-bottom: var(--sp-12);
+  border-bottom: 1px solid var(--line);
+}
+.cms-records .fields {
+  display: grid;
+  gap: var(--sp-10);
+}
+.cms-records .acts {
+  display: flex;
+  gap: var(--sp-4);
+  align-items: start;
+}
+.cms-records .acts button {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cms-card);
+  color: var(--ink);
+  cursor: pointer;
+}
+.cms-records .acts button:disabled {
+  opacity: 0.4;
+}
+.form .verse {
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.5;
 }

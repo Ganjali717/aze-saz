@@ -88,6 +88,7 @@ const RULES: readonly Rule[] = [
   [/^query too long/, 'cms.err.query'],
   [/^no such item/, 'cms.err.noItem'],
   [/^no (\w+) with id (.*)$/, 'cms.err.noItemId', (m, t) => ({ kind: label('cms.kind', at(m, 1), t), id: at(m, 2) })],
+  [/^relation (\d+) needs a source/, 'cms.err.relSource'],
   [/^relation (\d+): /, 'cms.err.relation', count],
   [/^cannot move from (\w*) to (\w*)/, 'cms.err.move', (m, t) => ({ from: label('cms.wf', at(m, 1), t), to: label('cms.wf', at(m, 2), t) })],
   [/^required before publishing: (.*)$/, 'cms.err.publish', (m, t) => ({ list: at(m, 1).split(', ').map((f) => fieldLabel(f, t) || f).join(', ') })],

@@ -46,8 +46,7 @@ export function useDraft(doc: ItemDoc, user: Principal, create: boolean) {
     return new DraftStore(
       doc,
       {
-        put: ({ relations, ...body }) =>
-          create ? cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body) : cms<ItemDoc>('PUT', url, { ...body, relations }, { keepalive: body.auto }),
+        put: (body) => (create ? cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body) : cms<ItemDoc>('PUT', url, body, { keepalive: body.auto })),
         load: () => cms<ItemDoc>('GET', url),
         lastEditor: async () => (await cms<{ items: Version[] }>('GET', `${url}/versions`)).items[0]?.actorEmail ?? '',
       },

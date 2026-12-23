@@ -28,6 +28,20 @@ const answers: Record<string, unknown> = {
     here: ['ramil.h@example.az'],
     plan: null,
   },
+  'items/hava/hava-1': {
+    ...newsDoc, kind: 'hava', id: 'hava-1', fields: { slug: 'numune-hava', name: 'Nümunə hava', altNames: ['Başqa ad'], group: '', features: ['audio'], durationSec: null, mode: null, meter: null, origin: null, description: 'Təsvir', tuning: null, poemForm: null, region: 'Göyçə' },
+    readiness: { filled: 50, missingRequired: ['sources'], missingRecommended: ['mode', 'meter'] },
+    relations: [
+      { id: 'r1', type: 'performed', from: { kind: 'ashiq', id: 'ashiq-1' }, to: { kind: 'hava', id: 'hava-1' }, sourceId: 'source-1', status: 'checking', note: null },
+      { id: 'r2', type: 'performed', from: { kind: 'ashiq', id: 'ashiq-2' }, to: { kind: 'hava', id: 'hava-1' }, sourceId: null, status: 'checking', note: null },
+      { id: 'r3', type: 'recording_of', from: { kind: 'media', id: 'media-1' }, to: { kind: 'hava', id: 'hava-1' }, sourceId: null, status: 'checking', note: null },
+    ],
+  },
+  'items/poem/poem-1': {
+    ...newsDoc, kind: 'poem', id: 'poem-1', fields: { slug: 'numune-seir', title: 'Nümunə şeir', genre: '', topic: null, isEpic: false, chapters: [], text: { original: 'Birinci misra\nİkinci misra', transcription: null, normalized: null, published: null, variants: [{ sourceId: 'source-1', text: 'Başqa misra' }] } },
+    readiness: { filled: 60, missingRequired: ['ashiqId'], missingRecommended: [] },
+  },
+  titles: { items: [{ kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə' }, { kind: 'ashiq', id: 'ashiq-2', title: 'Aşıq İkinci' }, { kind: 'media', id: 'media-1', title: 'Nümunə yazı' }, { kind: 'source', id: 'source-1', title: 'Nümunə kitab' }, { kind: 'source', id: 'src-1', title: 'Nümunə mənbə' }] },
   mentions: { items: [{ id: 'c1', kind: 'news', itemId: 'news-numune', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' }] },
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
   items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
@@ -57,6 +71,7 @@ export async function stub(page: Page) {
       return;
     }
     const key = Object.keys(answers).find((k) => p === k) ?? Object.keys(answers).find((k) => p.startsWith(`${k}/`));
+    if (p.endsWith('/preview') && !(p in answers)) return route.fulfill({ status: 404, json: { error: { code: 'not_found' } } });
     if (p.endsWith('/team') && !(p in answers)) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     await route.fulfill({ json: key ? answers[key] : {} });
   });

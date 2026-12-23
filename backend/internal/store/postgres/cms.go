@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"strings"
 	"time"
 
@@ -556,6 +557,81 @@ func (c *CMS) SetRelations(ctx context.Context, from domain.Ref, rels []domain.R
 		}
 		return q.BumpItemRev(ctx, db.BumpItemRevParams{Kind: string(from.Kind), ID: from.ID})
 	})
+}
+
+// SetIncoming implements cms.Content.
+func (c *CMS) SetIncoming(ctx context.Context, to domain.Ref, rels []domain.Relation) error {
+	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		old, err := q.Relations(ctx, db.RelationsParams{ToKind: string(to.Kind), ToID: to.ID, Types: []string{}})
+		if err != nil {
+			return err
+		}
+		was := map[string]domain.Relation{}
+		for _, r := range old {
+			if from := (domain.Ref{Kind: domain.Kind(r.FromKind), ID: r.FromID}); from != to {
+				was[r.ID] = relationOf(r)
+			}
+		}
+		touched := map[domain.Ref]bool{}
+		for _, r := range rels {
+			o, ok := was[r.ID]
+			delete(was, r.ID)
+			if ok && reflect.DeepEqual(o, r) {
+				continue
+			}
+			touched[r.From] = true
+			if ok {
+				touched[o.From] = true
+			}
+			if err := q.UpsertRelation(ctx, db.UpsertRelationParams{
+				ID: r.ID, Type: string(r.Type), FromKind: string(r.From.Kind), FromID: r.From.ID,
+				ToKind: string(to.Kind), ToID: to.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note,
+			}); err != nil {
+				return conflict(fmt.Errorf("relation %s: %w", r.ID, err))
+			}
+		}
+		for id, r := range was {
+			touched[r.From] = true
+			if _, err := q.DeleteRelation(ctx, id); err != nil {
+				return err
+			}
+		}
+		if len(touched) > 0 {
+			touched[to] = true
+		}
+		for ref := range touched {
+			if err := q.BumpItemRev(ctx, db.BumpItemRevParams{Kind: string(ref.Kind), ID: ref.ID}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// Titles implements cms.Content.
+func (c *CMS) Titles(ctx context.Context, refs []domain.Ref) (map[domain.Ref]string, error) {
+	byKind := map[domain.Kind][]string{}
+	for _, r := range refs {
+		byKind[r.Kind] = append(byKind[r.Kind], r.ID)
+	}
+	out := map[domain.Ref]string{}
+	for k, ids := range byKind {
+		ops, ok := kinds[k]
+		if !ok {
+			continue
+		}
+		rows, err := ops.many(ctx, c.store, ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range rows {
+			if id, _ := l.fields["id"].(string); id != "" {
+				out[domain.Ref{Kind: k, ID: id}] = cms.TitleOfFields(l.fields)
+			}
+		}
+	}
+	return out, nil
 }
 
 func (c *CMS) Exists(ctx context.Context, refs []domain.Ref) (map[domain.Ref]bool, error) {

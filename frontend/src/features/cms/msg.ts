@@ -31,7 +31,7 @@ export function usePartLabel() {
   const field = useFieldLabel();
   return (part: string) => {
     const [group = '', key = ''] = part.split('.');
-    if (group === 'relations') return lbl('cms.relations', part);
+    if (group === 'relations' || group === 'incoming') return lbl('cms.relations', part);
     return group === 'seo' ? `SEO: ${lbl(`cms.seo.${key === 'title' ? 'metaTitle' : key}`, key)}` : field(key);
   };
 }

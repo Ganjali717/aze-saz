@@ -1,3 +1,4 @@
+import type { TaxonomyName } from '../../api/meta';
 import type { Role, Workflow } from './api';
 
 // Workflow chips in the order of prototype v2 (FLOW) plus «archived».
@@ -91,30 +92,77 @@ export const NEW_FIELDS: Record<Kind, Record<string, unknown>> = {
 
 export const newFields = (kind: string): Record<string, unknown> => structuredClone(kind in NEW_FIELDS ? NEW_FIELDS[kind as Kind] : { slug: '' });
 
-// Fields with a closed list of values the database checks: a required
-// select instead of free text. meta names the list of GET /meta.
-export const ENUM_FIELDS: Partial<Record<Kind, { field: string; meta?: 'ashiqRoles' | 'mediaKinds' | 'placeLevels'; values?: { value: string; key: string }[] }>> = {
-  ashiq: { field: 'role', meta: 'ashiqRoles' },
-  media: { field: 'kind', meta: 'mediaKinds' },
-  place: { field: 'level', meta: 'placeLevels' },
-  page: { field: 'section', values: [{ value: 'goyce', key: 'nav.goyce' }, { value: 'haqqinda', key: 'nav.about' }] },
+// Fields with a list of values, a select instead of free text. meta: a list
+// the database checks; tax: a reference list of the editors, which may stay
+// empty.
+export interface Choice {
+  meta?: 'ashiqRoles' | 'mediaKinds' | 'placeLevels';
+  tax?: TaxonomyName;
+  values?: { value: string; key: string }[];
+}
+export const CHOICES: Partial<Record<Kind, Record<string, Choice>>> = {
+  ashiq: { role: { meta: 'ashiqRoles' } },
+  poem: { genre: { tax: 'poem_genre' } },
+  publication: { type: { tax: 'pub_type' } },
+  media: { kind: { meta: 'mediaKinds' }, type: { tax: 'media_type' } },
+  place: { level: { meta: 'placeLevels' } },
+  news: { category: { tax: 'news_category' } },
+  lesson: { category: { tax: 'lesson_category' } },
+  archive: { type: { tax: 'archive_type' } },
+  page: { section: { values: [{ value: 'goyce', key: 'nav.goyce' }, { value: 'haqqinda', key: 'nav.about' }] } },
 };
 
-export const RELATION_TYPES = [
-  'teacher_of',
-  'family_of',
-  'created',
-  'performed',
-  'attributed',
-  'author_of',
-  'sung_to',
-  'participant',
-  'recording_of',
-  'about',
-  'located_in',
-  'plays',
-  'played_on',
+/** Fields that hold the id of another item, chosen by name. */
+export const REFS: Partial<Record<Kind, Record<string, Kind>>> = {
+  ashiq: { placeId: 'place' },
+  notation: { havaId: 'hava' },
+  place: { parentId: 'place' },
+};
+
+/** What the server works out by itself. */
+export const DERIVED: Partial<Record<Kind, readonly string[]>> = { ashiq: ['letter', 'glyph'] };
+
+/** Details of a publication (free keys in the data; these are offered). */
+export const PUB_META = ['journal', 'publisher', 'place', 'volume', 'pages', 'doi', 'isbn', 'language', 'url'] as const;
+
+export interface RelationSide {
+  type: string;
+  /** out: the relation starts at the item being edited. */
+  dir: 'out' | 'in';
+  other: Kind;
+}
+
+// Which kinds each relation connects (domain.relationShapes on the server;
+// model.test.ts compares the two).
+export const SHAPES: readonly (readonly [string, Kind, Kind])[] = [
+  ['teacher_of', 'ashiq', 'ashiq'],
+  ['family_of', 'ashiq', 'ashiq'],
+  ['created', 'ashiq', 'hava'],
+  ['performed', 'ashiq', 'hava'],
+  ['attributed', 'ashiq', 'hava'],
+  ['author_of', 'ashiq', 'poem'],
+  ['sung_to', 'poem', 'hava'],
+  ['participant', 'ashiq', 'media'],
+  ['recording_of', 'media', 'hava'],
+  ['about', 'publication', 'ashiq'],
+  ['about', 'publication', 'hava'],
+  ['about', 'publication', 'poem'],
+  ['about', 'media', 'ashiq'],
+  ['located_in', 'ashiq', 'place'],
+  ['located_in', 'archive', 'place'],
+  ['plays', 'ashiq', 'instrument'],
+  ['played_on', 'hava', 'instrument'],
+  ['played_on', 'media', 'instrument'],
 ];
+
+/** The relations an item of the kind may have, its own first. */
+export const sidesOf = (kind: string): RelationSide[] => [
+  ...SHAPES.filter((s) => s[1] === kind).map(([type, , other]): RelationSide => ({ type, dir: 'out', other })),
+  ...SHAPES.filter((s) => s[2] === kind).map(([type, other]): RelationSide => ({ type, dir: 'in', other })),
+];
+
+/** A tune is tied to an ashiq only with a source (cms.needSource). */
+export const NEEDS_SOURCE = new Set(['created', 'performed', 'attributed']);
 
 export const ROLES: Role[] = ['super_admin', 'science_editor', 'content_editor', 'media_archivist'];
 export const SUBMISSION_STATUSES = ['yeni', 'baxilir', 'qebul', 'redd'];

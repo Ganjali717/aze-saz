@@ -452,6 +452,45 @@ func (r *Repo) SetRelations(_ context.Context, from domain.Ref, rels []domain.Re
 	return nil
 }
 
+// SetIncoming implements cms.Content.
+func (r *Repo) SetIncoming(_ context.Context, to domain.Ref, rels []domain.Relation) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	bump := map[string]bool{key(to.Kind, to.ID): true}
+	var keep []domain.Relation
+	for _, x := range r.rels {
+		if x.To != to || x.From == to {
+			keep = append(keep, x)
+			continue
+		}
+		bump[key(x.From.Kind, x.From.ID)] = true
+	}
+	for _, x := range rels {
+		bump[key(x.From.Kind, x.From.ID)] = true
+	}
+	r.rels = append(keep, rels...)
+	for k := range bump {
+		if d, ok := r.items[k]; ok {
+			d.Rev++
+			r.items[k] = d
+		}
+	}
+	return nil
+}
+
+// Titles implements cms.Content.
+func (r *Repo) Titles(_ context.Context, refs []domain.Ref) (map[domain.Ref]string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := map[domain.Ref]string{}
+	for _, ref := range refs {
+		if d, ok := r.items[key(ref.Kind, ref.ID)]; ok {
+			out[ref] = cms.TitleOf(d)
+		}
+	}
+	return out, nil
+}
+
 func (r *Repo) Exists(_ context.Context, refs []domain.Ref) (map[domain.Ref]bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

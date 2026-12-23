@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { KINDS, NEW_FIELDS, READONLY_FIELDS, type Kind } from '../src/features/cms/model';
 import { signIn } from './signIn';
 import { publicPath } from '../src/features/cms/seoPaths';
@@ -26,6 +26,13 @@ interface Doc {
 // The live preview draws the site's own page from the server's answer: each
 // kind once, seeded and full of relations.
 const NO_PAGE = ['source', 'glossary', 'notation'];
+
+async function pick(group: Locator, name: string) {
+  await group.getByRole('button', { name: /əlavə et|dəyiş/ }).first().click();
+  await group.getByRole('combobox').fill(name);
+  await group.getByRole('option', { name: new RegExp(name) }).first().click();
+  await expect(group.getByRole('link', { name: new RegExp(name) })).toBeVisible();
+}
 
 test.describe.configure({ mode: 'serial' });
 let page: Page;
@@ -383,8 +390,8 @@ test('comments, the hour of publishing and the words that changed', async () => 
   await form.getByLabel('Tarix: Naməlum').check();
   await page.getByRole('textbox', { name: 'Mətn', exact: true }).click();
   await page.keyboard.type('Xəbərin mətni');
-  await form.getByLabel(/^Kateqoriya/).fill('Tədbir');
-  await form.getByLabel(/^Mənbələr/).fill('src-1');
+  await form.getByLabel('Kateqoriya').selectOption('elmi-tedbirler');
+  await pick(form.getByRole('group', { name: 'Mənbələr' }), 'Sınaq source');
   await form.locator('[data-field=rights] select').selectOption('open');
   for (const step of ['Redaktəyə götür →', 'Yoxlamaya göndər →', 'Təsdiqlə →']) await page.getByRole('button', { name: step }).click();
   const plan = page.getByRole('region', { name: 'Dərc vaxtı' });
@@ -394,4 +401,51 @@ test('comments, the hour of publishing and the words that changed', async () => 
   await expect(plan).toContainText('avtomatik dərc olunacaq');
   await plan.getByRole('button', { name: 'Vaxtı ləğv et' }).click();
   await expect(plan.getByLabel('Dərc vaxtı')).toBeVisible();
+});
+
+// Everything by name: the author on the poem's page, the performer on the
+// tune's (only with a source), lists as chips.
+test('relations and lists without ids', async () => {
+  const open = async (kind: string) => {
+    await page.goto(`/cms/material/${kind}/${kind}-${RUN}-${kind}`);
+    await expect(page.locator('.cms-save')).toContainText('Yadda saxlanıldı');
+    return page.locator('form.cms-editor');
+  };
+  const saved = async () => {
+    await page.keyboard.press('Control+s');
+    await expect(page.locator('.cms-save')).toContainText('Yadda saxlanıldı');
+  };
+  let form = await open('poem');
+  await expect(page.getByRole('button', { name: 'Müəllif (aşıq)' })).toBeVisible();
+  await pick(form.getByRole('group', { name: 'Müəllif' }), 'Sınaq ashiq');
+  await form.getByLabel('Janr').selectOption('gerayli');
+  await form.getByLabel('Şeirin mətni').fill('Birinci misra\nİkinci misra\n\nYeni bənd');
+  await saved();
+  await expect(page.getByRole('button', { name: 'Müəllif (aşıq)' })).toHaveCount(0);
+
+  form = await open('hava');
+  const performers = form.getByRole('group', { name: 'İfaçılar' });
+  await performers.getByRole('button', { name: '+ əlavə et' }).click();
+  await performers.getByRole('combobox').fill('Sınaq ashiq');
+  await performers.getByRole('option', { name: /Sınaq ashiq/ }).first().click();
+  await expect(performers).toContainText('yalnız mənbə ilə bağlanır');
+  await performers.getByRole('combobox').fill('Sınaq source');
+  await performers.getByRole('option', { name: /Sınaq source/ }).first().click();
+  await expect(performers.getByRole('link', { name: /Sınaq ashiq/ })).toBeVisible();
+  await saved();
+
+  form = await open('publication');
+  const authors = form.getByRole('group', { name: 'Müəlliflər' });
+  await authors.getByRole('textbox').fill('Abbasov İ.');
+  await authors.getByRole('textbox').press('Enter');
+  await form.getByLabel('Jurnal').fill('Azərbaycan şifahi xalq ədəbiyyatı');
+  await saved();
+  await page.reload();
+  await expect(authors.getByText('Abbasov İ.')).toBeVisible();
+  await expect(form.getByLabel('Jurnal')).toHaveValue('Azərbaycan şifahi xalq ədəbiyyatı');
+
+  // The other side sees both, by name.
+  form = await open('ashiq');
+  await expect(form.getByRole('group', { name: 'Şeirləri' }).getByRole('link', { name: /Sınaq poem/ })).toBeVisible();
+  await expect(form.getByRole('group', { name: 'İfa etdiyi havalar' })).toContainText('Sınaq source');
 });
