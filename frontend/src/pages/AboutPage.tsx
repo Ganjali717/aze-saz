@@ -37,7 +37,7 @@ export function AboutPage() {
           </ul>
         </nav>
         <div className="results">
-          <TextPage slug={aboutPageSlug[current]} />
+          <TextPage slug={aboutPageSlug[current]} title={t(`nav.about.${current}`)} />
           {current === 'redaksiya' && <SourcePolicy />}
           {current === 'teqdim' && <SubmitMaterialForm />}
           {current === 'elaqe' && <ContactForm />}

@@ -40,6 +40,9 @@ func sluggedItems(d *store.Dataset) map[domain.Kind][]slugged {
 	for i := range d.Havas {
 		add(domain.KindHava, d.Havas[i].ID, &d.Havas[i].Slug)
 	}
+	for i := range d.Poems {
+		add(domain.KindPoem, d.Poems[i].ID, &d.Poems[i].Slug)
+	}
 	for i := range d.Publications {
 		add(domain.KindPublication, d.Publications[i].ID, &d.Publications[i].Slug)
 	}

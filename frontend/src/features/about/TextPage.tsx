@@ -96,11 +96,21 @@ function Facts({ page }: { page: Page }) {
 // Body of an editorial text page (Göyçə, Haqqında). The heading comes from
 // the page's own record; sourced facts and named lists follow the text.
 // Empty text says it is being prepared.
-export function TextPage({ slug, lead }: { slug: string; lead?: string }) {
+export function TextPage({ slug, lead, title }: { slug: string; lead?: string; title?: string }) {
   const { t } = useI18n();
   const q = useQuery(queries.page(slug));
   if (q.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
-  if (q.isError) return isNotFound(q.error) ? <Pending>{t('page.textPending')}</Pending> : <ErrorBlock onRetry={() => void q.refetch()} />;
+  // No page record yet (texts wait for the editors): the heading from the
+  // menu and an empty state, never a «Nümunə» stand-in (EM 23.12).
+  if (q.isError)
+    return isNotFound(q.error) ? (
+      <div className="text-page">
+        {title && <h2>{title}</h2>}
+        <Pending>{t('page.textPending')}</Pending>
+      </div>
+    ) : (
+      <ErrorBlock onRetry={() => void q.refetch()} />
+    );
   const p = q.data;
   const hasData = p.facts.length > 0 || p.lists.length > 0;
   return (

@@ -69,7 +69,7 @@ describe('PoemPage', () => {
   it('says the text is pending when there is none, and handles 404', async () => {
     mockApi({ '/poems/a': poem('a', 'Şeir A') });
     const { unmount } = renderWithApp(ui, { route: '/seir/a' });
-    expect(await screen.findByText('Mətn mənbə ilə yoxlandıqdan sonra əlavə ediləcək.')).toBeTruthy();
+    expect(await screen.findByText('Mətn əlavə olunacaq.')).toBeTruthy();
     expect(screen.queryByRole('tab')).toBeNull();
     unmount();
     mockApi({});

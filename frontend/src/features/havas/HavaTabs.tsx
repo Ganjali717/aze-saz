@@ -26,20 +26,27 @@ const relationTitle: Record<HavaRelation, MessageKey> = {
 function Passport({ hava }: { hava: HavaDetail }) {
   const { t } = useI18n();
   const { option } = useLabels();
-  const unknown = t('profile.yearsUnknown');
+  // Missing passport fields read «—», not a column of «Məlum deyil» (EM 23.12).
+  const v = (x: string | null | undefined) => x || '—';
   return (
     <>
       <dl className="kv kv--wide">
         <dt>{t('profile.altNames')}</dt>
         <dd>{hava.altNames.length ? hava.altNames.join(', ') : '—'}</dd>
         <dt>{t('havas.group')}</dt>
-        <dd>{hava.group || unknown}</dd>
+        <dd>{v(hava.group)}</dd>
+        <dt>{t('hava.tuning')}</dt>
+        <dd>{v(hava.tuning)}</dd>
+        <dt>{t('hava.poemForm')}</dt>
+        <dd>{v(hava.poemForm)}</dd>
+        <dt>{t('hava.region')}</dt>
+        <dd>{v(hava.region)}</dd>
         <dt>{t('hava.mode')}</dt>
-        <dd>{hava.mode ?? unknown}</dd>
+        <dd>{v(hava.mode)}</dd>
         <dt>{t('hava.meter')}</dt>
-        <dd>{hava.meter ?? unknown}</dd>
+        <dd>{v(hava.meter)}</dd>
         <dt>{t('hava.origin')}</dt>
-        <dd>{hava.origin ?? unknown}</dd>
+        <dd>{v(hava.origin)}</dd>
         <dt>{t('havas.materials')}</dt>
         <dd>{hava.features.map((f) => option('havaFeatures', f)).join(', ') || '—'}</dd>
         <dt>{t('nav.ashiqs.instruments')}</dt>

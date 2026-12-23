@@ -63,15 +63,17 @@ describe('HavaPage', () => {
     next: { slug: 'qaraci', name: 'Qaraçı' },
   });
 
-  it('shows the passport with unknowns, relations apart, player stub and prev/next', async () => {
+  it('shows the passport with dashes, relations apart, the no-recording state and prev/next', async () => {
     mockApi({ '/havas/goyce-gulu': detail });
     renderWithApp(ui, { route: '/hava/goyce-gulu' });
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Göyçə gülü');
-    expect(screen.getAllByText('Məlum deyil')).toHaveLength(3); // mode, meter, origin
+    expect(screen.queryByText('Məlum deyil')).toBeNull(); // missing fields read «—» (EM 23.12)
     expect(within(screen.getByRole('region', { name: 'İfaçıları' })).getByRole('link').textContent).toContain('Nümunə aşıq 2');
     expect(within(screen.getByRole('region', { name: 'Aid edildiyi aşıqlar' })).getByRole('link').textContent).toContain('Nümunə aşıq 1');
-    expect(screen.getByText('3:20')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Dinlə' }).hasAttribute('disabled')).toBe(true);
+    // No recording: an empty state with the submit link, no disabled player.
+    expect(screen.getByText('Səsyazma hələ əlavə olunmayıb.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Material təqdim et' }).getAttribute('href')).toBe('/haqqinda/teqdim');
+    expect(screen.queryByRole('button', { name: 'Dinlə' })).toBeNull();
     expect(screen.getByRole('link', { name: '← Dübeyt' }).getAttribute('href')).toBe('/hava/dubeyt');
   });
 

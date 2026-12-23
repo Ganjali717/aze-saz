@@ -557,6 +557,22 @@
   max-width: 560px;
   margin-top: var(--sp-10);
 }
+/* No recording yet (EM 23.12): the empty state on the dark page head, in
+   place of the player and with its footprint. */
+.phead-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-14);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-14) var(--sp-18);
+  border: 1px dashed rgb(255 255 255 / 0.28);
+  border-radius: var(--r);
+  color: rgb(255 255 255 / 0.86);
+}
+.phead-empty p {
+  margin: 0;
+}
 .section-pad--top {
   padding-bottom: var(--sp-60);
 }
@@ -954,7 +970,10 @@ mark {
   .facet-opt:hover:not(:disabled):not(.on) {
     background: var(--parch);
   }
+  /* Keep the light background: the global .btn:hover (dark red), loaded
+     later, made the dark text unreadable, 2.91:1 (D-006). */
   .btn.light:hover {
+    background: var(--paper);
     box-shadow: inset 0 0 0 1px var(--gold);
   }
   .kv a:hover,
