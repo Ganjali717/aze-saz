@@ -1,7 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { KINDS, NEW_FIELDS, READONLY_FIELDS, type Kind } from '../src/features/cms/model';
+import { signIn } from './signIn';
 import { publicPath } from '../src/features/cms/seoPaths';
 
 // Every kind is created and saved through the editor against the real
@@ -23,24 +23,11 @@ interface Doc {
   fields: Record<string, unknown>;
 }
 
-async function signIn(page: Page) {
-  const out = execFileSync(process.env.E2E_API_BIN ?? 'api', ['dev', 'totp', '--email', EMAIL], { encoding: 'utf8' });
-  await page.goto('/cms/login');
-  await page.locator('input[name=email]').fill(EMAIL);
-  await page.locator('input[name=password]').fill(process.env.DEV_DEMO_PASSWORD ?? '');
-  await page.getByRole('button', { name: 'Davam et' }).click();
-  // Typed digit by digit: the boxes move on by themselves.
-  await expect(page.getByLabel('Rəqəm 1')).toBeFocused();
-  await page.keyboard.type(out.trim().slice(0, 6));
-  await page.getByRole('button', { name: 'Daxil ol' }).click();
-  await expect(page).not.toHaveURL(/login/);
-}
-
 test.describe.configure({ mode: 'serial' });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext()).newPage();
-  await signIn(page);
+  await signIn(page, EMAIL);
 });
 test.afterAll(() => page.context().close());
 

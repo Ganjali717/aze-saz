@@ -4,10 +4,12 @@ import { Link, useLocation } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { FileDrop, type FileEntry } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
-import { cms, type ItemDoc, type Principal } from './api';
+import { cms, cmsKeys, type Principal } from './api';
 import { errorText } from './errors';
 import { canEdit, type Kind } from './model';
-import { MEDIA_ACCEPT, MEDIA_MAX, uploadFile } from './upload';
+import { sendMedia } from './partsUpload';
+import { UnfinishedUploads } from './UnfinishedUploads';
+import { MEDIA_ACCEPT, MEDIA_MAX } from './upload';
 
 // The cards of mockup A02 in its order, then the two types it leaves out.
 const CARDS: readonly { kind: Kind; tone?: 'teal' | 'gold' | 'dark' | 'sand' }[] = [
@@ -86,11 +88,13 @@ export function NewPage({ user }: { user: Principal }) {
         const signal = aborts.current.get(entry.id)?.signal;
         if (signal?.aborted) return;
         try {
-          const doc = await uploadFile<ItemDoc>('/cms/media/drop', file, (progress) => { change(entry.id, { progress }); }, signal);
+          const doc = await sendMedia(file, undefined, (progress) => { change(entry.id, { progress }); }, signal);
           change(entry.id, { status: 'checking', itemId: doc.id, href: `${paths.cms()}/material/media/${encodeURIComponent(doc.id)}` });
           void qc.invalidateQueries({ queryKey: ['cms', 'items'] });
         } catch (e) {
           if (!(e instanceof DOMException)) change(entry.id, { status: 'error', error: errorText(e, t) });
+        } finally {
+          void qc.invalidateQueries({ queryKey: cmsKeys.uploads });
         }
       });
     }
@@ -118,6 +122,7 @@ export function NewPage({ user }: { user: Principal }) {
         <section ref={drop} className="cms-drop" aria-labelledby="cms-drop-title">
           <h2 id="cms-drop-title">{t('cms.new.drop')}</h2>
           <p>{t('cms.new.dropNote')}</p>
+          <UnfinishedUploads busy={files.some((f) => f.status === 'uploading')} />
           <FileDrop
             accept={MEDIA_ACCEPT}
             types={t('cms.media.types')}
@@ -126,7 +131,7 @@ export function NewPage({ user }: { user: Principal }) {
             files={files}
             onFiles={add}
             onRemove={(id) => {
-              aborts.current.get(id)?.abort();
+              aborts.current.get(id)?.abort('cancel');
               setFiles((list) => list.filter((f) => f.id !== id));
             }}
           />

@@ -135,7 +135,7 @@ func (q *Queries) MediaFilesOf(ctx context.Context, ids []string) ([]MediaFilesO
 }
 
 const mediaJob = `-- name: MediaJob :one
-SELECT media_id, status, error, quarantine, original_name, updated_at FROM media_jobs WHERE media_id = $1
+SELECT media_id, status, error, quarantine, original_name, updated_at, scan FROM media_jobs WHERE media_id = $1
 `
 
 func (q *Queries) MediaJob(ctx context.Context, mediaID string) (MediaJob, error) {
@@ -148,6 +148,7 @@ func (q *Queries) MediaJob(ctx context.Context, mediaID string) (MediaJob, error
 		&i.Quarantine,
 		&i.OriginalName,
 		&i.UpdatedAt,
+		&i.Scan,
 	)
 	return i, err
 }
@@ -181,6 +182,20 @@ func (q *Queries) ResetStaleJobs(ctx context.Context, before time.Time) (int64, 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setMediaScan = `-- name: SetMediaScan :exec
+UPDATE media_jobs SET scan = $1 WHERE media_id = $2
+`
+
+type SetMediaScanParams struct {
+	Scan    *string
+	MediaID string
+}
+
+func (q *Queries) SetMediaScan(ctx context.Context, arg SetMediaScanParams) error {
+	_, err := q.db.Exec(ctx, setMediaScan, arg.Scan, arg.MediaID)
+	return err
 }
 
 const upsertMediaJob = `-- name: UpsertMediaJob :exec

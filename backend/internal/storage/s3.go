@@ -22,12 +22,16 @@ type Config struct {
 	Region    string
 	AccessKey string
 	SecretKey string
+	// Browser is the address the browser reaches the store at, for presigned
+	// part URLs; "" = Endpoint (they differ only in docker compose).
+	Browser string
 }
 
 // S3 is the Store over any S3-compatible service.
 type S3 struct {
 	client  *s3.Client
 	presign *s3.PresignClient
+	browser *s3.PresignClient // part URLs
 }
 
 var _ Store = (*S3)(nil)
@@ -51,7 +55,12 @@ func NewS3(cfg Config) (*S3, error) {
 		RequestChecksumCalculation: aws.RequestChecksumCalculationWhenRequired,
 		ResponseChecksumValidation: aws.ResponseChecksumValidationWhenRequired,
 	})
-	return &S3{client: client, presign: s3.NewPresignClient(client)}, nil
+	st := &S3{client: client, presign: s3.NewPresignClient(client)}
+	st.browser = st.presign
+	if cfg.Browser != "" && cfg.Browser != cfg.Endpoint {
+		st.browser = s3.NewPresignClient(s3.New(client.Options(), func(o *s3.Options) { o.BaseEndpoint = aws.String(cfg.Browser) }))
+	}
+	return st, nil
 }
 
 func isNotFound(err error) bool {
@@ -61,7 +70,7 @@ func isNotFound(err error) bool {
 	if errors.As(err, &nsk) || errors.As(err, &nf) {
 		return true
 	}
-	return errors.As(err, &api) && (api.ErrorCode() == "NotFound" || api.ErrorCode() == "NoSuchKey")
+	return errors.As(err, &api) && (api.ErrorCode() == "NotFound" || api.ErrorCode() == "NoSuchKey" || api.ErrorCode() == "NoSuchUpload")
 }
 
 func (s *S3) Put(ctx context.Context, bucket, key string, body io.ReadSeeker, size int64, contentType string) error {

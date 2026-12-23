@@ -1176,6 +1176,124 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/uploads:
+    post:
+      operationId: cmsStartUpload
+      summary: Start an upload in parts (files over 90 MB); 503 uploads_unavailable without S3_QUARANTINE_BUCKET.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      operationId: cmsUploads
+      summary: The editor's unfinished uploads in parts, with the parts that arrived.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/uploads/{id}/parts:
+    post:
+      operationId: cmsUploadParts
+      summary: Presigned URLs (1 hour) to PUT parts to, at most 10.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/uploads/{id}/complete:
+    post:
+      operationId: cmsCompleteUpload
+      summary: Join the parts and queue the file for scan and processing; answers the media item.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/uploads/{id}:
+    delete:
+      operationId: cmsDropUpload
+      summary: Cancel an upload and delete its parts.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: Cancelled
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

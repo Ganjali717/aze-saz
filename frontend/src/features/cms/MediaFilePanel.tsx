@@ -3,12 +3,14 @@ import { useRef, useState } from 'react';
 import { FileDrop, type FileEntry } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
 import { useLabel } from './msg';
-import { cms, type Principal } from './api';
+import { cms, cmsKeys, type Principal } from './api';
 import { errorText } from './errors';
-import { MEDIA_ACCEPT, MEDIA_MAX, uploadFile } from './upload';
+import { sendMedia } from './partsUpload';
+import { UnfinishedUploads } from './UnfinishedUploads';
+import { MEDIA_ACCEPT, MEDIA_MAX } from './upload';
 
 interface JobView {
-  job?: { status: string; error?: string; originalName?: string; updatedAt: string };
+  job?: { status: string; error?: string; originalName?: string; updatedAt: string; scan?: string };
   files: { Role: string; Variant: string; Bucket: string; Mime: string; Bytes: number }[] | null;
 }
 
@@ -35,12 +37,14 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
     setSent(entry);
     abort.current = new AbortController();
     try {
-      await uploadFile(`/cms/media/${encodeURIComponent(id)}/file`, file, (progress) => { setSent({ ...entry, progress }); }, abort.current.signal);
+      await sendMedia(file, id, (progress) => { setSent({ ...entry, progress }); }, abort.current.signal);
       // The new job first: the old one may still say «ready».
       await qc.invalidateQueries({ queryKey: ['cms', 'media-job', id] });
       setSent({ ...entry, status: 'checking' });
     } catch (err) {
       setSent(err instanceof DOMException ? null : { ...entry, status: 'error', error: errorText(err, t) });
+    } finally {
+      void qc.invalidateQueries({ queryKey: cmsKeys.uploads });
     }
   };
   const original = async () => {
@@ -55,7 +59,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
   const files = q.data?.files ?? [];
   const shown: FileEntry | null =
     sent?.status === 'checking' && job?.status === 'ready' ? { ...sent, status: 'ready' } : sent?.status === 'checking' && job?.status === 'failed' ? { ...sent, status: 'error' } : sent;
-  const mayRestricted = user.role !== 'content_editor';
+  const mayRestricted = user.role !== 'content_editor' && (job?.scan !== 'too_large' || user.role === 'super_admin');
   return (
     <div className="panel">
       <h3>{t('cms.media.file')}</h3>
@@ -63,9 +67,10 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
         <p className={job.status === 'failed' ? 'note pom' : 'note'}>
           {t('cms.media.status')}: <b>{lbl(`cms.job.${job.status}`, job.status)}</b>
           {job.originalName ? ` · ${job.originalName}` : ''}
-          {job.error ? ` — ${job.error}` : ''}
+          {job.error ? ` — ${lbl(`cms.jobError.${job.error}`, job.error)}` : ''}
         </p>
       )}
+      {job?.scan === 'too_large' && <p className="note">{t('cms.media.unscanned')}</p>}
       {files.length > 0 && (
         <ul className="cms-files">
           {files.map((f) => (
@@ -75,6 +80,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
           ))}
         </ul>
       )}
+      <UnfinishedUploads mediaId={id} busy={sent?.status === 'uploading'} />
       <FileDrop
         accept={MEDIA_ACCEPT}
         types={t('cms.media.types')}
@@ -83,7 +89,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
         files={shown ? [shown] : []}
         onFiles={(fs) => void upload(fs[0])}
         onRemove={() => {
-          abort.current?.abort();
+          abort.current?.abort('cancel');
           setSent(null);
         }}
       />

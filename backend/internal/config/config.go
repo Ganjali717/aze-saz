@@ -77,6 +77,12 @@ type Config struct {
 	S3BucketPublic    string // S3_BUCKET_PUBLIC
 	S3BucketProtected string // S3_BUCKET_PROTECTED
 	S3BucketMasters   string // S3_BUCKET_MASTERS
+	// S3QuarantineBucket takes uploads in parts from the browser. Empty
+	// outside development = large uploads are off until Infra sets it.
+	S3QuarantineBucket string // S3_QUARANTINE_BUCKET
+	// S3BrowserEndpoint is the store's address for the browser, S3_ENDPOINT
+	// unless set (docker compose: the browser does not know the host "s3").
+	S3BrowserEndpoint string // S3_BROWSER_ENDPOINT
 	QuarantineDir     string // QUARANTINE_DIR, never served
 	MediaPublicBase   string // MEDIA_PUBLIC_BASE: URL prefix of the public bucket
 	MediaSignedBase   string // MEDIA_SIGNED_BASE: origin of signed portal_only URLs
@@ -168,6 +174,12 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.S3BucketPublic = valueOr(lookup, "S3_BUCKET_PUBLIC", "goyce-public")
 	cfg.S3BucketProtected = valueOr(lookup, "S3_BUCKET_PROTECTED", "goyce-protected")
 	cfg.S3BucketMasters = valueOr(lookup, "S3_BUCKET_MASTERS", "goyce-masters")
+	quarantine := ""
+	if cfg.Env == EnvDevelopment {
+		quarantine = "goyce-quarantine"
+	}
+	cfg.S3QuarantineBucket = valueOr(lookup, "S3_QUARANTINE_BUCKET", quarantine)
+	cfg.S3BrowserEndpoint = valueOr(lookup, "S3_BROWSER_ENDPOINT", cfg.S3Endpoint)
 	cfg.QuarantineDir = valueOr(lookup, "QUARANTINE_DIR", cfg.MediaDir+"/quarantine")
 	cfg.MediaPublicBase = valueOr(lookup, "MEDIA_PUBLIC_BASE", "")
 	cfg.MediaSignedBase = valueOr(lookup, "MEDIA_SIGNED_BASE", "")
@@ -178,7 +190,11 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	if cfg.Env == EnvProduction && cfg.DatabaseURL == "" {
 		return Config{}, errors.New("config: DATABASE_URL is required when APP_ENV=production")
 	}
-	if err := validateBuckets(cfg.S3BucketPublic, cfg.S3BucketProtected, cfg.S3BucketMasters); err != nil {
+	names := []string{cfg.S3BucketPublic, cfg.S3BucketProtected, cfg.S3BucketMasters}
+	if cfg.S3QuarantineBucket != "" {
+		names = append(names, cfg.S3QuarantineBucket)
+	}
+	if err := validateBuckets(names...); err != nil {
 		return Config{}, err
 	}
 	return cfg, nil

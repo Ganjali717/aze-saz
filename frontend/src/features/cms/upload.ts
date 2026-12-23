@@ -5,7 +5,7 @@ import { csrfToken } from './api';
 export const MEDIA_ACCEPT = 'audio/*,video/mp4,video/webm,image/jpeg,image/png,image/webp,application/pdf,.mp3,.m4a,.wav,.flac,.ogg,.opus,.mp4,.webm,.jpg,.jpeg,.png,.webp,.pdf';
 export const MEDIA_MAX = 2 * 2 ** 30; // backend maxCMSUpload
 
-/** Sends one file. XMLHttpRequest, because fetch does not report how much
+/** Sends one file through the API. XMLHttpRequest, because fetch does not report how much
  * was sent. Aborting rejects with an AbortError. */
 export function uploadFile<T>(path: string, file: File, onProgress: (percent: number) => void, signal?: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {

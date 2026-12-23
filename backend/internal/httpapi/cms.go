@@ -81,6 +81,11 @@ var CMSRoutes = []CMSRoute{
 	{Method: "PUT", Pattern: "/cms/submissions/{id}", handler: (*api).cmsSetSubmission},
 	{Method: "POST", Pattern: "/cms/media/drop", handler: (*api).cmsMediaDrop},
 	{Method: "POST", Pattern: "/cms/media/{id}/file", handler: (*api).cmsMediaUpload},
+	{Method: "GET", Pattern: "/cms/uploads", handler: (*api).cmsUploads},
+	{Method: "POST", Pattern: "/cms/uploads", handler: (*api).cmsStartUpload},
+	{Method: "POST", Pattern: "/cms/uploads/{id}/parts", handler: (*api).cmsUploadParts},
+	{Method: "POST", Pattern: "/cms/uploads/{id}/complete", handler: (*api).cmsCompleteUpload},
+	{Method: "DELETE", Pattern: "/cms/uploads/{id}", handler: (*api).cmsDropUpload},
 	{Method: "GET", Pattern: "/cms/media/{id}/job", handler: (*api).cmsMediaJob},
 	{Method: "GET", Pattern: "/cms/media/{id}/original", handler: (*api).cmsMediaPresign},
 }

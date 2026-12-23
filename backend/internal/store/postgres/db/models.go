@@ -219,6 +219,19 @@ type MediaJob struct {
 	Quarantine   *string
 	OriginalName *string
 	UpdatedAt    time.Time
+	Scan         *string
+}
+
+type MediaUpload struct {
+	ID         string
+	UserID     string
+	MediaID    *string
+	Name       string
+	Size       int64
+	ModifiedAt int64
+	ObjectKey  string
+	UploadID   string
+	CreatedAt  time.Time
 }
 
 type News struct {

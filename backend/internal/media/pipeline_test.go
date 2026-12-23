@@ -22,6 +22,14 @@ type repo struct {
 	mu    sync.Mutex
 	files map[string][]domain.MediaFile
 	jobs  map[string]string
+	scans map[string]string
+}
+
+func (r *repo) SetScan(_ context.Context, id, v string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.scans[id] = v
+	return nil
 }
 
 func (r *repo) ReplaceFiles(_ context.Context, id string, f []domain.MediaFile) error {
@@ -55,7 +63,7 @@ func ffmpeg(t *testing.T, args ...string) {
 func setup(t *testing.T) (*media.Pipeline, *storage.Fake, *repo, string) {
 	q := t.TempDir()
 	st := storage.NewFake()
-	r := &repo{files: map[string][]domain.MediaFile{}, jobs: map[string]string{}}
+	r := &repo{files: map[string][]domain.MediaFile{}, jobs: map[string]string{}, scans: map[string]string{}}
 	return &media.Pipeline{Store: st, Buckets: testBuckets, Repo: r, Quarantine: q, Logger: slog.New(slog.NewTextHandler(io.Discard, nil))}, st, r, q
 }
 

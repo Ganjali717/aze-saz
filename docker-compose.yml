@@ -21,6 +21,8 @@ x-api-env: &api-env
   # goyce-public is read by the browser directly; portal_only files go
   # through signed /_media paths that the dev API verifies.
   S3_ENDPOINT: http://s3:8333
+  # Large files go from the browser straight to the store (uploads in parts).
+  S3_BROWSER_ENDPOINT: http://localhost:8333
   S3_REGION: auto
   QUARANTINE_DIR: /var/lib/goyce/quarantine
   MEDIA_PUBLIC_BASE: http://localhost:8333/goyce-public

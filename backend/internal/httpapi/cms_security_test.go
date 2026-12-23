@@ -235,6 +235,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/trash/{kind}/{id}":                      "/cms/trash/ashiq/ashiq-x",
 		"/cms/redirects/{id}":                         "/cms/redirects/99",
 		"/cms/settings/{key}":                         "/cms/settings/menu",
+		"/cms/uploads/{id}":                           "/cms/uploads/00000000-0000-4000-8000-000000000099",
+		"/cms/uploads/{id}/parts":                     "/cms/uploads/00000000-0000-4000-8000-000000000099/parts",
+		"/cms/uploads/{id}/complete":                  "/cms/uploads/00000000-0000-4000-8000-000000000099/complete",
 		"/cms/views/{id}":                             "/cms/views/00000000-0000-4000-8000-000000000099",
 	}
 	// What each route needs; "" = any signed-in editor.
@@ -280,6 +283,11 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/session":                                 "",
 		"POST /cms/media/drop":                             "edit-media",
 		"POST /cms/media/{id}/file":                        "edit-media",
+		"GET /cms/uploads":                                 "edit-media",
+		"POST /cms/uploads":                                "edit-media",
+		"POST /cms/uploads/{id}/parts":                     "edit-media",
+		"POST /cms/uploads/{id}/complete":                  "edit-media",
+		"DELETE /cms/uploads/{id}":                         "edit-media",
 		"GET /cms/media/{id}/job":                          cms.ActRead,
 		"GET /cms/media/{id}/original":                     cms.ActRestrictedURL,
 		"POST /cms/logout":                                 "",

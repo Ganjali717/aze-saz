@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
@@ -20,13 +21,15 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
+	"github.com/Ganjali717/aze-saz/backend/internal/uploads"
 )
 
 // mediaStack is the M3.5 wiring: object store, pipeline and URL builder.
 type mediaStack struct {
-	store    storage.Store
+	store    storage.Multipart
 	pipeline *media.Pipeline
 	repo     *postgres.MediaRepo
+	cms      *postgres.CMS
 	content  *postgres.Store
 	urls     media.URLs
 	secret   []byte
@@ -39,7 +42,7 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 		logger.Info("media pipeline disabled: no S3_ENDPOINT or no database")
 		return nil, nil
 	}
-	st, err := storage.NewS3(storage.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey})
+	st, err := storage.NewS3(storage.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey, Browser: cfg.S3BrowserEndpoint})
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +57,8 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 	if err := os.MkdirAll(cfg.QuarantineDir, 0o750); err != nil {
 		return nil, fmt.Errorf("media: quarantine dir: %w", err)
 	}
-	repo := postgres.NewCMS(pool).Media()
+	cmsRepo := postgres.NewCMS(pool)
+	repo := cmsRepo.Media()
 	// Virus scan of files kept as they are (PDF): the host helper's scan
 	// directory in production (EM/Infra I3), clamd in the dev stack, else
 	// none — then such files wait as «scanning» (fail-closed).
@@ -69,6 +73,7 @@ func openMedia(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*med
 	m := &mediaStack{
 		store:    st,
 		repo:     repo,
+		cms:      cmsRepo,
 		content:  postgres.New(pool),
 		secret:   secret,
 		pipeline: &media.Pipeline{Store: st, Buckets: buckets(cfg), Repo: repo, Scanner: scanner, Quarantine: cfg.QuarantineDir, Logger: logger},
@@ -98,7 +103,23 @@ func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
 			if _, err := m.item(ctx, id); err != nil {
 				return err
 			}
-			return m.repo.SetJob(ctx, id, "queued", "", name, orig)
+			// A file that still waits is replaced: nobody will process it.
+			before, err := m.repo.Waiting(ctx, id)
+			if err != nil {
+				return err
+			}
+			if err := m.repo.SetJob(ctx, id, "queued", "", name, orig); err != nil {
+				return err
+			}
+			if before != "" && before != name {
+				m.pipeline.Discard(ctx, before)
+			}
+			return nil
+		},
+		Uploads: m.uploads(cfg),
+		Scan: func(ctx context.Context, id string) (string, error) {
+			job, _, err := m.repo.JobOf(ctx, id)
+			return job.Scan, err
 		},
 		Job: func(ctx context.Context, id string) (any, error) {
 			job, ok, err := m.repo.JobOf(ctx, id)
@@ -142,6 +163,14 @@ func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
 	}
 }
 
+// uploads in parts, nil without a quarantine bucket.
+func (m *mediaStack) uploads(cfg config.Config) *uploads.Service {
+	if cfg.S3QuarantineBucket == "" {
+		return nil
+	}
+	return &uploads.Service{Store: m.store, Bucket: cfg.S3QuarantineBucket, Repo: m.cms.Uploads(), Now: time.Now}
+}
+
 // worker processes queued uploads, one at a time.
 func (m *mediaStack) worker(ctx context.Context, logger *slog.Logger) {
 	m.work(ctx, logger, false)
@@ -172,6 +201,12 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 				_, err = m.pipeline.Process(ctx, id, it.Rights, qname, orig)
 			}
 			switch {
+			case errors.Is(err, media.ErrInfected):
+				logger.Warn("infected file deleted", "media", id)
+				if aerr := m.cms.Audit(context.WithoutCancel(ctx), cms.AuditEntry{ActorEmail: "system", Action: "media_infected",
+					EntityKind: string(domain.KindMedia), EntityID: id, Diff: map[string]any{"file": orig}}); aerr != nil {
+					logger.Error("audit entry of an infected file", "media", id, "err", aerr)
+				}
 			case errors.Is(err, media.ErrScanPending):
 				logger.Warn("media job waits for the virus scan (retried in 10 min)", "media", id, "err", err)
 			case err != nil:
@@ -215,7 +250,15 @@ func (m *mediaStack) catalog(c *service.Catalog) *service.Catalog {
 
 // buckets are the bucket names from configuration (S3_BUCKET_*).
 func buckets(cfg config.Config) storage.Names {
-	return storage.Names{Public: cfg.S3BucketPublic, Protected: cfg.S3BucketProtected, Masters: cfg.S3BucketMasters}
+	return storage.Names{Public: cfg.S3BucketPublic, Protected: cfg.S3BucketProtected, Masters: cfg.S3BucketMasters, Quarantine: cfg.S3QuarantineBucket}
+}
+
+// uploadOrigin is where the browser sends large files; "" when that is off.
+func uploadOrigin(cfg config.Config) string {
+	if cfg.S3QuarantineBucket == "" {
+		return ""
+	}
+	return cfg.S3BrowserEndpoint
 }
 
 // storageInit prepares the object store. Development creates the buckets
@@ -233,11 +276,14 @@ func storageInit(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	return prepareStorage(ctx, st, cfg, logger, 30, 2*time.Second)
 }
 
-func prepareStorage(ctx context.Context, st storage.Store, cfg config.Config, logger *slog.Logger, tries int, wait time.Duration) error {
+func prepareStorage(ctx context.Context, st storage.Multipart, cfg config.Config, logger *slog.Logger, tries int, wait time.Duration) error {
 	names := buckets(cfg).All()
 	if cfg.Env != config.EnvDevelopment {
 		if err := st.CheckBuckets(ctx, names); err != nil {
 			return fmt.Errorf("storage init (APP_ENV=%s): %w; the buckets are created by Infra, not by the API — check S3_BUCKET_* and the access key", cfg.Env, err)
+		}
+		if cfg.S3QuarantineBucket == "" {
+			logger.Warn("uploads in parts are off: S3_QUARANTINE_BUCKET is not set, files over 90 MB cannot pass Cloudflare")
 		}
 		logger.Info("storage ready", "buckets", strings.Join(names, ","), "created", false)
 		return nil
@@ -256,6 +302,9 @@ func prepareStorage(ctx context.Context, st storage.Store, cfg config.Config, lo
 	// the Vite `dev` profile, :4173 the e2e run.
 	origins := []string{cfg.BaseURL, "http://localhost:8080", "http://127.0.0.1:8080", "http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173", "http://127.0.0.1:4173"}
 	if err := st.SetCORS(ctx, cfg.S3BucketPublic, origins); err != nil {
+		return err
+	}
+	if err := st.SetUploadCORS(ctx, cfg.S3QuarantineBucket, origins); err != nil {
 		return err
 	}
 	logger.Info("storage ready", "buckets", strings.Join(names, ","), "created", true)

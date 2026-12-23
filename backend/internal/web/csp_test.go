@@ -11,7 +11,7 @@ import (
 // from YouTube (covers are mirrored); scripts only from the site (and Turnstile); media origins
 // from config, by origin only.
 func TestCSP(t *testing.T) {
-	p := CSP("https://media.example.org/goyce-public/", "https://media.example.org/x", "", "javascript:alert(1)")
+	p := CSP("https://acc.r2.example.com/goyce/x", "https://media.example.org/goyce-public/", "https://media.example.org/x", "", "javascript:alert(1)")
 	dir := map[string]string{}
 	for _, d := range strings.Split(p, "; ") {
 		k, v, _ := strings.Cut(d, " ")
@@ -21,6 +21,7 @@ func TestCSP(t *testing.T) {
 		"frame-src":   "https://www.youtube-nocookie.com https://challenges.cloudflare.com",
 		"img-src":     "'self' data: blob: https://media.example.org",
 		"media-src":   "'self' blob: https://media.example.org",
+		"connect-src": "'self' https://challenges.cloudflare.com https://media.example.org https://acc.r2.example.com",
 		"script-src":  "'self' https://challenges.cloudflare.com",
 		"object-src":  "'none'",
 		"default-src": "'self'",
@@ -30,6 +31,10 @@ func TestCSP(t *testing.T) {
 			t.Errorf("%s = %q, want %q", k, dir[k], v)
 		}
 	}
+	// The object store takes uploads and gives nothing: connect-src only.
+	if strings.Count(p, "r2.example.com") != 1 || strings.Contains(CSP(""), "r2") {
+		t.Errorf("object store in the policy: %s", p)
+	}
 	if strings.Contains(p, "youtube.com ") || strings.Contains(p, "ytimg") || strings.Contains(dir["script-src"], "unsafe") || strings.Contains(p, "javascript") {
 		t.Fatalf("policy too wide: %s", p)
 	}
@@ -38,7 +43,7 @@ func TestCSP(t *testing.T) {
 // Audit A-008: every answer carries a CSP — pages, assets, API, Go errors —
 // and a handler's own stricter policy (/_media) wins.
 func TestSecurityHeadersEverywhere(t *testing.T) {
-	page := CSP("https://media.example.org")
+	page := CSP("", "https://media.example.org")
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/v1/ashiqs", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(`{}`)) })
 	mux.HandleFunc("GET /_media/x", func(w http.ResponseWriter, _ *http.Request) {
