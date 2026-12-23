@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/client';
+import { FileDrop } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
 import { azFold } from '../../lib/azNormalize';
 import { sendCsv, type ImportRow } from './csv';
@@ -45,6 +46,7 @@ export function ImportDialog({ user, kind, onClose }: { user: Principal; kind: s
       setStep('preview');
     } catch (e) {
       setError(errorText(e, t));
+      setRows(null);
       setStep('choose');
     }
   };
@@ -103,18 +105,20 @@ export function ImportDialog({ user, kind, onClose }: { user: Principal; kind: s
       )}
       {error && <p className="note pom" role="alert">{error}</p>}
       {step !== 'applying' && step !== 'done' && (
-        <label className="cms-import-file">
-          <span>{file && rows ? `${file.name} — ${t('cms.csv.other')}` : t('cms.csv.choose')}</span>
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            disabled={busy}
-            onChange={(e) => {
-              void read(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
+        <FileDrop
+          accept=".csv,text/csv"
+          types="CSV"
+          maxSize={5 * 2 ** 20}
+          disabled={busy}
+          files={file ? [{ id: 'csv', name: file.name, size: file.size, status: step === 'reading' ? 'checking' : error ? 'error' : 'ready' }] : []}
+          onFiles={(fs) => void read(fs[0])}
+          onRemove={() => {
+            setFile(null);
+            setRows(null);
+            setError('');
+            setStep('choose');
+          }}
+        />
       )}
       <p role="status">
         {step === 'reading' && t('cms.csv.reading')}

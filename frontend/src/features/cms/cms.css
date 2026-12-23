@@ -898,10 +898,6 @@ table.diff th[scope='row'] {
   padding-left: var(--sp-18);
   font-size: 12px;
 }
-.cms-upload {
-  position: relative;
-  cursor: pointer;
-}
 
 /* Versions (M3 extended) */
 .cms-versions {
@@ -1631,7 +1627,11 @@ table.diff th[scope='row'] {
 .cms-import p:empty {
   display: none;
 }
-.cms-import progress {
+
+.cms-import .filedrop-box {
+  margin: var(--sp-14) 0;
+}
+.cms-import > progress {
   width: 100%;
   accent-color: var(--teal);
 }
@@ -1650,29 +1650,6 @@ table.diff th[scope='row'] {
 .cms-import-row.end {
   justify-content: flex-end;
   margin-top: var(--sp-18);
-}
-.cms-import-file {
-  position: relative;
-  display: block;
-  margin: var(--sp-14) 0;
-  padding: var(--sp-22);
-  border: 2px dashed #d4c4a3;
-  border-radius: 14px;
-  background: var(--cms-hover);
-  color: var(--ink2);
-  text-align: center;
-  cursor: pointer;
-}
-.cms-import-file:focus-within {
-  outline: 2px solid var(--teal);
-  outline-offset: 2px;
-}
-/* The browser's own button speaks the browser's language. */
-.cms-import-file input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
 }
 .cms-status.csv-create {
   background: #dfece6;

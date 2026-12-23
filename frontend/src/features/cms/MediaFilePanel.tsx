@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type ChangeEvent } from 'react';
-import { ApiError } from '../../api/client';
+import { useRef, useState } from 'react';
+import { FileDrop, type FileEntry } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
 import { useLabel } from './msg';
-import { cms, csrfToken, type Principal } from './api';
+import { cms, type Principal } from './api';
 import { errorText } from './errors';
+import { MEDIA_ACCEPT, MEDIA_MAX, uploadMedia } from './upload';
 
 interface JobView {
   job?: { status: string; error?: string; originalName?: string; updatedAt: string };
@@ -19,37 +20,27 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
   const lbl = useLabel();
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
   const q = useQuery({
     queryKey: ['cms', 'media-job', id],
     queryFn: () => cms<JobView>('GET', `/cms/media/${encodeURIComponent(id)}/job`),
     refetchInterval: (query) => (query.state.data?.job && ['queued', 'processing'].includes(query.state.data.job.status) ? 3000 : query.state.data?.job?.status === 'scanning' ? 30000 : false),
   });
-  const upload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  // The file being sent; after that the server's own status takes over.
+  const [sent, setSent] = useState<FileEntry | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  const upload = async (file: File | undefined) => {
     if (!file) return;
-    setBusy(true);
     setMsg(null);
-    const body = new FormData();
-    body.append('file', file);
+    const entry: FileEntry = { id: file.name, name: file.name, size: file.size, type: file.type, status: 'uploading', progress: 0 };
+    setSent(entry);
+    abort.current = new AbortController();
     try {
-      const res = await fetch(`/api/v1/cms/media/${encodeURIComponent(id)}/file`, {
-        method: 'POST',
-        body,
-        credentials: 'same-origin',
-        headers: { 'X-CSRF-Token': csrfToken() },
-      });
-      if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
-        throw new ApiError(res.status, err.error?.code ?? 'unknown', err.error?.message ?? res.statusText);
-      }
-      setMsg({ ok: true, text: t('cms.media.queued') });
+      await uploadMedia(id, file, (progress) => { setSent({ ...entry, progress }); }, abort.current.signal);
+      // The new job first: the old one may still say «ready».
       await qc.invalidateQueries({ queryKey: ['cms', 'media-job', id] });
+      setSent({ ...entry, status: 'checking' });
     } catch (err) {
-      setMsg({ ok: false, text: errorText(err, t) });
-    } finally {
-      setBusy(false);
-      e.target.value = '';
+      setSent(err instanceof DOMException ? null : { ...entry, status: 'error', error: errorText(err, t) });
     }
   };
   const original = async () => {
@@ -62,6 +53,8 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
   };
   const job = q.data?.job;
   const files = q.data?.files ?? [];
+  const shown: FileEntry | null =
+    sent?.status === 'checking' && job?.status === 'ready' ? { ...sent, status: 'ready' } : sent?.status === 'checking' && job?.status === 'failed' ? { ...sent, status: 'error' } : sent;
   const mayRestricted = user.role !== 'content_editor';
   return (
     <div className="panel">
@@ -82,10 +75,18 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
           ))}
         </ul>
       )}
-      <label className="btn light sm cms-upload">
-        {busy ? t('page.loading') : t('cms.media.upload')}
-        <input type="file" className="sr-only" accept="audio/*,video/*,image/jpeg,image/png,image/webp,application/pdf" disabled={busy} onChange={(e) => void upload(e)} />
-      </label>
+      <FileDrop
+        accept={MEDIA_ACCEPT}
+        types={t('cms.media.types')}
+        maxSize={MEDIA_MAX}
+        disabled={sent?.status === 'uploading'}
+        files={shown ? [shown] : []}
+        onFiles={(fs) => void upload(fs[0])}
+        onRemove={() => {
+          abort.current?.abort();
+          setSent(null);
+        }}
+      />
       <p className="muted cms-hint">{t('cms.media.hint')}</p>
       {mayRestricted && files.some((f) => f.Role === 'original') && (
         <button type="button" className="btn light sm" onClick={() => void original()}>

@@ -82,7 +82,7 @@ test('a wrong file says what to do', async ({ page }) => {
   await openImport(page);
   const dialog = page.getByRole('dialog');
   await dialog.locator('input[type=file]').setInputFiles(file);
-  await expect(dialog.getByRole('alert')).toHaveText('Naməlum sütun: «adı». Sütun adlarını nümunə fayldan götürün.');
+  await expect(dialog.locator('p.note.pom')).toHaveText('Naməlum sütun: «adı». Sütun adlarını nümunə fayldan götürün.');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 });
