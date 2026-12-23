@@ -42,4 +42,11 @@ else
   CADDY_IMAGE=$(sed -n 's/^ *image: \(caddy:.*\)$/\1/p' "$INFRA_DIR/../compose/edge.yml")
   out=$(DEPLOY_USER=$DEPLOY_USER CADDY_IMAGE=$CADDY_IMAGE /usr/local/sbin/goyce-secrets-init) || die "goyce-secrets-init failed"
   while read -r line; do if [[ -n "$line" ]]; then changed "$line"; fi; done <<<"$out"
+  # DataGrip roles: apply people-db.env to the running postgres now, not only at
+  # the next deploy (idempotent; prints one line per environment).
+  for env in staging prod; do
+    if [[ -f "/etc/goyce/$env/people-db.env" ]]; then
+      (cd / && runuser -u "$DEPLOY_USER" -- /usr/local/sbin/goyce-deploy "$env" sync-role) || warn "role sync for $env failed"
+    fi
+  done
 fi
