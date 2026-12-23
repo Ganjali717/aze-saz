@@ -1,3 +1,4 @@
+import { Picture, PictureCredit } from '../../components/ui/Picture';
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { AshiqDetail } from '../../api/types';
@@ -81,9 +82,16 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
           </Tabs>
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
-          <div className="portrait art-teal pattern" aria-hidden="true">
-            <span className="glyph">{ashiq.glyph}</span>
-          </div>
+          {ashiq.image ? (
+            <figure>
+              <Picture of={ashiq.image} sizes="(max-width: 860px) 100vw, 320px" className="portrait-frame" eager />
+              <PictureCredit of={ashiq.image} />
+            </figure>
+          ) : (
+            <div className="portrait art-teal pattern" aria-hidden="true">
+              <span className="glyph">{ashiq.glyph}</span>
+            </div>
+          )}
           <dl className="kv">
             <dt>{t('ashiqs.role')}</dt>
             <dd>{option('ashiqRoles', ashiq.role)}</dd>

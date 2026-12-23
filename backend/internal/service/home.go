@@ -30,10 +30,16 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 	if err != nil {
 		return Home{}, err
 	}
+	if err := withPictures(ctx, c, ashiqs); err != nil {
+		return Home{}, err
+	}
 	h.Ashiqs = cards(ashiqs, places)
 
 	havas, err := c.s.Havas().ByIDs(ctx, f.HavaIDs, pub)
 	if err != nil {
+		return Home{}, err
+	}
+	if err := withPictures(ctx, c, havas); err != nil {
 		return Home{}, err
 	}
 	if h.Havas, err = c.havaCards(ctx, havas); err != nil {

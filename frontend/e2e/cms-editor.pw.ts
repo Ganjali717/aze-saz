@@ -261,3 +261,41 @@ for (const [kind, name] of [['hava', 'hava'], ['poem', 'seir']] as const) {
     });
   }
 }
+
+const near = (n: number) => expect.closeTo(n, 0) as unknown as number;
+
+test('the picture of an item: choose, crop, focal point, seen beside the editor', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await stub(page);
+  // 4 × 3 px, drawn as large as the frame allows.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAQAAAADCAIAAAA7ljmRAAAAEElEQVR4nGOIymuEIwbiOAB2aBJhnlLJjQAAAABJRU5ErkJggg==', 'base64');
+  await page.route('**/cms/media/*/thumb*', (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  let sent: { fields?: Record<string, unknown> } = {};
+  await page.route('**/api/v1/cms/items/news/news-numune', (route) => {
+    const doc = { ...newsDoc, fields: { ...newsDoc.fields, image: null } };
+    if (route.request().method() !== 'PUT') return route.fulfill({ json: doc });
+    sent = route.request().postDataJSON() as typeof sent;
+    return route.fulfill({ json: { ...doc, ...sent, rev: 2 } });
+  });
+  await page.goto('/cms/material/news/news-numune');
+  const field = page.getByRole('group', { name: 'Şəkil' });
+  await field.getByRole('button', { name: 'Kitabxanadan seç' }).click();
+  await field.getByRole('option', { name: /Nümunə foto/ }).click();
+  await expect(field.getByLabel('Şəklin təsviri (görməyənlər üçün)')).toHaveValue('Nümunə foto');
+  await field.locator('.cms-frame-box img').evaluate((x: HTMLImageElement) => { x.style.width = '400px'; });
+  const box = await field.locator('.cms-frame-box').boundingBox();
+  if (!box) throw new Error('no frame');
+  await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.7, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.4);
+  await page.getByRole('button', { name: 'Yadda saxla', exact: true }).click();
+  await expect.poll(() => sent.fields?.image).toMatchObject({ mediaId: 'media-1', alt: 'Nümunə foto', crop: { x: near(25), y: near(20), w: near(50), h: near(50) }, focus: { x: near(50), y: near(40) } });
+  // By keyboard too.
+  await field.getByText('Dəqiq ölçülər (%)').click();
+  await field.getByLabel('Kəsim: en').fill('30');
+  await expect(page.frameLocator('iframe').locator('.page-picture img')).toHaveAttribute('alt', 'Nümunə foto');
+  await axe(page);
+  await shot(page, 'c4-sekil-1440');
+});

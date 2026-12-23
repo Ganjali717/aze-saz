@@ -16,19 +16,19 @@ type rule struct{ required, recommended []string }
 
 var rules = map[domain.Kind]rule{
 	// Many ashiqs will never have a portrait: the site shows the medallion.
-	domain.KindAshiq:       {[]string{"displayName"}, []string{"role", "period", "placeId", "genres", "birthYear", "bio", "portrait"}},
+	domain.KindAshiq:       {[]string{"displayName"}, []string{"role", "period", "placeId", "genres", "birthYear", "bio", "image"}},
 	domain.KindHava:        {[]string{"name"}, []string{"group", "mode", "meter", "origin", "description", "tuning", "poemForm", "region"}},
 	domain.KindPoem:        {[]string{"title", "text", "ashiqId"}, []string{"genre", "topic"}},
 	domain.KindPublication: {[]string{"title", "type", "authors"}, []string{"year", "field", "abstract"}},
 	domain.KindMedia:       {[]string{"title", "file"}, []string{"type", "author", "license", "recordedAt"}},
 	domain.KindNotation:    {[]string{"title", "havaId"}, []string{"note"}},
-	domain.KindPlace:       {[]string{"name", "level", "lat", "lon"}, []string{"parentId"}},
+	domain.KindPlace:       {[]string{"name", "level", "lat", "lon"}, []string{"parentId", "image"}},
 	domain.KindSource:      {[]string{"title"}, []string{"type", "citation"}},
-	domain.KindNews:        {[]string{"title", "date", "body"}, []string{"category", "lead"}},
+	domain.KindNews:        {[]string{"title", "date", "body"}, []string{"category", "lead", "image"}},
 	domain.KindLesson:      {[]string{"title", "steps"}, []string{"category", "level"}},
 	domain.KindArchive:     {[]string{"title"}, []string{"type", "description", "date"}},
 	domain.KindPage:        {[]string{"title"}, []string{"lead", "body"}},
-	domain.KindInstrument:  {[]string{"name"}, []string{"tradition", "strings", "frets", "parts", "images"}},
+	domain.KindInstrument:  {[]string{"name"}, []string{"tradition", "strings", "frets", "parts", "image"}},
 	domain.KindGlossary:    {[]string{"term", "definition"}, nil},
 }
 

@@ -156,7 +156,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
   // A value that came from the server is drawn in a new input.
   const at = (k: string) => `${k}:${String(state.epochs[`fields.${k}`] ?? 0)}`;
   const nameField = NAME_FIELDS.find((k) => k in doc.fields) ?? 'title';
-  const keys = Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && !['youtube', 'rich', nameField, ...(DERIVED[doc.kind as Kind] ?? [])].includes(k));
+  const keys = Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && !['youtube', 'rich', 'image', nameField, ...(DERIVED[doc.kind as Kind] ?? [])].includes(k));
   // The text first, as on the page; short facts in two columns under it.
   const text = keys.filter((k) => k === richField || LONG_FIELDS.has(k) || k === 'text');
   if (richField) text.sort((a, b) => Number(b === richField) - Number(a === richField));
@@ -244,6 +244,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
                 onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
               />
             </label>
+            {'image' in doc.fields && input('image')}
             {text.map(input)}
             <div className="cms-facts">{facts.map(input)}</div>
             {wideOnes.map(input)}

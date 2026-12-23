@@ -1,3 +1,4 @@
+import { PagePicture } from '../../components/ui/Picture';
 import { RichText } from '../../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import type { Page, PageFact } from '../../api/types';
@@ -119,6 +120,7 @@ export function TextPage({ slug, lead, title }: { slug: string; lead?: string; t
       <h2>
         {p.title} <Marks of={p} />
       </h2>
+      <PagePicture of={p.image} />
       {/* The section's own lead (prototype v2) wins over the page's lead. */}
       {(lead ?? p.lead) && <p className="lead-text">{lead ?? p.lead}</p>}
       {p.body ? <RichText of={p} field="body" plain={p.body} /> : !(lead ?? p.lead) && !hasData && <Pending>{t('page.textPending')}</Pending>}

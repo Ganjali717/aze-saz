@@ -144,6 +144,26 @@ func (m *mediaStack) options(cfg config.Config) *httpapi.MediaOptions {
 			}
 			return out, nil
 		},
+		Thumb: func(ctx context.Context, id string, width int) (string, string, error) {
+			files, err := m.repo.Files(ctx, []string{id})
+			if err != nil {
+				return "", "", err
+			}
+			var best *domain.MediaFile
+			for _, f := range files[id] {
+				if f.Role != "image" && f.Role != "poster" {
+					continue
+				}
+				// The narrowest that is wide enough, else the widest.
+				if best == nil || (f.Width >= width && (best.Width < width || f.Width < best.Width)) || (f.Width > best.Width && best.Width < width) {
+					best = &f
+				}
+			}
+			if best == nil {
+				return "", "", cms.ErrNotFound
+			}
+			return best.Bucket, best.Key, nil
+		},
 		Original: func(ctx context.Context, id string) (string, string, error) {
 			files, err := m.repo.Files(ctx, []string{id})
 			if err != nil {

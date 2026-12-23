@@ -60,9 +60,12 @@ func query(p ListParams, facets ...string) store.Query {
 }
 
 // page converts a store page with conv into a List.
-func page[T, V any](sp store.Page[T], err error, conv func([]T) ([]V, error)) (List[V], error) {
+func page[T, V any](ctx context.Context, c *Catalog, sp store.Page[T], err error, conv func([]T) ([]V, error)) (List[V], error) {
 	if err != nil {
 		return List[V]{}, mapErr(err)
+	}
+	if err := withPictures(ctx, c, sp.Items); err != nil {
+		return List[V]{}, err
 	}
 	items, err := conv(sp.Items)
 	if err != nil {
@@ -183,7 +186,7 @@ func (c *Catalog) Ashiqs(ctx context.Context, p ListParams) (List[AshiqCard], er
 		return List[AshiqCard]{}, err
 	}
 	sp, err := c.s.Ashiqs().List(ctx, query(p, ashiqFacets...))
-	return page(sp, err, func(items []domain.Ashiq) ([]AshiqCard, error) {
+	return page(ctx, c, sp, err, func(items []domain.Ashiq) ([]AshiqCard, error) {
 		return cards(items, places), nil
 	})
 }
@@ -201,6 +204,9 @@ func (c *Catalog) Ashiq(ctx context.Context, slug string) (AshiqDetail, error) {
 	a, err := c.s.Ashiqs().BySlug(ctx, slug, pub)
 	if err != nil {
 		return AshiqDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &a); err != nil {
+		return AshiqDetail{}, err
 	}
 	places, err := c.places(ctx)
 	if err != nil {
@@ -435,7 +441,7 @@ var havaFacets = []string{store.FieldGroup, store.FieldFeature, store.FieldPerfo
 // Havas lists havas with their linked ashiqs.
 func (c *Catalog) Havas(ctx context.Context, p ListParams) (List[HavaCard], error) {
 	sp, err := c.s.Havas().List(ctx, query(p, havaFacets...))
-	return page(sp, err, func(items []domain.Hava) ([]HavaCard, error) { return c.havaCards(ctx, items) })
+	return page(ctx, c, sp, err, func(items []domain.Hava) ([]HavaCard, error) { return c.havaCards(ctx, items) })
 }
 
 func (c *Catalog) havaCards(ctx context.Context, items []domain.Hava) ([]HavaCard, error) {
@@ -459,6 +465,9 @@ func (c *Catalog) Hava(ctx context.Context, slug string) (HavaDetail, error) {
 	h, err := c.s.Havas().BySlug(ctx, slug, pub)
 	if err != nil {
 		return HavaDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &h); err != nil {
+		return HavaDetail{}, err
 	}
 	cs, err := c.havaCards(ctx, []domain.Hava{h})
 	if err != nil {
@@ -579,7 +588,7 @@ var poemFacets = []string{store.FieldGenre, store.FieldTopic, store.FieldAuthor,
 // Poems lists poems.
 func (c *Catalog) Poems(ctx context.Context, p ListParams) (List[PoemCard], error) {
 	sp, err := c.s.Poems().List(ctx, query(p, poemFacets...))
-	return page(sp, err, func(items []domain.Poem) ([]PoemCard, error) { return c.poemCards(ctx, items) })
+	return page(ctx, c, sp, err, func(items []domain.Poem) ([]PoemCard, error) { return c.poemCards(ctx, items) })
 }
 
 func (c *Catalog) poemCards(ctx context.Context, items []domain.Poem) ([]PoemCard, error) {
@@ -630,7 +639,7 @@ var publicationFacets = []string{store.FieldType, store.FieldField, store.FieldR
 // Publications lists the library.
 func (c *Catalog) Publications(ctx context.Context, p ListParams) (List[domain.Publication], error) {
 	sp, err := c.s.Publications().List(ctx, query(p, publicationFacets...))
-	return page(sp, err, same[domain.Publication])
+	return page(ctx, c, sp, err, same[domain.Publication])
 }
 
 // Publication returns one library record.
@@ -638,6 +647,9 @@ func (c *Catalog) Publication(ctx context.Context, slug string) (PublicationDeta
 	p, err := c.s.Publications().BySlug(ctx, slug, pub)
 	if err != nil {
 		return PublicationDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &p); err != nil {
+		return PublicationDetail{}, err
 	}
 	rels, err := c.relations(ctx, ref(domain.KindPublication, p.ID), nil, domain.RelAbout)
 	if err != nil {
@@ -662,7 +674,7 @@ var mediaFacets = []string{store.FieldType, store.FieldKind}
 // Media lists media assets.
 func (c *Catalog) Media(ctx context.Context, p ListParams) (List[MediaCard], error) {
 	sp, err := c.s.Media().List(ctx, query(p, mediaFacets...))
-	return page(sp, err, func(items []domain.MediaAsset) ([]MediaCard, error) { return c.mediaCards(ctx, items) })
+	return page(ctx, c, sp, err, func(items []domain.MediaAsset) ([]MediaCard, error) { return c.mediaCards(ctx, items) })
 }
 
 func (c *Catalog) mediaCards(ctx context.Context, items []domain.MediaAsset) ([]MediaCard, error) {
@@ -726,7 +738,7 @@ func (c *Catalog) MediaItem(ctx context.Context, slug string) (MediaCard, error)
 // Notations lists scores.
 func (c *Catalog) Notations(ctx context.Context, p ListParams) (List[NotationCard], error) {
 	sp, err := c.s.Notations().List(ctx, query(p, store.FieldHava))
-	return page(sp, err, func(items []domain.Notation) ([]NotationCard, error) { return c.notationCards(ctx, items) })
+	return page(ctx, c, sp, err, func(items []domain.Notation) ([]NotationCard, error) { return c.notationCards(ctx, items) })
 }
 
 func (c *Catalog) notationCards(ctx context.Context, items []domain.Notation) ([]NotationCard, error) {
@@ -753,7 +765,7 @@ func (c *Catalog) Places(ctx context.Context, p ListParams) (List[PlaceCard], er
 		return List[PlaceCard]{}, err
 	}
 	sp, err := c.s.Places().List(ctx, query(p, store.FieldLevel, store.FieldParent))
-	return page(sp, err, func(items []domain.Place) ([]PlaceCard, error) {
+	return page(ctx, c, sp, err, func(items []domain.Place) ([]PlaceCard, error) {
 		out := make([]PlaceCard, len(items))
 		for i, x := range items {
 			out[i] = PlaceCard{Place: x, Chain: chain(places, &items[i].ID)}
@@ -767,6 +779,9 @@ func (c *Catalog) Place(ctx context.Context, slug string) (PlaceDetail, error) {
 	p, err := c.s.Places().BySlug(ctx, slug, pub)
 	if err != nil {
 		return PlaceDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &p); err != nil {
+		return PlaceDetail{}, err
 	}
 	places, err := c.places(ctx)
 	if err != nil {
@@ -796,7 +811,7 @@ func (c *Catalog) Place(ctx context.Context, slug string) (PlaceDetail, error) {
 // Archive lists archive records.
 func (c *Catalog) Archive(ctx context.Context, p ListParams) (List[domain.ArchiveItem], error) {
 	sp, err := c.s.Archive().List(ctx, query(p, store.FieldType))
-	return page(sp, err, same[domain.ArchiveItem])
+	return page(ctx, c, sp, err, same[domain.ArchiveItem])
 }
 
 // ArchiveItem returns one archive record with prev/next.
@@ -804,6 +819,9 @@ func (c *Catalog) ArchiveItem(ctx context.Context, slug string) (ArchiveDetail, 
 	a, err := c.s.Archive().BySlug(ctx, slug, pub)
 	if err != nil {
 		return ArchiveDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &a); err != nil {
+		return ArchiveDetail{}, err
 	}
 	prev, next, err := c.s.Archive().Neighbours(ctx, slug, pub)
 	if err != nil {
@@ -816,7 +834,7 @@ func (c *Catalog) ArchiveItem(ctx context.Context, slug string) (ArchiveDetail, 
 // Lessons lists lessons.
 func (c *Catalog) Lessons(ctx context.Context, p ListParams) (List[domain.Lesson], error) {
 	sp, err := c.s.Lessons().List(ctx, query(p, store.FieldCategory))
-	return page(sp, err, same[domain.Lesson])
+	return page(ctx, c, sp, err, same[domain.Lesson])
 }
 
 // Lesson returns one lesson.
@@ -828,7 +846,7 @@ func (c *Catalog) Lesson(ctx context.Context, slug string) (domain.Lesson, error
 // News lists news, newest first.
 func (c *Catalog) News(ctx context.Context, p ListParams) (List[domain.News], error) {
 	sp, err := c.s.News().List(ctx, query(p, store.FieldCategory))
-	return page(sp, err, same[domain.News])
+	return page(ctx, c, sp, err, same[domain.News])
 }
 
 // otherNewsCount is how many other news items a news page shows.
@@ -839,6 +857,9 @@ func (c *Catalog) NewsItem(ctx context.Context, slug string) (NewsDetail, error)
 	n, err := c.s.News().BySlug(ctx, slug, pub)
 	if err != nil {
 		return NewsDetail{}, mapErr(err)
+	}
+	if err := withPicture(ctx, c, &n); err != nil {
+		return NewsDetail{}, err
 	}
 	prev, next, err := c.s.News().Neighbours(ctx, slug, pub)
 	if err != nil {
@@ -865,6 +886,9 @@ func (c *Catalog) Page(ctx context.Context, slug string) (PageDetail, error) {
 	if err != nil {
 		return PageDetail{}, mapErr(err)
 	}
+	if err := withPicture(ctx, c, &p); err != nil {
+		return PageDetail{}, err
+	}
 	rich, err := c.richView(ctx, p.Rich)
 	return PageDetail{Page: p, RichView: rich}, err
 }
@@ -878,23 +902,26 @@ func (c *Catalog) Source(ctx context.Context, id string) (domain.Source, error) 
 // Glossary lists dictionary terms.
 func (c *Catalog) Glossary(ctx context.Context, p ListParams) (List[domain.GlossaryTerm], error) {
 	sp, err := c.s.Glossary().List(ctx, query(p, store.FieldLetter))
-	return page(sp, err, same[domain.GlossaryTerm])
+	return page(ctx, c, sp, err, same[domain.GlossaryTerm])
 }
 
 // Images lists the licensed Wikimedia pictures.
 func (c *Catalog) Images(ctx context.Context, p ListParams) (List[domain.Image], error) {
 	sp, err := c.s.Images().List(ctx, query(p))
-	return page(sp, err, same[domain.Image])
+	return page(ctx, c, sp, err, same[domain.Image])
 }
 
 // Instruments lists the instrument catalogue.
 func (c *Catalog) Instruments(ctx context.Context, p ListParams) (List[domain.Instrument], error) {
 	sp, err := c.s.Instruments().List(ctx, query(p))
-	return page(sp, err, same[domain.Instrument])
+	return page(ctx, c, sp, err, same[domain.Instrument])
 }
 
 // Instrument returns one instrument.
 func (c *Catalog) Instrument(ctx context.Context, slug string) (domain.Instrument, error) {
 	i, err := c.s.Instruments().BySlug(ctx, slug, pub)
-	return i, mapErr(err)
+	if err != nil {
+		return i, mapErr(err)
+	}
+	return i, withPicture(ctx, c, &i)
 }

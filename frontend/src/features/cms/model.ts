@@ -60,33 +60,33 @@ export const READONLY_FIELDS = new Set(['id', 'updatedAt', 'isDraft', 'isSample'
 // field of the domain type is missing here.
 export const NEW_FIELDS: Record<Kind, Record<string, unknown>> = {
   ashiq: {
-    slug: '', displayName: '', name: '', letter: '', altNames: [], role: '', period: '', placeId: null, genres: [],
+    slug: '', image: null, displayName: '', name: '', letter: '', altNames: [], role: '', period: '', placeId: null, genres: [],
     glyph: '', birthYear: null, deathYear: null, bio: null, portrait: null,
   },
   hava: {
-    slug: '', name: '', altNames: [], group: '', features: [], durationSec: null, mode: null, meter: null, origin: null,
+    slug: '', image: null, name: '', altNames: [], group: '', features: [], durationSec: null, mode: null, meter: null, origin: null,
     description: null, tuning: null, poemForm: null, region: null,
   },
   poem: {
     slug: '', title: '', genre: '', topic: null, isEpic: false, chapters: [],
     text: { original: null, transcription: null, normalized: null, published: null, variants: [] },
   },
-  publication: { slug: '', title: '', type: '', authors: [], year: null, field: null, abstract: null, meta: {} },
+  publication: { slug: '', image: null, title: '', type: '', authors: [], year: null, field: null, abstract: null, meta: {} },
   media: {
     slug: '', title: '', type: '', kind: '', durationSec: null, recordedAt: null, transcript: null, license: null,
     licenseUrl: null, author: null, sourceUrl: null,
   },
   notation: { slug: '', title: '', havaId: '', note: null },
   place: {
-    slug: '', name: '', historicalName: null, modernName: null, altNames: [], level: '', parentId: null, mapX: null,
+    slug: '', image: null, name: '', historicalName: null, modernName: null, altNames: [], level: '', parentId: null, mapX: null,
     mapY: null, lat: null, lon: null,
   },
   source: { slug: '', title: '', type: null, citation: null, url: null },
-  news: { slug: '', title: '', category: '', date: null, lead: '', body: null },
-  lesson: { slug: '', title: '', category: '', level: '', steps: [] },
-  archive: { slug: '', title: '', type: '', glyph: '', description: null, date: null },
-  page: { slug: '', section: '', title: '', order: 0, lead: null, body: null, facts: [], lists: [] },
-  instrument: { slug: '', name: '', altNames: [], tradition: null, strings: null, frets: null, parts: [], images: [] },
+  news: { slug: '', image: null, title: '', category: '', date: null, lead: '', body: null },
+  lesson: { slug: '', image: null, title: '', category: '', level: '', steps: [] },
+  archive: { slug: '', image: null, title: '', type: '', glyph: '', description: null, date: null },
+  page: { slug: '', image: null, section: '', title: '', order: 0, lead: null, body: null, facts: [], lists: [] },
+  instrument: { slug: '', image: null, name: '', altNames: [], tradition: null, strings: null, frets: null, parts: [], images: [] },
   glossary: { slug: '', term: '', definition: null },
 };
 
@@ -120,7 +120,7 @@ export const REFS: Partial<Record<Kind, Record<string, Kind>>> = {
 };
 
 /** What the server works out by itself. */
-export const DERIVED: Partial<Record<Kind, readonly string[]>> = { ashiq: ['letter', 'glyph'] };
+export const DERIVED: Partial<Record<Kind, readonly string[]>> = { ashiq: ['letter', 'glyph', 'portrait'], instrument: ['images'] };
 
 /** Details of a publication (free keys in the data; these are offered). */
 export const PUB_META = ['journal', 'publisher', 'place', 'volume', 'pages', 'doi', 'isbn', 'language', 'url'] as const;

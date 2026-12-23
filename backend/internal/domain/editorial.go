@@ -63,6 +63,43 @@ var AllRights = []Rights{
 // views carry it as "rich".
 type RichDocs map[string]json.RawMessage
 
+// Point is a place on a picture, in percent of its width and height.
+type Point struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+}
+
+// Crop is the part of a picture that is shown, in percent.
+type Crop struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
+}
+
+// ItemImage is the main picture of an item as the editors keep it.
+type ItemImage struct {
+	MediaID string `json:"mediaId"`
+	Alt     string `json:"alt"`
+	Caption string `json:"caption"`
+	Focus   *Point `json:"focus,omitempty"` // stays in view wherever the frame cuts
+	Crop    *Crop  `json:"crop,omitempty"`
+}
+
+// Picture is ItemImage for the site: with files, author and licence. Only an
+// open, published picture gets there.
+type Picture struct {
+	Srcs       []ImageSrc `json:"srcs"`
+	Alt        string     `json:"alt"`
+	Caption    string     `json:"caption"`
+	Focus      *Point     `json:"focus,omitempty"`
+	Crop       *Crop      `json:"crop,omitempty"`
+	Author     *string    `json:"author"`
+	License    *string    `json:"license"`
+	LicenseURL *string    `json:"licenseUrl"`
+	SourceURL  *string    `json:"sourceUrl"`
+}
+
 // Editorial is the envelope every content item carries.
 type Editorial struct {
 	Workflow     Workflow     `json:"-"`
@@ -72,7 +109,9 @@ type Editorial struct {
 	EditorNote   *string      `json:"-"`
 	Unknown      []string     `json:"-"` // dates marked «naməlum»
 	Rich         RichDocs     `json:"-"` // formatted versions of long texts
-	Rev          int64        `json:"-"` // number of this state, +1 with every write
+	Image        *ItemImage   `json:"-"`
+	Picture      *Picture     `json:"image,omitempty"` // Image for the site, set by the service
+	Rev          int64        `json:"-"`               // number of this state, +1 with every write
 	IsSample     bool         `json:"isSample"`
 	UpdatedAt    time.Time    `json:"updatedAt"`
 	// IsDraft is set by the stores on read for an unpublished item. Only the
@@ -80,6 +119,9 @@ type Editorial struct {
 	// «Yoxlanılır»); production never sees them.
 	IsDraft bool `json:"isDraft,omitempty"`
 }
+
+// Envelope gives access to the envelope of any content type.
+func (e *Editorial) Envelope() *Editorial { return e }
 
 // MarkDraft sets IsDraft from the workflow. Stores call it on read.
 func (e *Editorial) MarkDraft() { e.IsDraft = e.Workflow != WfPublished }

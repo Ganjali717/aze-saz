@@ -1,3 +1,4 @@
+import { PagePicture } from '../components/ui/Picture';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
@@ -46,6 +47,7 @@ export function PlacePage() {
           </PageHead>
           <div className="wrap prof">
             <div className="prof-main">
+              <PagePicture of={p.image} />
               <h2>{t('place.ashiqs')}</h2>
               {p.ashiqs.length === 0 ? (
                 <p className="muted">{t('place.noAshiqs')}</p>

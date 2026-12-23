@@ -1,3 +1,4 @@
+import { PagePicture } from '../../components/ui/Picture';
 import { Link } from 'react-router-dom';
 import type { HavaDetail } from '../../api/types';
 import { paths } from '../../app/paths';
@@ -62,6 +63,7 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
         </div>
       </PageHead>
       <div className="wrap section-pad--top">
+              <PagePicture of={hava.image} />
         <Tabs
           tabs={[
             { id: 'pasport', label: t('hava.tab.passport') },

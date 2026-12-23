@@ -1,3 +1,4 @@
+import { PagePicture } from '../components/ui/Picture';
 import { RichText } from '../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -32,9 +33,13 @@ export function ArchiveItemPage() {
           </PageHead>
           <div className="wrap prof">
             <div className="prof-main">
-              <div className="archive-art art-parch pattern" aria-hidden="true">
+              {a.image ? (
+                <PagePicture of={a.image} />
+              ) : (
+                <div className="archive-art art-parch pattern" aria-hidden="true">
                 <span className="glyph">{a.glyph}</span>
               </div>
+              )}
               {a.description ? <RichText of={a} field="description" plain={a.description} /> : <Pending>{t('archive.descriptionPending')}</Pending>}
               <PrevNext prev={a.prev} next={a.next} to={paths.archiveItem} label={t('archive.prevNext')} />
             </div>

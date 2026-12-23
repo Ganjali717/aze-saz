@@ -1,3 +1,4 @@
+import { PagePicture } from '../components/ui/Picture';
 import { RichText } from '../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
@@ -34,6 +35,7 @@ export function PublicationPage() {
           </PageHead>
           <div className="wrap prof">
             <div className="prof-main">
+              <PagePicture of={p.image} />
               <h2>{t('library.abstract')}</h2>
               {p.abstract ? <RichText of={p} field="abstract" plain={p.abstract} /> : <Pending>{t('library.abstractPending')}</Pending>}
               <h2 className="h-gap">{t('profile.tab.sources')}</h2>

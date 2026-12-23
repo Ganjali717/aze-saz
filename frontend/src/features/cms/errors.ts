@@ -76,6 +76,7 @@ const RULES: readonly Rule[] = [
   [/^([\w.]+): true or false/, 'cms.err.bool', field],
   [/^([\w.]+): this type has no/, 'cms.err.noField', field],
   [/^unknown editor/, 'cms.err.editor'],
+  [/^image: only/, 'cms.err.image'],
   [/^comment: 1–(\d+)/, 'cms.err.comment', count],
   [/^plan: only/, 'cms.err.planState'],
   [/^plan: a time/, 'cms.err.planTime'],

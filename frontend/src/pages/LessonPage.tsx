@@ -1,3 +1,4 @@
+import { PagePicture } from '../components/ui/Picture';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
@@ -29,6 +30,7 @@ export function LessonPage() {
             </p>
           </PageHead>
           <div className="wrap section-pad">
+              <PagePicture of={l.image} />
             <h2>{t('lessons.steps')}</h2>
             {l.steps.length === 0 ? (
               <p className="muted">{t('profile.emptyTab')}</p>

@@ -399,15 +399,23 @@ func likeWords(folded string) []string {
 	return out
 }
 
-// withRich adds the documents to an item's fields, where the CMS edits them.
-func withRich(raw []byte, docs domain.RichDocs) ([]byte, error) {
+// withEnvelope adds the formatted texts and the picture to an item's fields,
+// where the CMS edits them.
+func withEnvelope(kind domain.Kind, raw []byte, ed domain.Editorial) ([]byte, error) {
 	var m map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &m); err != nil {
 		return nil, err
 	}
 	var err error
-	if m["rich"], err = json.Marshal(docs); err != nil {
-		return nil, err
+	if len(ed.Rich) > 0 {
+		if m["rich"], err = json.Marshal(ed.Rich); err != nil {
+			return nil, err
+		}
+	}
+	if cms.HasImage(kind) {
+		if m["image"], err = json.Marshal(ed.Image); err != nil {
+			return nil, err
+		}
 	}
 	return json.Marshal(m)
 }
@@ -425,10 +433,8 @@ func (c *CMS) Get(ctx context.Context, kind domain.Kind, id string) (cms.ItemDoc
 	if err != nil {
 		return cms.ItemDoc{}, err
 	}
-	if len(ed.Rich) > 0 {
-		if raw, err = withRich(raw, ed.Rich); err != nil {
-			return cms.ItemDoc{}, err
-		}
+	if raw, err = withEnvelope(kind, raw, ed); err != nil {
+		return cms.ItemDoc{}, err
 	}
 	ref := domain.Ref{Kind: kind, ID: id}
 	from, err := c.store.Relations(ctx, store.RelationQuery{From: &ref})
@@ -472,12 +478,13 @@ func (c *CMS) save(ctx context.Context, doc cms.ItemDoc, create, dry bool) error
 	ed := domain.Editorial{Workflow: doc.Workflow, SourceStatus: doc.Editorial.SourceStatus, Rights: doc.Editorial.Rights,
 		SourceIDs: nonNil(doc.Editorial.SourceIDs), EditorNote: doc.Editorial.EditorNote, IsSample: doc.Editorial.IsSample, Unknown: doc.Editorial.Unknown, UpdatedAt: doc.UpdatedAt}
 	var long struct {
-		Rich domain.RichDocs `json:"rich"`
+		Rich  domain.RichDocs   `json:"rich"`
+		Image *domain.ItemImage `json:"image"`
 	}
 	if err := json.Unmarshal(doc.Fields, &long); err != nil {
 		return cms.ValidationError{Msg: "fields do not match the item type"}
 	}
-	ed.Rich = long.Rich
+	ed.Rich, ed.Image = long.Rich, long.Image
 	d, err := k.decode(doc.Fields, ed)
 	if err != nil {
 		return err

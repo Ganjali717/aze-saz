@@ -11,6 +11,20 @@ export interface Editorial {
   // Only in development and staging, for unpublished (imported) records.
   isDraft?: boolean;
   updatedAt: string;
+  /** The main picture; absent when there is none for this visitor. */
+  image?: Picture;
+}
+
+export interface Picture {
+  srcs: { url: string; mime: string; width: number }[];
+  alt: string;
+  caption: string;
+  focus?: { x: number; y: number };
+  crop?: { x: number; y: number; w: number; h: number };
+  author: string | null;
+  license: string | null;
+  licenseUrl: string | null;
+  sourceUrl: string | null;
 }
 
 export interface PlaceRef {

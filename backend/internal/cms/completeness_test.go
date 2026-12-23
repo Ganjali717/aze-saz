@@ -23,19 +23,19 @@ func TestRulesPerKind(t *testing.T) {
 		recommended string
 		percent     int
 	}{
-		domain.KindAshiq:       {m{"displayName": "Aşıq A"}, ok, "role period placeId genres birthYear bio portrait", 30},
+		domain.KindAshiq:       {m{"displayName": "Aşıq A"}, ok, "role period placeId genres birthYear bio image", 30},
 		domain.KindHava:        {m{"name": "A"}, ok, "group mode meter origin description tuning poemForm region", 27},
 		domain.KindPoem:        {m{"title": "A", "text": m{"original": "x", "variants": []any{}}}, author, "genre topic", 71},
 		domain.KindPublication: {m{"title": "A", "type": "kitab", "authors": []any{"B"}}, ok, "year field abstract", 62},
 		domain.KindMedia:       {m{"title": "A"}, file, "type author license recordedAt", 50},
 		domain.KindNotation:    {m{"title": "A", "havaId": "hava-a"}, ok, "note", 80},
-		domain.KindPlace:       {m{"name": "A", "level": "kend", "lat": 40.1, "lon": 45.2}, ok, "parentId", 85},
+		domain.KindPlace:       {m{"name": "A", "level": "kend", "lat": 40.1, "lon": 45.2}, ok, "parentId image", 75},
 		domain.KindSource:      {m{"title": "A"}, noSource, "type citation", 50},
-		domain.KindNews:        {m{"title": "A", "date": "2026-12-23", "body": "B"}, ok, "category lead", 71},
+		domain.KindNews:        {m{"title": "A", "date": "2026-12-23", "body": "B"}, ok, "category lead image", 62},
 		domain.KindLesson:      {m{"title": "A", "steps": []any{"1"}}, ok, "category level", 66},
 		domain.KindArchive:     {m{"title": "A"}, ok, "type description date", 50},
 		domain.KindPage:        {m{"title": "A"}, noSource, "lead body", 50},
-		domain.KindInstrument:  {m{"name": "Saz"}, ok, "tradition strings frets parts images", 37},
+		domain.KindInstrument:  {m{"name": "Saz"}, ok, "tradition strings frets parts image", 37},
 		domain.KindGlossary:    {m{"term": "A", "definition": "B"}, ok, "", 100},
 	}
 	for _, k := range cms.EditableKinds {
