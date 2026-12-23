@@ -151,6 +151,8 @@ type Service struct {
 	content   Content
 	inbox     Inbox
 	views     Views    // nil: no saved views
+	team      Teamwork // nil: no comments, presence and plans
+	here      presence
 	hist      History  // nil: no versions, delete is final (M3)
 	seo       SEOStore // nil: no SEO overrides and redirects
 	redirects *redirectCache

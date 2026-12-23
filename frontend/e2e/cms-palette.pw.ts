@@ -13,6 +13,7 @@ async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
     const p = url.pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: session });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p.endsWith('/team')) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p === '/cms/items') return route.fulfill({ json: { items: found, nextCursor: null, counts: { ashiq: 1, poem: 1, hava: 1 } } });
     if (p === '/cms/search') {

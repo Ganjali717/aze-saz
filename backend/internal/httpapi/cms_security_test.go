@@ -57,6 +57,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetHistory(e.repo)
 	e.svc.SetSEOStore(e.repo)
 	e.svc.SetViews(e.repo)
+	e.svc.SetTeamwork(e.repo)
 	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
@@ -239,6 +240,10 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/uploads/{id}":                           "/cms/uploads/00000000-0000-4000-8000-000000000099",
 		"/cms/uploads/{id}/parts":                     "/cms/uploads/00000000-0000-4000-8000-000000000099/parts",
 		"/cms/uploads/{id}/complete":                  "/cms/uploads/00000000-0000-4000-8000-000000000099/complete",
+		"/cms/items/{kind}/{id}/team":                 "/cms/items/ashiq/ashiq-x/team",
+		"/cms/items/{kind}/{id}/comments":             "/cms/items/ashiq/ashiq-x/comments",
+		"/cms/items/{kind}/{id}/plan":                 "/cms/items/ashiq/ashiq-x/plan",
+		"/cms/comments/{id}":                          "/cms/comments/00000000-0000-4000-8000-000000000099",
 		"/cms/views/{id}":                             "/cms/views/00000000-0000-4000-8000-000000000099",
 	}
 	// What each route needs; "" = any signed-in editor.
@@ -274,6 +279,12 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"POST /cms/bulk":                                   "", // per item: TestBulkRights
 		"GET /cms/export":                                  cms.ActRead,
 		"POST /cms/import":                                 "", // per row: TestImportCSV
+		"GET /cms/items/{kind}/{id}/team":                  cms.ActRead,
+		"POST /cms/items/{kind}/{id}/comments":             cms.ActRead,
+		"PUT /cms/items/{kind}/{id}/plan":                  cms.ActPublish,
+		"PUT /cms/comments/{id}":                           cms.ActRead,
+		"DELETE /cms/comments/{id}":                        cms.ActRead, // whose: TestComments
+		"GET /cms/mentions":                                cms.ActRead,
 		"GET /cms/views":                                   cms.ActRead,
 		"POST /cms/views":                                  cms.ActRead,
 		"DELETE /cms/views/{id}":                           cms.ActRead,

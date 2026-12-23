@@ -184,3 +184,53 @@ for (const width of [1024, 768, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`comments and planned publishing ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await stub(page);
+    await page.route('**/api/v1/cms/items/news/news-numune', (route) => route.fulfill({ json: { ...newsDoc, workflow: 'approved', nextStates: ['published', 'draft'] } }));
+    const sent: unknown[] = [];
+    await page.route('**/news-numune/{comments,plan}', (route) => {
+      sent.push(route.request().postDataJSON());
+      return route.fulfill({ status: 204 });
+    });
+    await page.goto('/cms/material/news/news-numune');
+    await expect(page.getByText('Ramil H. də buradadır')).toBeVisible();
+
+    // About the selected words, to a colleague by name.
+    const team = page.getByRole('region', { name: 'Şərhlər' });
+    await expect(team.getByText('Köhnə şərh')).toHaveCount(0);
+    await page.getByRole('textbox', { name: 'Başlıq' }).focus();
+    await page.keyboard.press('Control+a');
+    await expect(team.locator('.about')).toContainText('Başlıq');
+    await expect(team.locator('.about i')).toHaveText('«Nümunə xəbər»');
+    const write = team.getByRole('textbox', { name: 'Yeni şərh' });
+    await write.pressSequentially('Dəyişək? @ra');
+    await team.getByRole('button', { name: '@ramil.h' }).click();
+    await expect(write).toHaveValue('Dəyişək? @ramil.h ');
+    await team.getByRole('button', { name: 'Göndər' }).click();
+    await expect(write).toHaveValue('');
+    expect(sent.at(-1)).toEqual({ body: 'Dəyişək? @ramil.h ', field: 'title', quote: 'Nümunə xəbər' });
+    // From the comment to its place.
+    await team.getByRole('button', { name: /^Mətn/ }).click();
+    await expect(page.getByRole('textbox', { name: 'Mətn', exact: true })).toBeFocused();
+
+    const plan = page.getByRole('region', { name: 'Dərc vaxtı' });
+    await plan.getByLabel('Dərc vaxtı').fill('2027-01-05T09:30');
+    await plan.getByRole('button', { name: 'Vaxta görə dərc et' }).click();
+    await expect.poll(() => sent.at(-1)).toEqual({ at: new Date('2027-01-05T09:30').toISOString() });
+    await axe(page);
+    await plan.scrollIntoViewIfNeeded();
+    await shot(page, `c3-derc-vaxti-${String(width)}`);
+    await team.scrollIntoViewIfNeeded();
+    await shot(page, `c3-serhler-${String(width)}`);
+  });
+}
+
+test('the board shows who called me, and leads there', async ({ page }) => {
+  await stub(page);
+  await page.goto('/cms/panel');
+  await page.getByRole('region', { name: 'Sizi çağırıblar' }).getByRole('link', { name: /mənbə hanı/ }).click();
+  await expect(page).toHaveURL(/material\/news\/news-numune$/);
+});

@@ -79,6 +79,7 @@ export interface ItemDoc {
   nextStates: Workflow[] | null;
   readiness?: Readiness;
   seo?: Seo | null;
+  work?: { assignee: Person | null; tags: string[] } | null;
 }
 
 export interface Seo {
@@ -86,6 +87,28 @@ export interface Seo {
   description: string | null;
   ogImage: string | null;
   noindex: boolean;
+}
+
+/** A comment of an editor on an item. */
+export interface Note {
+  id: string;
+  parentId: string | null;
+  authorId: string;
+  authorEmail: string;
+  field: string;
+  quote: string;
+  body: string;
+  resolvedAt: string | null;
+  createdAt: string;
+  kind?: string;
+  itemId?: string;
+}
+
+export interface ItemTeam {
+  comments: Note[];
+  /** The other editors who have the item open now. */
+  here: string[];
+  plan: { at: string; email: string } | null;
 }
 
 export interface AuditEntry {
@@ -178,6 +201,8 @@ export const cmsKeys = {
   versions: (kind: string, id: string) => ['cms', 'versions', kind, id] as const,
   version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
   uploads: ['cms', 'uploads'] as const,
+  team: (kind: string, id: string) => ['cms', 'team', kind, id] as const,
+  mentions: ['cms', 'mentions'] as const,
   trash: ['cms', 'trash'] as const,
   redirects: ['cms', 'redirects'] as const,
   siteSettings: ['cms', 'settings', 'site'] as const,

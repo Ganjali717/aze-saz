@@ -19,11 +19,21 @@ const answers: Record<string, unknown> = {
   session,
   'items/news/news-numune': newsDoc,
   'items/news/news-numune/preview': { ...newsDoc.fields, ...newsDoc.editorial, id: 'news-numune', updatedAt: newsDoc.updatedAt, isDraft: true, prev: null, next: null, other: [] },
+  'items/news/news-numune/team': {
+    comments: [
+      { id: 'c1', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: 'body', quote: 'Mətn', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' },
+      { id: 'c2', parentId: 'c1', authorId: 'u1', authorEmail: 'redaktor@example.az', field: '', quote: '', body: 'Bu gün əlavə edirəm.', resolvedAt: null, createdAt: '2026-12-22T09:10:00Z' },
+      { id: 'c3', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: 'Köhnə şərh', resolvedAt: '2026-12-22T10:10:00Z', createdAt: '2026-12-21T08:10:00Z' },
+    ],
+    here: ['ramil.h@example.az'],
+    plan: null,
+  },
+  mentions: { items: [{ id: 'c1', kind: 'news', itemId: 'news-numune', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' }] },
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
   items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
   'items/media/media-1': { ...newsDoc, kind: 'media', id: 'media-1', fields: { title: 'Nümunə foto' } },
   'items/source/source-1': { ...newsDoc, kind: 'source', id: 'source-1', fields: { title: 'Nümunə kitab' } },
-  editors: { editors: [], tags: [] },
+  editors: { editors: [{ id: 'u1', email: 'redaktor@example.az' }, { id: 'u2', email: 'ramil.h@example.az' }], tags: [] },
   users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
   audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
   trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: at }] },
@@ -47,6 +57,7 @@ export async function stub(page: Page) {
       return;
     }
     const key = Object.keys(answers).find((k) => p === k) ?? Object.keys(answers).find((k) => p.startsWith(`${k}/`));
+    if (p.endsWith('/team') && !(p in answers)) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }
