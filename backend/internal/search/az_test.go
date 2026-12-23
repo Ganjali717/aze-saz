@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync"
 	"testing"
 )
 
@@ -96,4 +97,22 @@ func TestAlphabet(t *testing.T) {
 			t.Errorf("%s must sort before %s", Alphabet[i-1], Alphabet[i])
 		}
 	}
+}
+
+// Requests fold and lower texts at the same time (run with -race).
+func TestCasesTogether(t *testing.T) {
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Go(func() {
+			for range 200 {
+				if got := Lower("AŞIQ ƏLƏSGƏR İsa"); got != "aşıq ələsgər isa" {
+					t.Errorf("Lower = %q", got)
+				}
+				if got := Upper("ilham"); got != "İLHAM" {
+					t.Errorf("Upper = %q", got)
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
