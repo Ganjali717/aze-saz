@@ -191,8 +191,11 @@ log "release $SHA, api $API_DIGEST"
 compose "$REL" "$NEW" config -q || die "compose config invalid (secrets files present?)"
 compose "$REL" "$NEW" pull -q --policy missing || die "pull failed (GHCR packages public? Docker Hub rate limit?)"
 
-# Edge: prod deploy always applies its Caddyfile; staging only starts Caddy if absent.
-if [[ "$ENV" == prod || -z "$(edge "$REL" ps -q caddy 2>/dev/null)" ]]; then
+# Edge (one Caddy for both hosts): a prod deploy always applies its Caddyfile.
+# A staging deploy applies it while prod has never been deployed (so Caddyfile
+# changes from main reach staging), and otherwise only starts Caddy if absent —
+# once prod is live, a main commit must not change what prod is served with.
+if [[ "$ENV" == prod || ! -f /opt/goyce/deploy/prod/current || -z "$(edge "$REL" ps -q caddy 2>/dev/null)" ]]; then
   edge "$REL" up -d --pull missing || die "caddy did not start"
 fi
 
