@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Redaksiya — Ana səhifə qurucusu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f6f2ea}
+a{color:#8f2d2a;text-decoration:none}a:hover{color:#6e211f}
+.nav a{color:#c9c2b4}.nav a:hover{color:#fff}
+button,select,input{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height:960px;display:flex;flex-wrap:wrap;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#1b1916;background:#f6f2ea">
+
+<nav class="nav" aria-label="Əsas menyu" style="flex:1 1 248px;max-width:248px;min-width:220px;background:#16211f;padding:20px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:4px">
+<div style="display:flex;align-items:center;gap:10px;padding:4px 8px 20px"><div style="width:34px;height:34px;border-radius:50%;border:1.5px solid #d9b36a;display:flex;align-items:center;justify-content:center;color:#d9b36a;font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600">G</div><div><div style="font-weight:600;font-size:15px;color:#fff">Redaksiya</div><div style="font-size:12px;color:#a59d8e">Göyçə Aşıq Məktəbi</div></div></div>
+<a href="Main.dc.html" style="padding:10px 12px;border-radius:10px;font-size:14px">Panel</a>
+<a href="Materiallar.dc.html" style="padding:10px 12px;border-radius:10px;font-size:14px">Materiallar</a>
+<a href="Media.dc.html" style="padding:10px 12px;border-radius:10px;font-size:14px">Media kitabxanası</a>
+<a href="#" style="padding:10px 12px;border-radius:10px;font-size:14px;background:#24403b;color:#fff;font-weight:500;box-shadow:inset 3px 0 0 #d9b36a">Ana səhifə</a>
+<a href="#" style="padding:10px 12px;border-radius:10px;font-size:14px">Menyu və səhifələr</a>
+<a href="#" style="padding:10px 12px;border-radius:10px;font-size:14px">Müraciətlər</a>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<div><h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:600;font-size:36px">Ana səhifə</h1><p style="margin:4px 0 0;font-size:14px;color:#6a6257">Blokları sürükləyib sıralayın, gizlədin və ya redaktə edin. Dəyişikliklər «Dərc et»-ə qədər saytda görünmür.</p></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span style="font-size:13px;color:#a5762a">● 2 dərc olunmamış dəyişiklik</span><button style="height:40px;padding:0 14px;border:1px solid #e6dccb;border-radius:10px;background:#fff;font-size:14px">Önizləmə</button><button style="height:40px;padding:0 18px;border:0;border-radius:10px;background:#8f2d2a;color:#fff;font-size:14px;font-weight:600">Dərc et</button></div>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+<div style="flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:10px">
+
+<div style="background:#fff;border:2px solid #b88a3e;border-radius:12px">
+<div style="display:flex;align-items:center;gap:12px;padding:12px 14px"><span aria-hidden="true" style="color:#a59d8e;cursor:grab">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Giriş bloku (hero)</div><div style="font-size:12px;color:#6a6257">Başlıq, mətn, 2 düymə, şəkil</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked> Görünür</label><button aria-label="Bağla" style="width:32px;height:32px;border:1px solid #e6dccb;border-radius:8px;background:#fff">▴</button></div>
+<div style="border-top:1px solid #f0e9dc;padding:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">
+<label style="grid-column:span 2;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Başlıq<input value="Göyçə aşıq mühiti irsini kəşf edin" style="height:38px;border:1px solid #ddd2bd;border-radius:9px;padding:0 10px;font-size:14px"></label>
+<label style="grid-column:span 2;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Mətn<input value="Aşıqlar, havalar, şeirlər, elmi tədqiqatlar və arxiv materialları — mənbəli, axtarış edilə bilən vahid rəqəmsal məkanda." style="height:38px;border:1px solid #ddd2bd;border-radius:9px;padding:0 10px;font-size:14px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Düymə 1<input value="Aşıqları kəşf et → /ashiqlar" style="height:38px;border:1px solid #ddd2bd;border-radius:9px;padding:0 10px;font-size:14px"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500">Düymə 2<input value="Havaları dinlə → /havalar" style="height:38px;border:1px solid #ddd2bd;border-radius:9px;padding:0 10px;font-size:14px"></label>
+<div style="grid-column:span 2;display:flex;align-items:center;gap:12px;font-size:13px"><div style="width:64px;height:48px;border-radius:8px;background:#16211f;color:#d9b36a;display:flex;align-items:center;justify-content:center;font-size:11px">saz</div><button style="height:34px;padding:0 12px;border:1px solid #e6dccb;border-radius:8px;background:#fff">Şəkli dəyiş</button><span style="color:#6a6257">Kitabxanadan və ya yeni yükləmə</span></div>
+</div>
+</div>
+
+<div style="background:#fff;border:1px solid #ebe3d4;border-radius:12px;display:flex;align-items:center;gap:12px;padding:12px 14px"><span aria-hidden="true" style="color:#a59d8e">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Axtarış zolağı</div><div style="font-size:12px;color:#6a6257">Tez-tez axtarılanlar: Qoşma, Ustad, Müsahibə</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked> Görünür</label><button aria-label="Aç" style="width:32px;height:32px;border:1px solid #e6dccb;border-radius:8px;background:#fff">▾</button></div>
+
+<div style="background:#fff;border:1px solid #ebe3d4;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:center;gap:12px"><span aria-hidden="true" style="color:#a59d8e">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Seçilmiş aşıqlar</div><div style="font-size:12px;color:#6a6257">3 aşıq · sıranı sürükləyin</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked> Görünür</label></div>
+<div style="display:flex;flex-wrap:wrap;gap:8px;padding-left:28px;font-size:13px"><span style="display:inline-flex;align-items:center;gap:8px;border:1px solid #e6dccb;border-radius:8px;padding:5px 8px"><span style="width:22px;height:22px;border-radius:50%;background:#24403b;color:#d9b36a;display:inline-flex;align-items:center;justify-content:center;font-size:12px">Ə</span>Aşıq Ələsgər ✕</span><span style="display:inline-flex;align-items:center;gap:8px;border:1px solid #e6dccb;border-radius:8px;padding:5px 8px"><span style="width:22px;height:22px;border-radius:50%;background:#24403b;color:#d9b36a;display:inline-flex;align-items:center;justify-content:center;font-size:12px">A</span>Aşıq Alı ✕</span><span style="display:inline-flex;align-items:center;gap:8px;border:1px solid #e6dccb;border-radius:8px;padding:5px 8px"><span style="width:22px;height:22px;border-radius:50%;background:#24403b;color:#d9b36a;display:inline-flex;align-items:center;justify-content:center;font-size:12px">N</span>Nəcəf Daşkəndli ✕</span><button style="border:1px dashed #c9b993;border-radius:8px;padding:5px 10px;background:#fffbf3;font-size:13px">+ Aşıq seç</button></div>
+</div>
+
+<div style="background:#fff;border:1px solid #ebe3d4;border-radius:12px;display:flex;align-items:center;gap:12px;padding:12px 14px"><span aria-hidden="true" style="color:#a59d8e">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Günün havası</div><div style="font-size:12px;color:#6a6257">Göyçəgülü · hər gün avtomatik dəyişsin: bəli</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked> Görünür</label><button aria-label="Aç" style="width:32px;height:32px;border:1px solid #e6dccb;border-radius:8px;background:#fff">▾</button></div>
+
+<div style="background:#fff;border:1px solid #ebe3d4;border-radius:12px;display:flex;align-items:center;gap:12px;padding:12px 14px"><span aria-hidden="true" style="color:#a59d8e">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Son xəbərlər</div><div style="font-size:12px;color:#6a6257">Ən son 3 xəbər avtomatik</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" checked> Görünür</label><button aria-label="Aç" style="width:32px;height:32px;border:1px solid #e6dccb;border-radius:8px;background:#fff">▾</button></div>
+
+<div style="background:#faf7f1;border:1px solid #ebe3d4;border-radius:12px;display:flex;align-items:center;gap:12px;padding:12px 14px;color:#8a8273"><span aria-hidden="true">⋮⋮</span><div style="flex:1"><div style="font-weight:600;font-size:14px">Elan zolağı</div><div style="font-size:12px">Gizlidir</div></div><label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox"> Görünür</label></div>
+
+<button style="height:48px;border:2px dashed #d4c4a3;border-radius:12px;background:#fffbf3;font-size:14px;font-weight:500;color:#6e4f1c">+ Blok əlavə et — Arxivdən, Elmi irs, Mətn, Şəkil qalereyası, Video, Sitat</button>
+</div>
+
+<aside aria-label="Canlı önizləmə" style="flex:1 1 380px;min-width:0;background:#fff;border:1px solid #ebe3d4;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px"><b>Canlı önizləmə</b><div style="display:flex;border:1px solid #e6dccb;border-radius:8px;overflow:hidden"><button aria-pressed="true" style="height:30px;padding:0 10px;border:0;background:#16211f;color:#fff;font-size:12px">Kompüter</button><button aria-pressed="false" style="height:30px;padding:0 10px;border:0;background:#fff;font-size:12px">Telefon</button></div></div>
+<div style="border-radius:10px;overflow:hidden;border:1px solid #e6dccb">
+<div style="background:#16211f;color:#fff;padding:28px 22px;display:flex;gap:14px;align-items:center"><div style="flex:1"><div style="font-family:'Cormorant Garamond',serif;font-size:26px;line-height:1.1">Göyçə aşıq mühiti <i style="color:#d9b36a">irsini</i> kəşf edin</div><div style="font-size:11px;color:#c9c2b4;margin-top:8px;line-height:1.4">Aşıqlar, havalar, şeirlər və arxiv materialları…</div><div style="display:flex;gap:6px;margin-top:12px"><span style="background:#b88a3e;border-radius:999px;padding:5px 10px;font-size:10px">Aşıqları kəşf et</span><span style="border:1px solid #fff6;border-radius:999px;padding:5px 10px;font-size:10px">Havaları dinlə</span></div></div><div style="width:70px;height:110px;border-radius:40px 40px 10px 10px;background:#8b5a2b"></div></div>
+<div style="background:#fbf7ef;padding:12px 22px"><div style="height:28px;border-radius:999px;background:#fff;border:1px solid #e6dccb"></div></div>
+<div style="background:#fbf7ef;padding:6px 22px 18px"><div style="font-family:'Cormorant Garamond',serif;font-size:17px;margin-bottom:8px">Seçilmiş aşıqlar</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><div style="aspect-ratio:3 / 4;border-radius:8px;background:#24403b"></div><div style="aspect-ratio:3 / 4;border-radius:8px;background:#2f5650"></div><div style="aspect-ratio:3 / 4;border-radius:8px;background:#24403b"></div></div></div>
+<div style="background:#fff;padding:12px 22px;font-size:11px;color:#6a6257">Günün havası · Son xəbərlər …</div>
+</div>
+</aside>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

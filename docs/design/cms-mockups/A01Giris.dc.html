@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<title>Redaksiya — Giriş</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4efe6}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height:640px;font-family:Inter,'Segoe UI',Arial,sans-serif;color:#1b1916;background:#f4efe6">
+<div style="min-height:640px;display:flex;flex-wrap:wrap">
+<div style="flex:1 1 520px;background:#16211f;color:#fbf7ef;padding:64px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden">
+<div aria-hidden="true" style="position:absolute;inset:0;opacity:.07;background-image:radial-gradient(#d9b36a 1.2px,transparent 1.2px);background-size:26px 26px"></div>
+<div style="position:relative;display:flex;align-items:center;gap:12px"><span style="width:44px;height:44px;border-radius:50%;border:1.5px solid #d9b36a;display:flex;align-items:center;justify-content:center;color:#d9b36a;font-family:'Cormorant Garamond',serif;font-size:24px">G</span><b style="font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:600">Göyçə Aşıq Məktəbi</b></div>
+<div style="position:relative"><h1 style="margin:0;font-family:'Cormorant Garamond',serif;font-weight:500;font-size:64px;line-height:1">Redaksiya<br><i style="color:#d9b36a">iş masası</i></h1><p style="font-size:17px;color:#c9c2b4;max-width:420px;line-height:1.6">Aşıqlar, havalar, şeirlər və arxivlə işləmək üçün. Giriş yalnız dəvət olunmuş redaktorlar üçündür.</p></div>
+<div style="position:relative;font-size:13px;color:#a59d8e">Hesabları yalnız baş administrator yaradır.</div></div>
+<div style="flex:1 1 480px;background:#fbf7ef;display:flex;align-items:center;justify-content:center;padding:48px">
+<form style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;gap:8px"><span style="flex:1;height:5px;border-radius:3px;background:#b88a3e"></span><span style="flex:1;height:5px;border-radius:3px;background:#b88a3e"></span></div>
+<h2 style="margin:0;font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:600">Təsdiq kodu</h2>
+<p style="margin:0;font-size:14px;color:#6a6257">admin@… · Google Authenticator və ya Aegis tətbiqindəki 6 rəqəmli kodu yazın.</p>
+<div style="display:flex;gap:10px"><input aria-label="Rəqəm 1" value="4" style="width:52px;height:60px;border:1.5px solid #b88a3e;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"><input aria-label="Rəqəm 2" value="0" style="width:52px;height:60px;border:1.5px solid #b88a3e;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"><input aria-label="Rəqəm 3" value="1" style="width:52px;height:60px;border:1.5px solid #b88a3e;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"><input aria-label="Rəqəm 4" value="" style="width:52px;height:60px;border:1.5px solid #ddd2bd;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"><input aria-label="Rəqəm 5" value="" style="width:52px;height:60px;border:1.5px solid #ddd2bd;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"><input aria-label="Rəqəm 6" value="" style="width:52px;height:60px;border:1.5px solid #ddd2bd;border-radius:12px;text-align:center;font-size:24px;font-weight:600;background:#fff"></div>
+<button style="height:52px;border:0;border-radius:12px;background:#8f2d2a;color:#fff;font-size:16px;font-weight:600">Daxil ol</button>
+<div style="display:flex;justify-content:space-between;font-size:13px"><a href="#" style="color:#5a524a">← E-poçt və parol</a><span style="color:#6a6257">Kod 18 saniyəyə yenilənir</span></div>
+<div style="background:#f3ecdf;border-radius:12px;padding:12px 14px;font-size:13px;color:#3a352f">Telefonunuzu itirmisiniz? Baş administratora müraciət edin — 2FA yalnız o sıfırlaya bilər.</div>
+</form></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":640}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
