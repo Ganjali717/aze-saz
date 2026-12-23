@@ -11,8 +11,8 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
 
-// TestImageURLMayPointAtOurBucket: migration 00012. A mirrored picture keeps
-// the public bucket address; anything that is no http(s) address is refused.
+// TestImageURLMayPointAtOurBucket: migrations 00012 and 00013. A mirrored picture keeps
+// the public bucket address; anything that is no https address (http only for the dev store on localhost) is refused.
 // Rolling back must work with mirrored pictures in the table.
 func TestImageURLMayPointAtOurBucket(t *testing.T) {
 	ctx := context.Background()
@@ -25,7 +25,7 @@ func TestImageURLMayPointAtOurBucket(t *testing.T) {
 		}}})
 		return err
 	}
-	for _, bad := range []string{"", "research/images/a.webp", "javascript:alert(1)", "ftp://media.example/a.webp", "https://", "https://media.example/", "https://media.example/a b.webp"} {
+	for _, bad := range []string{"", "research/images/a.webp", "javascript:alert(1)", "ftp://media.example/a.webp", "http://media.example/a.webp", "http://localhost.example/a.webp", "http://localhost@evil.example/a.webp", "https://", "https://media.example/", "https://media.example/a b.webp"} {
 		if err := save(bad); err == nil || !strings.Contains(err.Error(), "images_url_check") {
 			t.Errorf("%q: %v", bad, err)
 		}

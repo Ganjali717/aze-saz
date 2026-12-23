@@ -658,4 +658,7 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Ошибка на одном файле не останавливает прогон. В сводке `mirrored`, `already`, `skipped` с причинами и `failed`; код выхода не 0, только если `failed` > 0. Повторный запуск берёт только незавершённое.
   - Без ffmpeg (образ `api`) команда сразу отвечает «run the command in media-worker».
   - Миграция 00012: `images.url` — любой абсолютный http(s)-адрес, чтобы картинка могла указывать на наш бакет.
-  - Четырёх файлов на Commons нет, они только в az.wikipedia: «Aşıq İdris.png», «Aşağı Qaranlıq rayonunda mənzərə.jpg», «Böyük Məzrə kəndində 881-ci ilə aid Alban xaçdaşı..jpg», «Göyçə mahalı və Kəlbəcər rayonunu birləşdirən Zod aşırımı..jpg». Они и давали 404, теперь это `skipped: not_on_commons`. [Dev, ждёт EM]: брать их через API az.wikipedia или скрыть.
+  - Файлы, которых нет на Commons, ищутся через API az.wikipedia (EM 23.12). Берётся только свободная лицензия (CC0, CC BY, CC BY-SA, PD) по `extmetadata`, проверка одна и та же для Commons и az.wikipedia. Поле `Copyrighted` не используется: в az.wikipedia оно `True` и у PD.
+  - Несвободная (`not_free`), ненайденная (`not_found`) или SVG без PNG: картинка уходит в архив и на сайте не показывается. Если следующий прогон сможет её взять, она вернётся черновиком.
+  - 23.12 проверено: четыре файла только из az.wikipedia имеют PD, остальные — CC или PD на Commons.
+  - Миграция 00013: `images.url` — только https; http разрешён лишь для localhost, это хранилище локального стека.

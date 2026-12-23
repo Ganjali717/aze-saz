@@ -59,7 +59,8 @@ func needFFmpeg() error {
 const (
 	skipNotOpen    = "not_open_or_no_licence"
 	skipNotCommons = "address_not_wikimedia"
-	skipMissing    = "not_on_commons"
+	skipMissing    = "not_found" // neither on Commons nor in az.wikipedia
+	skipNotFree    = "not_free"  // no CC or PD licence on the file page
 	skipNoRender   = "svg_without_png"
 	skipEditor     = "changed_by_editor"
 )
@@ -98,13 +99,18 @@ type imageMirror struct {
 	logger *slog.Logger
 	// editable is false for a picture the editors changed or deleted.
 	editable func(context.Context, domain.Image) (bool, error)
-	lookup   func(context.Context, []string) (map[string]media.CommonsImage, error)
-	fetch    func(ctx context.Context, url, path string) error
-	save     func(context.Context, domain.Image) error
+	// lookup asks Commons, lookupWiki az.wikipedia for what Commons lacks.
+	lookup     func(context.Context, []string) (map[string]media.CommonsImage, error)
+	lookupWiki func(context.Context, []string) (map[string]media.CommonsImage, error)
+	fetch      func(ctx context.Context, url, path string) error
+	save       func(context.Context, domain.Image) error
 }
 
 // run mirrors every picture it may. One picture's error is logged and
-// counted, the others go on.
+// counted, the others go on. A picture that is not free, or whose file is
+// gone, is archived: the site shows no broken or unlicensed picture. It
+// comes back as a draft when a later run may copy it. (Pictures are not
+// edited in the CMS, so nobody else archives them.)
 func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorReport {
 	var rep mirrorReport
 	fail := func(im domain.Image, err error) {
@@ -114,6 +120,16 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 	skip := func(im domain.Image, why string) {
 		rep.skip(why)
 		m.logger.Warn("research image skipped", "image", im.ID, "file", im.File, "reason", why)
+	}
+	hide := func(im domain.Image, why string) {
+		if im.Workflow != domain.WfArchived {
+			im.Workflow = domain.WfArchived
+			if err := m.save(ctx, im); err != nil {
+				fail(im, fmt.Errorf("hide picture (%s): %w", why, err))
+				return
+			}
+		}
+		skip(im, why)
 	}
 	var todo []domain.Image
 	for _, im := range images {
@@ -138,24 +154,10 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 			skip(im, skipEditor)
 			continue
 		}
-		// Copied by an earlier run that could not save the address.
-		key := researchImageKey(im.URL)
-		if _, err := m.store.Head(ctx, m.bucket, key); err == nil {
-			if err := m.saveAddress(ctx, im, key); err != nil {
-				fail(im, err)
-				continue
-			}
-			rep.Already++
-			continue
-		}
 		todo = append(todo, im)
 	}
 	for batch := range slices.Chunk(todo, 50) {
-		names := make([]string, len(batch))
-		for i, im := range batch {
-			names[i] = im.File
-		}
-		found, err := m.lookup(ctx, names)
+		found, err := m.find(ctx, batch)
 		if err != nil {
 			for _, im := range batch {
 				fail(im, err)
@@ -165,16 +167,30 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 		for _, im := range batch {
 			info, ok := found[im.File]
 			if !ok {
-				skip(im, skipMissing)
+				hide(im, skipMissing)
+				continue
+			}
+			if !info.Free() {
+				hide(im, skipNotFree)
 				continue
 			}
 			src, err := info.Source()
 			if err != nil {
-				skip(im, skipNoRender)
+				hide(im, skipNoRender)
 				continue
 			}
 			if !commonsHost(src) {
-				fail(im, errors.New("the Commons API named a host that is not allowed"))
+				fail(im, errors.New("the Wikimedia API named a host that is not allowed"))
+				continue
+			}
+			key := researchImageKey(im.URL)
+			// Copied by an earlier run that could not save the address.
+			if _, err := m.store.Head(ctx, m.bucket, key); err == nil {
+				if err := m.saveAddress(ctx, im, key); err != nil {
+					fail(im, err)
+					continue
+				}
+				rep.Already++
 				continue
 			}
 			select {
@@ -183,7 +199,6 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 				continue
 			case <-time.After(m.pause):
 			}
-			key := researchImageKey(im.URL)
 			if err := m.copy(ctx, src, key); err != nil {
 				fail(im, err)
 				continue
@@ -198,8 +213,34 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 	return rep
 }
 
+// find looks the files up on Commons, then the missing ones in az.wikipedia.
+func (m *imageMirror) find(ctx context.Context, images []domain.Image) (map[string]media.CommonsImage, error) {
+	names := make([]string, len(images))
+	for i, im := range images {
+		names[i] = im.File
+	}
+	found, err := m.lookup(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	local := slices.DeleteFunc(names, func(n string) bool { _, ok := found[n]; return ok })
+	if len(local) == 0 {
+		return found, nil
+	}
+	more, err := m.lookupWiki(ctx, local)
+	if err != nil {
+		return nil, fmt.Errorf("az.wikipedia: %w", err)
+	}
+	out := maps.Clone(found)
+	maps.Copy(out, more)
+	return out, nil
+}
+
 func (m *imageMirror) saveAddress(ctx context.Context, im domain.Image, key string) error {
 	im.URL = m.base + key
+	if im.Workflow == domain.WfArchived {
+		im.Workflow = domain.WfDraft // hidden by an earlier run
+	}
 	if err := m.save(ctx, im); err != nil {
 		return fmt.Errorf("save address: %w", err)
 	}
@@ -239,8 +280,8 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 			_, err := research.KeepEditorChanges(ctx, &d, look)
 			return len(d.Images) == 1, err
 		},
-		lookup: media.NewCommons().Images,
-		fetch:  download,
+		lookup: media.NewCommons().Images, lookupWiki: media.NewAzWikipedia().Images,
+		fetch: download,
 		save: func(ctx context.Context, im domain.Image) error {
 			_, err := postgres.Import(ctx, ms.content.Pool(), store.Dataset{Images: []domain.Image{im}})
 			return err
