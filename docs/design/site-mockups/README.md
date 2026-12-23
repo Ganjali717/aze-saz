@@ -22,3 +22,8 @@ Motif: **buta + rhombus**. The eight-pointed star is removed from all page desig
 | M01Asiqlar, M02Hava, M03Seir | Mobile (390 px) |
 
 Portraits without a photo use the coloured medallion (buta + initial + «portret yoxdur»). Names and numbers are placeholders.
+
+## Keep as is
+
+- **«Saz necə qurulub?»** (interactive saz with numbered parts, list on the left, dark info card) — the existing
+  component stays unchanged in the redesign (owner decision). Do not restyle or replace it; S12 shows it as a screenshot.
