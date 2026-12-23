@@ -253,6 +253,66 @@ jobs:
           export DATABASE_URL="postgres://goyce_app:${app_pw}@localhost:5432/${DB_NAME}?sslmode=disable"
           sh scripts/e2e-import.sh
 
+  # The CMS editor against the real API and PostgreSQL (EM 23.12, P0): every
+  # kind is created and saved in the browser (scripts/e2e-cms.sh).
+  e2e-cms:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    permissions:
+      contents: read
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          # Throwaway CI container on localhost: no superuser password to leak.
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - id: pw
+        working-directory: frontend
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npx vite build
+        working-directory: frontend
+      - name: Create and save every kind in the editor
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          POSTGRES_USER: postgres
+          DB_NAME: goyce_cms
+        run: |
+          migrator_pw="$(openssl rand -hex 24)"; app_pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$migrator_pw"; echo "::add-mask::$app_pw"
+          DB_MIGRATOR_PASSWORD="$migrator_pw" DB_APP_PASSWORD="$app_pw" sh scripts/postgres-init/01-roles.sh
+          export MIGRATE_DATABASE_URL="postgres://goyce_migrator:${migrator_pw}@localhost:5432/${DB_NAME}?sslmode=disable"
+          export DATABASE_URL="postgres://goyce_app:${app_pw}@localhost:5432/${DB_NAME}?sslmode=disable"
+          sh scripts/e2e-cms.sh
+
   frontend:
     runs-on: ubuntu-latest
     timeout-minutes: 5

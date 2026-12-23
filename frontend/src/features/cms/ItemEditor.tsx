@@ -7,18 +7,18 @@ import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel, useLabel } from './msg';
-import { useMeta } from '../../api/meta';
+import { useMeta, type Option } from '../../api/meta';
 import { cms, cmsKeys, type AuditEntry, type Editorial,
   type Seo, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Flow } from './Flow';
-import { LONG_FIELDS, READONLY_FIELDS, RELATION_TYPES, blank, canEdit } from './model';
+import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
-// workflow moves. A new item starts from the shape of an existing one.
+// workflow moves. A new item starts from the empty form of its kind.
 export function ItemEditor({ user, create = false }: { user: Principal; create?: boolean }) {
   const { t } = useI18n();
   const { kind = '', id = '' } = useParams();
@@ -28,16 +28,12 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
     queryKey: create ? ['cms', 'template', kind] : cmsKeys.item(kind, id),
     queryFn: async (): Promise<ItemDoc> => {
       if (!create) return cms<ItemDoc>('GET', `/cms/items/${kind}/${encodeURIComponent(id)}`);
-      const list = await cms<{ items: ItemSummary[] }>('GET', `/cms/items?kind=${kind}&limit=1`);
-      const first = list.items[0];
-      const fields = first ? (blank((await cms<ItemDoc>('GET', `/cms/items/${kind}/${encodeURIComponent(first.id)}`)).fields) as Record<string, unknown>) : { slug: '' };
-      delete fields.id;
       return {
         kind,
         id: '',
         workflow: 'draft',
         updatedAt: '',
-        fields,
+        fields: newFields(kind),
         relations: [],
         nextStates: [],
         editorial: { sourceStatus: 'checking', rights: 'unknown', editorNote: null, sourceIds: [], isSample: false },
@@ -133,6 +129,11 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
     }, t('cms.deleted'));
   };
 
+  const enumField = ENUM_FIELDS[doc.kind as Kind];
+  const enumOptions: Option[] = enumField?.meta
+    ? (meta.data?.[enumField.meta] ?? [])
+    : (enumField?.values ?? []).map((v) => ({ value: v.value, label: lbl(v.key, v.value) }));
+
   const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube'), [doc.fields]);
 
   return (
@@ -155,9 +156,13 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
         >
           <fieldset disabled={!editable}>
             <legend className="sr-only">{t('cms.fields')}</legend>
-            {keys.map((k) => (
-              <Field key={k} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
-            ))}
+            {keys.map((k) =>
+              k === enumField?.field ? (
+                <EnumField key={k} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
+              ) : (
+                <Field key={k} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+              ),
+            )}
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>
           {!create && (
@@ -354,6 +359,26 @@ function Field({ name, value, onChange }: { name: string; value: unknown; onChan
       ) : (
         <input value={text} onChange={(e) => { onChange(e.target.value === '' && value === null ? null : e.target.value); }} />
       )}
+    </label>
+  );
+}
+
+function EnumField({ name, value, options, onChange }: { name: string; value: unknown; options: Option[]; onChange: (v: string) => void }) {
+  const label = useFieldLabel()(name);
+  const v = typeof value === 'string' ? value : '';
+  return (
+    <label>
+      {label}
+      <select className="sel" required value={v} onChange={(e) => { onChange(e.target.value); }}>
+        {v === '' && <option value="">—</option>}
+        {/* The stored value stays visible until the lists are loaded. */}
+        {v !== '' && !options.some((o) => o.value === v) && <option value={v}>{v}</option>}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
     </label>
   );
 }

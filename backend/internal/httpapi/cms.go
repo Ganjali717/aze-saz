@@ -319,9 +319,12 @@ func (a *api) cmsItem(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 	writeJSON(w, http.StatusOK, doc)
 }
 
+// saveBody is what the editor sends in one save. seo absent (or null) keeps
+// the stored overrides; an object replaces them, empty fields included.
 type saveBody struct {
 	Editorial cms.EditorialDoc `json:"editorial"`
 	Fields    json.RawMessage  `json:"fields"`
+	SEO       *cms.SEO         `json:"seo"`
 }
 
 func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Principal, create bool) {
@@ -330,7 +333,7 @@ func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Princi
 		a.bodyFail(w, r, err)
 		return
 	}
-	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields}
+	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields, SEO: in.SEO}
 	out, err := a.cms.Save(r.Context(), p, doc, create)
 	if err != nil {
 		a.cmsFail(w, r, err)
