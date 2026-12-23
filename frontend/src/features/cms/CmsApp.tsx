@@ -14,7 +14,7 @@ import { Inbox } from './Inbox';
 import { ItemEditor } from './ItemEditor';
 import { LoginPage } from './LoginPage';
 import { NewPage } from './NewPage';
-import { MediaPage } from './MediaPage';
+import { MediaLibrary } from './MediaLibrary';
 import { TranslationsPage } from './TranslationsPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
@@ -112,7 +112,7 @@ function Shell({ user }: { user: Principal }) {
     </nav>
   );
   // These screens draw their own heading.
-  const ownHead = segment === 'panel' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
+  const ownHead = segment === 'panel' || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -141,7 +141,7 @@ function Shell({ user }: { user: Principal }) {
             <Route path="yeni" element={<NewPage user={user} />} />
             <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
             <Route path="moderasiya" element={<Inbox user={user} />} />
-            <Route path="media" element={<MediaPage />} />
+            <Route path="media" element={<MediaLibrary user={user} />} />
             <Route path="istifadeci" element={<UsersPage user={user} />} />
             <Route path="tercume" element={<TranslationsPage />} />
             <Route path="audit" element={<AuditPage user={user} />} />

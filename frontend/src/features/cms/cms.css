@@ -2865,3 +2865,222 @@ a.cms-btn {
   flex-wrap: wrap;
   gap: var(--sp-14);
 }
+
+/* The media library (mockup A19). */
+.cms-lib-drop {
+  margin-bottom: var(--sp-18);
+}
+.cms-lib {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: var(--sp-18);
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .cms-lib.with-file {
+    grid-template-columns: 200px minmax(0, 1fr) 400px;
+  }
+}
+.cms-lib-folders {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-lib-folders button {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  width: 100%;
+  min-height: 35px;
+  align-items: center;
+  padding: 0 var(--sp-12);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.cms-lib-folders button[aria-pressed='true'] {
+  background: var(--night);
+  color: var(--cms-on);
+}
+.cms-lib-foldacts {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
+  margin-top: var(--sp-10);
+}
+.cms-lib-foldacts .linkish {
+  min-height: 32px;
+  padding: 0 var(--sp-12);
+  border: 0;
+  background: none;
+  color: var(--pom);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cms-lib-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-14);
+}
+.cms-lib-search input {
+  width: 100%;
+  max-width: 420px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 0 var(--sp-14);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+}
+.cms-lib-bulk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+  align-items: center;
+}
+.cms-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr));
+  gap: var(--sp-14);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-tiles li {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--cms-card);
+  overflow: hidden;
+}
+.cms-tiles li.on {
+  border-color: var(--pom);
+  box-shadow: 0 0 0 1px var(--pom);
+}
+.cms-tiles .face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+  width: 100%;
+  padding: 0 0 var(--sp-12);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cms-tiles .face > * {
+  margin: 0 var(--sp-12);
+}
+.cms-tiles .face img,
+.cms-tiles .art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 150px;
+  margin: 0 0 var(--sp-6);
+  background: var(--parch);
+  object-fit: cover;
+}
+.cms-tiles .art.video {
+  background: var(--night);
+  color: var(--cms-on);
+}
+.cms-tiles b {
+  overflow: hidden;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-tiles .state {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cms-tiles .state.ready {
+  color: var(--ok);
+}
+.cms-tiles .state.busy {
+  color: var(--cms-warn-ink);
+}
+.cms-tiles .state.bad {
+  color: var(--pom);
+}
+.cms-tiles input {
+  position: absolute;
+  top: var(--sp-8);
+  left: var(--sp-8);
+  width: 24px;
+  height: 24px;
+  accent-color: var(--pom);
+}
+.cms-lib-file {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-10);
+}
+.cms-lib-file h2 {
+  margin: 0;
+  padding-right: var(--sp-36);
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.cms-lib-file h3,
+.cms-lib-file p {
+  margin: 0;
+}
+.cms-lib-file ul {
+  margin: 0;
+  padding-left: var(--sp-18);
+}
+.cms-lib-file .close {
+  position: absolute;
+  top: var(--sp-10);
+  right: var(--sp-10);
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .cms-lib,
+  .cms-lib.with-file {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cms-lib-folders {
+    display: flex;
+    overflow-x: auto;
+  }
+  .cms-lib-folders button {
+    white-space: nowrap;
+  }
+}
+.cms-lib-file fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.cms-lib-file .big {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--parch);
+}
+.cms-moves a.cms-btn {
+  gap: var(--sp-6);
+}

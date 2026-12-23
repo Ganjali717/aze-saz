@@ -154,6 +154,7 @@ type Service struct {
 	team      Teamwork // nil: no comments, presence and plans
 	here      presence
 	trans     TranslationStore // nil: no translations
+	library   Library          // nil: no media library
 	hist      History          // nil: no versions, delete is final (M3)
 	seo       SEOStore         // nil: no SEO overrides and redirects
 	redirects *redirectCache
