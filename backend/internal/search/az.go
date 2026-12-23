@@ -10,6 +10,7 @@ package search
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"unicode"
 
 	"golang.org/x/text/cases"
@@ -24,9 +25,20 @@ var Alphabet = []string{
 	"Q", "L", "M", "N", "O", "Ö", "P", "R", "S", "Ş", "T", "U", "Ü", "V", "Y", "Z",
 }
 
+// A Caser keeps its state between calls and must not be shared by requests
+// that run at the same time: each call takes one from a pool.
+func pooled(c func() cases.Caser) func(string) string {
+	pool := sync.Pool{New: func() any { x := c(); return &x }}
+	return func(s string) string {
+		x := pool.Get().(*cases.Caser)
+		defer pool.Put(x)
+		return x.String(s)
+	}
+}
+
 var (
-	upperAZ = cases.Upper(language.Azerbaijani)
-	lowerAZ = cases.Lower(language.Azerbaijani)
+	upperAZ = pooled(func() cases.Caser { return cases.Upper(language.Azerbaijani) })
+	lowerAZ = pooled(func() cases.Caser { return cases.Lower(language.Azerbaijani) })
 
 	// rank maps every lower-case letter of the alphabet to its position.
 	rank = func() map[rune]int {
@@ -43,10 +55,10 @@ var (
 func NFC(s string) string { return norm.NFC.String(s) }
 
 // Upper upper-cases s by Azerbaijani rules: i → İ, ı → I.
-func Upper(s string) string { return upperAZ.String(NFC(s)) }
+func Upper(s string) string { return upperAZ(NFC(s)) }
 
 // Lower lower-cases s by Azerbaijani rules: İ → i, I → ı.
-func Lower(s string) string { return lowerAZ.String(NFC(s)) }
+func Lower(s string) string { return lowerAZ(NFC(s)) }
 
 // fold maps Azerbaijani-specific letters to their closest ASCII letter. It is
 // applied after Lower, so only lower-case forms are needed.
