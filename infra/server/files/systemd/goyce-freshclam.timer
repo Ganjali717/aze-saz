@@ -1,0 +1,11 @@
+# Managed by infra/server/modules/85-clamav.sh
+[Unit]
+Description=Daily ClamAV signature update
+
+[Timer]
+OnCalendar=*-*-* 03:40:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

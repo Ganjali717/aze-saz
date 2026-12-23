@@ -196,7 +196,7 @@ docs/infra/
 | swap 2 GB | — | страховка |
 
 Пик: ~0,45 + 0,9 + 0,32 + 1,5 ≈ **3,2 GB** из 4 GB (+ 2 GB swap). Замер реального пика `clamscan` — I5.
-**Кто запускает ClamAV** (решение EM 22.12: helper на хосте, без Docker-сокета в воркере, никогда одновременно с ffmpeg): воркер кладёт задание в spool-каталог (`/srv/quarantine/scan/`) и ждёт файл результата; systemd path-unit `goyce-clamscan.path` на хосте запускает `docker run --rm --network none --memory 1.5g --read-only --cap-drop ALL` с карантином **read-only** (`:z`-метка SELinux) и пишет `clean` или `infected` в `results/`. Пока идёт скан, воркер не запускает ffmpeg (очередь последовательная). Код — I3.
+**Кто запускает ClamAV** (решение EM 22.12, сделано 23.12): воркер (`SCAN_DIR`) кладёт файл в `/srv/goyce-scan/<env>/in/` и ждёт `out/{id}.json`; systemd path-unit `goyce-clamscan@<env>.path` на хосте запускает **один** `docker run --rm --network none --memory 1536m --read-only --cap-drop ALL --cap-add DAC_READ_SEARCH` (`clamav/clamav-debian`, по digest) на все ожидающие файлы, `:z`-метки SELinux. Сигнатуры — `goyce-freshclam.timer` раз в сутки. Сканы и обновления не идут одновременно (общий lock). Пока идёт скан, воркер не запускает ffmpeg (очередь последовательная). Модуль `infra/server/modules/85-clamav.sh`, runbook-deploy §6.
 
 ### 7.2. Диск (40 GB)
 

@@ -183,8 +183,25 @@ services:
       <<: *app-env
       GOMEMLIMIT: 450MiB
       TMPDIR: /var/lib/goyce/tmp   # demo downloads on disk, not in the tmpfs (RAM)
+      # ClamAV through the host helper (infra/server/modules/85-clamav.sh):
+      # in/ and out/ of /srv/goyce-scan/<env>; no clamd, no Docker socket.
+      SCAN_DIR: /var/lib/goyce-scan
+    # The image's loop (api-run.sh worker) starts `api media worker --drain`
+    # every 10 s, and each start logs «media pipeline». Same loop, that line
+    # only once per container start.
+    command:
+      - sh
+      - -c
+      - |
+        trap 'exit 0' TERM INT
+        api media worker --drain || sleep 30
+        while :; do
+          sleep 10
+          { api media worker --drain || sleep 30; } 2>&1 | grep -v '"msg":"media pipeline"' || true
+        done
     volumes:
       - media:/var/lib/goyce
+      - /srv/goyce-scan/${GOYCE_ENV}:/var/lib/goyce-scan:z
     tmpfs: [/tmp]
     networks: [db, egress]
     mem_limit: 600m

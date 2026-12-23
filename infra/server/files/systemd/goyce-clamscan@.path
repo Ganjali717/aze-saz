@@ -1,0 +1,10 @@
+# Managed by infra/server/modules/85-clamav.sh
+[Unit]
+Description=ClamAV scan-dir of the %i media worker
+
+[Path]
+DirectoryNotEmpty=/srv/goyce-scan/%i/in
+Unit=goyce-clamscan@%i.service
+
+[Install]
+WantedBy=multi-user.target
