@@ -10,7 +10,7 @@ import (
 )
 
 const getArchiveItems = `-- name: GetArchiveItems :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.archive_type, t.glyph, t.description, t.item_date
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.archive_type, t.glyph, t.description, t.item_date
 FROM items i JOIN archive_items t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'archive' AND i.id = ANY($1::text[])
 `
@@ -44,6 +44,7 @@ func (q *Queries) GetArchiveItems(ctx context.Context, ids []string) ([]GetArchi
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.ArchiveItem.Kind,
 			&i.ArchiveItem.ID,
 			&i.ArchiveItem.Title,
@@ -63,7 +64,7 @@ func (q *Queries) GetArchiveItems(ctx context.Context, ids []string) ([]GetArchi
 }
 
 const getAshiqs = `-- name: GetAshiqs :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.display_name, t.name, t.letter, t.alt_names, t.role, t.period, t.place_id, t.genres, t.glyph, t.birth_year, t.death_year, t.bio, t.portrait
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.display_name, t.name, t.letter, t.alt_names, t.role, t.period, t.place_id, t.genres, t.glyph, t.birth_year, t.death_year, t.bio, t.portrait
 FROM items i JOIN ashiqs t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'ashiq' AND i.id = ANY($1::text[])
 `
@@ -97,6 +98,7 @@ func (q *Queries) GetAshiqs(ctx context.Context, ids []string) ([]GetAshiqsRow, 
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Ashiq.Kind,
 			&i.Ashiq.ID,
 			&i.Ashiq.DisplayName,
@@ -124,7 +126,7 @@ func (q *Queries) GetAshiqs(ctx context.Context, ids []string) ([]GetAshiqsRow, 
 }
 
 const getGlossaryTerms = `-- name: GetGlossaryTerms :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.term, t.definition
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.term, t.definition
 FROM items i JOIN glossary_terms t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'glossary' AND i.id = ANY($1::text[])
 `
@@ -158,6 +160,7 @@ func (q *Queries) GetGlossaryTerms(ctx context.Context, ids []string) ([]GetGlos
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.GlossaryTerm.Kind,
 			&i.GlossaryTerm.ID,
 			&i.GlossaryTerm.Term,
@@ -174,7 +177,7 @@ func (q *Queries) GetGlossaryTerms(ctx context.Context, ids []string) ([]GetGlos
 }
 
 const getHavas = `-- name: GetHavas :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.name, t.alt_names, t.hava_group, t.features, t.duration_sec, t.mode, t.meter, t.origin, t.description, t.tuning, t.poem_form, t.region
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.name, t.alt_names, t.hava_group, t.features, t.duration_sec, t.mode, t.meter, t.origin, t.description, t.tuning, t.poem_form, t.region
 FROM items i JOIN havas t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'hava' AND i.id = ANY($1::text[])
 `
@@ -208,6 +211,7 @@ func (q *Queries) GetHavas(ctx context.Context, ids []string) ([]GetHavasRow, er
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Hava.Kind,
 			&i.Hava.ID,
 			&i.Hava.Name,
@@ -234,7 +238,7 @@ func (q *Queries) GetHavas(ctx context.Context, ids []string) ([]GetHavasRow, er
 }
 
 const getImages = `-- name: GetImages :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.file, t.url, t.page_url, t.author, t.licenses, t.taken, t.subject
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.file, t.url, t.page_url, t.author, t.licenses, t.taken, t.subject
 FROM items i JOIN images t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'image' AND i.id = ANY($1::text[])
 `
@@ -268,6 +272,7 @@ func (q *Queries) GetImages(ctx context.Context, ids []string) ([]GetImagesRow, 
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Image.Kind,
 			&i.Image.ID,
 			&i.Image.Title,
@@ -290,7 +295,7 @@ func (q *Queries) GetImages(ctx context.Context, ids []string) ([]GetImagesRow, 
 }
 
 const getInstruments = `-- name: GetInstruments :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.name, t.alt_names, t.tradition, t.num_strings, t.num_frets, t.parts, t.images
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.name, t.alt_names, t.tradition, t.num_strings, t.num_frets, t.parts, t.images
 FROM items i JOIN instruments t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'instrument' AND i.id = ANY($1::text[])
 `
@@ -324,6 +329,7 @@ func (q *Queries) GetInstruments(ctx context.Context, ids []string) ([]GetInstru
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Instrument.Kind,
 			&i.Instrument.ID,
 			&i.Instrument.Name,
@@ -345,7 +351,7 @@ func (q *Queries) GetInstruments(ctx context.Context, ids []string) ([]GetInstru
 }
 
 const getLessons = `-- name: GetLessons :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.category, t.level, t.steps
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.category, t.level, t.steps
 FROM items i JOIN lessons t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'lesson' AND i.id = ANY($1::text[])
 `
@@ -379,6 +385,7 @@ func (q *Queries) GetLessons(ctx context.Context, ids []string) ([]GetLessonsRow
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Lesson.Kind,
 			&i.Lesson.ID,
 			&i.Lesson.Title,
@@ -397,7 +404,7 @@ func (q *Queries) GetLessons(ctx context.Context, ids []string) ([]GetLessonsRow
 }
 
 const getMediaAssets = `-- name: GetMediaAssets :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript, t.license, t.license_url, t.author, t.source_url, t.youtube
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.media_type, t.media_kind, t.duration_sec, t.recorded_at, t.transcript, t.license, t.license_url, t.author, t.source_url, t.youtube
 FROM items i JOIN media_assets t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'media' AND i.id = ANY($1::text[])
 `
@@ -431,6 +438,7 @@ func (q *Queries) GetMediaAssets(ctx context.Context, ids []string) ([]GetMediaA
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.MediaAsset.Kind,
 			&i.MediaAsset.ID,
 			&i.MediaAsset.Title,
@@ -456,7 +464,7 @@ func (q *Queries) GetMediaAssets(ctx context.Context, ids []string) ([]GetMediaA
 }
 
 const getNews = `-- name: GetNews :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.category, t.news_date, t.lead, t.body
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.category, t.news_date, t.lead, t.body
 FROM items i JOIN news t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'news' AND i.id = ANY($1::text[])
 `
@@ -490,6 +498,7 @@ func (q *Queries) GetNews(ctx context.Context, ids []string) ([]GetNewsRow, erro
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.News.Kind,
 			&i.News.ID,
 			&i.News.Title,
@@ -509,7 +518,7 @@ func (q *Queries) GetNews(ctx context.Context, ids []string) ([]GetNewsRow, erro
 }
 
 const getNotations = `-- name: GetNotations :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.hava_id, t.note
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.hava_id, t.note
 FROM items i JOIN notations t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'notation' AND i.id = ANY($1::text[])
 `
@@ -543,6 +552,7 @@ func (q *Queries) GetNotations(ctx context.Context, ids []string) ([]GetNotation
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Notation.Kind,
 			&i.Notation.ID,
 			&i.Notation.Title,
@@ -560,7 +570,7 @@ func (q *Queries) GetNotations(ctx context.Context, ids []string) ([]GetNotation
 }
 
 const getPages = `-- name: GetPages :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.section, t.title, t.page_order, t.lead, t.body, t.facts, t.lists
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.section, t.title, t.page_order, t.lead, t.body, t.facts, t.lists
 FROM items i JOIN pages t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'page' AND i.id = ANY($1::text[])
 `
@@ -594,6 +604,7 @@ func (q *Queries) GetPages(ctx context.Context, ids []string) ([]GetPagesRow, er
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Page.Kind,
 			&i.Page.ID,
 			&i.Page.Section,
@@ -616,7 +627,7 @@ func (q *Queries) GetPages(ctx context.Context, ids []string) ([]GetPagesRow, er
 
 const getPlaces = `-- name: GetPlaces :many
 
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.name, t.historical_name, t.modern_name, t.level, t.parent_id, t.map_x, t.map_y, t.alt_names, t.lat, t.lon
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.name, t.historical_name, t.modern_name, t.level, t.parent_id, t.map_x, t.map_y, t.alt_names, t.lat, t.lon
 FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'place' AND i.id = ANY($1::text[])
 `
@@ -652,6 +663,7 @@ func (q *Queries) GetPlaces(ctx context.Context, ids []string) ([]GetPlacesRow, 
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Place.Kind,
 			&i.Place.ID,
 			&i.Place.Name,
@@ -676,7 +688,7 @@ func (q *Queries) GetPlaces(ctx context.Context, ids []string) ([]GetPlacesRow, 
 }
 
 const getPoems = `-- name: GetPoems :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.genre, t.topic, t.is_epic, t.chapters, t.body
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.genre, t.topic, t.is_epic, t.chapters, t.body
 FROM items i JOIN poems t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'poem' AND i.id = ANY($1::text[])
 `
@@ -710,6 +722,7 @@ func (q *Queries) GetPoems(ctx context.Context, ids []string) ([]GetPoemsRow, er
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Poem.Kind,
 			&i.Poem.ID,
 			&i.Poem.Title,
@@ -730,7 +743,7 @@ func (q *Queries) GetPoems(ctx context.Context, ids []string) ([]GetPoemsRow, er
 }
 
 const getPublications = `-- name: GetPublications :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.pub_type, t.authors, t.year, t.field, t.abstract, t.meta
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.pub_type, t.authors, t.year, t.field, t.abstract, t.meta
 FROM items i JOIN publications t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'publication' AND i.id = ANY($1::text[])
 `
@@ -764,6 +777,7 @@ func (q *Queries) GetPublications(ctx context.Context, ids []string) ([]GetPubli
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Publication.Kind,
 			&i.Publication.ID,
 			&i.Publication.Title,
@@ -785,7 +799,7 @@ func (q *Queries) GetPublications(ctx context.Context, ids []string) ([]GetPubli
 }
 
 const getSources = `-- name: GetSources :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, t.kind, t.id, t.title, t.source_type, t.citation, t.url
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, t.kind, t.id, t.title, t.source_type, t.citation, t.url
 FROM items i JOIN sources t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'source' AND i.id = ANY($1::text[])
 `
@@ -819,6 +833,7 @@ func (q *Queries) GetSources(ctx context.Context, ids []string) ([]GetSourcesRow
 			&i.Item.SearchNorm,
 			&i.Item.UnknownFields,
 			&i.Item.Rev,
+			&i.Item.Rich,
 			&i.Source.Kind,
 			&i.Source.ID,
 			&i.Source.Title,

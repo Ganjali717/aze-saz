@@ -6,7 +6,10 @@
 // invented to fill a gap.
 package domain
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 // Workflow is the editorial lifecycle of every content item (TZ §12).
 type Workflow string
@@ -55,6 +58,11 @@ var AllRights = []Rights{
 	RightsPending, RightsUnknown, RightsBiblioOnly,
 }
 
+// RichDocs holds the formatted version of long text fields by field name: a
+// checked ProseMirror document (cms/richtext.go). Lists leave it out, detail
+// views carry it as "rich".
+type RichDocs map[string]json.RawMessage
+
 // Editorial is the envelope every content item carries.
 type Editorial struct {
 	Workflow     Workflow     `json:"-"`
@@ -63,6 +71,7 @@ type Editorial struct {
 	SourceIDs    []string     `json:"-"`
 	EditorNote   *string      `json:"-"`
 	Unknown      []string     `json:"-"` // dates marked «naməlum»
+	Rich         RichDocs     `json:"-"` // formatted versions of long texts
 	Rev          int64        `json:"-"` // number of this state, +1 with every write
 	IsSample     bool         `json:"isSample"`
 	UpdatedAt    time.Time    `json:"updatedAt"`

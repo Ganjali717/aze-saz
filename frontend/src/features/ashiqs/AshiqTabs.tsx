@@ -1,3 +1,4 @@
+import { RichText } from '../../components/rich/RichText';
 import { Link } from 'react-router-dom';
 import type { AshiqDetail, HavaRelation, LinkedHava, MediaCard as MediaCardData, Poem, Publication, Source } from '../../api/types';
 import { paths } from '../../app/paths';
@@ -150,6 +151,6 @@ export function AshiqTabContent({ tab, ashiq }: { tab: AshiqTab; ashiq: AshiqDet
     case 'menbeler':
       return <SourcesList path={`/ashiqs/${slug}/sources`} />;
     default:
-      return ashiq.bio ? <div className="prose">{ashiq.bio}</div> : <Pending>{t('profile.bioPending')}</Pending>;
+      return ashiq.bio ? <RichText of={ashiq} field="bio" plain={ashiq.bio} /> : <Pending>{t('profile.bioPending')}</Pending>;
   }
 }

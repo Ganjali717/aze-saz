@@ -1,3 +1,4 @@
+import { RichText } from '../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
@@ -34,7 +35,7 @@ export function PublicationPage() {
           <div className="wrap prof">
             <div className="prof-main">
               <h2>{t('library.abstract')}</h2>
-              {p.abstract ? <div className="prose">{p.abstract}</div> : <Pending>{t('library.abstractPending')}</Pending>}
+              {p.abstract ? <RichText of={p} field="abstract" plain={p.abstract} /> : <Pending>{t('library.abstractPending')}</Pending>}
               <h2 className="h-gap">{t('profile.tab.sources')}</h2>
               <SourcesInline items={p.sources} />
             </div>

@@ -208,6 +208,9 @@ func (c *Catalog) Ashiq(ctx context.Context, slug string) (AshiqDetail, error) {
 	}
 	me := ref(domain.KindAshiq, a.ID)
 	d := AshiqDetail{AshiqCard: AshiqCard{Ashiq: a, Places: chain(places, a.PlaceID)}}
+	if d.RichView, err = c.richView(ctx, a.Rich); err != nil {
+		return AshiqDetail{}, err
+	}
 
 	steps := []struct {
 		dst     *[]LinkedAshiq
@@ -462,6 +465,9 @@ func (c *Catalog) Hava(ctx context.Context, slug string) (HavaDetail, error) {
 		return HavaDetail{}, err
 	}
 	d := HavaDetail{HavaCard: cs[0]}
+	if d.RichView, err = c.richView(ctx, cs[0].Rich); err != nil {
+		return HavaDetail{}, err
+	}
 	me := ref(domain.KindHava, h.ID)
 	if d.Instruments, err = c.instrumentsOf(ctx, me); err != nil {
 		return HavaDetail{}, err
@@ -642,7 +648,11 @@ func (c *Catalog) Publication(ctx context.Context, slug string) (PublicationDeta
 		about = append(about, r.To)
 	}
 	srcs, err := c.sources(ctx, p.SourceIDs)
-	return PublicationDetail{Publication: p, About: about, Sources: srcs}, err
+	if err != nil {
+		return PublicationDetail{}, err
+	}
+	rich, err := c.richView(ctx, p.Rich)
+	return PublicationDetail{Publication: p, About: about, Sources: srcs, RichView: rich}, err
 }
 
 // --- media and notations -----------------------------------------------------
@@ -796,7 +806,11 @@ func (c *Catalog) ArchiveItem(ctx context.Context, slug string) (ArchiveDetail, 
 		return ArchiveDetail{}, mapErr(err)
 	}
 	prev, next, err := c.s.Archive().Neighbours(ctx, slug, pub)
-	return ArchiveDetail{ArchiveItem: a, Prev: named(prev.Slug, prev.Title), Next: named(next.Slug, next.Title)}, mapErr(err)
+	if err != nil {
+		return ArchiveDetail{}, mapErr(err)
+	}
+	rich, err := c.richView(ctx, a.Rich)
+	return ArchiveDetail{ArchiveItem: a, Prev: named(prev.Slug, prev.Title), Next: named(next.Slug, next.Title), RichView: rich}, err
 }
 
 // Lessons lists lessons.
@@ -838,13 +852,21 @@ func (c *Catalog) NewsItem(ctx context.Context, slug string) (NewsDetail, error)
 	if len(other) > otherNewsCount {
 		other = other[:otherNewsCount]
 	}
-	return NewsDetail{News: n, Prev: named(prev.Slug, prev.Title), Next: named(next.Slug, next.Title), Other: other}, nil
+	rich, err := c.richView(ctx, n.Rich)
+	if err != nil {
+		return NewsDetail{}, err
+	}
+	return NewsDetail{News: n, Prev: named(prev.Slug, prev.Title), Next: named(next.Slug, next.Title), Other: other, RichView: rich}, nil
 }
 
 // Page returns a content page.
-func (c *Catalog) Page(ctx context.Context, slug string) (domain.Page, error) {
+func (c *Catalog) Page(ctx context.Context, slug string) (PageDetail, error) {
 	p, err := c.s.Pages().BySlug(ctx, slug, pub)
-	return p, mapErr(err)
+	if err != nil {
+		return PageDetail{}, mapErr(err)
+	}
+	rich, err := c.richView(ctx, p.Rich)
+	return PageDetail{Page: p, RichView: rich}, err
 }
 
 // Source returns a source record.

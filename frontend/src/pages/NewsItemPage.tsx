@@ -1,3 +1,4 @@
+import { RichText } from '../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
@@ -30,7 +31,7 @@ export function NewsItemPage() {
           </PageHead>
           <div className="wrap section-pad">
             <p className="lead-text">{n.lead}</p>
-            {n.body && <div className="prose">{n.body}</div>}
+            {n.body && <RichText of={n} field="body" plain={n.body} />}
             <PrevNext prev={n.prev} next={n.next} to={paths.newsItem} label={t('news.prevNext')} />
             {n.other.length > 0 && (
               <section className="rel-group" aria-labelledby="news-other">

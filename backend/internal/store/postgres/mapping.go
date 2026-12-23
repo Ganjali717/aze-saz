@@ -15,9 +15,26 @@ import (
 func editorial(i db.Item) domain.Editorial {
 	return domain.Editorial{
 		Workflow: domain.Workflow(i.Workflow), SourceStatus: domain.SourceStatus(i.SourceStatus),
-		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields, Rev: i.Rev,
+		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields, Rev: i.Rev, Rich: richDocs(i.Rich),
 		IsSample: i.IsSample, UpdatedAt: i.UpdatedAt.UTC(), IsDraft: i.Workflow != string(domain.WfPublished),
 	}
+}
+
+// richDocs reads the stored documents; {} is nil.
+func richDocs(raw []byte) domain.RichDocs {
+	var d domain.RichDocs
+	if len(raw) < 3 || json.Unmarshal(raw, &d) != nil {
+		return nil
+	}
+	return d
+}
+
+func richJSON(d domain.RichDocs) []byte {
+	b, err := json.Marshal(d)
+	if err != nil || len(d) == 0 {
+		return []byte("{}")
+	}
+	return b
 }
 
 func toInt(v *int32) *int {

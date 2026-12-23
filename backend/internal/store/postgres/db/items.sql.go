@@ -668,14 +668,14 @@ func (q *Queries) SlugOwners(ctx context.Context, arg SlugOwnersParams) ([]SlugO
 
 const upsertItem = `-- name: UpsertItem :exec
 INSERT INTO items (kind, id, slug, workflow, source_status, rights, source_ids, editor_note, is_sample,
-                   updated_at, sort_key, search_norm, unknown_fields)
+                   updated_at, sort_key, search_norm, unknown_fields, rich)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        $10, $11, $12, $13)
+        $10, $11, $12, $13, $14)
 ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
-    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields,
+    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields, rich = EXCLUDED.rich,
     rev = items.rev + 1
 `
 
@@ -693,6 +693,7 @@ type UpsertItemParams struct {
 	SortKey       string
 	SearchNorm    string
 	UnknownFields []string
+	Rich          []byte
 }
 
 func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
@@ -710,6 +711,7 @@ func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
 		arg.SortKey,
 		arg.SearchNorm,
 		arg.UnknownFields,
+		arg.Rich,
 	)
 	return err
 }

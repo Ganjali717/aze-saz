@@ -1,3 +1,4 @@
+import { RichText } from '../../components/rich/RichText';
 import { useQuery } from '@tanstack/react-query';
 import type { Page, PageFact } from '../../api/types';
 import { queries } from '../../api/queries';
@@ -120,7 +121,7 @@ export function TextPage({ slug, lead, title }: { slug: string; lead?: string; t
       </h2>
       {/* The section's own lead (prototype v2) wins over the page's lead. */}
       {(lead ?? p.lead) && <p className="lead-text">{lead ?? p.lead}</p>}
-      {p.body ? <div className="prose">{p.body}</div> : !(lead ?? p.lead) && !hasData && <Pending>{t('page.textPending')}</Pending>}
+      {p.body ? <RichText of={p} field="body" plain={p.body} /> : !(lead ?? p.lead) && !hasData && <Pending>{t('page.textPending')}</Pending>}
       {hasData && <Facts page={p} />}
     </div>
   );

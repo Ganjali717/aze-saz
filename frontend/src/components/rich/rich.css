@@ -1,0 +1,95 @@
+/* Formatted long texts (mockup V2Redaktor: text, stanza, footnotes). */
+.rich {
+  max-width: 72ch;
+  font-size: 17px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+.rich p,
+.rich ul,
+.rich ol,
+.rich blockquote {
+  margin: 0 0 var(--sp-14);
+}
+.rich h3,
+.rich h4 {
+  margin: var(--sp-28) 0 var(--sp-10);
+  font-family: var(--serif);
+  font-weight: 600;
+  line-height: 1.2;
+}
+.rich h3 {
+  font-size: 28px;
+}
+.rich h4 {
+  font-size: 22px;
+}
+.rich ul,
+.rich ol {
+  padding-left: var(--sp-24);
+}
+.rich li > p {
+  margin-bottom: var(--sp-6);
+}
+.rich a:not(.rich-link) {
+  color: var(--teal);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 3px;
+}
+.rich blockquote {
+  padding-left: var(--sp-18);
+  border-left: 3px solid var(--gold);
+  font-style: italic;
+}
+.rich blockquote p:last-child {
+  margin-bottom: 0;
+}
+.rich .rich-stanza {
+  padding: var(--sp-18) var(--sp-24);
+  border-radius: 12px;
+  background: var(--parch);
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.5;
+}
+.rich sup {
+  line-height: 0;
+}
+.rich-media {
+  margin: var(--sp-24) 0;
+}
+.rich-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.rich-media.skeleton {
+  aspect-ratio: 16 / 9;
+}
+.rich-media figcaption {
+  margin-top: var(--sp-8);
+  color: var(--muted);
+  font-size: 14px;
+}
+@media (min-width: 861px) {
+  .rich-media.left,
+  .rich-media.right {
+    float: left;
+    width: 45%;
+    margin: var(--sp-6) var(--sp-24) var(--sp-14) 0;
+  }
+  .rich-media.right {
+    float: right;
+    margin: var(--sp-6) 0 var(--sp-14) var(--sp-24);
+  }
+}
+.rich::after {
+  display: block;
+  clear: both;
+  content: '';
+}
+.rich .footnotes {
+  clear: both;
+}

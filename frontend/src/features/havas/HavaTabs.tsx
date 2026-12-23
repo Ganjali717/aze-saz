@@ -1,3 +1,4 @@
+import { RichText } from '../../components/rich/RichText';
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { HavaDetail, HavaRelation, MediaCard as MediaCardData, Notation, Poem, Publication } from '../../api/types';
@@ -61,7 +62,7 @@ function Passport({ hava }: { hava: HavaDetail }) {
               ))}
         </dd>
       </dl>
-      <div className="prose passport-text">{hava.description ?? <Pending>{t('hava.descriptionPending')}</Pending>}</div>
+      <div className="passport-text">{hava.description ? <RichText of={hava} field="description" plain={hava.description} /> : <div className="prose"><Pending>{t('hava.descriptionPending')}</Pending></div>}</div>
       {(['created', 'performed', 'attributed'] as const).map((rel) => {
         const group = hava.ashiqs.filter((a) => a.relation === rel);
         return (
