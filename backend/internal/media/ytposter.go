@@ -82,7 +82,9 @@ func IsYouTubePoster(f domain.MediaFile) bool { return f.Role == "poster" && f.V
 func (p *Pipeline) YouTubePoster(ctx context.Context, m domain.MediaAsset, have []domain.MediaFile, thumbs *YouTubeThumbs) (err error) {
 	defer func() {
 		status, msg := "ready", ""
-		if err != nil {
+		if errors.Is(err, ErrScanPending) { // nothing stored; claimed again in 10 min
+			status, msg = "scanning", publicError(err)
+		} else if err != nil {
 			status, msg = "failed", publicError(err)
 		}
 		if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), m.ID, status, msg, "", ""); jerr != nil && err == nil {
@@ -108,6 +110,14 @@ func (p *Pipeline) YouTubePoster(ctx context.Context, m domain.MediaAsset, have 
 		return err
 	} else if typ != TypeImage {
 		return ErrUnsupported
+	}
+	// Nothing fetched from outside reaches the public bucket unscanned (EM
+	// 23.12). Fail-closed, as for uploads.
+	if p.Scanner == nil {
+		return fmt.Errorf("%w: no virus scanner configured", ErrScanPending)
+	}
+	if err := p.Scanner.Scan(ctx, in); err != nil {
+		return err
 	}
 	if err := WebImage(ctx, in, out, 480); err != nil {
 		return err

@@ -14,6 +14,10 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 )
 
+type stubScanner struct{ err error }
+
+func (s *stubScanner) Scan(context.Context, string) error { return s.err }
+
 func ytItem(id string, r domain.Rights) domain.MediaAsset {
 	return domain.MediaAsset{Editorial: domain.Editorial{Rights: r}, ID: "media-yt", Kind: domain.MediaVideo, YouTube: &domain.YouTubeRef{ID: id}}
 }
@@ -22,6 +26,8 @@ func ytItem(id string, r domain.Rights) domain.MediaAsset {
 // bucket; files of an earlier upload stay, an older cover goes.
 func TestYouTubePoster(t *testing.T) {
 	p, st, r, q := setup(t)
+	scan := &stubScanner{}
+	p.Scanner = scan
 	jpg := filepath.Join(t.TempDir(), "c.jpg")
 	ffmpeg(t, "-f", "lavfi", "-i", "color=c=red:size=480x360", "-frames:v", "1", jpg)
 	body, err := os.ReadFile(jpg)
@@ -78,7 +84,21 @@ func TestYouTubePoster(t *testing.T) {
 		t.Fatalf("cover of another video: %+v", got[m.ID])
 	}
 
+	// Not cleared by the scanner: nothing is stored.
 	r.files = map[string][]domain.MediaFile{}
+	stored := len(st.Keys())
+	for name, c := range map[string]struct {
+		s    media.Scanner
+		want string
+	}{
+		"no scanner": {nil, "scanning"}, "no answer": {&stubScanner{media.ErrScanPending}, "scanning"}, "infected": {&stubScanner{media.ErrInfected}, "failed"},
+	} {
+		p.Scanner = c.s
+		if err := p.YouTubePoster(ctx, m, nil, thumbs); err == nil || !strings.HasPrefix(r.jobs[m.ID], c.want) || len(r.files) != 0 || len(st.Keys()) != stored {
+			t.Errorf("%s: err %v, job %q, files %v", name, err, r.jobs[m.ID], r.files)
+		}
+	}
+	p.Scanner = scan
 	for name, bad := range map[string]domain.MediaAsset{
 		"404": ytItem("goneggoneee", domain.RightsOpen), "not a picture": ytItem("htmlhtmlhtm", domain.RightsOpen),
 		"redirect": ytItem("redirectred", domain.RightsOpen), "bad id": ytItem("../../etc/x", domain.RightsOpen),
