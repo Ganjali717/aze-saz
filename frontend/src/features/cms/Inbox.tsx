@@ -5,6 +5,7 @@ import { QueryError } from './QueryError';
 import { useLabel } from './msg';
 import { cms, cmsKeys, type Principal, type Submission } from './api';
 import { SUBMISSION_STATUSES } from './model';
+import { when } from './hello';
 
 // «Moderasiya»: public form entries (yeni / baxılır / qəbul / rədd). Entries
 // are shown as plain text; nothing from them is ever rendered as HTML.
@@ -56,7 +57,7 @@ export function Inbox({ user }: { user: Principal }) {
               <span className="badge">{s.form === 'material' ? t('top.submit') : t('top.contact')}</span> <b>{s.subject || s.materialType || '—'}</b>
               <br />
               <small className="muted">
-                {s.name} · {s.email} · {new Date(s.createdAt).toLocaleString('az')}
+                {s.name} · {s.email} · {when(s.createdAt)}
               </small>
             </div>
             <label>

@@ -1,9 +1,9 @@
 import { NavEditor } from './NavEditor';
-import { DashboardPage } from './DashboardPage';
+import { DashboardPage, type Dash } from './DashboardPage';
 import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -16,16 +16,16 @@ import { LoginPage } from './LoginPage';
 import { MediaPage } from './MediaPage';
 import { SettingsPage } from './SettingsPage';
 import { UsersPage } from './UsersPage';
-import { CmsTopbar } from './CmsTopbar';
+import { CmsRail } from './CmsRail';
 import { CmsSearch } from './CmsSearch';
-import { SECTIONS } from './sections';
-import { useEffect, useState } from 'react';
+import { NAV, entryOf, flat, navFor } from './sections';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 
-// The editors' back office: its own frame (EM, CMS shell) — a compact top bar,
-// a collapsible dark sidebar and the desk. No public header, topbar, mega menu
-// or footer: /cms/* is routed outside the site Layout.
+// The editors' back office: its own frame (mockup V2Lovhe) — the navigation
+// rail and the page. No public header, topbar, mega menu or footer: /cms/* is
+// routed outside the site Layout.
 export function CmsApp() {
   const { t } = useI18n();
   const { pathname } = useLocation();
@@ -60,105 +60,92 @@ export function CmsApp() {
   return <Shell user={session.data} />;
 }
 
-const COLLAPSE_KEY = 'goyce.cms.sidebar';
-
-function readCollapsed(): boolean {
-  try {
-    return window.localStorage.getItem(COLLAPSE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 function Shell({ user }: { user: Principal }) {
   const { t } = useI18n();
   const qc = useQueryClient();
   const { pathname } = useLocation();
-  const narrow = useMediaQuery('(max-width: 767px)');
-  // Below 1024 px the sidebar slides in over the content.
-  const drawer = useMediaQuery('(max-width: 1023px)');
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  // The drawer is open for the page it was opened on: navigating closes it.
+  const phone = useMediaQuery('(max-width: 767px)');
+  // The phone menu is open for the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === pathname;
-  const setOpen = (v: boolean) => { setOpenAt(v ? pathname : null); };
-  const [searching, setSearching] = useState(false);
+  // Counts openings: the dialog reports its closing a moment later, and that
+  // must not close a search opened again in between.
+  const opened = useRef(0);
+  const [searching, setSearching] = useState(0);
+  const search = useCallback(() => {
+    opened.current += 1;
+    setSearching(opened.current);
+  }, []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearching(true);
-      } else if (e.key === 'Escape') {
         setOpenAt(null);
+        search();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
     };
-  }, []);
-  const toggleCollapsed = () => {
-    const next = !collapsed;
-    setCollapsed(next);
-    try {
-      window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
-    } catch {
-      /* storage unavailable: the choice lasts for this page only */
-    }
-  };
+  }, [search]);
   const logout = async () => {
     await cms('POST', '/cms/logout').catch(() => undefined);
     qc.removeQueries({ queryKey: ['cms'] });
     window.location.assign(paths.cmsLogin());
   };
-  const section = SECTIONS.find(([id]) => pathname.startsWith(`${paths.cms()}/${id}`)) ?? (pathname.startsWith(`${paths.cms()}/yeni`) ? SECTIONS[1] : undefined);
-  const mini = collapsed && !drawer;
+  // The badge of «Müraciət»; shared with the board.
+  const dash = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard'), staleTime: 30_000 });
+  const nav = navFor(user.role);
+  const segment = pathname.slice(paths.cms().length + 1).split('/')[0] ?? '';
+  const current = entryOf(nav, segment);
+  const section = flat(NAV).find((s) => s.id === segment) ?? (segment === 'yeni' ? { id: 'yeni', label: 'cms.nav.material' as const } : undefined);
   return (
-    <div className={`cms-root${mini ? ' mini' : ''}${drawer ? ' drawer' : ''}${open ? ' open' : ''}`}>
+    <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
         {t('header.skip')}
       </a>
-      <CmsTopbar user={user} drawer={drawer} menuOpen={open} onMenu={() => { setOpen(!open); }} onSearch={() => { setSearching(true); }} onLogout={() => void logout()} />
-      <div className="cms">
-        <nav id="cms-side" className="cms-side" aria-label={t('cms.navLabel')}>
-          {SECTIONS.map(([id, icon, label]) => (
-            <NavLink key={id} to={`${paths.cms()}/${id}`} className={({ isActive }) => (isActive ? 'on' : undefined)} title={mini ? t(label) : undefined}>
-              <span className="ico" aria-hidden="true">{icon}</span>
-              <span className="lbl">{t(label)}</span>
-            </NavLink>
-          ))}
-          {!drawer && (
-            <button type="button" className="cms-fold" aria-expanded={!collapsed} aria-controls="cms-side" onClick={toggleCollapsed} title={t(collapsed ? 'cms.expand' : 'cms.collapse')}>
-              <span className="ico" aria-hidden="true">{collapsed ? '»' : '«'}</span>
-              <span className="lbl">{t(collapsed ? 'cms.expand' : 'cms.collapse')}</span>
-            </button>
+      <CmsRail
+        user={user}
+        nav={nav}
+        current={current}
+        inbox={dash.data?.dashboard.newInbox ?? 0}
+        phone={phone}
+        menuOpen={openAt === pathname}
+        onMenu={(v) => { setOpenAt(v ? pathname : null); }}
+        onSearch={search}
+        onLogout={() => void logout()}
+      />
+      <main id="cms-main" className="cms-main" tabIndex={-1}>
+        <div className="cms-content">
+          {section && segment !== 'panel' && <h1 className="cms-title">{t(section.label)}</h1>}
+          {current?.tabs && current.tabs.length > 1 && !pathname.startsWith(`${paths.cms()}/material/`) && segment !== 'yeni' && (
+            <nav className="cms-tabs" aria-label={t(current.label)}>
+              {current.tabs.map((x) => (
+                <Link key={x.id} to={`${paths.cms()}/${x.id}`} aria-current={x.id === segment ? 'page' : undefined}>
+                  {t(x.label)}
+                </Link>
+              ))}
+            </nav>
           )}
-        </nav>
-        {drawer && open && <button type="button" className="cms-scrim" aria-label={t('cms.close')} onClick={() => { setOpen(false); }} />}
-        <main id="cms-main" className="cms-main" tabIndex={-1}>
-          <div className="cms-content">
-            {section && <h1 className="cms-title">{t(section[2])}</h1>}
-            {narrow && <p className="note">{t('cms.narrow')}</p>}
-            <Routes>
-              <Route index element={<Navigate to="panel" replace />} />
-              <Route path="panel" element={<DashboardPage user={user} />} />
-              <Route path="material" element={<Desk user={user} />} />
-              <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
-              <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
-              <Route path="moderasiya" element={<Inbox user={user} />} />
-              <Route path="media" element={<MediaPage />} />
-              <Route path="istifadeci" element={<UsersPage user={user} />} />
-              <Route path="audit" element={<AuditPage user={user} />} />
-              <Route path="zibil" element={<TrashPage user={user} />} />
-              <Route path="seo" element={<SeoPage user={user} />} />
-              <Route path="menyu" element={<NavEditor user={user} />} />
-              <Route path="ayarlar" element={<SettingsPage user={user} />} />
-              <Route path="*" element={<Navigate to="panel" replace />} />
-            </Routes>
-          </div>
-        </main>
-      </div>
-      {searching && <CmsSearch onClose={() => { setSearching(false); }} />}
+          <Routes>
+            <Route index element={<Navigate to="panel" replace />} />
+            <Route path="panel" element={<DashboardPage user={user} onSearch={search} />} />
+            <Route path="material" element={<Desk user={user} />} />
+            <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
+            <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
+            <Route path="moderasiya" element={<Inbox user={user} />} />
+            <Route path="media" element={<MediaPage />} />
+            <Route path="istifadeci" element={<UsersPage user={user} />} />
+            <Route path="audit" element={<AuditPage user={user} />} />
+            <Route path="zibil" element={<TrashPage user={user} />} />
+            <Route path="seo" element={<SeoPage user={user} />} />
+            <Route path="menyu" element={<NavEditor user={user} />} />
+            <Route path="ayarlar" element={<SettingsPage user={user} />} />
+            <Route path="*" element={<Navigate to="panel" replace />} />
+          </Routes>
+        </div>
+      </main>
+      {searching > 0 && <CmsSearch key={searching} nav={nav} onClose={() => { setSearching((n) => (n === searching ? 0 : n)); }} />}
     </div>
   );
 }

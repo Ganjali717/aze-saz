@@ -1,7 +1,9 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-// EM, CMS shell: /cms/* is its own frame (no public header/topbar/footer),
-// working-tool type (labels ≥ 12px, h1 24–28px), content ≤ 1440px. The CMS
+// The CMS frame of mockup V2Lovhe (docs/design/cms-mockups): no public
+// header/topbar/footer, a 96px rail, a bottom bar on a phone, no text under
+// 12px, content ≤ 1440px. The CMS
 // API is stubbed: the e2e server has no database. SHOTS_DIR saves the
 // screenshots for MORNING.md.
 const session = { user: { id: 'u1', email: 'redaktor@example.az', role: 'super_admin', csrfToken: 'x' } };
@@ -43,22 +45,30 @@ async function stub(page: Page) {
   });
 }
 
-for (const width of [1440, 1920]) {
-  test(`CMS frame at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 960 });
+async function axe(page: Page) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([]);
+}
+
+async function shot(page: Page, name: string) {
+  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` });
+}
+
+for (const width of [1920, 1440, 1024, 768, 390]) {
+  test(`CMS frame at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 800 });
+    await page.clock.setFixedTime(new Date('2026-12-23T09:10:00'));
     await stub(page);
     for (const path of ['/cms/panel', '/cms/material']) {
       await page.goto(path);
       await expect(page.locator('h1.cms-title')).toBeVisible();
       await expect(page.locator('.topbar, .site-header, footer, .mega')).toHaveCount(0);
-      const top = await page.locator('.cms-top').boundingBox();
-      expect(top?.height).toBeGreaterThanOrEqual(48);
-      expect(top?.height).toBeLessThanOrEqual(56);
-      const h1 = await page.locator('h1.cms-title').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-      expect(h1).toBeGreaterThanOrEqual(24);
-      expect(h1).toBeLessThanOrEqual(28);
+      const rail = await page.locator('.cms-rail').boundingBox();
+      if (width >= 768) expect(rail).toMatchObject({ x: 0, y: 0, width: 96, height: 800 });
+      else expect((rail?.y ?? 0) + (rail?.height ?? 0)).toBe(844);
       const content = await page.locator('.cms-content').boundingBox();
       expect(content?.width).toBeLessThanOrEqual(1440);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       // No visible text under 12px.
       const small = await page.evaluate(() => {
         const out: string[] = [];
@@ -71,31 +81,69 @@ for (const width of [1440, 1920]) {
           if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === 'hidden') continue;
           if (el.closest('.sr-only')) continue;
           const fs = parseFloat(getComputedStyle(el).fontSize);
-          if (fs < 12) out.push(`${fs}px ${el.tagName.toLowerCase()}.${el.className}: ${n.textContent.trim().slice(0, 30)}`);
+          if (fs < 12) out.push(`${String(fs)}px ${el.tagName.toLowerCase()}.${el.className}: ${n.textContent.trim().slice(0, 30)}`);
         }
         return out;
       });
       expect(small).toEqual([]);
-      if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/cms${path.replace(/\//g, '-')}-${width}.png` });
+      expect(await page.locator('*').count()).toBeLessThan(1500);
+      await axe(page);
+      await shot(page, `cms${path.replace(/\//g, '-')}-${String(width)}`);
     }
-    // The sidebar folds to icons and stays folded.
-    await page.getByRole('button', { name: 'Paneli yığ' }).click();
-    await expect(page.locator('.cms-side .lbl').first()).toHaveCSS('width', '1px');
-    await page.reload();
-    await expect(page.getByRole('button', { name: 'Paneli aç' })).toBeVisible();
-    // Ctrl+K opens the CMS search.
-    await page.keyboard.press('Control+k');
-    await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
   });
 }
 
-test('CMS sidebar slides in below 1024px', async ({ page }) => {
-  await page.setViewportSize({ width: 800, height: 900 });
+test('greeting, commands and the inbox badge', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-23T09:10:00'));
   await stub(page);
   await page.goto('/cms/panel');
-  await expect(page.locator('#cms-side')).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sabahınız xeyir');
+  await expect(page.locator('.cms-hello p')).toHaveText('Çərşənbə, 23 dekabr');
+  await expect(page.getByRole('link', { name: /Müraciət/ })).toContainText('2');
+  await expect(page.getByRole('link', { name: /4 material sizi gözləyir/ })).toHaveAttribute('href', '/cms/material?workflow=in_review');
+  await page.getByRole('button', { name: /Nə etmək istəyirsiniz/ }).click();
+  await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
+  // Reopened at once, before the dialog has reported its closing.
+  await page.evaluate(() => {
+    document.querySelector('dialog')?.close();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
+  });
+  await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
+});
+
+test('the rail marks the section and its tabs, by keyboard too', async ({ page }) => {
+  await stub(page);
+  await page.goto('/cms/panel');
+  const rail = page.getByRole('navigation', { name: 'CMS bölmələri' });
+  await expect(rail.locator('[aria-current=page]')).toHaveText('Lövhə');
+  await rail.getByRole('link', { name: 'Materiallar' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(rail.locator('[aria-current=page]')).toHaveText('Materiallar');
+  await page.getByRole('link', { name: 'Zibil qutusu' }).click();
+  await expect(page).toHaveURL(/\/cms\/zibil$/);
+  await expect(rail.locator('[aria-current=page]')).toHaveText('Materiallar');
+  // The user menu opens beside the rail, closes on Escape, focus stays.
+  const me = page.locator('.cms-me summary');
+  await me.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'Çıxış' })).toBeVisible();
+  await axe(page);
+  await shot(page, 'cms-profile-menu-1280');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Çıxış' })).toBeHidden();
+  await expect(me).toBeFocused();
+});
+
+test('phone: the rest of the rail is behind «Menyu»', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stub(page);
+  await page.goto('/cms/panel');
   await page.getByRole('button', { name: 'Menyu' }).click();
-  await expect(page.locator('#cms-side')).toBeVisible();
-  await page.locator('#cms-side').getByRole('link', { name: 'Materiallar' }).click();
-  await expect(page.locator('#cms-side')).toBeHidden();
+  const sheet = page.getByRole('dialog', { name: 'Menyu' });
+  await expect(sheet.getByRole('button', { name: 'Çıxış' })).toBeVisible();
+  await axe(page);
+  await shot(page, 'cms-phone-menu-390');
+  await sheet.getByRole('link', { name: 'Komanda' }).click();
+  await expect(page).toHaveURL(/istifadeci$/);
+  await expect(sheet).toHaveCount(0);
 });

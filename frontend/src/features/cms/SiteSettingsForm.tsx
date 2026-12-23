@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import type { SiteBanner, SiteContacts, SiteSocial } from '../../api/site';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys } from './api';
+import { when } from './hello';
 
 interface SiteSettings {
   contacts: SiteContacts;
@@ -59,7 +60,7 @@ function Form({ loaded }: { loaded: Loaded }) {
       <h2>{t('cms.site.title')}</h2>
       {loaded.actorEmail && (
         <p className="muted">
-          {t('cms.site.updated')} {new Date(loaded.updatedAt).toLocaleString('az')} · {loaded.actorEmail}
+          {t('cms.site.updated')} {when(loaded.updatedAt)} · {loaded.actorEmail}
         </p>
       )}
       <fieldset>

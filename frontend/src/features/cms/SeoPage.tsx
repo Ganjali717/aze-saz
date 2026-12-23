@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal } from './api';
+import { when } from './hello';
 
 interface Redirect {
   id: number;
@@ -87,7 +88,7 @@ export function SeoPage({ user }: { user: Principal }) {
       <h3>{t('cms.seo.sitemap')}</h3>
       {sitemap.data && (
         <p>
-          {t('cms.seo.sitemapUrls')} <b>{sitemap.data.urls}</b> · {t('cms.seo.builtAt')} {new Date(sitemap.data.builtAt).toLocaleString('az')} ·{' '}
+          {t('cms.seo.sitemapUrls')} <b>{sitemap.data.urls}</b> · {t('cms.seo.builtAt')} {when(sitemap.data.builtAt)} ·{' '}
           <a href="/sitemap.xml" target="_blank" rel="noopener">
             sitemap.xml
           </a>
@@ -142,7 +143,7 @@ export function SeoPage({ user }: { user: Principal }) {
                   <td>
                     {r.actorEmail}
                     <br />
-                    <span className="muted">{new Date(r.createdAt).toLocaleString('az')}</span>
+                    <span className="muted">{when(r.createdAt)}</span>
                   </td>
                   <td>
                     <button

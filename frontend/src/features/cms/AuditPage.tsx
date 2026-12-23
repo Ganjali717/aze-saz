@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { useActionLabel } from './msg';
 import { cms, type AuditEntry, type Principal } from './api';
+import { when } from './hello';
 
 // «Audit tarixçəsi»: append-only journal, newest first, with diffs.
 export function AuditPage({ user }: { user: Principal }) {
@@ -41,7 +42,7 @@ export function AuditPage({ user }: { user: Principal }) {
         {items.map((e) => (
           <details key={e.id}>
             <summary>
-              <time dateTime={e.at}>{new Date(e.at).toLocaleString('az')}</time> · <b>{e.actor || <span className="nil">—</span>}</b> · {act(e.action)}
+              <time dateTime={e.at}>{when(e.at)}</time> · <b>{e.actor || <span className="nil">—</span>}</b> · {act(e.action)}
               {/* Plain text here: a link inside <summary> is nested
                   interactive content (audit A-003); it is in the body. */}
               {e.entityId ? (

@@ -197,6 +197,14 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 - Запускать в `media-worker`: в контейнере `api` нет ffmpeg, команда об этом скажет.
 - Чего нет на Commons, берётся из az.wikipedia, если лицензия свободная. Несвободные и ненайденные картинки на сайте не показываются.
 
+**Новая админка, C1 (23.12).** Оболочка по макету V2Lovhe: колонка навигации, строка команд, нижняя панель на телефоне. Для подтверждения Ganjali:
+
+| Макет | Наш экран, 1440 | 390 |
+|---|---|---|
+| ![Макет](screens/cms-v2/c1-panel-maket.webp) | ![1440](screens/cms-v2/c1-panel-1440.webp) | ![390](screens/cms-v2/c1-panel-390.webp) |
+
+Ещё: [1024](screens/cms-v2/c1-panel-1024.webp), [768](screens/cms-v2/c1-panel-768.webp), [меню на телефоне](screens/cms-v2/c1-menyu-390.webp), [меню профиля](screens/cms-v2/c1-profil-menyusu.webp). Отклонения от макета перечислены в PROGRESS.md.
+
 **YouTube (23.12).** Обложки теперь лежат у нас: до клика страница не обращается к YouTube. Для карточек, созданных раньше, один раз запустите на staging `api media research` в `media-worker`; до этого виден нейтральный постер.
 
 **Следующее (EM 23.12):**

@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal, type Role, type UserInfo } from './api';
 import { ROLES } from './model';
+import { when } from './hello';
 
 // «İstifadəçilər və rollar» (super_admin). New editors are created with the
 // CLI (`api user create`), which shows the TOTP key once.
@@ -64,7 +65,7 @@ export function UsersPage({ user }: { user: Principal }) {
                 <td>
                   <input type="checkbox" aria-label={t('cms.users.active')} checked={u.active} disabled={u.id === user.id} onChange={(e) => void update(u, u.role, e.target.checked)} />
                 </td>
-                <td className="nowrap">{u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleString('az') : <span className="nil">—</span>}</td>
+                <td className="nowrap">{u.lastLoginAt ? when(u.lastLoginAt) : <span className="nil">—</span>}</td>
               </tr>
             ))}
           </tbody>
