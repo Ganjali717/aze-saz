@@ -50,7 +50,7 @@ func Validate(d store.Dataset) error {
 	for _, m := range d.Media {
 		v.item(domain.KindMedia, m.ID, m.Slug, m.Editorial, true)
 		v.term(domain.TaxMediaType, m.Type, m.ID)
-		enumOf(v, "media kind", m.Kind, domain.MediaAudio, domain.MediaVideo, domain.MediaImage)
+		enumOf(v, "media kind", m.Kind, domain.MediaAudio, domain.MediaVideo, domain.MediaImage, domain.MediaDocument)
 	}
 	for _, n := range d.Notations {
 		v.item(domain.KindNotation, n.ID, n.Slug, n.Editorial, true)

@@ -179,6 +179,8 @@ const (
 	MediaAudio MediaKind = "audio"
 	MediaVideo MediaKind = "video"
 	MediaImage MediaKind = "image"
+	// MediaDocument is a PDF.
+	MediaDocument MediaKind = "document"
 )
 
 // MediaAsset is an audio, video or image record. File locations are not part

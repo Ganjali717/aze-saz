@@ -26,7 +26,7 @@ import (
 // stages) set their own lower limits.
 const maxBodyBytes = 1 << 20
 
-var uploadPath = regexp.MustCompile(`^/api/v1/cms/media/[^/]+/file$`)
+var uploadPath = regexp.MustCompile(`^/api/v1/cms/media/(?:[^/]+/file|drop)$`)
 
 type ctxKey int
 

@@ -46,7 +46,7 @@ var (
 	}
 	roleLabels    = []Option{{"ustad", "Ustad"}, {"senetkar", "Sənətkar"}, {"ifaci", "İfaçı"}}
 	featureLabels = []Option{{"audio", "Audio"}, {"video", "Video"}, {"notation", "Not"}, {"scholarly", "Elmi təsvir"}}
-	kindLabels    = []Option{{"audio", "Audio"}, {"video", "Video"}, {"image", "Şəkil"}}
+	kindLabels    = []Option{{"audio", "Audio"}, {"video", "Video"}, {"image", "Şəkil"}, {"document", "Sənəd"}}
 	levelLabels   = []Option{{"mahal", "Mahal"}, {"rayon", "Rayon"}, {"kend", "Kənd"}}
 )
 
