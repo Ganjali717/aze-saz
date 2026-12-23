@@ -106,15 +106,47 @@ Endpoint S3 — `https://<CF_ACCOUNT_ID>.r2.cloudflarestorage.com` — не се
 
 ## Карантин для загрузки частями (C5, EM 23.12) — применить, когда влит PR Developer
 
-Браузер отправляет части по 50 MB прямо в R2 по подписанным ссылкам (S3 multipart), минуя Cloudflare с его пределом 100 MB и api. Для этого бакетам карантина нужны два правила и больше ничего:
-- **жизненный цикл:** `AbortIncompleteMultipartUpload` через 1 день — брошенные загрузки не копят место;
-- **CORS** (`infra/cloudflare/r2/quarantine-cors.json`): origins `https://goycheashig.az`, `https://staging.goycheashig.az`; метод `PUT`; заголовки `content-type`, `content-md5`; `ExposeHeaders: ETag` (без него браузер не соберёт `CompleteMultipartUpload`); MaxAge 3600.
+Браузер отправляет части по 50 MB **прямо в R2** по подписанным ссылкам (S3 multipart), минуя Cloudflare с его пределом 100 MB и api. Части идут **только** в отдельные бакеты карантина `goyce-quarantine` (prod) и `goyce-quarantine-staging`; `goyce-masters`, `goyce-public`, `goyce-protected` CORS на `PUT` не получают никогда (их CORS — только чтение, GET/HEAD).
 
-Применяет Ganjali на своём компьютере, из корня репозитория. Скрипт работает только с бакетами `goyce-*` и заменяет CORS целиком:
+| Правило | Значение |
+|---|---|
+| Жизненный цикл `abort-multipart-1d` | незавершённые multipart-загрузки удаляются через 1 день |
+| Жизненный цикл `expire-7d` | любой объект удаляется через 7 дней — всё, что worker не перенёс в `goyce-masters`, мусор |
+| CORS (`infra/cloudflare/r2/quarantine-cors.json`) | origins `https://goycheashig.az`, `https://staging.goycheashig.az`; метод `PUT`; заголовки `content-type`, `content-md5`; expose `ETag`; MaxAge 3600 — и больше ничего |
+
+Скрипт `infra/cloudflare/r2/apply-quarantine.sh` принимает **только** `goyce-quarantine` и `goyce-quarantine-staging` и заменяет CORS целиком.
+
+### Шаги для Ganjali (≈ 15 минут)
+
+**1. Создать два бакета.** Cloudflare → **R2 Object Storage → Create bucket**, для каждого из двух:
+- Name: `goyce-quarantine`, затем `goyce-quarantine-staging`;
+- Location: **Automatic**, Location hint **Eastern Europe (EEUR)**;
+- Jurisdiction: **None** (не EU);
+- Default storage class: Standard → **Create bucket**;
+- в бакете → **Settings → Public access**: **R2.dev subdomain — Disabled**, Custom domains — **нет**.
+
+**2. Правила — сначала проверка без изменений, затем по-настоящему.** На своём компьютере, из корня репозитория (Git Bash / UCRT64):
 ```bash
+git checkout main && git pull
 cd infra/cloudflare/worker && npm ci && npx wrangler login && cd ../../..
-infra/cloudflare/r2/apply-quarantine.sh --dry-run <бакеты карантина>
-infra/cloudflare/r2/apply-quarantine.sh <бакеты карантина>
+infra/cloudflare/r2/apply-quarantine.sh --dry-run goyce-quarantine goyce-quarantine-staging
+infra/cloudflare/r2/apply-quarantine.sh goyce-quarantine goyce-quarantine-staging
 ```
-Имена бакетов берутся из PR Developer (предложение Infra: отдельные `goyce-quarantine` и `goyce-quarantine-staging`, чтобы `PUT` из браузера не открывался для `goyce-masters`). Новый бакет — EEUR, без jurisdiction, r2.dev выключен; Object-токены окружений дополняются этим бакетом, и только им.
+`wrangler login` открывает браузер — войдите в аккаунт Cloudflare. В конце для каждого бакета выводятся правила `abort-multipart-1d` и `expire-7d` и CORS с одним правилом (PUT, два origin).
+
+**3. Расширить Object-токены окружений — только бакетом карантина.** Cloudflare → R2 → **Manage R2 API Tokens**:
+- `goyce-staging-r2` → **Edit** → Specify bucket(s) → **добавить `goyce-quarantine-staging`** (к трём `*-staging`) → Save. Права — прежние, Object Read & Write.
+- prod-токен (создаётся на I2) → те же три prod-бакета **плюс `goyce-quarantine`**.
+Ключи токена при правке не меняются, на сервере ничего обновлять не нужно. Prod-бакеты в staging-токен и staging-бакеты в prod-токен не добавлять.
+
+**4. Проверка** (Ganjali, любой компьютер):
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -X OPTIONS \
+  -H "Origin: https://staging.goycheashig.az" -H "Access-Control-Request-Method: PUT" \
+  "https://<account-id>.r2.cloudflarestorage.com/goyce-quarantine-staging/probe"     # 200
+curl -s -o /dev/null -w "%{http_code}\n" -X OPTIONS \
+  -H "Origin: https://staging.goycheashig.az" -H "Access-Control-Request-Method: PUT" \
+  "https://<account-id>.r2.cloudflarestorage.com/goyce-masters-staging/probe"        # 403 — PUT из браузера на masters не разрешён
+```
+
 CSP: адрес R2 (`https://<account-id>.r2.cloudflarestorage.com`; подпись path-style, `UsePathStyle: true`) добавляется **только** в `connect-src` — в `backend/internal/web/csp.go`, в том же PR Developer. В Caddy ничего не меняется: там только запасная CSP.
