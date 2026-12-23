@@ -113,7 +113,8 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
   const [slash, setSlash] = useState<Slash | null>(null);
   const [at, setAt] = useState(0);
   const [closed, setClosed] = useState(-1);
-  const found = slash && slash.from !== closed ? BLOCKS.filter((b) => azFold(`${t(name(b.key))} ${b.key}`).includes(azFold(slash.query))) : [];
+  const matching = (s: Slash | null) => (s && s.from !== closed ? BLOCKS.filter((b) => azFold(`${t(name(b.key))} ${b.key}`).includes(azFold(s.query))) : []);
+  const found = matching(slash);
   const keys = useRef<(e: KeyboardEvent) => boolean>(() => false);
 
   const editor = useEditor({
@@ -133,9 +134,9 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
     onBlur: () => { setSlash(null); },
   });
 
-  const take = (b: Block | undefined) => {
-    if (!b || !slash) return;
-    editor.chain().focus().deleteRange({ from: slash.from, to: slash.from + slash.query.length + 1 }).run();
+  const take = (b: Block | undefined, s = slash) => {
+    if (!b || !s) return;
+    editor.chain().focus().deleteRange({ from: s.from, to: s.from + s.query.length + 1 }).run();
     setAt(0);
     b.run(editor, setAsk);
   };
@@ -148,10 +149,14 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
         setAsk('link');
         return true;
       }
-      if (!slash || found.length === 0) return false;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') setAt((active + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length);
-      else if (e.key === 'Enter' || e.key === 'Tab') take(found[active]);
-      else if (e.key === 'Escape') setClosed(slash.from);
+      // From the text itself: a quick Enter comes before the menu is drawn.
+      const now = slashAt(editor);
+      const list = matching(now);
+      if (!now || list.length === 0) return false;
+      const i = at % list.length;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') setAt((i + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length);
+      else if (e.key === 'Enter' || e.key === 'Tab') take(list[i], now);
+      else if (e.key === 'Escape') setClosed(now.from);
       else return false;
       return true;
     };

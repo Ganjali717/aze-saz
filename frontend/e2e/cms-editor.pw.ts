@@ -95,6 +95,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await expect(menu).toHaveCount(0); // no such block
     for (let i = 0; i < 5; i++) await page.keyboard.press('Backspace');
     await page.keyboard.type('/şək');
+    // At once, before the menu can be drawn.
     await page.keyboard.press('Enter');
     await ask.getByRole('option').first().click();
     await expect(text.locator('.cms-rich-media')).toContainText('Nümunə foto');
