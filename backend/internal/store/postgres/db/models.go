@@ -380,11 +380,29 @@ type Session struct {
 	ExpiresAt  time.Time
 }
 
+type SiteDoc struct {
+	Key        string
+	Draft      []byte
+	Rev        int64
+	Published  *int32
+	ActorEmail string
+	UpdatedAt  time.Time
+}
+
 type SiteSetting struct {
 	Key        string
 	Value      []byte
 	UpdatedAt  time.Time
 	ActorEmail string
+}
+
+type SiteVersion struct {
+	Key         string
+	N           int32
+	Value       []byte
+	Note        string
+	ActorEmail  string
+	PublishedAt time.Time
 }
 
 type Source struct {

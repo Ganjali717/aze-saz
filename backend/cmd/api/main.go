@@ -155,7 +155,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	}
 	var webHandler http.Handler
 	if cfg.WebDir != "" {
-		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog, cmsSvc.SEOFor)
+		site, err := openWeb(cfg.WebDir, cfg.BaseURL, catalog, cmsSvc.SEOFor, ownPage(cmsSvc))
 		if err != nil {
 			return err
 		}
@@ -286,8 +286,24 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetTeamwork(repo)
 	svc.SetTranslations(repo)
 	svc.SetLibrary(repo)
+	svc.SetSiteDocs(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
+}
+
+// ownPage finds the head of a page the owner has built.
+func ownPage(svc *cms.Service) func(context.Context, string) (string, string, error) {
+	return func(ctx context.Context, slug string) (string, string, error) {
+		p, err := svc.PublicPage(ctx, "page:s/"+slug)
+		if err != nil {
+			return "", "", err
+		}
+		d := ""
+		if p.Description != nil {
+			d = p.Description.AZ
+		}
+		return p.Title.AZ, d, nil
+	}
 }
 
 // housekeeping ends expired sessions hourly and deletes form submissions

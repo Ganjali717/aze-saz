@@ -74,6 +74,7 @@ var Routes = []Route{
 	{Method: "GET", Pattern: "/ready", cache: cacheNone, handler: (*api).ready},
 	{Method: "GET", Pattern: "/meta", handler: (*api).meta},
 	{Method: "GET", Pattern: "/site", handler: (*api).site},
+	{Method: "GET", Pattern: "/site/page", handler: (*api).sitePage},
 	{Method: "GET", Pattern: "/home", handler: (*api).home},
 
 	{Method: "GET", Pattern: "/ashiqs", handler: (*api).ashiqs},
@@ -199,6 +200,7 @@ func New(opts Options) http.Handler {
 	a.registerMedia()
 	// Site-level SEO files live at the root, outside /api/v1 and the OpenAPI
 	// contract. Cached like public API responses.
+	a.mux.Handle("GET /theme.css", http.HandlerFunc(a.themeCSS))
 	a.mux.Handle("GET /robots.txt", http.HandlerFunc(a.robots))
 	a.mux.Handle("GET /sitemap.xml", cached(http.HandlerFunc(a.sitemap)))
 	a.mux.HandleFunc(fallbackPattern, a.fallback)

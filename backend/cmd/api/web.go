@@ -16,7 +16,7 @@ import (
 
 // openWeb serves the built SPA from WEB_DIR with per-route heads (M4). The
 // section titles come from dist/head.json (written from az.ts by Vite).
-func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, domain.Kind, string) (cms.SEO, bool)) (*web.Site, error) {
+func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, domain.Kind, string) (cms.SEO, bool), own func(ctx context.Context, slug string) (title, description string, err error)) (*web.Site, error) {
 	titles := map[string]string{}
 	if raw, err := os.ReadFile(filepath.Join(dir, "head.json")); err == nil { // #nosec G304 -- operator-configured WEB_DIR
 		if err := json.Unmarshal(raw, &titles); err != nil {
@@ -117,6 +117,7 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			return n.Title, n.Lead, err
 		})},
 		{Pattern: "/haqqinda/{page}", Module: page("AboutPage"), Head: static("about")},
+		{Pattern: "/sehife/{slug}", Module: page("BuilderPage"), Head: detail(own)},
 		{Pattern: "/axtaris", Module: page("SearchPage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
 			return web.Head{Title: titles["search"], NoIndex: true}, true
 		}},

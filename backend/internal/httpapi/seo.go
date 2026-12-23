@@ -3,7 +3,9 @@ package httpapi
 import (
 	"context"
 	"encoding/xml"
+	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -78,6 +80,15 @@ func (a *api) buildSitemap(ctx context.Context) ([]byte, int, error) {
 			el.LastMod = u.LastMod.UTC().Format("2006-01-02")
 		}
 		set.URLs = append(set.URLs, el)
+	}
+	site, err := a.cms.Public(ctx)
+	if err != nil {
+		return nil, 0, err
+	}
+	for _, name := range slices.Sorted(maps.Keys(site.Pages)) {
+		if slug, own := strings.CutPrefix(name, "s/"); own {
+			set.URLs = append(set.URLs, sitemapEl{Loc: a.opts.BaseURL + "/sehife/" + slug})
+		}
 	}
 	out, err := xml.MarshalIndent(set, "", "  ")
 	if err != nil {

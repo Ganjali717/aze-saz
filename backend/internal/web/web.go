@@ -58,6 +58,11 @@ type Route struct {
 	Fonts []string
 }
 
+// ThemeFunc returns the version of the published theme; 0 = none.
+type ThemeFunc func(ctx context.Context) int
+
+type themeKey struct{}
+
 // site is one loaded build of dist.
 type site struct {
 	dir      string
@@ -265,6 +270,10 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	var b bytes.Buffer
 	b.WriteString(s.before)
 	s.writeHead(&b, p, head, module)
+	// The CMS keeps its own look.
+	if v, _ := r.Context().Value(themeKey{}).(int); v > 0 && !strings.HasPrefix(p, "/cms") {
+		fmt.Fprintf(&b, "    <link rel=\"stylesheet\" href=\"/theme.css?v=%d\" />\n", v)
+	}
 	b.WriteString(s.after)
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
@@ -395,6 +404,8 @@ func findAsset(dir, prefix string) (string, error) {
 // picked up on the next request: index.html is checked at most once a
 // second, and a build that fails to load leaves the previous one serving.
 type Site struct {
+	// Theme is asked on every page; nil = never a theme.
+	Theme        ThemeFunc
 	dir, baseURL string
 	routes       []Route
 	cur          atomic.Pointer[site]
@@ -420,6 +431,11 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 
 func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.refresh()
+	if s.Theme != nil {
+		if v := s.Theme(r.Context()); v > 0 {
+			r = r.WithContext(context.WithValue(r.Context(), themeKey{}, v))
+		}
+	}
 	s.cur.Load().ServeHTTP(w, r)
 }
 

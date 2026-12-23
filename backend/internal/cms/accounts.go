@@ -155,6 +155,7 @@ type Service struct {
 	here      presence
 	trans     TranslationStore // nil: no translations
 	library   Library          // nil: no media library
+	docs      SiteDocStore     // nil: no site builder
 	hist      History          // nil: no versions, delete is final (M3)
 	seo       SEOStore         // nil: no SEO overrides and redirects
 	redirects *redirectCache

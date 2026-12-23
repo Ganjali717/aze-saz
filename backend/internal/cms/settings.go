@@ -256,6 +256,12 @@ type PublicSite struct {
 	// Extra holds the other public settings documents (menu, footer,
 	// topbar, home, texts) as stored.
 	Extra map[string]json.RawMessage `json:"extra"`
+	// Pages are the pages the owner has built: the name of each and, for
+	// one of their own, its title.
+	Pages map[string]*L10n `json:"pages"`
+
+	themeCSS     string
+	themeVersion int
 }
 
 type publicCache struct {
@@ -276,7 +282,7 @@ var publicKeys = []string{"menu", "footer", "topbar", "home", "texts"}
 // Public returns the public site document; it is cached for 30 seconds and
 // refreshed after every settings change. Without settings it is empty.
 func (s *Service) Public(ctx context.Context) (PublicSite, error) {
-	empty := PublicSite{Socials: []Social{}, Extra: map[string]json.RawMessage{}}
+	empty := PublicSite{Socials: []Social{}, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 	if s == nil || s.settings == nil {
 		return empty, nil
 	}
@@ -289,7 +295,7 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 		if _, err := s.readSetting(ctx, "site", &v); err != nil {
 			return empty, err
 		}
-		doc := PublicSite{Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}}
+		doc := PublicSite{Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 		if v.Banner.Active {
 			b := v.Banner
 			doc.Banner = &b
@@ -304,6 +310,9 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 			}
 			doc.Extra[k] = st.Value
 		}
+		if err := s.addBuilt(ctx, &doc); err != nil {
+			return empty, err
+		}
 		c.doc, c.loaded = &doc, now
 	}
 	out := *c.doc
@@ -311,6 +320,50 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 		out.Banner = nil // expired since the last load
 	}
 	return out, nil
+}
+
+// addBuilt puts what the site builder published into the public document.
+func (s *Service) addBuilt(ctx context.Context, doc *PublicSite) error {
+	if s.docs == nil {
+		return nil
+	}
+	for k := range docKinds {
+		delete(doc.Extra, k) // the builder's version counts, see migration 00025
+	}
+	docs, err := s.docs.SiteDocs(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range docs {
+		if d.Live == nil {
+			continue
+		}
+		if name, ok := strings.CutPrefix(d.Key, "page:"); ok {
+			var p PageDoc
+			if err := json.Unmarshal(d.Live, &p); err != nil {
+				return err
+			}
+			doc.Pages[name] = p.Title
+			continue
+		}
+		if d.Key == "theme" {
+			var t Theme
+			if err := json.Unmarshal(d.Live, &t); err != nil {
+				return err
+			}
+			doc.themeCSS, doc.themeVersion = t.CSS(), *d.Published
+			continue
+		}
+		doc.Extra[d.Key] = d.Live
+	}
+	return nil
+}
+
+// PublicTheme returns the published theme as a style sheet and its version;
+// 0 = the built-in look.
+func (s *Service) PublicTheme(ctx context.Context) (string, int, error) {
+	doc, err := s.Public(ctx)
+	return doc.themeCSS, doc.themeVersion, err
 }
 
 // Maintenance reports whether the public site is closed, and its message.

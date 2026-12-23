@@ -70,3 +70,20 @@ func (c *Catalog) richView(ctx context.Context, docs domain.RichDocs) (RichView,
 	}
 	return v, nil
 }
+
+// RichParts is richView for the documents of a page block.
+func (c *Catalog) RichParts(ctx context.Context, docs domain.RichDocs) (RichView, error) {
+	return c.richView(ctx, docs)
+}
+
+// MediaCards returns published media in the order of ids.
+func (c *Catalog) MediaCards(ctx context.Context, ids []string) ([]MediaCard, error) {
+	items, err := c.s.Media().ByIDs(ctx, ids, pub)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if err := withPictures(ctx, c, items); err != nil {
+		return nil, err
+	}
+	return c.mediaCards(ctx, items)
+}
