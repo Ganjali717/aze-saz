@@ -4,6 +4,8 @@ export interface ToastInput {
   text: string;
   /** Takes the action back («Geri al»); resolves to the text of the result. */
   undo?: () => Promise<string>;
+  /** Something failed: red, stays until closed. */
+  error?: boolean;
 }
 
 /** Shows a message at the bottom of the CMS; it stays when the page changes. */

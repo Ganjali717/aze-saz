@@ -151,6 +151,7 @@ export async function cms<T>(method: string, path: string, body?: unknown): Prom
 export const cmsKeys = {
   session: ['cms', 'session'] as const,
   items: (q: Record<string, string>) => ['cms', 'items', q] as const,
+  views: ['cms', 'views'] as const,
   editors: ['cms', 'editors'] as const,
   search: (q: string) => ['cms', 'items', 'search', q] as const,
   item: (kind: string, id: string) => ['cms', 'item', kind, id] as const,

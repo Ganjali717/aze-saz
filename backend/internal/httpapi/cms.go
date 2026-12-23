@@ -40,6 +40,10 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
+	{Method: "POST", Pattern: "/cms/bulk", handler: (*api).cmsBulk},
+	{Method: "GET", Pattern: "/cms/views", handler: (*api).cmsViews},
+	{Method: "POST", Pattern: "/cms/views", handler: (*api).cmsAddView},
+	{Method: "DELETE", Pattern: "/cms/views/{id}", handler: (*api).cmsDeleteView},
 	{Method: "GET", Pattern: "/cms/editors", handler: (*api).cmsEditors},
 	{Method: "GET", Pattern: "/cms/search", handler: (*api).cmsSearch},
 	{Method: "POST", Pattern: "/cms/items/{kind}", handler: (*api).cmsCreate},
@@ -308,10 +312,9 @@ func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) 
 		return
 	}
 	limit, _ := strconv.Atoi(q.Get("limit"))
-	page, err := a.cms.List(r.Context(), p, cms.ListParams{
-		Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")), Assignee: q.Get("assignee"),
-		Source: q.Get("source"), Tag: q.Get("tag"), Text: q.Get("q"), ByTitle: q.Get("sort") == "title", After: after, Limit: limit,
-	})
+	lp := cms.ListParamsOf(q)
+	lp.After, lp.Limit = after, limit
+	page, err := a.cms.List(r.Context(), p, lp)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
@@ -324,6 +327,54 @@ func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) 
 		out["counts"] = page.Counts
 	}
 	writeJSON(w, http.StatusOK, out)
+}
+
+func (a *api) cmsBulk(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in cms.BulkRequest
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	res, err := a.cms.Bulk(r.Context(), p, in)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+func (a *api) cmsViews(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	views, err := a.cms.ListViews(r.Context(), p)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": views})
+}
+
+func (a *api) cmsAddView(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		Name  string `json:"name"`
+		Query string `json:"query"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	v, err := a.cms.SaveView(r.Context(), p, cms.View{Name: in.Name, Query: in.Query})
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, v)
+}
+
+func (a *api) cmsDeleteView(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if err := a.cms.DeleteView(r.Context(), p, r.PathValue("id")); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // cmsEditors: who an item can be assigned to, and the tags in use (the

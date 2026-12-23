@@ -5,7 +5,6 @@ import { ToastContext, type ToastInput } from './toastContext';
 
 interface Toast extends ToastInput {
   id: number;
-  error?: boolean;
 }
 
 const SHOWN_MS = 6_000;
@@ -18,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const [toasts, setToasts] = useState<Toast[]>([]);
   const next = useRef(0);
-  const add = useCallback((x: ToastInput & { error?: boolean }) => {
+  const add = useCallback((x: ToastInput) => {
     next.current += 1;
     const id = next.current;
     setToasts((list) => [...list, { ...x, id }].slice(-MAX));

@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"testing"
 	"time"
@@ -151,5 +152,38 @@ func TestAzFold(t *testing.T) {
 		if got != search.Fold(s) {
 			t.Errorf("%q: SQL %q, Go %q", s, got, search.Fold(s))
 		}
+	}
+}
+
+// Saved views on PostgreSQL: one's own only, a name once.
+func TestViewsOnPostgres(t *testing.T) {
+	_, repo := cmsService(t)
+	ctx := context.Background()
+	var ids []string
+	for _, e := range []string{"a@test.az", "b@test.az"} {
+		id, err := repo.CreateUser(ctx, e, "$argon2id$x", []byte("x"), cms.RoleContentEditor)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	v, err := repo.AddView(ctx, ids[0], cms.View{Name: "Mənimkilər", Query: "assignee=me"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.AddView(ctx, ids[0], cms.View{Name: "Mənimkilər"}); !errors.Is(err, cms.ErrConflict) {
+		t.Errorf("same name: %v", err)
+	}
+	if _, err := repo.AddView(ctx, ids[1], cms.View{Name: "Mənimkilər"}); err != nil {
+		t.Errorf("another editor's name: %v", err)
+	}
+	if err := repo.DeleteView(ctx, ids[1], v); !errors.Is(err, cms.ErrNotFound) {
+		t.Errorf("another editor's view: %v", err)
+	}
+	if err := repo.DeleteView(ctx, ids[0], v); err != nil {
+		t.Error(err)
+	}
+	if vs, err := repo.Views(ctx, ids[0]); err != nil || len(vs) != 0 {
+		t.Errorf("%v %v", vs, err)
 	}
 }

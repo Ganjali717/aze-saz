@@ -3,19 +3,20 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState
 const CloseMenu = createContext<() => void>(() => undefined);
 
 // A button with a list under it (filters, bulk actions). Arrows, Home, End
-// and Escape work as in a native menu; a choice closes it.
-export function Menu({ label, active = false, primary = false, children }: { label: ReactNode; active?: boolean; primary?: boolean; children: ReactNode }) {
+// and Escape work as in a native menu; a choice closes it. `extra` is a text
+// field under the list.
+export function Menu({ label, active = false, primary = false, extra, children }: { label: ReactNode; active?: boolean; primary?: boolean; extra?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [right, setRight] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const items = () => [...(list.current?.querySelectorAll<HTMLElement>('[role^=menuitem], input') ?? [])];
+  const items = () => [...(list.current?.querySelectorAll<HTMLElement>('[role^=menuitem], input:enabled') ?? [])];
   useLayoutEffect(() => {
     if (!open || !list.current || !button.current) return;
     // Opens to the left when the window ends on the right.
     setRight(button.current.getBoundingClientRect().left + list.current.offsetWidth > document.documentElement.clientWidth - 8);
-    (list.current.querySelector<HTMLElement>('input, [aria-checked=true]') ?? items()[0])?.focus({ preventScroll: true });
+    (list.current.querySelector<HTMLElement>('[aria-checked=true]') ?? items()[0])?.focus({ preventScroll: true });
   }, [open]);
   useEffect(() => {
     if (!open) return;
@@ -54,8 +55,11 @@ export function Menu({ label, active = false, primary = false, children }: { lab
         {label} <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div ref={list} role="menu" className={right ? 'cms-menu-list right' : 'cms-menu-list'} onKeyDown={onKey}>
-          <CloseMenu.Provider value={close}>{children}</CloseMenu.Provider>
+        <div ref={list} className={right ? 'cms-menu-list right' : 'cms-menu-list'} onKeyDown={onKey}>
+          <CloseMenu.Provider value={close}>
+            <div role="menu">{children}</div>
+            {extra}
+          </CloseMenu.Provider>
         </div>
       )}
     </div>
@@ -65,14 +69,38 @@ export function Menu({ label, active = false, primary = false, children }: { lab
 export interface Choice {
   value: string;
   label: string;
+  /** Checked, in a list of several (`multiple`). */
+  on?: boolean;
 }
 
-/** One choice of several; `value` '' is «all». */
-export function Choices({ options, value, onChoose }: { options: readonly Choice[]; value: string; onChoose: (v: string) => void }) {
+/** One choice of several (`value` is the current one, '' is «all»), several
+ * at once (`multiple`), or plain commands (neither). */
+export function Choices({ options, value, multiple = false, onChoose }: { options: readonly Choice[]; value?: string; multiple?: boolean; onChoose: (v: string) => void }) {
   const close = useContext(CloseMenu);
   return options.map((o) => (
-    <button key={o.value} type="button" role="menuitemradio" aria-checked={o.value === value} tabIndex={-1} onClick={() => { close(); onChoose(o.value); }}>
+    <button key={o.value} type="button" role={multiple ? 'menuitemcheckbox' : value === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={multiple ? o.on === true : value === undefined ? undefined : o.value === value} tabIndex={-1} onClick={() => { close(); onChoose(o.value); }}>
       {o.label}
     </button>
   ));
+}
+
+/** A short text typed inside a menu; Enter takes it. */
+export function MenuInput({ label, maxLength, disabled = false, onEnter }: { label: string; maxLength: number; disabled?: boolean; onEnter: (v: string) => void }) {
+  const close = useContext(CloseMenu);
+  return (
+    <input
+      type="text"
+      aria-label={label}
+      placeholder={label}
+      maxLength={maxLength}
+      disabled={disabled}
+      onKeyDown={(e) => {
+        const v = e.currentTarget.value.trim();
+        if (e.key !== 'Enter' || !v) return;
+        e.preventDefault();
+        close();
+        onEnter(v);
+      }}
+    />
+  );
 }

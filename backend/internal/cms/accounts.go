@@ -148,6 +148,7 @@ type Service struct {
 	acc       Accounts
 	content   Content
 	inbox     Inbox
+	views     Views    // nil: no saved views
 	hist      History  // nil: no versions, delete is final (M3)
 	seo       SEOStore // nil: no SEO overrides and redirects
 	redirects *redirectCache

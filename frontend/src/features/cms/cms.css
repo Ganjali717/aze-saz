@@ -1309,6 +1309,9 @@ table.diff th[scope='row'] {
 .cms-tools {
   gap: var(--sp-10);
 }
+.cms-tools[hidden] {
+  display: none;
+}
 .cms-find {
   flex: 1 1 300px;
   min-width: 0;
@@ -1512,4 +1515,94 @@ table.diff th[scope='row'] {
 /* The breadcrumb link on the grey page: AA contrast. */
 .cms-root .crumbs a {
   color: var(--ink2);
+}
+.cms-list th.check {
+  width: 52px;
+}
+.cms-list th:nth-child(2) {
+  width: 36%;
+}
+.cms-list .check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+.cms-list tr.on td {
+  background: var(--parch);
+}
+/* The actions for the chosen rows stay in sight. */
+.cms-bulk {
+  position: sticky;
+  z-index: 30;
+  top: var(--sp-8);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+  margin: calc(-1 * var(--sp-8)) 0 var(--sp-12);
+  padding: var(--sp-10) var(--sp-16);
+  border-radius: 14px;
+  background: var(--cms-toast);
+  color: var(--cms-toast-ink);
+}
+.cms-bulk > b {
+  margin-right: var(--sp-8);
+  font-size: 14px;
+}
+.cms-bulk p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.cms-bulk .cms-btn {
+  min-height: 38px;
+  padding: 0 var(--sp-14);
+}
+.cms-bulk .cms-btn.plain {
+  color: inherit;
+}
+.cms-bulk .cms-btn.plain:hover {
+  color: var(--ink);
+}
+.cms-failed {
+  margin-bottom: var(--sp-16);
+  padding: var(--sp-14) var(--sp-18);
+  border: 1px solid var(--pom);
+  border-radius: 14px;
+  background: var(--cms-card);
+}
+.cms-failed ul {
+  max-height: 30vh;
+  margin: var(--sp-8) 0;
+  padding-left: var(--sp-20);
+  overflow-y: auto;
+}
+.cms-menu-list hr {
+  margin: var(--sp-6) 0;
+  border: 0;
+  border-top: 1px solid var(--cms-line);
+}
+.cms-menu-list input {
+  margin-top: var(--sp-6);
+  width: 100%;
+  min-width: 260px;
+  min-height: 40px;
+  padding: 0 var(--sp-12);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+}
+.cms-menu-list input::placeholder {
+  color: var(--muted);
+}
+.cms-menu-row {
+  display: flex;
+}
+.cms-menu-row button:last-child {
+  width: 44px;
+  flex: none;
+  text-align: center;
 }
