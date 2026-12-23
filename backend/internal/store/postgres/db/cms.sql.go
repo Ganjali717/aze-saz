@@ -893,7 +893,7 @@ func (q *Queries) SetUserTOTP(ctx context.Context, arg SetUserTOTPParams) (int64
 }
 
 const setWorkflow = `-- name: SetWorkflow :execrows
-UPDATE items SET workflow = $1, updated_at = $2 WHERE kind = $3 AND id = $4
+UPDATE items SET workflow = $1, updated_at = $2, rev = rev + 1 WHERE kind = $3 AND id = $4
 `
 
 type SetWorkflowParams struct {

@@ -32,6 +32,22 @@ func (r *Repo) AddVersion(_ context.Context, doc cms.ItemDoc, action, actor stri
 	return n, nil
 }
 
+// AmendVersion implements cms.History.
+func (r *Repo) AmendVersion(_ context.Context, doc cms.ItemDoc, action, actor string, since time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	vs := r.versions[hkey(doc.Kind, doc.ID)]
+	if len(vs) == 0 {
+		return false, nil
+	}
+	v := &vs[len(vs)-1]
+	if v.Action != action || v.ActorEmail != actor || !v.SavedAt.After(since) {
+		return false, nil
+	}
+	v.Doc = copyDoc(doc)
+	return true, nil
+}
+
 func (r *Repo) Versions(_ context.Context, kind domain.Kind, id string) ([]cms.Version, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

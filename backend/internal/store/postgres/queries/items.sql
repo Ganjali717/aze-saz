@@ -93,7 +93,14 @@ ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
-    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields;
+    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields,
+    rev = items.rev + 1;
+
+-- name: LockItemRev :one
+SELECT rev FROM items WHERE kind = @kind AND id = @id FOR UPDATE;
+
+-- name: BumpItemRev :exec
+UPDATE items SET rev = rev + 1 WHERE kind = @kind AND id = @id;
 
 -- name: DeleteItemFields :exec
 DELETE FROM item_fields WHERE kind = @kind AND item_id = @item_id;

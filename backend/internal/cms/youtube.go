@@ -221,7 +221,9 @@ func (s *Service) CheckYouTube(ctx context.Context) ([]YouTubeBroken, error) {
 				continue
 			}
 			doc.Fields = raw
-			if err := s.content.Save(ctx, doc, false); err != nil {
+			if err := s.content.Save(ctx, doc, false); errors.Is(err, ErrStale) {
+				continue // an editor was faster; the next check looks again
+			} else if err != nil {
 				return nil, err
 			}
 			if gone != was {

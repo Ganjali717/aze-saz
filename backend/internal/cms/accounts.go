@@ -35,7 +35,9 @@ var (
 	ErrForbidden          = errors.New("cms: forbidden")
 	ErrNotFound           = errors.New("cms: not found")
 	ErrConflict           = errors.New("cms: conflict")
-	ErrUnavailable        = errors.New("cms: not available without a database")
+	// ErrStale: the item was changed since the editor loaded it.
+	ErrStale       = errors.New("cms: changed meanwhile")
+	ErrUnavailable = errors.New("cms: not available without a database")
 )
 
 // ValidationError is a 422 with a message safe to show.

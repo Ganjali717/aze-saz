@@ -42,6 +42,37 @@ func (q *Queries) AddVersion(ctx context.Context, arg AddVersionParams) (int32, 
 	return n, err
 }
 
+const amendVersion = `-- name: AmendVersion :execrows
+UPDATE item_versions v SET doc = $1
+WHERE v.kind = $2 AND v.id = $3 AND v.action = $4 AND v.actor_email = $5 AND v.saved_at > $6
+  AND v.n = (SELECT max(m.n) FROM item_versions m WHERE m.kind = $2 AND m.id = $3)
+`
+
+type AmendVersionParams struct {
+	Doc        []byte
+	Kind       string
+	ID         string
+	Action     string
+	ActorEmail string
+	Since      time.Time
+}
+
+// An autosave continues the version of the autosave before it.
+func (q *Queries) AmendVersion(ctx context.Context, arg AmendVersionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, amendVersion,
+		arg.Doc,
+		arg.Kind,
+		arg.ID,
+		arg.Action,
+		arg.ActorEmail,
+		arg.Since,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteVersions = `-- name: DeleteVersions :exec
 DELETE FROM item_versions WHERE kind = $1 AND id = $2
 `

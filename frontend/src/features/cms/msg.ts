@@ -24,6 +24,17 @@ export function useFieldLabel() {
   return (name: string) => lbl(`cms.f.${name}`, name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase());
 }
 
+// usePartLabel: a part of a draft (draft.ts) in words: «Başlıq», «SEO: Təsvir».
+export function usePartLabel() {
+  const lbl = useLabel();
+  const field = useFieldLabel();
+  return (part: string) => {
+    const [group = '', key = ''] = part.split('.');
+    if (group === 'relations') return lbl('cms.relations', part);
+    return group === 'seo' ? `SEO: ${lbl(`cms.seo.${key === 'title' ? 'metaTitle' : key}`, key)}` : field(key);
+  };
+}
+
 // useActionLabel: an audit action ("workflow:in_edit", "version_restored:3")
 // in words: «Status dəyişdi → Redaktədə».
 export function useActionLabel() {

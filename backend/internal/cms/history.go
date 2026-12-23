@@ -33,6 +33,9 @@ type TrashEntry struct {
 // History stores versions and the trash.
 type History interface {
 	AddVersion(ctx context.Context, doc ItemDoc, action, actorEmail string, at time.Time) (int, error)
+	// AmendVersion replaces the newest version when it has this action and
+	// actor and is younger than since; false = it did not.
+	AmendVersion(ctx context.Context, doc ItemDoc, action, actorEmail string, since time.Time) (bool, error)
 	Versions(ctx context.Context, kind domain.Kind, id string) ([]Version, error)     // newest first, no Doc
 	Version(ctx context.Context, kind domain.Kind, id string, n int) (Version, error) // ErrNotFound
 	DeleteVersions(ctx context.Context, kind domain.Kind, id string) error
@@ -45,6 +48,12 @@ type History interface {
 // SetHistory turns on versions and the trash. Without it Delete removes an
 // item for good (the M3 behaviour) and no versions are kept.
 func (s *Service) SetHistory(h History) { s.hist = h }
+
+const (
+	actAutosaved = "item_autosaved"
+	// Autosaves of one editor within this time are one version.
+	autosaveWindow = 10 * time.Minute
+)
 
 // snapshot records the item as it is now. Before the first version of an
 // item that existed before history was kept, its previous state is stored
@@ -67,6 +76,11 @@ func (s *Service) snapshot(ctx context.Context, p Principal, old *ItemDoc, kind 
 	cur, err := s.load(ctx, kind, id)
 	if err != nil {
 		return err
+	}
+	if action == actAutosaved {
+		if done, err := s.hist.AmendVersion(ctx, clean(cur), action, p.Email, s.now().Add(-autosaveWindow)); err != nil || done {
+			return err
+		}
 	}
 	_, err = s.hist.AddVersion(ctx, clean(cur), action, p.Email, s.now())
 	return err
@@ -139,7 +153,8 @@ func (s *Service) RestoreVersion(ctx context.Context, p Principal, kind domain.K
 	}
 	doc := *v.Doc
 	doc.Kind, doc.ID = kind, id
-	return s.save(ctx, p, doc, false, fmt.Sprintf("version_restored:%d", n))
+	doc.Rev = 0 // the number of an old state
+	return s.save(ctx, p, SaveInput{Doc: doc}, fmt.Sprintf("version_restored:%d", n))
 }
 
 // Trash lists deleted items, newest first.

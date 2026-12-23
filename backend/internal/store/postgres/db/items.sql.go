@@ -10,6 +10,20 @@ import (
 	"time"
 )
 
+const bumpItemRev = `-- name: BumpItemRev :exec
+UPDATE items SET rev = rev + 1 WHERE kind = $1 AND id = $2
+`
+
+type BumpItemRevParams struct {
+	Kind string
+	ID   string
+}
+
+func (q *Queries) BumpItemRev(ctx context.Context, arg BumpItemRevParams) error {
+	_, err := q.db.Exec(ctx, bumpItemRev, arg.Kind, arg.ID)
+	return err
+}
+
 const clearSampleFeatured = `-- name: ClearSampleFeatured :exec
 UPDATE featured_slots SET
     ashiq_ids = ARRAY(SELECT x FROM unnest(ashiq_ids) AS x WHERE x <> ALL($1::text[])),
@@ -504,6 +518,22 @@ func (q *Queries) ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]Lis
 	return items, nil
 }
 
+const lockItemRev = `-- name: LockItemRev :one
+SELECT rev FROM items WHERE kind = $1 AND id = $2 FOR UPDATE
+`
+
+type LockItemRevParams struct {
+	Kind string
+	ID   string
+}
+
+func (q *Queries) LockItemRev(ctx context.Context, arg LockItemRevParams) (int64, error) {
+	row := q.db.QueryRow(ctx, lockItemRev, arg.Kind, arg.ID)
+	var rev int64
+	err := row.Scan(&rev)
+	return rev, err
+}
+
 const neighbours = `-- name: Neighbours :one
 SELECT total::integer AS total,
        coalesce(prev_id, last_id)::text AS prev_id,
@@ -645,7 +675,8 @@ ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
-    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields
+    search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields,
+    rev = items.rev + 1
 `
 
 type UpsertItemParams struct {

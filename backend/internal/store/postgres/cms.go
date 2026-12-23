@@ -429,7 +429,7 @@ func (c *CMS) Get(ctx context.Context, kind domain.Kind, id string) (cms.ItemDoc
 		hasFile = len(with) > 0
 	}
 	return cms.ItemDoc{
-		Kind: kind, ID: id, Workflow: ed.Workflow, UpdatedAt: ed.UpdatedAt, Fields: raw,
+		Kind: kind, ID: id, Rev: ed.Rev, Workflow: ed.Workflow, UpdatedAt: ed.UpdatedAt, Fields: raw,
 		Editorial: cms.EditorialDoc{SourceStatus: ed.SourceStatus, Rights: ed.Rights, EditorNote: ed.EditorNote, SourceIDs: nonNil(ed.SourceIDs), IsSample: ed.IsSample, Unknown: ed.Unknown},
 		HasFile:   hasFile,
 		Relations: append(nonNil(from), to...),
@@ -465,7 +465,22 @@ func (c *CMS) save(ctx context.Context, doc cms.ItemDoc, create, dry bool) error
 			return cms.ErrConflict
 		}
 	}
-	_, err = loadTx(ctx, c.pool, d, false, dry)
+	// The row stays locked until the write is done: of two saves that
+	// started from the same state only the first one passes.
+	var fresh func(*db.Queries) error
+	if !create && doc.Rev > 0 {
+		fresh = func(q *db.Queries) error {
+			rev, err := q.LockItemRev(ctx, db.LockItemRevParams{Kind: string(doc.Kind), ID: doc.ID})
+			if err != nil {
+				return notFound(err)
+			}
+			if rev != doc.Rev {
+				return cms.ErrStale
+			}
+			return nil
+		}
+	}
+	_, err = loadTx(ctx, c.pool, d, false, dry, fresh)
 	if err != nil {
 		return conflict(err)
 	}
@@ -514,7 +529,7 @@ func (c *CMS) SetRelations(ctx context.Context, from domain.Ref, rels []domain.R
 				return conflict(fmt.Errorf("relation %s: %w", r.ID, err))
 			}
 		}
-		return nil
+		return q.BumpItemRev(ctx, db.BumpItemRevParams{Kind: string(from.Kind), ID: from.ID})
 	})
 }
 

@@ -210,7 +210,7 @@ ORDER BY NOT (starts_with(search_norm, @q::text) OR starts_with(search_norm, 'as
 LIMIT @lim;
 
 -- name: SetWorkflow :execrows
-UPDATE items SET workflow = @workflow, updated_at = @updated_at WHERE kind = @kind AND id = @id;
+UPDATE items SET workflow = @workflow, updated_at = @updated_at, rev = rev + 1 WHERE kind = @kind AND id = @id;
 
 -- name: Views :many
 SELECT id, name, query FROM cms_views WHERE user_id = @user_id ORDER BY created_at, name;

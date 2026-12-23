@@ -57,7 +57,7 @@ func TestCMSChangePurgesPublicCache(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &doc); err != nil {
 		t.Fatal(err)
 	}
-	body := map[string]any{"editorial": doc["editorial"], "fields": map[string]any{"slug": "x", "displayName": "Yeni ad"}}
+	body := map[string]any{"rev": doc["rev"], "editorial": doc["editorial"], "fields": map[string]any{"slug": "x", "displayName": "Yeni ad"}}
 	if rec := e.do("PUT", "/api/v1/cms/items/ashiq/ashiq-x", body, c, x); rec.Code != http.StatusOK {
 		t.Fatalf("save: %d %s", rec.Code, strings.TrimSpace(rec.Body.String()))
 	}

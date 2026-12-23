@@ -71,6 +71,8 @@ export interface ItemDoc {
   id: string;
   workflow: Workflow;
   updatedAt: string;
+  /** The number of this state; a save sends the one it started from. */
+  rev?: number;
   editorial: Editorial;
   fields: Record<string, unknown>;
   relations: Relation[];
@@ -138,7 +140,12 @@ interface ErrorEnvelope {
   error?: { code?: string; message?: string; baseUrl?: string };
 }
 
-export async function cms<T>(method: string, path: string, body?: unknown): Promise<T> {
+// Browsers finish a request marked keepalive after the page is gone, up to
+// 64 KB in flight.
+const KEEPALIVE_MAX = 60_000;
+
+export async function cms<T>(method: string, path: string, body?: unknown, opts: { keepalive?: boolean } = {}): Promise<T> {
+  const text = body === undefined ? undefined : JSON.stringify(body);
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
@@ -146,7 +153,8 @@ export async function cms<T>(method: string, path: string, body?: unknown): Prom
     method,
     headers,
     credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: text,
+    keepalive: opts.keepalive === true && new Blob([text ?? '']).size < KEEPALIVE_MAX,
   });
   if (res.status === 204) return undefined as T;
   if (!res.ok) {

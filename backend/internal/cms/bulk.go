@@ -200,6 +200,8 @@ func itemError(err error) (code, message string, ok bool) {
 		return "forbidden", "", true
 	case errors.Is(err, ErrNotFound):
 		return "not_found", "", true
+	case errors.Is(err, ErrStale):
+		return "stale", "", true
 	case errors.Is(err, ErrConflict):
 		return "conflict", "", true
 	}

@@ -3,7 +3,7 @@ import { session } from './cmsRows';
 
 // Answers for every CMS screen: the e2e server has no database.
 export const newsDoc = {
-  kind: 'news', id: 'news-numune', workflow: 'draft', updatedAt: '2026-12-23T10:00:00Z', relations: [], nextStates: ['in_edit'],
+  kind: 'news', id: 'news-numune', workflow: 'draft', updatedAt: '2026-12-23T10:00:00Z', rev: 1, relations: [], nextStates: ['in_edit'],
   fields: { slug: 'numune', title: 'Nümunə xəbər', category: 'Tədbir', date: null, lead: 'Qısa mətn', body: 'Mətn' },
   editorial: { sourceStatus: 'checking', rights: 'open', editorNote: null, sourceIds: ['src-1'], isSample: true },
   readiness: { filled: 85, missingRequired: ['date'], missingRecommended: [] },
