@@ -30,6 +30,9 @@ type ItemSummary struct {
 	Filled  int      `json:"filled"`
 	Missing []string `json:"missing"`
 	Detail  Detail   `json:"detail"`
+	// For the export only.
+	SourceIDs []string       `json:"-"`
+	Fields    map[string]any `json:"-"`
 }
 
 // Detail is what the second line of a list row shows for some kinds.

@@ -194,6 +194,8 @@ Contract: `docs/api/openapi.yaml` (tags `cms`, `forms`); plan and role matrix: `
 - `GET /cms/items`, `POST /cms/items/{kind}`, `GET|PUT|DELETE /cms/items/{kind}/{id}`, `POST …/workflow`, `PUT …/relations`.
 - `GET /cms/items` filters: `kind`, `workflow`, `assignee` (id, `me`, `none`), `source` (a source status, `any`, `none`), `tag`, `q` (names, main text, slug), `sort=title` (default: newest change). The first page has `counts` per kind under the same filter; a row has `assignee`, `tags`, `filled` (percent), `missing` (empty fields), `detail`.
 - `POST /cms/bulk` — `{refs, action, …}`: `workflow` (`to`), `assign` (`assigneeId` or null), `tags` (`add`, `remove` or `set`), `trash`, `restore`; at most 200 items. Answers `done` (with the state before), `failed` (code, message) and `undo`.
+- `GET /cms/export` — CSV of the list under the same filter; `template=1` gives the header only.
+- `POST /cms/import` — CSV body (5 MB, 1000 rows): a report per row (`create`, `update`, `same`, `error`); `apply=1&from=&to=` saves that part. The stage never changes from a file.
 - `GET|POST /cms/views`, `DELETE /cms/views/{id}` — the editor's own saved views.
 - `GET /cms/editors` — active editors and the tags in use (any editor).
 - `GET /cms/search?q=&limit=` — command palette (Ctrl K): any workflow state, Azerbaijani letters and case ignored, every word must match, an exact title first; at most 20 items. `q` of `GET /cms/items` is folded the same way.

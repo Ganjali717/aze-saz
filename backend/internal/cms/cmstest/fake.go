@@ -332,6 +332,16 @@ func (r *Repo) List(_ context.Context, p cms.ListParams) (cms.ItemPage, error) {
 	return page, nil
 }
 
+// Check implements cms.Content.
+func (r *Repo) Check(_ context.Context, doc cms.ItemDoc, create bool) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.items[key(doc.Kind, doc.ID)]; ok && create {
+		return cms.ErrConflict
+	}
+	return nil
+}
+
 // Work implements cms.Content.
 func (r *Repo) Work(_ context.Context, kind domain.Kind, id string) (cms.Work, error) {
 	r.mu.Lock()

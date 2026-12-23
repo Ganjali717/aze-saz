@@ -428,6 +428,15 @@ func (c *CMS) Get(ctx context.Context, kind domain.Kind, id string) (cms.ItemDoc
 }
 
 func (c *CMS) Save(ctx context.Context, doc cms.ItemDoc, create bool) error {
+	return c.save(ctx, doc, create, false)
+}
+
+// Check implements cms.Content.
+func (c *CMS) Check(ctx context.Context, doc cms.ItemDoc, create bool) error {
+	return c.save(ctx, doc, create, true)
+}
+
+func (c *CMS) save(ctx context.Context, doc cms.ItemDoc, create, dry bool) error {
 	k, ok := kinds[doc.Kind]
 	if !ok {
 		return cms.ErrNotFound
@@ -447,7 +456,7 @@ func (c *CMS) Save(ctx context.Context, doc cms.ItemDoc, create bool) error {
 			return cms.ErrConflict
 		}
 	}
-	_, err = load(ctx, c.pool, d, false)
+	_, err = loadTx(ctx, c.pool, d, false, dry)
 	if err != nil {
 		return conflict(err)
 	}

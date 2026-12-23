@@ -1606,3 +1606,83 @@ table.diff th[scope='row'] {
   flex: none;
   text-align: center;
 }
+.cms-head-actions,
+.cms-import-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+}
+.cms-import {
+  width: min(920px, calc(100vw - var(--sp-24)));
+  max-height: 88vh;
+  padding: var(--sp-24);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--cms-card);
+  color: var(--ink);
+}
+.cms-import::backdrop {
+  background: #0007;
+}
+.cms-import h2 {
+  margin: 0 0 var(--sp-8);
+}
+.cms-import p:empty {
+  display: none;
+}
+.cms-import progress {
+  width: 100%;
+  accent-color: var(--teal);
+}
+.cms-import .table-wrap {
+  max-height: 44vh;
+  overflow: auto;
+}
+.cms-import .cms-pills {
+  margin-bottom: var(--sp-12);
+}
+.cms-import a.cms-btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+.cms-import-row.end {
+  justify-content: flex-end;
+  margin-top: var(--sp-18);
+}
+.cms-import-file {
+  position: relative;
+  display: block;
+  margin: var(--sp-14) 0;
+  padding: var(--sp-22);
+  border: 2px dashed #d4c4a3;
+  border-radius: 14px;
+  background: var(--cms-hover);
+  color: var(--ink2);
+  text-align: center;
+  cursor: pointer;
+}
+.cms-import-file:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+/* The browser's own button speaks the browser's language. */
+.cms-import-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.cms-status.csv-create {
+  background: #dfece6;
+  color: #24403b;
+}
+.cms-status.csv-update {
+  background: #f6e9cf;
+  color: #7a5418;
+}
+.cms-status.csv-error {
+  background: var(--pom);
+  color: #fff;
+}

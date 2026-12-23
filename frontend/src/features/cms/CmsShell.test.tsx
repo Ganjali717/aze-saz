@@ -69,7 +69,7 @@ describe('CMS navigation', () => {
 
 // EM: every CMS label in the az locale is Azerbaijani. Allowed: names of
 // products and standards, and words Azerbaijani shares with English.
-const ALLOWED = /^Media$|\b(Media (fayl|arxiv)\p{L}*|SEO|CMS|CLI|JSON|HLS|MIME|PDF|URL|TOTP|2FA|Open Graph|Google Authenticator|Aegis|Audio|Video|Status|Id|sitemap\.xml|jpg|png|webp|GB|MB|api|user|create|email|role|slug)\b/gu;
+const ALLOWED = /^Media$|«kind»|\b(Media (fayl|arxiv)\p{L}*|SEO|CMS|CLI|JSON|HLS|MIME|PDF|URL|TOTP|2FA|Open Graph|Google Authenticator|Aegis|Audio|Video|Status|Id|sitemap\.xml|jpg|png|webp|GB|MB|api|user|create|email|role|slug)\b/gu;
 const ENGLISH = /\b(the|and|of|with|image|images|media|file|files|draft|review|published|save|delete|edit|title|settings|search|upload|preview|version|trash|restore|redirect|login|password|admin|editor|kind|menu|footer|header|topbar|banner|link|page|home|cancel|close|open|yes|no|super|dashboard|item|items|new|back|user|users|type|workflow|sitemap)\b/i;
 
 describe('CMS az locale', () => {

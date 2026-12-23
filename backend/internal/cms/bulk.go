@@ -167,17 +167,8 @@ func (s *Service) Bulk(ctx context.Context, p Principal, in BulkRequest) (BulkRe
 			if doc.ID != "" {
 				f.Title = TitleOf(doc)
 			}
-			var ve ValidationError
-			switch {
-			case errors.As(err, &ve):
-				f.Code, f.Message = "invalid", ve.Msg
-			case errors.Is(err, ErrForbidden):
-				f.Code = "forbidden"
-			case errors.Is(err, ErrNotFound):
-				f.Code = "not_found"
-			case errors.Is(err, ErrConflict):
-				f.Code = "conflict"
-			default:
+			var ok bool
+			if f.Code, f.Message, ok = itemError(err); !ok {
 				return res, err
 			}
 			res.Failed = append(res.Failed, f)
@@ -196,6 +187,23 @@ func (s *Service) Bulk(ctx context.Context, p Principal, in BulkRequest) (BulkRe
 	}
 	res.Undo = res.Undo && len(res.Done) > 0 && in.Action != BulkRestore
 	return res, nil
+}
+
+// itemError is the code and message of an error that concerns one item of
+// many; ok is false for a fault of the server.
+func itemError(err error) (code, message string, ok bool) {
+	var ve ValidationError
+	switch {
+	case errors.As(err, &ve):
+		return "invalid", ve.Msg, true
+	case errors.Is(err, ErrForbidden):
+		return "forbidden", "", true
+	case errors.Is(err, ErrNotFound):
+		return "not_found", "", true
+	case errors.Is(err, ErrConflict):
+		return "conflict", "", true
+	}
+	return "", "", false
 }
 
 // assignee resolves the editor an item is given to: active ones only.

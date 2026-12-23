@@ -1,9 +1,12 @@
 package postgres_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -185,5 +188,63 @@ func TestViewsOnPostgres(t *testing.T) {
 	}
 	if vs, err := repo.Views(ctx, ids[0]); err != nil || len(vs) != 0 {
 		t.Errorf("%v %v", vs, err)
+	}
+}
+
+// The whole way on PostgreSQL: export a type, change a cell, preview
+// (nothing is written, the database's own checks answer), import.
+func TestCSVOnPostgres(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "a@test.az", "$argon2id$x", []byte("x"), cms.RoleSuperAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cms.Principal{UserID: uid, Email: "a@test.az", Role: cms.RoleSuperAdmin}
+	for _, k := range cms.EditableKinds {
+		var b bytes.Buffer
+		if err := svc.ExportCSV(ctx, p, cms.ListParams{Kind: k}, false, &b); err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(b.String(), "\n") < 2 {
+			continue // the fixture has none
+		}
+		rep, err := svc.ImportCSV(ctx, p, b.Bytes(), false, 0, 0)
+		if err != nil {
+			t.Fatalf("%s: %v", k, err)
+		}
+		for _, r := range rep.Rows {
+			if r.Status != cms.RowSame {
+				t.Errorf("%s: an untouched export changes %+v", k, r)
+			}
+		}
+	}
+	file := []byte("kind;id;slug;displayName;name;role;period;bio\n" +
+		"ashiq;a-elesger;;;;;;yeni mətn\n" +
+		"ashiq;;yeni;Aşıq Yeni;Yeni;ustad;XX əsr;\n" +
+		"ashiq;;rolsuz;Aşıq Rolsuz;Rolsuz;kral;XX əsr;\n" +
+		"ashiq;;elesger;Aşıq Ələsgər;Ələsgər;ustad;XIX əsr;\n")
+	taken, err := svc.Get(ctx, p, domain.KindAshiq, "a-elesger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f map[string]any
+	_ = json.Unmarshal(taken.Fields, &f)
+	file = bytes.Replace(file, []byte(";;elesger;"), []byte(";;"+f["slug"].(string)+";"), 1)
+	for _, apply := range []bool{false, true} {
+		rep, err := svc.ImportCSV(ctx, p, file, apply, 0, 10)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, r := range rep.Rows {
+			got = append(got, r.Status+" "+r.Code)
+		}
+		if fmt.Sprint(got) != "[update  create  error invalid error conflict]" {
+			t.Errorf("apply=%v: %q %+v", apply, got, rep.Rows)
+		}
+		if _, err := svc.Get(ctx, p, domain.KindAshiq, "ashiq-yeni"); apply != (err == nil) {
+			t.Errorf("apply=%v: the new ashiq: %v", apply, err)
+		}
 	}
 }
