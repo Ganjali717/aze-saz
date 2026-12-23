@@ -76,18 +76,32 @@ SQL
   fi
 }
 
-if [[ "${2:-}" == sync-role ]]; then
-  # Apply people-db.env to the running postgres of the live release, without a deploy.
-  [[ -f "$STATE/current" ]] || { log "no release yet — the role is created by the first deploy"; exit 0; }
+# Admin subcommands on the live release (Ganjali: sudo -u deploy …; the CI gate
+# allows only deploy/status):
+#   sync-role      apply people-db.env to the running postgres
+#   import         re-run the research import (staging)
+#   api <args…>    run the api binary in the running api container, e.g. `api sample check`
+use_live() {
+  [[ -f "$STATE/current" ]] || { log "no release yet"; exit 0; }
   LIVE=$(sed -n 's/^sha=//p' "$STATE/current")
   REL=$RELEASES/$LIVE NEW=$STATE/images.$LIVE.env
-  [[ -d "$REL" && -f "$NEW" ]] || { log "live release files missing — the role is created by the next deploy"; exit 0; }
-  if [[ "$(docker inspect -f '{{.State.Health.Status}}' "goyce-$ENV-postgres-1" 2>/dev/null)" != healthy ]]; then
-    log "postgres is not running — the role is created by the next deploy"; exit 0
-  fi
-  people_role
-  exit 0
-fi
+  [[ -d "$REL" && -f "$NEW" ]] || { log "live release files missing — redeploy"; exit 1; }
+}
+case "${2:-}" in
+  sync-role)
+    use_live
+    if [[ "$(docker inspect -f '{{.State.Health.Status}}' "goyce-$ENV-postgres-1" 2>/dev/null)" != healthy ]]; then
+      log "postgres is not running — the role is created by the next deploy"; exit 0
+    fi
+    people_role; exit 0 ;;
+  import)
+    [[ "$ENV" == staging ]] || die "import is for staging only"
+    use_live; exec 2>&1
+    compose "$REL" "$NEW" run --rm import; exit $? ;;
+  api)
+    use_live
+    compose "$REL" "$NEW" exec -T api /usr/local/bin/api "${@:3}"; exit $? ;;
+esac
 
 if [[ "${2:-}" == status ]]; then
   [[ -f "$STATE/current" ]] && cat "$STATE/current" || echo "no release yet"
@@ -197,6 +211,12 @@ if [[ "$ENV" == staging ]] && has_service import; then
 fi
 compose "$REL" "$NEW" up -d --remove-orphans || rollback "compose up failed"
 wait_healthy "$REL" "$NEW" || rollback "api not healthy within ${HEALTH_TIMEOUT}s"
+# Smoke: no synthetic «Nümunə» items outside development (api sample check, #119).
+# (Older images have no such command: their usage text does not list it.)
+if grep -q "api sample check" <<<"$(compose "$REL" "$NEW" exec -T api /usr/local/bin/api help 2>&1 || true)"; then
+  compose "$REL" "$NEW" exec -T api /usr/local/bin/api sample check \
+    || rollback "api sample check failed — «Nümunə» items present (run: goyce-deploy $ENV api sample purge)"
+fi
 
 printf 'sha=%s\napi=%s\nworker=%s\ndeployed_at=%s\n' "$SHA" "$API_DIGEST" "$WORKER_DIGEST" "$(date -u +%FT%TZ)" > "$STATE/current"
 log "healthy — $SHA is live"

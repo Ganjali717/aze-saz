@@ -92,6 +92,8 @@ ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && git log -1 -
 | Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
 | Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
+| Команды api на живом релизе | `ssh goyce-prod 'cd / && sudo -u deploy /usr/local/sbin/goyce-deploy staging api sample check'` — любая подкоманда `api …` в работающем контейнере api; `… staging import` — повторить импорт research; `… staging sync-role` — роль DataGrip |
+| Smoke при деплое | после health: `api sample check` (нет «Nümunə» вне development); не прошёл → откат. Убрать: `goyce-deploy <env> api sample purge` (не в production) |
 | Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
 | R2 включить | §4 (staging) / I2 (prod): ключи через `sudo /usr/local/sbin/goyce-set-secret`; со следующим деплоем стартует media-worker |
 | Данные staging | каждый деплой staging импортирует `research/*/data` этого коммита как черновики (`api import`, повторный импорт не дублирует); staging показывает черновики с меткой «Yoxlanılır» |
