@@ -85,6 +85,7 @@ type AshiqDetail struct {
 	Family      []LinkedAshiq `json:"family"`
 	Instruments []NamedRef    `json:"instruments"`
 	Counts      AshiqCounts   `json:"counts"`
+	RichView
 }
 
 // NamedRef is a short reference by slug and title.
@@ -115,6 +116,7 @@ type HavaDetail struct {
 	Counts      HavaCounts `json:"counts"`
 	Prev        *HavaRef   `json:"prev"`
 	Next        *HavaRef   `json:"next"`
+	RichView
 }
 
 // PoemCard is a poem in lists.
@@ -129,6 +131,7 @@ type PublicationDetail struct {
 	domain.Publication
 	About   []domain.Ref    `json:"about"`
 	Sources []domain.Source `json:"sources"`
+	RichView
 }
 
 // MediaCard is a media asset with its participants.
@@ -171,6 +174,7 @@ type NewsDetail struct {
 	Prev  *NamedRef     `json:"prev"`
 	Next  *NamedRef     `json:"next"`
 	Other []domain.News `json:"other"`
+	RichView
 }
 
 // ArchiveDetail is an archive record with prev/next.
@@ -178,6 +182,7 @@ type ArchiveDetail struct {
 	domain.ArchiveItem
 	Prev *NamedRef `json:"prev"`
 	Next *NamedRef `json:"next"`
+	RichView
 }
 
 // Lineage is the teacher/family graph.
@@ -203,4 +208,10 @@ type Home struct {
 	Media        []MediaCard          `json:"media"`
 	News         []domain.News        `json:"news"`
 	Counts       map[string]int       `json:"counts"`
+}
+
+// PageDetail is a text page with its formatted text.
+type PageDetail struct {
+	domain.Page
+	RichView
 }

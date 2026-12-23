@@ -129,6 +129,7 @@ type Item struct {
 	SearchNorm    string
 	UnknownFields []string
 	Rev           int64
+	Rich          []byte
 }
 
 type ItemField struct {

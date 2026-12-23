@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
 
 // Two editors with the same item: the second save is refused and changes
@@ -124,5 +127,47 @@ func TestSaveOverNewerState(t *testing.T) {
 	}
 	if _, err := save(a, cur.Rev, "Düzəliş", false, nil); err != nil {
 		t.Errorf("a save by hand: %v", err)
+	}
+}
+
+// A formatted text goes the whole way: CMS → database → public detail page
+// with its media and sources; lists stay without it; CSV text replaces it.
+func TestRichTextRoundTrip(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "a@test.az", "$argon2id$x", []byte("x"), cms.RoleSuperAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cms.Principal{UserID: uid, Email: "a@test.az", Role: cms.RoleSuperAdmin}
+	ed := cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{"src-1"}}
+	doc, err := svc.Save(ctx, p, cms.ItemDoc{Kind: domain.KindNews, Editorial: ed, Fields: []byte(`{"slug":"rich","title":"R","date":"2026-12-23","body":"x",
+		"rich":{"body":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Qalın","marks":[{"type":"bold"}]}]}]}}}`)}, true)
+	if err != nil || !strings.Contains(string(doc.Fields), `"bold"`) {
+		t.Fatalf("%v %s", err, doc.Fields)
+	}
+	for _, to := range []domain.Workflow{domain.WfInEdit, domain.WfInReview, domain.WfApproved, domain.WfPublished} {
+		if doc, err = svc.Transition(ctx, p, doc.Kind, doc.ID, to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cat := service.NewCatalog(postgres.New(repo.Pool()))
+	n, err := cat.NewsItem(ctx, "rich")
+	if err != nil || n.Body == nil || *n.Body != "Qalın" || !strings.Contains(string(n.Rich["body"]), "bold") {
+		t.Fatalf("public page: %v %+v", err, n)
+	}
+	list, err := cat.News(ctx, service.ListParams{})
+	raw, _ := json.Marshal(list)
+	if err != nil || strings.Contains(string(raw), "bold") {
+		t.Errorf("the list carries the document: %v", err)
+	}
+	for text, want := range map[string]string{"Qalın": cms.RowSame, "Yeni": cms.RowUpdate} {
+		rep, err := svc.ImportCSV(ctx, p, []byte("kind;id;slug;body\nnews;"+doc.ID+";rich;"+text+"\n"), text == "Yeni", 0, 10)
+		if err != nil || len(rep.Rows) != 1 || rep.Rows[0].Status != want {
+			t.Fatalf("import of %q: %v %+v", text, err, rep.Rows)
+		}
+	}
+	if doc, err = svc.Get(ctx, p, doc.Kind, doc.ID); err != nil || strings.Contains(string(doc.Fields), "bold") || !strings.Contains(string(doc.Fields), "Yeni") {
+		t.Errorf("after CSV: %v %s", err, doc.Fields)
 	}
 }

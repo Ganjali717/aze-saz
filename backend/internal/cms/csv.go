@@ -514,6 +514,10 @@ func (s *Service) importRow(ctx context.Context, p Principal, header []string, g
 		if err != nil {
 			return err
 		}
+		// The same text keeps its formatting: an export read back changes nothing.
+		if s, ok := v.(string); ok && fields[col] != any(s) {
+			dropRich(fields, col)
+		}
 		setPath(fields, own[at].path, v)
 	}
 	if create && row.Kind == domain.KindSource {

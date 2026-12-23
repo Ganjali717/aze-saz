@@ -2288,6 +2288,26 @@ components:
           schema: &id005
             type: integer
   schemas:
+    RichView:
+      type: object
+      description: >-
+        The formatted long text of the page: a ProseMirror document per field
+        (blocks: paragraph, heading 2–3, bulletList, orderedList, blockquote,
+        stanza, media; inline: text with bold, italic, link; hardBreak,
+        footnote), with the published media and sources it names. Absent when
+        the text has no formatting: the plain field is the whole text.
+      properties:
+        rich:
+          type: object
+          additionalProperties: {type: object}
+        richMedia:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaCard'
+        richSources:
+          type: array
+          items:
+            $ref: '#/components/schemas/Source'
     CmsItemSave:
       type: object
       additionalProperties: false
@@ -2327,6 +2347,7 @@ components:
             noindex: {type: boolean}
     ArchiveDetail:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/ArchiveItem'
       - type: object
         properties:
@@ -2455,6 +2476,7 @@ components:
       - nextCursor
     AshiqDetail:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/AshiqCard'
       - type: object
         properties:
@@ -2751,6 +2773,7 @@ components:
       - nextCursor
     HavaDetail:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/HavaCard'
       - type: object
         properties:
@@ -3233,6 +3256,7 @@ components:
         - body
     NewsDetail:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/News'
       - type: object
         properties:
@@ -3321,6 +3345,7 @@ components:
       - label
     Page:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/Editorial'
       - type: object
         properties:
@@ -3604,6 +3629,7 @@ components:
         - meta
     PublicationDetail:
       allOf:
+      - $ref: '#/components/schemas/RichView'
       - $ref: '#/components/schemas/Publication'
       - type: object
         properties:

@@ -162,7 +162,7 @@ export interface NamedRef {
   title: string;
 }
 
-export interface AshiqDetail extends AshiqCard {
+export interface AshiqDetail extends AshiqCard, RichView {
   letter: string;
   altNames: string[];
   birthYear: number | null;
@@ -233,7 +233,7 @@ export interface Place extends Editorial {
   chain: PlaceRef[];
 }
 
-export interface HavaDetail extends HavaCard {
+export interface HavaDetail extends HavaCard, RichView {
   altNames: string[];
   mode: string | null;
   meter: string | null;
@@ -259,7 +259,7 @@ export interface RefKind {
   id: string;
 }
 
-export interface PublicationDetail extends Publication {
+export interface PublicationDetail extends Publication, RichView {
   abstract: string | null;
   meta: Record<string, unknown>;
   about: RefKind[];
@@ -281,7 +281,7 @@ export interface ArchiveItem extends Editorial {
   date: string | null;
 }
 
-export interface ArchiveDetail extends ArchiveItem {
+export interface ArchiveDetail extends ArchiveItem, RichView {
   prev: NamedRef | null;
   next: NamedRef | null;
 }
@@ -295,7 +295,7 @@ export interface Lesson extends Editorial {
   steps: string[];
 }
 
-export interface NewsDetail extends News {
+export interface NewsDetail extends News, RichView {
   body: string | null;
   prev: NamedRef | null;
   next: NamedRef | null;
@@ -308,7 +308,7 @@ export interface PlaceDetail extends Place {
   sources: Source[];
 }
 
-export interface Page extends Editorial {
+export interface Page extends Editorial, RichView {
   id: string;
   slug: string;
   section: 'goyce' | 'haqqinda';
@@ -362,4 +362,20 @@ export interface SearchResult {
   type: string | null;
   total: number;
   groups: { category: SearchCategory; total: number; items: SearchHit[] }[];
+}
+
+/** A node of a formatted text (RichView in openapi.yaml). */
+export interface RichNode {
+  type: string;
+  attrs?: Record<string, unknown>;
+  content?: RichNode[];
+  marks?: { type: string; attrs?: Record<string, unknown> }[];
+  text?: string;
+}
+
+/** The formatted long text of a detail page; absent = the plain field. */
+export interface RichView {
+  rich?: Record<string, RichNode>;
+  richMedia?: MediaCard[];
+  richSources?: Source[];
 }
