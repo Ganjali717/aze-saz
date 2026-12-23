@@ -10,10 +10,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
 
@@ -44,6 +47,8 @@ const usage = `usage:
   api media ingest --file F --slug S --title T [--rights open] [--license …] [--author …] [--source-url …]
                       queue a file for the media pipeline as a media item
   api media demo      queue the demo media (Commons files + generated «Nümunə» samples; dev only)
+  api media research  mirror the licensed research pictures into the public bucket and queue the
+                      Commons recordings as drafts (development and staging; idempotent)
   api media worker [--drain]
                       transcode queued media, one job at a time (serve does it unless MEDIA_WORKER=off);
                       --drain exits when the queue is empty`
@@ -136,6 +141,11 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	if err := research.Reconcile(ctx, &d, &rep, postgres.Lookup{Pool: pool}); err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
+	// Pictures already mirrored into our bucket (api media research) keep
+	// that address: research still names the Commons original.
+	if err := keepMirroredImages(ctx, pool, cfg.MediaPublicBase, &d); err != nil {
+		return fmt.Errorf("import: %w", err)
+	}
 	// People's work wins (EM 22.12): edited or deleted items are left out.
 	kept, err := research.KeepEditorChanges(ctx, &d, postgres.Lookup{Pool: pool})
 	if err != nil {
@@ -208,5 +218,34 @@ func referenceSync(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 		return fmt.Errorf("reference sync: %w", err)
 	}
 	logger.Info("reference lists synced", "terms", len(terms), "added", added)
+	return nil
+}
+
+// keepMirroredImages leaves the stored address of a research picture that
+// points into the public bucket (MEDIA_PUBLIC_BASE).
+func keepMirroredImages(ctx context.Context, pool *pgxpool.Pool, publicBase string, d *store.Dataset) error {
+	base := strings.TrimRight(publicBase, "/") + "/"
+	if publicBase == "" || len(d.Images) == 0 {
+		return nil
+	}
+	ids := make([]string, len(d.Images))
+	for i, im := range d.Images {
+		ids[i] = im.ID
+	}
+	stored, err := postgres.New(pool).Images().ByIDs(ctx, ids, store.AllStates)
+	if err != nil {
+		return err
+	}
+	url := map[string]string{}
+	for _, im := range stored {
+		if strings.HasPrefix(im.URL, base) {
+			url[im.ID] = im.URL
+		}
+	}
+	for i := range d.Images {
+		if u, ok := url[d.Images[i].ID]; ok {
+			d.Images[i].URL = u
+		}
+	}
 	return nil
 }
