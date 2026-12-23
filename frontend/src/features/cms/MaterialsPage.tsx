@@ -325,6 +325,7 @@ function Second({ item }: { item: ItemSummary }) {
     else if (d.mediaKind) parts.push((meta.data?.mediaKinds.find((x) => x.value === d.mediaKind)?.label ?? d.mediaKind).toLocaleLowerCase('az'));
     if (d.durationSec) parts.push(`${String(Math.floor(d.durationSec / 60))}:${String(d.durationSec % 60).padStart(2, '0')}`);
   }
+  if (d.fileError) parts.push(t('cms.media.sendAgain'));
   if (parts.length === 0) parts.push(publicPath(item.kind, item.slug) ?? item.slug);
   if (item.isSample) parts.push(t('card.sample'));
   parts.push(...item.tags.map((x) => `#${x}`));

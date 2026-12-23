@@ -419,6 +419,35 @@ func (q *Queries) DeleteView(ctx context.Context, arg DeleteViewParams) (int64, 
 	return result.RowsAffected(), nil
 }
 
+const failedMediaJobs = `-- name: FailedMediaJobs :many
+SELECT media_id, coalesce(error, '')::text AS error FROM media_jobs WHERE status = 'failed' AND media_id = ANY ($1::text[])
+`
+
+type FailedMediaJobsRow struct {
+	MediaID string
+	Error   string
+}
+
+func (q *Queries) FailedMediaJobs(ctx context.Context, ids []string) ([]FailedMediaJobsRow, error) {
+	rows, err := q.db.Query(ctx, failedMediaJobs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FailedMediaJobsRow{}
+	for rows.Next() {
+		var i FailedMediaJobsRow
+		if err := rows.Scan(&i.MediaID, &i.Error); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertAudit = `-- name: InsertAudit :exec
 INSERT INTO audit_log (actor_id, actor_email, action, entity_kind, entity_id, ip_key, diff)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

@@ -291,6 +291,8 @@ func publicError(err error) string {
 		return "file failed the virus check"
 	case errors.Is(err, ErrScanPending):
 		return "waiting for the virus check"
+	case errors.Is(err, ErrGone):
+		return goneText
 	case errors.Is(err, ErrTooLargeToScan):
 		return "file is too large for the virus check"
 	}

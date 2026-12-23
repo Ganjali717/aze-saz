@@ -814,9 +814,11 @@ export const az = {
   'cms.inbox.note': 'Təqdimatlar avtomatik dərc olunmur; 12 aydan sonra avtomatik silinir.',
   'cms.media.file': 'Fayl',
   'cms.media.status': 'Emal',
+  'cms.media.sendAgain': 'xəta — faylı yenidən yükləyin',
   'cms.media.unscanned': 'Fayl virus yoxlaması üçün çox böyükdür (512 MB-dan artıq). Orijinalı yalnız baş administrator aça bilər.',
   'cms.jobError.file type is not allowed': 'fayl növü uyğun deyil',
   'cms.jobError.file failed the virus check': 'faylda virus tapıldı, silindi',
+  'cms.jobError.the uploaded file is gone': 'faylı yenidən yükləyin (gözləmə müddəti bitib)',
   'cms.jobError.waiting for the virus check': 'virus yoxlaması gözlənilir',
   'cms.jobError.file is too large for the virus check': 'PDF virus yoxlaması üçün çox böyükdür',
   'cms.upload.unfinished': 'Yarımçıq yükləmələr',
@@ -1167,7 +1169,7 @@ export const az = {
   'cms.job.processing': 'Emal olunur',
   'cms.job.scanning': 'Yoxlanılır (antivirus) — fayl karantində qalır və dərc olunmur',
   'cms.job.ready': 'Hazırdır',
-  'cms.job.failed': 'Alınmadı',
+  'cms.job.failed': 'Xəta',
 } as const;
 
 export type MessageKey = keyof typeof az;

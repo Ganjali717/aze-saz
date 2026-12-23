@@ -29,16 +29,32 @@ const (
 	ScanTooLarge = "too_large"
 )
 
+// ErrGone: the uploaded file expired in the quarantine bucket (7 days)
+// before it could be processed. The editor has to send it again.
+var ErrGone = errors.New("media: the uploaded file is gone")
+
+// goneText is the job's error for it; the CMS has its own words for it.
+const goneText = "the uploaded file is gone"
+
 // ErrTooLargeToScan: a file that is kept as it is must be scanned.
 var ErrTooLargeToScan = errors.New("media: too large for the virus check")
 
 // fetch brings an object of the quarantine bucket into the local quarantine.
-// A copy left by a run that waited for the scanner is used again. A store
-// that does not answer is no verdict on the file: the job is tried later.
+// A copy left by a run that waited for the scanner is used again, also when
+// the object has expired since. A store that does not answer is no verdict
+// on the file: the job is tried later.
 func (p *Pipeline) fetch(ctx context.Context, key, name string) error {
+	root, err := os.OpenRoot(p.Quarantine)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	if _, err := root.Stat(name); err == nil {
+		return nil // complete: it got its name only then
+	}
 	info, err := p.Store.Head(ctx, p.Buckets.Quarantine, key)
 	if errors.Is(err, storage.ErrNotFound) {
-		return fmt.Errorf("media: the uploaded file is gone: %w", err)
+		return ErrGone
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrScanPending, err)
@@ -47,20 +63,16 @@ func (p *Pipeline) fetch(ctx context.Context, key, name string) error {
 	if p.Scanner == nil && info.Size <= MaxScan {
 		return fmt.Errorf("%w: no virus scanner configured", ErrScanPending)
 	}
-	root, err := os.OpenRoot(p.Quarantine)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = root.Close() }()
-	if st, err := root.Stat(name); err == nil && st.Size() == info.Size {
-		return nil
-	}
 	body, _, err := p.Store.Get(ctx, p.Buckets.Quarantine, key, "")
+	if errors.Is(err, storage.ErrNotFound) {
+		return ErrGone
+	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrScanPending, err)
 	}
 	defer func() { _ = body.Close() }()
-	f, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	part := name + ".part"
+	f, err := root.OpenFile(part, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
 	}
@@ -71,8 +83,11 @@ func (p *Pipeline) fetch(ctx context.Context, key, name string) error {
 	if err == nil && n != info.Size {
 		err = io.ErrUnexpectedEOF
 	}
+	if err == nil {
+		err = root.Rename(part, name)
+	}
 	if err != nil {
-		_ = root.Remove(name)
+		_ = root.Remove(part)
 		return fmt.Errorf("%w: %v", ErrScanPending, err)
 	}
 	return nil

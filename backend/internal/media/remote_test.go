@@ -68,8 +68,17 @@ func TestRemoteQuarantine(t *testing.T) {
 		t.Fatalf("restricted: %v %v", err, st.Keys())
 	}
 	// An object that is gone is a failure, not an endless wait.
-	if _, err := p.Process(ctx, "media-z", domain.RightsOpen, media.RemoteRef("in/none"), "a.wav"); err == nil || errors.Is(err, media.ErrScanPending) {
-		t.Fatalf("missing object: %v", err)
+	if _, err := p.Process(ctx, "media-z", domain.RightsOpen, media.RemoteRef("in/none"), "a.wav"); !errors.Is(err, media.ErrGone) || r.jobs["media-z"] != "failed the uploaded file is gone" {
+		t.Fatalf("missing object: %v, job %q", err, r.jobs["media-z"])
+	}
+	// It expired while the file waited here for the scanner: nothing is lost.
+	if err := run(silent, domain.RightsOpen); !errors.Is(err, media.ErrScanPending) {
+		t.Fatal(err)
+	}
+	_ = st.Delete(ctx, testBuckets.Quarantine, "in/abc")
+	p.Scanner = clean
+	if _, err := p.Process(ctx, "media-z", domain.RightsOpen, media.RemoteRef("in/abc"), "a.wav"); err != nil || local() != 0 {
+		t.Fatalf("expired after the copy was made: %v, %d local files", err, local())
 	}
 	// The server stops: the job goes back to the queue, the file stays.
 	stopped, cancel := context.WithCancel(ctx)

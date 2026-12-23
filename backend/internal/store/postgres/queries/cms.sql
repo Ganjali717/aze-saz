@@ -184,6 +184,9 @@ ORDER BY r.position;
 -- name: MediaWithFile :many
 SELECT DISTINCT media_id FROM media_files WHERE media_id = ANY (@ids::text[]);
 
+-- name: FailedMediaJobs :many
+SELECT media_id, coalesce(error, '')::text AS error FROM media_jobs WHERE status = 'failed' AND media_id = ANY (@ids::text[]);
+
 -- name: ItemWork :one
 SELECT w.assignee_id, u.email AS assignee_email, w.tags
 FROM item_work w LEFT JOIN users u ON u.id = w.assignee_id
