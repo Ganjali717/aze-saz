@@ -40,10 +40,11 @@ func Detect(path string) (Type, string, error) {
 	if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 		return "", "", fmt.Errorf("media: read header: %w", err)
 	}
-	return detectBytes(head[:n])
+	return DetectBytes(head[:n])
 }
 
-func detectBytes(h []byte) (Type, string, error) {
+// DetectBytes is Detect for the first bytes of a file (64 are enough).
+func DetectBytes(h []byte) (Type, string, error) {
 	has := func(off int, sig string) bool {
 		return len(h) >= off+len(sig) && bytes.Equal(h[off:off+len(sig)], []byte(sig))
 	}

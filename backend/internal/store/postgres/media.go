@@ -71,12 +71,28 @@ func (m *MediaRepo) SetJob(ctx context.Context, mediaID, status, errMsg, quarant
 		Quarantine: strp(quarantine), OriginalName: strp(originalName)})
 }
 
+// SetScan records the virus scan's verdict on the original.
+func (m *MediaRepo) SetScan(ctx context.Context, mediaID, verdict string) error {
+	return m.c.q.SetMediaScan(ctx, db.SetMediaScanParams{MediaID: mediaID, Scan: strp(verdict)})
+}
+
+// Waiting returns the quarantine name of a file of the item that is not
+// processed yet, "" when there is none.
+func (m *MediaRepo) Waiting(ctx context.Context, mediaID string) (string, error) {
+	j, err := m.c.q.MediaJob(ctx, mediaID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && j.Status != "queued" && j.Status != "scanning") {
+		return "", nil
+	}
+	return deref(j.Quarantine), err
+}
+
 // Job is the processing state shown in the CMS.
 type Job struct {
 	Status       string    `json:"status"`
 	Error        string    `json:"error,omitempty"`
 	OriginalName string    `json:"originalName,omitempty"`
 	UpdatedAt    time.Time `json:"updatedAt"`
+	Scan         string    `json:"scan,omitempty"`
 }
 
 // JobOf returns the job of a media item, or ok=false.
@@ -88,7 +104,7 @@ func (m *MediaRepo) JobOf(ctx context.Context, mediaID string) (Job, bool, error
 	if err != nil {
 		return Job{}, false, err
 	}
-	return Job{Status: j.Status, Error: deref(j.Error), OriginalName: deref(j.OriginalName), UpdatedAt: j.UpdatedAt}, true, nil
+	return Job{Status: j.Status, Error: deref(j.Error), OriginalName: deref(j.OriginalName), UpdatedAt: j.UpdatedAt, Scan: deref(j.Scan)}, true, nil
 }
 
 // QueueYouTubePoster queues the mirroring of a video's cover: a job without

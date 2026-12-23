@@ -56,4 +56,4 @@ func TestURLsByRights(t *testing.T) {
 
 // testBuckets are deliberately not the default names: the code must take
 // bucket names from configuration only.
-var testBuckets = storage.Names{Public: "t-public", Protected: "t-protected", Masters: "t-masters"}
+var testBuckets = storage.Names{Public: "t-public", Protected: "t-protected", Masters: "t-masters", Quarantine: "t-quarantine"}

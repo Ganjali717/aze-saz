@@ -23,6 +23,9 @@ type Repo interface {
 	// ReplaceFiles swaps the file set of a media item in one transaction.
 	ReplaceFiles(ctx context.Context, mediaID string, files []domain.MediaFile) error
 	SetJob(ctx context.Context, mediaID, status, errMsg, quarantine, originalName string) error
+	// SetScan records the verdict on the original: ScanClean, ScanTooLarge
+	// or "" (not scanned).
+	SetScan(ctx context.Context, mediaID, verdict string) error
 }
 
 // Scanner checks a file kept without re-encoding (ClamAV).
@@ -61,7 +64,13 @@ type Result struct {
 // Process handles one quarantined file for a media item with the given
 // rights. The quarantine file is removed afterwards, whatever happens.
 func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Rights, qfile, originalName string) (res Result, err error) {
-	src := filepath.Join(p.Quarantine, filepath.Base(qfile))
+	// ref is what the job keeps; name is the local file.
+	ref, name := filepath.Base(qfile), filepath.Base(qfile)
+	key, remote := remoteKey(qfile)
+	if remote {
+		ref, name = qfile, "r-"+filepath.Base(key)
+	}
+	src := filepath.Join(p.Quarantine, name)
 	work, err := os.MkdirTemp(p.Quarantine, "work-")
 	if err != nil {
 		return Result{}, err
@@ -72,7 +81,14 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 		// the quarantine as «scanning» (Yoxlanılır) and is retried; nothing
 		// of it has been stored, published or served.
 		if errors.Is(err, ErrScanPending) {
-			if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, "scanning", publicError(err), filepath.Base(qfile), originalName); jerr != nil {
+			if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, "scanning", publicError(err), ref, originalName); jerr != nil {
+				err = jerr
+			}
+			return
+		}
+		// The server is stopping: that says nothing about the file.
+		if err != nil && ctx.Err() != nil {
+			if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, "queued", "", ref, originalName); jerr != nil {
 				err = jerr
 			}
 			return
@@ -85,9 +101,20 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 		if jerr := p.Repo.SetJob(context.WithoutCancel(ctx), mediaID, status, msg, "", originalName); jerr != nil && err == nil {
 			err = jerr
 		}
+		if remote {
+			p.discardRemote(context.WithoutCancel(ctx), key)
+		}
 	}()
-	if err := p.Repo.SetJob(ctx, mediaID, "processing", "", filepath.Base(qfile), originalName); err != nil {
+	if err := p.Repo.SetJob(ctx, mediaID, "processing", "", ref, originalName); err != nil {
 		return Result{}, err
+	}
+	if err := p.Repo.SetScan(ctx, mediaID, ""); err != nil {
+		return Result{}, err
+	}
+	if remote {
+		if err := p.fetch(ctx, key, name); err != nil {
+			return Result{}, err
+		}
 	}
 	typ, format, err := Detect(src)
 	if err != nil {
@@ -95,11 +122,13 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	}
 	// Files kept without re-encoding (PDF) are scanned before anything is
 	// stored. No scanner, no answer or a scanner error: ErrScanPending.
-	if typ == TypePDF {
-		if p.Scanner == nil {
-			return Result{}, fmt.Errorf("%w: no virus scanner configured", ErrScanPending)
+	// So is everything from the quarantine bucket (EM 23.12).
+	if typ == TypePDF || remote {
+		verdict, err := p.scan(ctx, src, typ)
+		if err != nil {
+			return Result{}, err
 		}
-		if err := p.Scanner.Scan(ctx, src); err != nil {
+		if err := p.Repo.SetScan(ctx, mediaID, verdict); err != nil {
 			return Result{}, err
 		}
 	}
@@ -234,6 +263,25 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	return Result{Type: typ, Files: files}, nil
 }
 
+// scan asks the virus scanner. A file over its limit passes only when the
+// web versions are made anew from it; its original is marked.
+func (p *Pipeline) scan(ctx context.Context, src string, typ Type) (string, error) {
+	info, err := os.Stat(src)
+	if err != nil {
+		return "", err
+	}
+	if info.Size() > MaxScan {
+		if typ == TypePDF {
+			return "", ErrTooLargeToScan
+		}
+		return ScanTooLarge, nil
+	}
+	if p.Scanner == nil {
+		return "", fmt.Errorf("%w: no virus scanner configured", ErrScanPending)
+	}
+	return ScanClean, p.Scanner.Scan(ctx, src)
+}
+
 // publicError is the part of an error that may be shown in the CMS.
 func publicError(err error) string {
 	switch {
@@ -243,6 +291,8 @@ func publicError(err error) string {
 		return "file failed the virus check"
 	case errors.Is(err, ErrScanPending):
 		return "waiting for the virus check"
+	case errors.Is(err, ErrTooLargeToScan):
+		return "file is too large for the virus check"
 	}
 	s := err.Error()
 	if i := strings.Index(s, ":"); i > 0 && len(s) > 200 {

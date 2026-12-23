@@ -16,19 +16,22 @@ const (
 	turnstile    = "https://challenges.cloudflare.com"
 )
 
-// CSP is the Content-Security-Policy of the site's pages. mediaBases are the
+// CSP is the Content-Security-Policy of the site's pages. uploadTo is the
+// object store the CMS sends large files to (S3_ENDPOINT, connect-src only,
+// EM 23.12; "" = none). mediaBases are the
 // media URL prefixes (MEDIA_PUBLIC_BASE, MEDIA_SIGNED_BASE); only their
 // origins are used. style-src keeps 'unsafe-inline' until the nonce work
 // (plan item 5); scripts are 'self' only.
-func CSP(mediaBases ...string) string {
+func CSP(uploadTo string, mediaBases ...string) string {
 	var media []string
 	for _, b := range mediaBases {
-		if u, err := url.Parse(b); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" {
-			o := u.Scheme + "://" + u.Host
-			if !contains(media, o) {
-				media = append(media, o)
-			}
+		if o := origin(b); o != "" && !contains(media, o) {
+			media = append(media, o)
 		}
+	}
+	up := ""
+	if o := origin(uploadTo); o != "" && !contains(media, o) {
+		up = " " + o
 	}
 	m := ""
 	if len(media) > 0 {
@@ -44,12 +47,21 @@ func CSP(mediaBases ...string) string {
 		"style-src 'self' 'unsafe-inline'",
 		"img-src 'self' data: blob:" + m,
 		"media-src 'self' blob:" + m,
-		"connect-src 'self' " + turnstile + m,
+		"connect-src 'self' " + turnstile + m + up,
 		"font-src 'self'",
 		"frame-src " + youtubeEmbed + " " + turnstile,
 		"worker-src 'self' blob:",
 		"manifest-src 'self'",
 	}, "; ")
+}
+
+// origin of an http(s) address, "" for anything else.
+func origin(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 func contains(xs []string, x string) bool {

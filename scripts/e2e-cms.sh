@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
-export APP_ENV=development MEDIA_DIR="$work/media" API_ADDR=127.0.0.1:4175 WEB_DIR="$PWD/frontend/dist"
+export APP_ENV=development BASE_URL=http://127.0.0.1:4175 MEDIA_DIR="$work/media" API_ADDR=127.0.0.1:4175 WEB_DIR="$PWD/frontend/dist"
 # Random for this run, never printed.
 AUTH_KEY="$(openssl rand -hex 32)"; DEV_DEMO_PASSWORD="$(openssl rand -hex 12)"
 DEV_DEMO_TOTP_SECRET="$(openssl rand 20 | base32 | tr -d '=\n')"
@@ -22,6 +22,8 @@ export E2E_API_BIN="$work/api"
 "$work/api" migrate up
 "$work/api" reference sync
 "$work/api" dev users
+# With an object store (S3_*), large uploads are tested too (upload.pw.ts).
+if [ -n "${S3_ENDPOINT:-}" ]; then "$work/api" storage init; export E2E_S3=1; fi
 
 # NAME EMAIL: another user for each run, because one user cannot sign in
 # twice within the same 30-second TOTP step.

@@ -180,7 +180,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 			Web:          webHandler,
 			// Public answers for 30 s (bounded LRU): CMS edits show within that.
 			PublicCacheTTL: 30 * time.Second,
-		}), web.CSP(cfg.MediaPublicBase, cfg.MediaSignedBase)),
+		}), web.CSP(uploadOrigin(cfg), cfg.MediaPublicBase, cfg.MediaSignedBase)),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      60 * time.Second,

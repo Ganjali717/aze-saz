@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -19,6 +20,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/mediaurl"
 	"github.com/Ganjali717/aze-saz/backend/internal/storage"
+	"github.com/Ganjali717/aze-saz/backend/internal/uploads"
 )
 
 // MediaOptions wires the media pipeline into the API (M3.5).
@@ -36,6 +38,10 @@ type MediaOptions struct {
 	Job func(ctx context.Context, mediaID string) (any, error)
 	// Original returns the bucket and key of an item's master file.
 	Original func(ctx context.Context, mediaID string) (bucket, key string, err error)
+	// Uploads takes large files in parts; nil = off.
+	Uploads *uploads.Service
+	// Scan returns the virus scan's verdict on the original (media.Scan…).
+	Scan func(ctx context.Context, mediaID string) (string, error)
 	// Rights returns the item's rights (for the restricted presign check).
 	Rights func(ctx context.Context, mediaID string) (domain.Rights, error)
 }
@@ -275,6 +281,11 @@ func (a *api) cmsMediaPresign(w http.ResponseWriter, r *http.Request, p cms.Prin
 		return
 	}
 	id := r.PathValue("id")
+	// An original the scanner could not take is for super admins only.
+	if verdict, err := m.Scan(r.Context(), id); err != nil || (verdict == media.ScanTooLarge && p.Role != cms.RoleSuperAdmin) {
+		a.cmsFail(w, r, cmp.Or(err, cms.ErrForbidden))
+		return
+	}
 	bucket, key, err := m.Original(r.Context(), id)
 	if err != nil {
 		a.cmsFail(w, r, err)

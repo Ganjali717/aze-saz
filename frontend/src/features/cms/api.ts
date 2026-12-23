@@ -177,6 +177,7 @@ export const cmsKeys = {
   featured: ['cms', 'featured'] as const,
   versions: (kind: string, id: string) => ['cms', 'versions', kind, id] as const,
   version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
+  uploads: ['cms', 'uploads'] as const,
   trash: ['cms', 'trash'] as const,
   redirects: ['cms', 'redirects'] as const,
   siteSettings: ['cms', 'settings', 'site'] as const,

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 type Fake struct {
 	mu      sync.Mutex
 	objects map[string]fakeObject
+	uploads map[string]map[int][]byte // bucket/key/uploadID → parts
 	Now     func() time.Time
 }
 
@@ -23,10 +25,12 @@ type fakeObject struct {
 	ct   string
 }
 
-var _ Store = (*Fake)(nil)
+var _ Multipart = (*Fake)(nil)
 
 // NewFake returns an empty store.
-func NewFake() *Fake { return &Fake{objects: map[string]fakeObject{}, Now: time.Now} }
+func NewFake() *Fake {
+	return &Fake{objects: map[string]fakeObject{}, uploads: map[string]map[int][]byte{}, Now: time.Now}
+}
 
 func (f *Fake) Put(_ context.Context, bucket, key string, body io.ReadSeeker, _ int64, ct string) error {
 	b, err := io.ReadAll(body)
@@ -101,3 +105,67 @@ func (f *Fake) Keys() []string {
 	}
 	return out
 }
+
+func (f *Fake) CreateMultipart(_ context.Context, bucket, key string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	id := fmt.Sprintf("u%d", len(f.uploads)+1)
+	f.uploads[bucket+"/"+key+"/"+id] = map[int][]byte{}
+	return id, nil
+}
+
+func (f *Fake) PresignPart(_ context.Context, bucket, key, uploadID string, n int, ttl time.Duration) (string, error) {
+	return fmt.Sprintf("https://fake.invalid/%s/%s?partNumber=%d&uploadId=%s&X-Amz-Expires=%d", bucket, key, n, uploadID, int(ttl.Seconds())), nil
+}
+
+// PutPart stores a part, as the browser does through its URL (tests).
+func (f *Fake) PutPart(bucket, key, uploadID string, n int, data []byte) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.uploads[bucket+"/"+key+"/"+uploadID][n] = data
+}
+
+func (f *Fake) ListParts(_ context.Context, bucket, key, uploadID string) ([]Part, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	u, ok := f.uploads[bucket+"/"+key+"/"+uploadID]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	out := []Part{}
+	for n, b := range u {
+		out = append(out, Part{N: n, Size: int64(len(b)), ETag: strconv.Itoa(n)})
+	}
+	slices.SortFunc(out, func(a, b Part) int { return a.N - b.N })
+	return out, nil
+}
+
+func (f *Fake) CompleteMultipart(_ context.Context, bucket, key, uploadID string, parts []Part) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	id := bucket + "/" + key + "/" + uploadID
+	u, ok := f.uploads[id]
+	if !ok {
+		return ErrNotFound
+	}
+	var all []byte
+	for _, p := range parts {
+		all = append(all, u[p.N]...)
+	}
+	f.objects[bucket+"/"+key] = fakeObject{data: all, ct: "application/octet-stream"}
+	delete(f.uploads, id)
+	return nil
+}
+
+func (f *Fake) AbortMultipart(_ context.Context, bucket, key, uploadID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	id := bucket + "/" + key + "/" + uploadID
+	if _, ok := f.uploads[id]; !ok {
+		return ErrNotFound
+	}
+	delete(f.uploads, id)
+	return nil
+}
+
+func (f *Fake) SetUploadCORS(context.Context, string, []string) error { return nil }

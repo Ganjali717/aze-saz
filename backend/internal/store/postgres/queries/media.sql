@@ -21,6 +21,9 @@ ON CONFLICT (media_id) DO UPDATE SET
     original_name = COALESCE(EXCLUDED.original_name, media_jobs.original_name),
     updated_at = now();
 
+-- name: SetMediaScan :exec
+UPDATE media_jobs SET scan = @scan WHERE media_id = @media_id;
+
 -- name: QueueFilelessJob :execrows
 -- A job without an upload (YouTube cover). It clears the file name a former
 -- upload left, and never replaces a job that still waits or runs.
@@ -30,7 +33,7 @@ ON CONFLICT (media_id) DO UPDATE SET
 WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning');
 
 -- name: MediaJob :one
-SELECT media_id, status, error, quarantine, original_name, updated_at FROM media_jobs WHERE media_id = @media_id;
+SELECT media_id, status, error, quarantine, original_name, updated_at, scan FROM media_jobs WHERE media_id = @media_id;
 
 -- name: ClaimQueuedJob :one
 -- Takes the oldest queued job, or a job waiting for the virus scan for 10

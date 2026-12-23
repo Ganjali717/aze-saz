@@ -76,3 +76,23 @@ test('Ctrl K «fayl yüklə» leads to the zone; an archivist sees media only', 
   await expect(page.locator('.cms-drop input[type=file]')).toBeFocused();
   await expect(page.locator('.cms-card')).toHaveCount(1);
 });
+
+for (const width of [1440, 390]) {
+  test(`an unfinished large upload at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stub(page);
+    const part = 50 * 2 ** 20;
+    await page.route('**/api/v1/cms/uploads', (route) => route.fulfill({ json: { items: [
+      { id: 'u1', name: 'Aşıq məclisi, Göyçə 1983, birinci hissə.mp4', size: 20 * part, modified: 1, partSize: part, parts: 20, done: [1, 2, 3, 4, 5] },
+      { id: 'u2', mediaId: 'media-x', name: 'başqa.mp4', size: 2 * part, modified: 1, partSize: part, parts: 2, done: [] },
+    ] } }));
+    await page.goto('/cms/yeni');
+    const box = page.getByRole('region', { name: 'Yarımçıq yükləmələr' });
+    await expect(box.getByRole('listitem')).toHaveCount(1); // the other belongs to its item
+    await expect(box).toContainText('25% yüklənib');
+    await box.scrollIntoViewIfNeeded();
+    await axe(page);
+    await shot(page, `c5-yarimciq-${String(width)}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

@@ -20,10 +20,19 @@ type Names struct {
 	Public    string
 	Protected string
 	Masters   string
+	// Quarantine takes uploads in parts from the browser (S3_QUARANTINE_BUCKET):
+	// never public, never the masters. "" = no uploads in parts.
+	Quarantine string
 }
 
 // All lists every bucket the portal uses.
-func (n Names) All() []string { return []string{n.Public, n.Protected, n.Masters} }
+func (n Names) All() []string {
+	all := []string{n.Public, n.Protected, n.Masters}
+	if n.Quarantine != "" {
+		all = append(all, n.Quarantine)
+	}
+	return all
+}
 
 // ErrBucket is returned when a bucket is missing or not accessible.
 var ErrBucket = errors.New("storage: bucket missing or not accessible")

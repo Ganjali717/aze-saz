@@ -18,6 +18,8 @@ const CODES: Record<string, MessageKey> = {
   too_large: 'cms.err.tooLarge',
   rate_limited: 'cms.err.rateLimited',
   cms_unavailable: 'cms.unavailable',
+  incomplete: 'cms.err.incomplete',
+  uploads_unavailable: 'cms.err.tooLarge',
   media_unavailable: 'cms.err.mediaUnavailable',
 };
 

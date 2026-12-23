@@ -99,6 +99,9 @@ func TestFromLookup(t *testing.T) {
 			if tt.want.S3BucketPublic == "" {
 				tt.want.S3BucketPublic, tt.want.S3BucketProtected, tt.want.S3BucketMasters = "goyce-public", "goyce-protected", "goyce-masters"
 			}
+			if tt.want.Env == EnvDevelopment { // elsewhere: off until it is named
+				tt.want.S3QuarantineBucket = "goyce-quarantine"
+			}
 			if got != tt.want {
 				t.Fatalf("got %+v, want %+v", got, tt.want)
 			}
