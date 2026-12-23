@@ -7,7 +7,7 @@ import { publicPath } from '../src/features/cms/seoPaths';
 // server. The unit tests mock the API, so nobody saw that the server
 // refused every save with 422 (EM 23.12, P0).
 const RUN = process.env.E2E_RUN ?? 'e2e';
-const EMAIL = 'demo-admin@goyce.local';
+const EMAIL = process.env.E2E_EMAIL ?? 'demo-admin@goyce.local';
 const SELECT: Partial<Record<Kind, { label: string; value: string }>> = {
   ashiq: { label: 'Rol', value: 'ifaci' },
   media: { label: 'Növ', value: 'video' },
