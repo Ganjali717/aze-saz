@@ -246,6 +246,8 @@ Ctrl K и сообщения (на макете нарисовано тольк�
 
 **C3, автосохранение (23.12).** Конфликт двух редакторов: [1440](screens/cms-v2/c3-toqqusma-1440.webp), [390](screens/cms-v2/c3-toqqusma-390.webp). Опубликованный материал сохраняется только кнопкой.
 
+**C3, редактор текста (23.12).** Меню «/»: [1440](screens/cms-v2/c3-metn-menyu-1440.webp), [390](screens/cms-v2/c3-metn-menyu-390.webp). Текст: [1440](screens/cms-v2/c3-metn-1440.webp), [390](screens/cms-v2/c3-metn-390.webp). Сноска: [390](screens/cms-v2/c3-metn-hasiye-390.webp).
+
 Выбор файла, единый на всём сайте: [пусто](screens/cms-v2/filedrop-bos-1440.webp), [файл над зоной](screens/cms-v2/filedrop-ustunde-1440.webp), [ошибка](screens/cms-v2/filedrop-xeta-1440.webp), [выбран](screens/cms-v2/filedrop-secilib-1440.webp), [390](screens/cms-v2/filedrop-secilib-390.webp).
 
 **YouTube (23.12).** Обложки теперь лежат у нас: до клика страница не обращается к YouTube. Для карточек, созданных раньше, один раз запустите на staging `api media research` в `media-worker`; до этого виден нейтральный постер.

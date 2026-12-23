@@ -185,6 +185,28 @@ test('autosave: typed text is there after a reload, without a button', async () 
   }).toPass({ timeout: 10_000 });
 });
 
+test('formatted text: saved, checked by the server, there after a reload', async () => {
+  await page.goto(`/cms/material/news/news-${RUN}-news`);
+  const text = page.getByRole('textbox', { name: 'Mətn', exact: true });
+  await text.click();
+  await page.keyboard.type('Adi ');
+  await page.keyboard.press('Control+b');
+  await page.keyboard.type('qalın');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('/şeir');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('Birinci misra');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('İkinci misra');
+  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await page.reload();
+  await expect(text.locator('strong')).toHaveText('qalın');
+  await expect(text.locator('.rich-stanza br')).toHaveCount(1);
+  // The server gives the plain text to search.
+  await page.goto('/cms/material?q=ikinci+misra');
+  await expect(page.locator('.cms-list tbody a').first()).toHaveText('Sınaq news 2');
+});
+
 test('two windows: another field is merged, the same field asks', async () => {
   const other = await page.context().newPage();
   const address = `/cms/material/news/news-${RUN}-news`;

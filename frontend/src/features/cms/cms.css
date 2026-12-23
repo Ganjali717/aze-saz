@@ -1883,3 +1883,256 @@ a.cms-btn {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* The long text (mockup V2Redaktor): bar, «/» menu, blocks. The text itself
+   looks as on the site (.rich). */
+.cms-rich {
+  display: grid;
+  gap: var(--sp-6);
+}
+.cms-rich-label {
+  font-size: 13px;
+  font-weight: 600;
+}
+.cms-rich-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  padding: var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cms-card);
+}
+.cms-rich-bar button {
+  min-width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cms-rich-bar button::before {
+  content: attr(data-icon) / '';
+}
+.cms-rich-bar button[data-icon='B']::before {
+  font-weight: 700;
+}
+.cms-rich-bar button[data-icon='İ']::before {
+  font-style: italic;
+}
+.cms-rich-bar button:hover {
+  background: var(--parch);
+}
+.cms-rich-bar button[aria-pressed='true'] {
+  background: var(--teal);
+  color: var(--cms-on);
+}
+.cms-rich-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.cms-rich-box {
+  position: relative;
+}
+.cms-rich-text {
+  min-height: 220px;
+  padding: var(--sp-20) var(--sp-24);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cms-card);
+  font-size: 17px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-variant-ligatures: none;
+}
+.cms-rich-text:focus {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+.cms-rich-text > * {
+  margin: 0 0 var(--sp-14);
+}
+.cms-rich-text :is(h2, h3) {
+  margin-top: var(--sp-20);
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.cms-rich-text h3 {
+  font-size: 22px;
+}
+.cms-rich-text :is(ul, ol) {
+  padding-left: var(--sp-24);
+}
+.cms-rich-text li p {
+  margin: 0 0 var(--sp-4);
+}
+.cms-rich-text blockquote {
+  padding-left: var(--sp-18);
+  border-left: 3px solid var(--gold);
+  font-style: italic;
+}
+.cms-rich-text blockquote p {
+  margin: 0;
+}
+.cms-rich-text .rich-stanza {
+  padding: var(--sp-18) var(--sp-24);
+  border-radius: 12px;
+  background: var(--parch);
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.5;
+}
+.cms-rich-text a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+}
+.cms-rich-text p.is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--muted);
+  content: attr(data-placeholder);
+  pointer-events: none;
+}
+.cms-rich-text img.ProseMirror-separator {
+  display: inline;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+.cms-rich-text .ProseMirror-gapcursor {
+  position: absolute;
+  width: 20px;
+  border-top: 1px solid var(--ink);
+}
+.cms-rich-text {
+  counter-reset: note;
+}
+.cms-rich-note button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pom);
+  font: inherit;
+  cursor: pointer;
+}
+.cms-rich-note button::before {
+  counter-increment: note;
+  content: '[' counter(note) ']';
+}
+.cms-rich-media {
+  margin: 0;
+  padding: var(--sp-14);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--parch);
+  font-size: 14px;
+  white-space: normal;
+}
+.cms-rich-media.on {
+  outline: 2px solid var(--gold);
+}
+.cms-rich-media-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+  align-items: end;
+  margin-top: var(--sp-10);
+}
+.cms-rich-media-row label:first-child {
+  flex: 1 1 200px;
+}
+.cms-rich-media-row :is(input, select) {
+  background: var(--cms-card);
+}
+.cms-rich-foot {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cms-slash {
+  position: absolute;
+  z-index: 5;
+  width: min(320px, 100%);
+  padding: var(--sp-8);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--cms-card);
+  box-shadow: 0 24px 50px -20px var(--cms-shadow-soft);
+  font-size: 14px;
+}
+.cms-slash > p {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-10);
+  color: var(--muted);
+  font-size: 12px;
+}
+.cms-slash ul,
+.cms-pick ul {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.cms-slash li {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  padding: var(--sp-8) var(--sp-10);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.cms-slash li[aria-selected='true'],
+.cms-pick li[aria-selected='true'] {
+  background: var(--parch);
+}
+.cms-slash li > span:first-child {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--cms-bg);
+}
+.cms-slash small,
+.cms-pick small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cms-slash small {
+  display: block;
+}
+.cms-pick li {
+  padding: var(--sp-10) var(--sp-12);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.cms-ask {
+  width: min(520px, calc(100vw - 32px));
+  max-height: calc(100dvh - 64px);
+  padding: var(--sp-24);
+  border: 0;
+  border-radius: 18px;
+  background: var(--cms-card);
+  color: var(--ink);
+}
+.cms-ask::backdrop {
+  background: var(--cms-veil);
+}
+.cms-ask h2 {
+  margin: 0 0 var(--sp-14);
+}

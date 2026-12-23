@@ -20,6 +20,8 @@ const answers: Record<string, unknown> = {
   'items/news/news-numune': newsDoc,
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
   items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
+  'items/media/media-1': { ...newsDoc, kind: 'media', id: 'media-1', fields: { title: 'Nümunə foto' } },
+  'items/source/source-1': { ...newsDoc, kind: 'source', id: 'source-1', fields: { title: 'Nümunə kitab' } },
   editors: { editors: [], tags: [] },
   users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
   audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
@@ -37,7 +39,13 @@ const answers: Record<string, unknown> = {
 export async function stub(page: Page) {
   await page.route('**/api/v1/cms/**', async (route) => {
     const p = new URL(route.request().url()).pathname.replace(/^.*\/cms\//, '');
-    const key = Object.keys(answers).find((k) => p === k || p.startsWith(`${k}/`) || p.startsWith(`${k}?`));
+    const kind = new URL(route.request().url()).searchParams.get('kind');
+    if (p === 'items' && (kind === 'media' || kind === 'source')) {
+      const title = kind === 'media' ? 'Nümunə foto' : 'Nümunə kitab';
+      await route.fulfill({ json: { items: [{ ...item(2), kind, id: `${kind}-1`, title, workflow: 'published', detail: kind === 'media' ? { mediaKind: 'image' } : {} }], nextCursor: null } });
+      return;
+    }
+    const key = Object.keys(answers).find((k) => p === k) ?? Object.keys(answers).find((k) => p.startsWith(`${k}/`));
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }

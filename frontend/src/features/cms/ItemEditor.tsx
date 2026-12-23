@@ -1,7 +1,7 @@
 import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -9,16 +9,19 @@ import { useActionLabel, useFieldLabel, useLabel } from './msg';
 import { useMeta, type Option } from '../../api/meta';
 import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Flow } from './Flow';
-import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
+import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RICH_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
 import { when } from './hello';
 import { errorText } from './errors';
 import { useToast } from './toastContext';
+import type { RichNode } from '../../api/types';
 import { useDraft } from './useDraft';
 import { ClashPanel, SaveStatus } from './SaveState';
 import { useMove } from './useMove';
+
+const RichEditor = lazy(() => import('./rich/RichEditor'));
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -127,6 +130,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
     });
   };
 
+  const richField = RICH_FIELDS[doc.kind as Kind];
   const enumField = ENUM_FIELDS[doc.kind as Kind];
   const enumOptions: Option[] = enumField?.meta
     ? (meta.data?.[enumField.meta] ?? [])
@@ -134,7 +138,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
 
   // A value that came from the server is drawn in a new input.
   const at = (k: string) => `${k}:${String(state.epochs[`fields.${k}`] ?? 0)}`;
-  const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube'), [doc.fields]);
+  const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube' && k !== 'rich'), [doc.fields]);
 
   return (
     <div className="cms-editor">
@@ -161,6 +165,16 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             {keys.map((k) =>
               k === enumField?.field ? (
                 <EnumField key={at(k)} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
+              ) : k === richField ? (
+                <Suspense key={`${at(k)}/${at('rich')}`} fallback={<p role="status">{t('page.loading')}</p>}>
+                  <RichEditor
+                    label={fieldLabel(k)}
+                    doc={(fields.rich as Record<string, RichNode> | undefined)?.[k]}
+                    plain={typeof fields[k] === 'string' ? fields[k] : ''}
+                    disabled={!editable}
+                    onChange={(doc, plain) => { store.edit((d) => ({ ...d, fields: { ...d.fields, [k]: plain || null, rich: { [k]: doc } } })); }}
+                  />
+                </Suspense>
               ) : UNKNOWN_FIELDS[doc.kind as Kind]?.includes(k) ? (
                 <div className="cms-dated" key={at(k)}>
                   <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
