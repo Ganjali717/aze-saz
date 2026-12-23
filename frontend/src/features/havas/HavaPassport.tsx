@@ -47,7 +47,18 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
           <Marks of={hava} />
         </div>
         <div className="phead-player">
-          <HeaderPlayer title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} recordings={recordings.data?.items} />
+          {c.recordings > 0 ? (
+            <HeaderPlayer title={`${hava.name} — ${t('home.how.sample')}`} subtitle={performers || undefined} durationSec={hava.durationSec} recordings={recordings.data?.items} />
+          ) : (
+            // No recording yet: an honest empty state, not a disabled player
+            // that promises one (EM 23.12).
+            <div className="phead-empty" role="note">
+              <p>{t('hava.noRecording')}</p>
+              <Link className="btn light" to={paths.about('teqdim')}>
+                {t('top.submit')}
+              </Link>
+            </div>
+          )}
         </div>
       </PageHead>
       <div className="wrap section-pad--top">

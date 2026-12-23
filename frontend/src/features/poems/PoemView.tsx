@@ -9,12 +9,13 @@ import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { describe } from '../../lib/head';
 import { useTabParam } from '../../lib/useTabParam';
+import { Pending } from '../../components/ui/Pending';
 
 function Layers({ text }: { text: PoemText }) {
   const { t } = useI18n();
   const layers = availableLayers(text);
   const [tab, select] = useTabParam(layers.length ? layers : LAYERS);
-  if (layers.length === 0) return <p className="muted">{t('poem.textPending')}</p>;
+  if (layers.length === 0) return <Pending>{t('poem.textPending')}</Pending>;
   return (
     <Tabs tabs={layers.map((l) => ({ id: l, label: t(layerLabel[l]) }))} selected={tab} label={t('poem.layers')} onSelect={select}>
       {tab === 'variants' ? (

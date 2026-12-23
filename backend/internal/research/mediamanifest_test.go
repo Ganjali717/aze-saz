@@ -178,3 +178,32 @@ func TestYouTubeCards(t *testing.T) {
 		t.Fatalf("second run: %d media, %+v", len(d2.Media), rep2)
 	}
 }
+
+// TestPoemIndex: the 168 titles of poems-elesger-index.json become
+// title-only draft poems of Aşıq Ələsgər (EM 23.12).
+func TestPoemIndex(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "research")
+	d, rep, err := Read(time.Now(), filepath.Join(root, "wiki-goyce-ashiqs", "data"), filepath.Join(root, "goyce-elmi-irs", "data"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rep.Poems != 168 || len(d.Poems) != 168 {
+		t.Fatalf("poems: report %d, dataset %d", rep.Poems, len(d.Poems))
+	}
+	authored := 0
+	for _, r := range d.Relations {
+		if r.Type == domain.RelAuthorOf && r.From.ID == "ashiq-elesger" {
+			authored++
+		}
+	}
+	slugs := map[string]bool{}
+	for _, p := range d.Poems {
+		if p.Workflow != domain.WfDraft || p.SourceStatus != domain.SrcChecking || p.Text.Published != nil || slugs[p.Slug] {
+			t.Fatalf("poem %+v", p)
+		}
+		slugs[p.Slug] = true
+	}
+	if authored != 168 {
+		t.Fatalf("author relations: %d", authored)
+	}
+}

@@ -51,6 +51,8 @@ type Report struct {
 	SkippedImages       int // usable=false
 	SkippedRelations    int // invalid shape or pointing at a candidate
 	DroppedSourceIDs    int // sourceIds that name no source of the packages
+	Poems               int // title-only poems from poems-elesger-index.json
+	SkippedPoems        int // without title or with an unknown author
 	CandidateRelations  int // relations to candidates, kept in the hava's editor note
 	UnknownGenres       int
 	UnknownPubTypes     int // mapped to "diger"
@@ -117,6 +119,7 @@ func (r *reader) readDir(dir string) error {
 		{"ashiqs.json", r.ashiqs},
 		{"relations.json", r.relations},
 		{"havas-goyce.json", r.havas},
+		{"poems-elesger-index.json", r.poemIndex},
 		{"publications.json", r.publications},
 		{"images.json", r.images},
 		{"goyce-overview.json", r.overview},
@@ -365,6 +368,57 @@ func (r *reader) relate(x domain.Relation) {
 		return
 	}
 	put(r, "relation", &r.d.Relations, x.ID, x)
+}
+
+// --- poem index -------------------------------------------------------------------
+
+// poemGenre maps the genre folders of the poem index to poem_genre slugs;
+// a form without its own slug (bağlama, müxəmməs, qəzəl) is "diger".
+var poemGenre = map[string]string{
+	"qoşmalar": "qosma", "gəraylılar": "gerayli", "təcnislər": "tecnis", "cığalı-təcnislər": "tecnis",
+	"dodaqdəyməz-təcnislər": "dodaqdeymez", "divanilər": "divani", "dastanlar": "dastan",
+}
+
+// poemAuthors names the ashiq of the index's "author" field.
+var poemAuthors = map[string]string{"Aşıq Ələsgər": "ashiq-elesger"}
+
+// poemIndex reads poems-elesger-index.json: titles only (EM 23.12). The
+// text is not in research, so the poem says «Mətn əlavə olunacaq» (the
+// page's own empty state); the index entry's address goes to the note.
+func (r *reader) poemIndex(b []byte) error {
+	var xs []struct {
+		Title     string `json:"title"`
+		GenreSlug string `json:"genreSlug"`
+		URL       string `json:"url"`
+		Author    string `json:"author"`
+	}
+	if err := json.Unmarshal(b, &xs); err != nil {
+		return err
+	}
+	seen := map[string]int{}
+	for _, x := range xs {
+		title := strings.TrimSpace(x.Title)
+		ashiq, ok := poemAuthors[x.Author]
+		if title == "" || !ok {
+			r.rep.SkippedPoems++
+			continue
+		}
+		genre := cmp.Or(poemGenre[x.GenreSlug], "diger")
+		slug := cleanSlug(search.Slug(strings.TrimPrefix(ashiq, "ashiq-") + " " + title))
+		if seen[slug]++; seen[slug] > 1 { // the same title twice in the index
+			slug = fmt.Sprintf("%s-%d", slug, seen[slug])
+		}
+		id := "poem-" + slug
+		put(r, domain.KindPoem, &r.d.Poems, id, domain.Poem{
+			Editorial: r.editorial(envelope{}, domain.RightsOpen, nil), ID: id, Slug: slug, Title: title, SortKey: search.SortKey(title),
+			Genre: genre, IsEpic: genre == "dastan", Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}},
+		})
+		r.relate(domain.Relation{ID: "rel-author-" + slug, Type: domain.RelAuthorOf, From: domain.Ref{Kind: domain.KindAshiq, ID: ashiq},
+			To: domain.Ref{Kind: domain.KindPoem, ID: id}})
+		r.note(domain.KindPoem, id, "index", map[string]string{"url": x.URL, "genreFolder": x.GenreSlug, "author": x.Author})
+		r.rep.Poems++
+	}
+	return nil
 }
 
 // --- havas ----------------------------------------------------------------------
@@ -746,6 +800,9 @@ func (r *reader) finish() {
 	}
 	for i := range r.d.Publications {
 		setNote(domain.KindPublication, r.d.Publications[i].ID, &r.d.Publications[i].Editorial)
+	}
+	for i := range r.d.Poems {
+		setNote(domain.KindPoem, r.d.Poems[i].ID, &r.d.Poems[i].Editorial)
 	}
 	for i := range r.d.Images {
 		setNote(domain.KindImage, r.d.Images[i].ID, &r.d.Images[i].Editorial)

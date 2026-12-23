@@ -129,6 +129,12 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 		}
 		manifests = append(manifests, ms...)
 	}
+	items := 0
+	for _, m := range manifests {
+		items += len(m.Items)
+	}
+	// Always said, so a missing manifest is visible in the deploy log.
+	logger.Info("media manifests found", "dirs", len(mediaDirs), "files", len(manifests), "entries", items)
 	d, rep, err := research.Read(time.Now(), dirs...)
 	if err != nil {
 		return fmt.Errorf("import: %w", err)
