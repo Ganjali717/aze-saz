@@ -96,9 +96,9 @@ jobs:
         run: |
           gh api 'repos/BtbN/FFmpeg-Builds/releases?per_page=100' --paginate --jq '.[]|.tag_name+" "+.published_at' | tee /tmp/rel.txt | head -5
           echo "count: $(wc -l < /tmp/rel.txt)"; tail -3 /tmp/rel.txt
-          tag=$(head -1 /tmp/rel.txt | cut -d' ' -f1)
-          gh api "repos/BtbN/FFmpeg-Builds/releases/tags/$tag" --jq '.assets[]|.name' | grep -E 'linux64-gpl' | head -20
-          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/$tag/checksums.sha256" | grep -E 'linux64-gpl' | head -20
+          tag=$(grep -E '^autobuild-2026-11-(2[89]|30)' /tmp/rel.txt | head -1 | cut -d' ' -f1); echo "month-end: $tag"
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/$tag/checksums.sha256" | grep -E 'n8.1-.*linux64-gpl-8.1|n7.1-.*linux64-gpl-7.1'
+          gh api "repos/BtbN/FFmpeg-Builds/releases/tags/$tag" --jq '.assets[]|select(.name|test("n8.1.*linux64-gpl-8.1"))|.name+" "+(.size|tostring)'
       - name: ffmpeg for the media pipeline tests
         # The mirror took 21 min once (audit): no man-db trigger, at most
         # 5 min per try, one retry.
