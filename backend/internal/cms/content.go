@@ -205,6 +205,7 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	if err := s.content.Save(ctx, doc, create); err != nil {
 		return ItemDoc{}, err
 	}
+	s.queuePoster(ctx, old, doc)
 	seoDiff, err := s.putSEO(ctx, doc, old.SEO)
 	if err != nil {
 		return ItemDoc{}, err

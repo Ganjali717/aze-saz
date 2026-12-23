@@ -152,6 +152,23 @@ func (q *Queries) MediaJob(ctx context.Context, mediaID string) (MediaJob, error
 	return i, err
 }
 
+const queueFilelessJob = `-- name: QueueFilelessJob :execrows
+INSERT INTO media_jobs (media_id, status, updated_at) VALUES ($1, 'queued', now())
+ON CONFLICT (media_id) DO UPDATE SET
+    status = 'queued', error = NULL, quarantine = NULL, original_name = NULL, updated_at = now()
+WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning')
+`
+
+// A job without an upload (YouTube cover). It clears the file name a former
+// upload left, and never replaces a job that still waits or runs.
+func (q *Queries) QueueFilelessJob(ctx context.Context, mediaID string) (int64, error) {
+	result, err := q.db.Exec(ctx, queueFilelessJob, mediaID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const resetStaleJobs = `-- name: ResetStaleJobs :execrows
 UPDATE media_jobs SET status = 'queued', updated_at = now()
 WHERE status = 'processing' AND updated_at < $1

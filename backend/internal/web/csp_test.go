@@ -7,8 +7,8 @@ import (
 	"testing"
 )
 
-// EM 2026-12-22: YouTube embeds only from youtube-nocookie, thumbnails from
-// i.ytimg.com; scripts only from the site (and Turnstile); media origins
+// EM 2026-12-22/23: YouTube embeds only from youtube-nocookie, no picture
+// from YouTube (covers are mirrored); scripts only from the site (and Turnstile); media origins
 // from config, by origin only.
 func TestCSP(t *testing.T) {
 	p := CSP("https://media.example.org/goyce-public/", "https://media.example.org/x", "", "javascript:alert(1)")
@@ -19,7 +19,7 @@ func TestCSP(t *testing.T) {
 	}
 	want := map[string]string{
 		"frame-src":   "https://www.youtube-nocookie.com https://challenges.cloudflare.com",
-		"img-src":     "'self' data: blob: https://i.ytimg.com https://media.example.org",
+		"img-src":     "'self' data: blob: https://media.example.org",
 		"media-src":   "'self' blob: https://media.example.org",
 		"script-src":  "'self' https://challenges.cloudflare.com",
 		"object-src":  "'none'",
@@ -30,7 +30,7 @@ func TestCSP(t *testing.T) {
 			t.Errorf("%s = %q, want %q", k, dir[k], v)
 		}
 	}
-	if strings.Contains(p, "youtube.com ") || strings.Contains(dir["script-src"], "unsafe") || strings.Contains(p, "javascript") {
+	if strings.Contains(p, "youtube.com ") || strings.Contains(p, "ytimg") || strings.Contains(dir["script-src"], "unsafe") || strings.Contains(p, "javascript") {
 		t.Fatalf("policy too wide: %s", p)
 	}
 }
@@ -67,7 +67,7 @@ func TestSecurityHeadersEverywhere(t *testing.T) {
 	if rec.Code != http.StatusMethodNotAllowed || rec.Header().Get("Content-Security-Policy") != APICSP {
 		t.Errorf("405: %d %q", rec.Code, rec.Header().Get("Content-Security-Policy"))
 	}
-	for _, need := range []string{"https://www.youtube-nocookie.com", "https://i.ytimg.com", "https://challenges.cloudflare.com", "https://media.example.org"} {
+	for _, need := range []string{"https://www.youtube-nocookie.com", "https://challenges.cloudflare.com", "https://media.example.org"} {
 		if !strings.Contains(page, need) {
 			t.Errorf("page CSP lacks %s", need)
 		}

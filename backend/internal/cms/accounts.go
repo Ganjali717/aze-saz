@@ -160,6 +160,8 @@ type Service struct {
 	// demoLogin lets is_demo users sign in: APP_ENV=development only.
 	demoLogin bool
 	youtube   YouTubeLookup // nil: no oEmbed metadata
+	// posterQueue queues the cover of a YouTube video; nil: not mirrored.
+	posterQueue func(ctx context.Context, mediaID, videoID string) error
 	ytState
 }
 

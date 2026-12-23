@@ -47,7 +47,7 @@ export function MediaPage() {
           <div className="wrap prof">
             <div className="prof-main">
               {m.files?.video && <VideoPlayer title={m.title} video={m.files.video} />}
-              {m.youtube && <YouTubePlayer title={m.title} video={m.youtube} audio={m.kind === 'audio'} />}
+              {m.youtube && <YouTubePlayer title={m.title} video={m.youtube} poster={m.files?.youtubePoster} audio={m.kind === 'audio'} />}
               <h2>{t('media.transcript')}</h2>
               {m.transcript ? <div className="prose">{m.transcript}</div> : <Pending>{t('media.transcriptPending')}</Pending>}
             </div>

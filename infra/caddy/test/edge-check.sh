@@ -52,7 +52,7 @@ echo "== site page through Caddy: CSP of the application"
 code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -u "goyce:$PASS" -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/)
 [[ $code == 200 ]] && ok "page 200" || bad "page $code"
 csp=$(hdr content-security-policy "$H")
-[[ $csp == *youtube-nocookie.com* && $csp == *i.ytimg.com* ]] && ok "page: app CSP (youtube-nocookie.com, i.ytimg.com)" || bad "page: app CSP — got: $csp"
+[[ $csp == *youtube-nocookie.com* && $csp != *ytimg* ]] && ok "page: app CSP (youtube-nocookie.com, no ytimg)" || bad "page: app CSP — got: $csp"
 [[ $csp != "$FALLBACK" ]] && ok "page: not the fallback" || bad "page: fallback CSP"
 [[ "$(hdr x-robots-tag "$H")" == "noindex, nofollow" ]] && ok "staging: noindex" || bad "staging: noindex"
 common "$H" page

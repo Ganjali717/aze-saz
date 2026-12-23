@@ -21,6 +21,14 @@ ON CONFLICT (media_id) DO UPDATE SET
     original_name = COALESCE(EXCLUDED.original_name, media_jobs.original_name),
     updated_at = now();
 
+-- name: QueueFilelessJob :execrows
+-- A job without an upload (YouTube cover). It clears the file name a former
+-- upload left, and never replaces a job that still waits or runs.
+INSERT INTO media_jobs (media_id, status, updated_at) VALUES (@media_id, 'queued', now())
+ON CONFLICT (media_id) DO UPDATE SET
+    status = 'queued', error = NULL, quarantine = NULL, original_name = NULL, updated_at = now()
+WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning');
+
 -- name: MediaJob :one
 SELECT media_id, status, error, quarantine, original_name, updated_at FROM media_jobs WHERE media_id = @media_id;
 

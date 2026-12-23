@@ -50,11 +50,14 @@ func (u URLs) url(rights domain.Rights, key string, depth int) string {
 // For builds the files of each item it may show.
 func (u URLs) For(ctx context.Context, items []domain.MediaAsset) (map[string]*domain.MediaFiles, error) {
 	var ids []string
-	rights := map[string]domain.Rights{}
+	rights, video := map[string]domain.Rights{}, map[string]string{}
 	for _, m := range items {
 		if m.Rights == domain.RightsOpen || m.Rights == domain.RightsPortalOnly {
 			ids = append(ids, m.ID)
 			rights[m.ID] = m.Rights
+			if m.YouTube != nil {
+				video[m.ID] = m.YouTube.ID
+			}
 		}
 	}
 	out := map[string]*domain.MediaFiles{}
@@ -86,6 +89,14 @@ func (u URLs) For(ctx context.Context, items []domain.MediaAsset) (map[string]*d
 					mf.Video.HLS, mf.Video.Width, mf.Video.Height, mf.Video.DurationSec = url, f.Width, f.Height, f.DurationSec
 				}
 			case "poster":
+				if IsYouTubePoster(f) {
+					// Of the current video only; the cover of a former one
+					// waits for its replacement.
+					if f.Variant == video[id] {
+						mf.YouTubePoster = u.url(r, f.Key, 0)
+					}
+					continue
+				}
 				if url := u.url(r, f.Key, 0); url != "" {
 					if mf.Video == nil {
 						mf.Video = &domain.VideoFile{}
@@ -101,7 +112,7 @@ func (u URLs) For(ctx context.Context, items []domain.MediaAsset) (map[string]*d
 		if mf.Video != nil && mf.Video.HLS == "" {
 			mf.Video = nil
 		}
-		if mf.Audio != nil || mf.Video != nil || len(mf.Images) > 0 {
+		if mf.Audio != nil || mf.Video != nil || len(mf.Images) > 0 || mf.YouTubePoster != "" {
 			out[id] = mf
 		}
 	}

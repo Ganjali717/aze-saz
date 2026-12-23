@@ -28,6 +28,40 @@ type YouTubeLookup interface {
 // SetYouTube enables oEmbed metadata for YouTube media.
 func (s *Service) SetYouTube(l YouTubeLookup) { s.youtube = l }
 
+// SetPosterQueue sets how the cover of a YouTube video is queued for the
+// media worker, which mirrors it into the public bucket (EM 23.12).
+func (s *Service) SetPosterQueue(f func(ctx context.Context, mediaID, videoID string) error) {
+	s.posterQueue = f
+}
+
+// queuePoster queues the cover when an item got a video or another one. The
+// save stands even if that fails: «api media research» queues what is
+// missing.
+func (s *Service) queuePoster(ctx context.Context, old, doc ItemDoc) {
+	if s.posterQueue == nil || doc.Kind != domain.KindMedia {
+		return
+	}
+	id := youtubeID(doc.Fields)
+	if id == "" || id == youtubeID(old.Fields) {
+		return
+	}
+	if err := s.posterQueue(ctx, doc.ID, id); err != nil {
+		s.logger.WarnContext(ctx, "youtube cover not queued", "media", doc.ID, "err", err)
+	}
+}
+
+func youtubeID(fields json.RawMessage) string {
+	var f struct {
+		YouTube *struct {
+			ID string `json:"id"`
+		} `json:"youtube"`
+	}
+	if json.Unmarshal(fields, &f) != nil || f.YouTube == nil {
+		return ""
+	}
+	return f.YouTube.ID
+}
+
 // normYouTube turns fields["youtube"] of a media item into the stored form
 // {"id", "start", "title", "channel"} (EM 2026-12-22):
 //   - the editor sends a link ("…") or {"url": "…"} / {"id": "…", "start": n};

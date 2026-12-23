@@ -2808,7 +2808,7 @@ components:
             type: string
             nullable: true
           youtube:
-            description: Played from YouTube instead of a file (open material only, hidden while unavailable). Only the video ID and start second are stored; embed via youtube-nocookie.com after a click, thumbnail https://i.ytimg.com/vi/{id}/hqdefault.jpg.
+            description: Played from YouTube instead of a file (open material only, hidden while unavailable). Only the video ID and start second are stored; embed via youtube-nocookie.com after a click; the cover is files.youtubePoster.
             type: object
             properties:
               id: {type: string, pattern: '^[A-Za-z0-9_-]{11}$'}
@@ -2819,6 +2819,9 @@ components:
             description: Playable web versions (M3.5) — only for open and portal_only material; never an original.
             type: object
             properties:
+              youtubePoster:
+                type: string
+                description: Our copy of the YouTube video's cover; absent until it is mirrored.
               audio:
                 type: object
                 properties:

@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres/db"
 )
 
@@ -88,6 +89,23 @@ func (m *MediaRepo) JobOf(ctx context.Context, mediaID string) (Job, bool, error
 		return Job{}, false, err
 	}
 	return Job{Status: j.Status, Error: deref(j.Error), OriginalName: deref(j.OriginalName), UpdatedAt: j.UpdatedAt}, true, nil
+}
+
+// QueueYouTubePoster queues the mirroring of a video's cover: a job without
+// a quarantine file. Nothing is queued when the cover of this video is
+// there or a job of the item is still waiting (an upload is never lost).
+func (m *MediaRepo) QueueYouTubePoster(ctx context.Context, mediaID, videoID string) (bool, error) {
+	files, err := m.Files(ctx, []string{mediaID})
+	if err != nil {
+		return false, err
+	}
+	for _, f := range files[mediaID] {
+		if media.IsYouTubePoster(f) && f.Variant == videoID {
+			return false, nil
+		}
+	}
+	n, err := m.c.q.QueueFilelessJob(ctx, mediaID)
+	return n > 0, err
 }
 
 // Claim takes the next queued job; ok=false when there is none.

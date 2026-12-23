@@ -584,10 +584,16 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Обязательны автор и лицензия, как у файлов.
   - Метаданные — oEmbed, только `https://www.youtube.com/oembed`: хост зашит, таймаут 5 с, редиректы не выполняются, ответ не больше 64 KB.
   - Раз в сутки (housekeeping) проверяется доступность: 401/403/404 → `unavailable`, на дашборде список «Video əlçatan deyil». Публичный API скрывает недоступные видео и YouTube у не-open материалов.
-  - Плеер «лёгкий»: миниатюра i.ytimg.com и кнопка ▶; iframe youtube-nocookie грузится только по клику, коробка 16:9 (CLS 0). Подпись «YouTube · канал» со ссылкой на оригинал. Аудио работает так же.
-- **CSP страниц сайта (22.12):** `web.CSP` — default/script 'self', для Turnstile `challenges.cloudflare.com`, `frame-src` youtube-nocookie и Turnstile, `img-src` плюс i.ytimg.com, origins медиа из `MEDIA_PUBLIC_BASE` и `MEDIA_SIGNED_BASE`, `object-src 'none'`, `frame-ancestors 'none'`.
+  - Плеер «лёгкий»: постер (наша копия обложки, см. «Обложки YouTube») и кнопка ▶; iframe youtube-nocookie грузится только по клику, коробка 16:9 (CLS 0). Подпись «YouTube · канал» со ссылкой на оригинал. Аудио работает так же.
+- **CSP страниц сайта (22.12):** `web.CSP` — default/script 'self', для Turnstile `challenges.cloudflare.com`, `frame-src` youtube-nocookie и Turnstile, `img-src` — origins медиа из `MEDIA_PUBLIC_BASE` и `MEDIA_SIGNED_BASE`, `object-src 'none'`, `frame-ancestors 'none'`.
   - `style-src` пока с `'unsafe-inline'`: его снимет nonce-работа из п.5.
   - Тесты: unit-тест политики и Playwright (заголовок есть, на ключевых страницах нет нарушений).
+
+- **Обложки YouTube — наша копия (EM 23.12):** до клика страница не делает ни одного запроса к YouTube, `i.ytimg.com` в `img-src` запрещён.
+  - Воркер один раз скачивает `hqdefault.jpg` (хост зашит, без редиректов, до 2 MB), проверяет ClamAV, перекодирует в WebP и кладёт в публичный бакет. Без ответа сканера задание ждёт в статусе `scanning` (fail-closed). Само видео не скачивается.
+  - Задание ставится, когда у материала появился или сменился ID видео (CMS и `api import`). Сохранение без изменения видео заданий не создаёт. Недостающие обложки ставит в очередь `api media research`.
+  - В `media_files` это `poster` с `variant` = ID видео; API отдаёт `files.youtubePoster` только для текущего видео. Пока копии нет, показывается нейтральный постер.
+  - Ждущая загрузка файла заданием на обложку не вытесняется.
 
 - **ClamAV scan-dir, fail-closed (EM/Infra I3, 22.12):** в production нет clamd в сети и нет Docker-сокета в воркере.
   - Воркер и хост-хелпер общаются через каталог `SCAN_DIR`.

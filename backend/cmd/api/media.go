@@ -161,7 +161,14 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 		}
 		if ok {
 			it, err := m.item(ctx, id)
-			if err == nil {
+			switch {
+			case err != nil:
+			case qname == "": // no upload: the cover of a YouTube video
+				var files map[string][]domain.MediaFile
+				if files, err = m.repo.Files(ctx, []string{id}); err == nil {
+					err = m.pipeline.YouTubePoster(ctx, it, files[id], media.NewYouTubeThumbs())
+				}
+			default:
 				_, err = m.pipeline.Process(ctx, id, it.Rights, qname, orig)
 			}
 			switch {
@@ -181,6 +188,24 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 		case <-time.After(3 * time.Second):
 		}
 	}
+}
+
+// queuePosters queues the covers of items that play from YouTube and have
+// none of the current video.
+func queuePosters(ctx context.Context, repo *postgres.MediaRepo, items []domain.MediaAsset, logger *slog.Logger) (queued, failed int) {
+	for _, m := range items {
+		if m.YouTube == nil || m.YouTube.Unavailable || m.Rights != domain.RightsOpen {
+			continue
+		}
+		ok, err := repo.QueueYouTubePoster(ctx, m.ID, m.YouTube.ID)
+		if err != nil {
+			logger.Error("YouTube cover not queued", "media", m.ID, "err", err)
+			failed++
+		} else if ok {
+			queued++
+		}
+	}
+	return queued, failed
 }
 
 // catalog attaches file URLs to media cards.
