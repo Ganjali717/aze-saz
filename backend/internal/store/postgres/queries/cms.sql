@@ -120,14 +120,28 @@ DELETE FROM submissions WHERE created_at < @before;
 DELETE FROM relations WHERE id = @id;
 
 -- name: CMSItems :many
--- Every workflow state; q matches the search text and the slug.
+-- Every workflow state; every pattern (one per word of the folded query)
+-- must match the search text or the slug.
 SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
 FROM items
 WHERE (@kind::text = '' OR kind = @kind)
   AND (@workflow::text = '' OR workflow = @workflow)
-  AND (@q::text = '' OR search_norm LIKE '%' || @q || '%' OR slug::text LIKE '%' || @q || '%')
+  AND (search_norm LIKE ALL (@patterns::text[]) OR slug::text LIKE ALL (@patterns::text[]))
   AND (@after_key::text = '' OR (sort_key, id) > (@after_key::text, @after_id::text))
 ORDER BY sort_key, id
+LIMIT @lim;
+
+-- name: CMSSearch :many
+-- Candidates of the command palette. The title comes first in search_norm
+-- (store/derive), so a match at its start, with or without the word «aşıq»,
+-- goes before a match in the rest; short texts go first. cms.RankHits puts
+-- them in the final order by title.
+SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
+FROM items
+WHERE kind = ANY (@kinds::text[])
+  AND (search_norm LIKE ALL (@patterns::text[]) OR slug::text LIKE ALL (@patterns::text[]))
+ORDER BY NOT (starts_with(search_norm, @q::text) OR starts_with(search_norm, 'asiq ' || @q::text)),
+    length(search_norm), sort_key, id
 LIMIT @lim;
 
 -- name: CMSItemSortKey :one

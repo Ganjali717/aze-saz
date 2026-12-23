@@ -4,6 +4,7 @@ import { ApiError } from '../../api/client';
 import { useI18n } from '../../i18n/context';
 import { useLabel } from './msg';
 import { cms, csrfToken, type Principal } from './api';
+import { errorText } from './errors';
 
 interface JobView {
   job?: { status: string; error?: string; originalName?: string; updatedAt: string };
@@ -39,13 +40,13 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
         headers: { 'X-CSRF-Token': csrfToken() },
       });
       if (!res.ok) {
-        const err = (await res.json().catch(() => ({}))) as { error?: { message?: string } };
-        throw new ApiError(res.status, 'upload', err.error?.message ?? res.statusText);
+        const err = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+        throw new ApiError(res.status, err.error?.code ?? 'unknown', err.error?.message ?? res.statusText);
       }
       setMsg({ ok: true, text: t('cms.media.queued') });
       await qc.invalidateQueries({ queryKey: ['cms', 'media-job', id] });
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setMsg({ ok: false, text: errorText(err, t) });
     } finally {
       setBusy(false);
       e.target.value = '';
@@ -56,7 +57,7 @@ export function MediaFilePanel({ id, user }: { id: string; user: Principal }) {
       const r = await cms<{ url: string }>('GET', `/cms/media/${encodeURIComponent(id)}/original`);
       window.open(r.url, '_blank', 'noopener,noreferrer');
     } catch (err) {
-      setMsg({ ok: false, text: err instanceof Error ? err.message : String(err) });
+      setMsg({ ok: false, text: errorText(err, t) });
     }
   };
   const job = q.data?.job;

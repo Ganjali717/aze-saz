@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { ApiError } from '../../api/client';
 import { useMeta } from '../../api/meta';
 import { useI18n } from '../../i18n/context';
 import type { FooterDoc, L10n, MenuDoc, MenuSectionDoc, NavLinkDoc, TopbarDoc } from '../nav/applyMenu';
 import { buildNav } from '../nav/navModel';
 import { cms, cmsKeys, type Principal } from './api';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
 
 type Key = 'menu' | 'footer' | 'topbar';
 
@@ -39,7 +40,7 @@ export function NavEditor({ user }: { user: Principal }) {
 function Loader({ docKey }: { docKey: Key }) {
   const { t } = useI18n();
   const q = useQuery({ queryKey: cmsKeys.doc(docKey), queryFn: () => cms<Stored>('GET', `/cms/settings/${docKey}`) });
-  if (q.isError) return <p className="note pom" role="alert">{q.error.message}</p>;
+  if (q.isError) return <p className="note pom" role="alert">{errorText(q.error, t)}</p>;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
   if (docKey === 'menu') return <MenuForm key={q.data.updatedAt} initial={q.data.value as MenuDoc} />;
   if (docKey === 'footer') return <FooterForm key={q.data.updatedAt} initial={q.data.value as FooterDoc} />;
@@ -51,6 +52,7 @@ function useSave(docKey: Key) {
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const save = async (value: unknown) => {
     setMsg(null);
     setBusy(true);
@@ -58,9 +60,9 @@ function useSave(docKey: Key) {
       await cms('PUT', `/cms/settings/${docKey}`, value);
       await qc.invalidateQueries({ queryKey: cmsKeys.doc(docKey) });
       await qc.invalidateQueries({ queryKey: ['site'] });
-      setMsg({ ok: true, text: t('cms.saved') });
+      toast({ text: t('cms.saved') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof ApiError ? e.message : String(e) });
+      setMsg({ ok: false, text: errorText(e, t) });
     }
     setBusy(false);
   };

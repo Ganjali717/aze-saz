@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ApiError } from '../../api/client';
 import type { SiteBanner, SiteContacts, SiteSocial } from '../../api/site';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys } from './api';
 import { when } from './hello';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
 
 interface SiteSettings {
   contacts: SiteContacts;
@@ -26,7 +27,7 @@ interface Loaded {
 export function SiteSettingsForm() {
   const { t } = useI18n();
   const q = useQuery({ queryKey: cmsKeys.siteSettings, queryFn: () => cms<Loaded>('GET', '/cms/settings/site') });
-  if (q.isError) return <p className="note pom">{q.error.message}</p>;
+  if (q.isError) return <p className="note pom" role="alert">{errorText(q.error, t)}</p>;
   if (!q.data) return <p role="status">{t('page.loading')}</p>;
   return <Form key={q.data.updatedAt} loaded={q.data} />;
 }
@@ -37,6 +38,7 @@ function Form({ loaded }: { loaded: Loaded }) {
   const [v, setV] = useState<SiteSettings>(loaded.value);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
   const str = (s: string) => s || null;
   const save = async () => {
     setMsg(null);
@@ -45,9 +47,9 @@ function Form({ loaded }: { loaded: Loaded }) {
       await cms('PUT', '/cms/settings/site', v);
       await qc.invalidateQueries({ queryKey: cmsKeys.siteSettings });
       await qc.invalidateQueries({ queryKey: ['site'] });
-      setMsg({ ok: true, text: t('cms.saved') });
+      toast({ text: t('cms.saved') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof ApiError ? e.message : String(e) });
+      setMsg({ ok: false, text: errorText(e, t) });
     } finally {
       setBusy(false);
     }

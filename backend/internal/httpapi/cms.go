@@ -41,6 +41,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
+	{Method: "GET", Pattern: "/cms/search", handler: (*api).cmsSearch},
 	{Method: "POST", Pattern: "/cms/items/{kind}", handler: (*api).cmsCreate},
 	{Method: "GET", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsItem},
 	{Method: "PUT", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsSave},
@@ -288,6 +289,17 @@ func decodeCMSCursor(s string) (*store.Cursor, error) {
 	return &c, nil
 }
 
+func (a *api) cmsSearch(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	hits, err := a.cms.Search(r.Context(), p, q.Get("q"), limit)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": hits})
+}
+
 func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 	q := r.URL.Query()
 	after, err := decodeCMSCursor(q.Get("cursor"))
@@ -298,7 +310,7 @@ func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) 
 	limit, _ := strconv.Atoi(q.Get("limit"))
 	items, next, err := a.cms.List(r.Context(), p, cms.ListParams{
 		Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")),
-		Text: strings.ToLower(strings.TrimSpace(q.Get("q"))), After: after, Limit: limit,
+		Text: q.Get("q"), After: after, Limit: limit,
 	})
 	if err != nil {
 		a.cmsFail(w, r, err)

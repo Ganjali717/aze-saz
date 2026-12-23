@@ -2,6 +2,7 @@
    paper tones of the mockups. Text is never below 12px. */
 .cms-root,
 .cms-solo,
+.cms-toasts,
 .cms-auth {
   --cms-bg: #f4efe6;
   --cms-card: #fff;
@@ -10,6 +11,9 @@
   --cms-chip: #ebe4d6;
   --cms-rail-ink: #c9c2b4;
   --cms-teal-line: #3c5a54;
+  --cms-toast: #16211f;
+  --cms-toast-ink: #fbf7ef;
+  --cms-toast-gold: #d9b36a;
 }
 .cms-root {
   display: grid;
@@ -402,28 +406,109 @@
   font: inherit;
   font-size: 16px;
 }
-.cms-search ul {
+.cms-hits {
   max-height: 50vh;
-  margin: 0;
   padding: var(--sp-6);
   overflow-y: auto;
-  list-style: none;
 }
-.cms-search li {
+.cms-hits h2 {
+  margin: 0;
+  padding: var(--sp-10) var(--sp-12) var(--sp-4);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+}
+.cms-hits [role='option'] {
   display: flex;
   gap: var(--sp-12);
+  align-items: center;
   justify-content: space-between;
-  padding: var(--sp-10) var(--sp-12);
+  min-height: 44px;
+  padding: var(--sp-8) var(--sp-12);
   border-radius: 9px;
-  font-size: 14.5px;
+  font-size: 15px;
   cursor: pointer;
 }
-.cms-search li.on {
+.cms-hits .on {
   background: var(--parch);
 }
-.cms-search li small {
+.cms-hits mark {
+  background: none;
+  color: var(--pom);
+  font-weight: 600;
+}
+.cms-hits small {
   color: var(--muted);
   font-size: 12px;
+  text-align: right;
+}
+.cms-hits-note {
+  margin: 0;
+  padding: 0 var(--sp-18) var(--sp-14);
+  color: var(--muted);
+  font-size: 14px;
+}
+.cms-hits-note:empty {
+  display: none;
+}
+/* Messages at the bottom (mockup V2Lovhe). */
+.cms-toasts {
+  position: fixed;
+  z-index: 60;
+  right: var(--sp-16);
+  bottom: var(--sp-24);
+  left: var(--sp-16);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  align-items: center;
+  pointer-events: none;
+}
+.cms-toast {
+  display: flex;
+  gap: var(--sp-14);
+  align-items: center;
+  max-width: min(640px, 100%);
+  padding: var(--sp-6) var(--sp-8) var(--sp-6) var(--sp-16);
+  border-radius: 12px;
+  background: var(--cms-toast);
+  box-shadow: 0 16px 30px -14px #0006;
+  color: var(--cms-toast-ink);
+  font-size: 14px;
+  pointer-events: auto;
+}
+.cms-toast.bad {
+  background: var(--pom);
+}
+.cms-toast p {
+  margin: 0;
+}
+.cms-toast button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.cms-toast button.cms-toast-undo {
+  color: var(--cms-toast-gold);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cms-toast button.cms-toast-x {
+  font-size: 18px;
+}
+.cms-toast button:focus-visible {
+  outline: 2px solid var(--cms-toast-gold);
+  outline-offset: -2px;
+}
+@media (max-width: 767px) {
+  .cms-toasts {
+    bottom: calc(var(--sp-72) + var(--sp-16) + env(safe-area-inset-bottom));
+  }
 }
 table.t .num {
   text-align: right;

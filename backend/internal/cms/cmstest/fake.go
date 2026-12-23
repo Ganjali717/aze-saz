@@ -13,6 +13,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
@@ -290,6 +291,24 @@ func (r *Repo) PutItem(doc cms.ItemDoc) {
 	r.items[key(doc.Kind, doc.ID)] = doc
 }
 
+// Search implements cms.Content over slugs and titles.
+func (r *Repo) Search(_ context.Context, folded string, _ []domain.Kind, limit int) ([]cms.ItemSummary, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := []cms.ItemSummary{}
+	for _, d := range r.items {
+		var f map[string]any
+		_ = json.Unmarshal(d.Fields, &f)
+		slug, _ := f["slug"].(string)
+		title, _ := f["title"].(string)
+		if strings.Contains(search.Fold(title+" "+slug), folded) && len(out) < limit {
+			out = append(out, cms.ItemSummary{Kind: d.Kind, ID: d.ID, Slug: slug, Title: title, Workflow: d.Workflow})
+		}
+	}
+	return out, nil
+}
+
+// List implements cms.Content.
 func (r *Repo) List(_ context.Context, p cms.ListParams) ([]cms.ItemSummary, *store.Cursor, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

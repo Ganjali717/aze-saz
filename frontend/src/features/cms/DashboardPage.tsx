@@ -7,6 +7,7 @@ import { CmsIcon } from './CmsIcon';
 import { greeting, today, when } from './hello';
 import { canEdit, canPublish } from './model';
 import { useActionLabel, useLabel } from './msg';
+import { errorText } from './errors';
 
 export interface Dash {
   dashboard: {
@@ -78,7 +79,7 @@ function Counters({ user, onSearch }: { user: Principal; onSearch: () => void })
     return (
       <>
         <CommandBar user={user} waiting={0} onSearch={onSearch} />
-        {q.isError ? <p className="note pom" role="alert">{q.error.message}</p> : <p role="status">{t('page.loading')}</p>}
+        {q.isError ? <p className="note pom" role="alert">{errorText(q.error, t)}</p> : <p role="status">{t('page.loading')}</p>}
       </>
     );
   }

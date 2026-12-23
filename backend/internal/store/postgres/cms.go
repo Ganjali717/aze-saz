@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -375,7 +376,7 @@ func titleOf(v any) string {
 }
 
 func (c *CMS) List(ctx context.Context, p cms.ListParams) ([]cms.ItemSummary, *store.Cursor, error) {
-	params := db.CMSItemsParams{Kind: string(p.Kind), Workflow: string(p.Workflow), Q: p.Text, Lim: int32(p.Limit + 1)} // #nosec G115 -- ≤ 101
+	params := db.CMSItemsParams{Kind: string(p.Kind), Workflow: string(p.Workflow), Patterns: likeWords(p.Text), Lim: int32(p.Limit + 1)} // #nosec G115 -- ≤ 101
 	if p.After != nil {
 		params.AfterKey, params.AfterID = p.After.Key, p.After.ID
 	}
@@ -395,15 +396,48 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) ([]cms.ItemSummary, *s
 	}
 	out := make([]cms.ItemSummary, len(rows))
 	for i, r := range rows {
-		out[i] = cms.ItemSummary{Kind: domain.Kind(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: domain.Workflow(r.Workflow),
-			SourceStatus: domain.SourceStatus(r.SourceStatus), Rights: domain.Rights(r.Rights), IsSample: r.IsSample, UpdatedAt: r.UpdatedAt}
-		if k, ok := kinds[domain.Kind(r.Kind)]; ok {
-			if v, _, _, err := k.get(ctx, c.store, r.ID); err == nil {
-				out[i].Title = titleOf(v)
-			}
-		}
+		out[i] = c.summary(ctx, r)
 	}
 	return out, next, nil
+}
+
+// summary is a list row with its title, which lives in the kind's own table.
+func (c *CMS) summary(ctx context.Context, r db.CMSItemsRow) cms.ItemSummary {
+	it := cms.ItemSummary{Kind: domain.Kind(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: domain.Workflow(r.Workflow),
+		SourceStatus: domain.SourceStatus(r.SourceStatus), Rights: domain.Rights(r.Rights), IsSample: r.IsSample, UpdatedAt: r.UpdatedAt}
+	if k, ok := kinds[domain.Kind(r.Kind)]; ok {
+		if v, _, _, err := k.get(ctx, c.store, r.ID); err == nil {
+			it.Title = titleOf(v)
+		}
+	}
+	return it
+}
+
+// Search implements cms.Content.
+func (c *CMS) Search(ctx context.Context, folded string, ks []domain.Kind, limit int) ([]cms.ItemSummary, error) {
+	params := db.CMSSearchParams{Patterns: likeWords(folded), Q: folded, Lim: int32(limit)} // #nosec G115 -- a small constant
+	for _, k := range ks {
+		params.Kinds = append(params.Kinds, string(k))
+	}
+	rows, err := c.q.CMSSearch(ctx, params)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cms.ItemSummary, len(rows))
+	for i, r := range rows {
+		out[i] = c.summary(ctx, db.CMSItemsRow(r))
+	}
+	return out, nil
+}
+
+// likeWords turns a folded query into LIKE patterns, one per word; % and _
+// are ordinary characters. No words: everything matches.
+func likeWords(folded string) []string {
+	out := []string{}
+	for _, w := range strings.Fields(folded) {
+		out = append(out, "%"+strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(w)+"%")
+	}
+	return out
 }
 
 func (c *CMS) Get(ctx context.Context, kind domain.Kind, id string) (cms.ItemDoc, error) {

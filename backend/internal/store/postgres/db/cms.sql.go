@@ -31,7 +31,7 @@ SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
 FROM items
 WHERE ($1::text = '' OR kind = $1)
   AND ($2::text = '' OR workflow = $2)
-  AND ($3::text = '' OR search_norm LIKE '%' || $3 || '%' OR slug::text LIKE '%' || $3 || '%')
+  AND (search_norm LIKE ALL ($3::text[]) OR slug::text LIKE ALL ($3::text[]))
   AND ($4::text = '' OR (sort_key, id) > ($4::text, $5::text))
 ORDER BY sort_key, id
 LIMIT $6
@@ -40,7 +40,7 @@ LIMIT $6
 type CMSItemsParams struct {
 	Kind     string
 	Workflow string
-	Q        string
+	Patterns []string
 	AfterKey string
 	AfterID  string
 	Lim      int32
@@ -57,12 +57,13 @@ type CMSItemsRow struct {
 	UpdatedAt    time.Time
 }
 
-// Every workflow state; q matches the search text and the slug.
+// Every workflow state; every pattern (one per word of the folded query)
+// must match the search text or the slug.
 func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsRow, error) {
 	rows, err := q.db.Query(ctx, cMSItems,
 		arg.Kind,
 		arg.Workflow,
-		arg.Q,
+		arg.Patterns,
 		arg.AfterKey,
 		arg.AfterID,
 		arg.Lim,
@@ -74,6 +75,72 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 	items := []CMSItemsRow{}
 	for rows.Next() {
 		var i CMSItemsRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.Slug,
+			&i.Workflow,
+			&i.SourceStatus,
+			&i.Rights,
+			&i.IsSample,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const cMSSearch = `-- name: CMSSearch :many
+SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
+FROM items
+WHERE kind = ANY ($1::text[])
+  AND (search_norm LIKE ALL ($2::text[]) OR slug::text LIKE ALL ($2::text[]))
+ORDER BY NOT (starts_with(search_norm, $3::text) OR starts_with(search_norm, 'asiq ' || $3::text)),
+    length(search_norm), sort_key, id
+LIMIT $4
+`
+
+type CMSSearchParams struct {
+	Kinds    []string
+	Patterns []string
+	Q        string
+	Lim      int32
+}
+
+type CMSSearchRow struct {
+	Kind         string
+	ID           string
+	Slug         string
+	Workflow     string
+	SourceStatus string
+	Rights       string
+	IsSample     bool
+	UpdatedAt    time.Time
+}
+
+// Candidates of the command palette. The title comes first in search_norm
+// (store/derive), so a match at its start, with or without the word «aşıq»,
+// goes before a match in the rest; short texts go first. cms.RankHits puts
+// them in the final order by title.
+func (q *Queries) CMSSearch(ctx context.Context, arg CMSSearchParams) ([]CMSSearchRow, error) {
+	rows, err := q.db.Query(ctx, cMSSearch,
+		arg.Kinds,
+		arg.Patterns,
+		arg.Q,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CMSSearchRow{}
+	for rows.Next() {
+		var i CMSSearchRow
 		if err := rows.Scan(
 			&i.Kind,
 			&i.ID,

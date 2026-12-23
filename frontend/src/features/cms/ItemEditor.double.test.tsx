@@ -35,7 +35,7 @@ describe('item editor', () => {
     const before = calls.length;
     fireEvent.click(save);
     fireEvent.click(save);
-    await screen.findByRole('status');
+    await screen.findByText('Yadda saxlanıldı.');
     const puts = calls.slice(before).filter((c) => c === '/cms/items/ashiq/ashiq-a');
     // One save = one PUT of the item (the GET after it is the reload).
     const fetchMock = vi.mocked(fetch);

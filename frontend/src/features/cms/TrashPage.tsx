@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
 import { when } from './hello';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
 
 interface TrashEntry {
   kind: string;
@@ -30,16 +31,25 @@ export function TrashPage({ user }: { user: Principal }) {
     queryFn: () => cms<{ items: TrashEntry[] }>('GET', '/cms/trash'),
     enabled: allowed,
   });
+  const toast = useToast();
   const act = useMutation({
     mutationFn: async ({ e, purge }: { e: TrashEntry; purge: boolean }) =>
       purge
         ? cms('DELETE', `/cms/trash/${e.kind}/${encodeURIComponent(e.id)}`)
         : cms<ItemDoc>('POST', `/cms/trash/${e.kind}/${encodeURIComponent(e.id)}/restore`),
     onSuccess: (_d, { e, purge }) => {
-      setMsg({ ok: true, text: purge ? t('cms.trash.purged') : `${t('cms.trash.restored')} ${e.title}` });
+      setMsg(null);
+      toast({
+        text: purge ? t('cms.trash.purged') : `${t('cms.trash.restored')} ${e.title}`,
+        undo: purge ? undefined : async () => {
+          await cms('DELETE', `/cms/items/${e.kind}/${encodeURIComponent(e.id)}`);
+          await qc.invalidateQueries({ queryKey: ['cms'] });
+          return t('cms.deleted');
+        },
+      });
       void qc.invalidateQueries({ queryKey: ['cms'] });
     },
-    onError: (err) => { setMsg({ ok: false, text: err instanceof ApiError ? err.message : String(err) }); },
+    onError: (err) => { setMsg({ ok: false, text: errorText(err, t) }); },
   });
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const items = q.data?.items ?? [];

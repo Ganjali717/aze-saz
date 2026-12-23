@@ -102,13 +102,13 @@ test('greeting, commands and the inbox badge', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Müraciət/ })).toContainText('2');
   await expect(page.getByRole('link', { name: /4 material sizi gözləyir/ })).toHaveAttribute('href', '/cms/material?workflow=in_review');
   await page.getByRole('button', { name: /Nə etmək istəyirsiniz/ }).click();
-  await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
+  await expect(page.getByPlaceholder('Material, bölmə və ya əməliyyat…')).toBeFocused();
   // Reopened at once, before the dialog has reported its closing.
   await page.evaluate(() => {
     document.querySelector('dialog')?.close();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true }));
   });
-  await expect(page.getByPlaceholder('Bölmə və ya material axtarın…')).toBeFocused();
+  await expect(page.getByPlaceholder('Material, bölmə və ya əməliyyat…')).toBeFocused();
 });
 
 test('the rail marks the section and its tabs, by keyboard too', async ({ page }) => {

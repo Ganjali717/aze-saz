@@ -2,6 +2,7 @@ package cms
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
@@ -72,6 +74,9 @@ type ListParams struct {
 // Content is the CMS storage of content items.
 type Content interface {
 	List(ctx context.Context, p ListParams) ([]ItemSummary, *store.Cursor, error)
+	// Search returns at most limit items whose names hold every word of the
+	// folded query, the best candidates first.
+	Search(ctx context.Context, folded string, kinds []domain.Kind, limit int) ([]ItemSummary, error)
 	Get(ctx context.Context, kind domain.Kind, id string) (ItemDoc, error) // ErrNotFound
 	// Save validates the typed fields (decoded into the domain type) and
 	// writes the item with its derived index; create fails on a taken id or
@@ -113,7 +118,66 @@ func (s *Service) List(ctx context.Context, p Principal, lp ListParams) ([]ItemS
 	if len(lp.Text) > 200 {
 		return nil, nil, ValidationError{"query too long"}
 	}
+	lp.Text = search.Fold(lp.Text)
 	return s.content.List(ctx, lp)
+}
+
+const (
+	searchCandidates = 40 // ranked by title
+	maxHits          = 20
+)
+
+// Search is the command palette's search (Ctrl K): any part of a title or
+// another name, in any case and with or without Azerbaijani letters
+// («elesger» finds «Aşıq Ələsgər»). An exact title comes first.
+func (s *Service) Search(ctx context.Context, p Principal, q string, limit int) ([]ItemSummary, error) {
+	if err := Require(p, ActRead); err != nil {
+		return nil, err
+	}
+	if err := s.contentOK(); err != nil {
+		return nil, err
+	}
+	if len(q) > 200 {
+		return nil, ValidationError{"query too long"}
+	}
+	if limit <= 0 || limit > maxHits {
+		limit = maxHits
+	}
+	folded := search.Fold(q)
+	if folded == "" {
+		return []ItemSummary{}, nil
+	}
+	hits, err := s.content.Search(ctx, folded, EditableKinds, searchCandidates)
+	if err != nil {
+		return nil, err
+	}
+	RankHits(hits, folded)
+	return hits[:min(limit, len(hits))], nil
+}
+
+// RankHits orders hits by how the title matches: the same, starts with the
+// query, a word starts with it, contains it, another field matched. «Aşıq»
+// before a name does not count. Then by kind, ashiqs first.
+func RankHits(hits []ItemSummary, folded string) {
+	bare := strings.TrimPrefix(folded, "asiq ")
+	score := func(h ItemSummary) int {
+		full := search.Fold(h.Title)
+		t := strings.TrimPrefix(full, "asiq ")
+		switch {
+		case full == folded || t == bare:
+			return 0
+		case strings.HasPrefix(full, folded) || strings.HasPrefix(t, bare):
+			return 1
+		case strings.Contains(" "+t, " "+bare):
+			return 2
+		case strings.Contains(t, bare):
+			return 3
+		}
+		return 4
+	}
+	slices.SortStableFunc(hits, func(a, b ItemSummary) int {
+		return cmp.Or(cmp.Compare(score(a), score(b)), cmp.Compare(slices.Index(EditableKinds, a.Kind), slices.Index(EditableKinds, b.Kind)))
+	})
 }
 
 // Get returns one item with the moves the editor may make.

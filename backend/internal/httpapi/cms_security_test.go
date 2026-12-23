@@ -265,6 +265,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"PUT /cms/submissions/{id}":                        cms.ActSubmissions,
 		"POST /cms/items/{kind}/{id}/workflow":             "", // checked per transition below
 		"GET /cms/items":                                   cms.ActRead,
+		"GET /cms/search":                                  cms.ActRead,
 		"GET /cms/items/{kind}/{id}":                       cms.ActRead,
 		"GET /cms/featured":                                cms.ActRead,
 		"GET /cms/session":                                 "",
