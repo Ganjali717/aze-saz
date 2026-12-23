@@ -1,0 +1,157 @@
+/* File zone (mockup A19Media). */
+.filedrop-zone input.sr-only {
+  min-width: 0;
+  min-height: 0;
+}
+.filedrop {
+  --filedrop-line: #d4c4a3;
+  --filedrop-gold: #f3e6c8;
+  --filedrop-ink: #7a5418;
+
+  border: 2px dashed var(--filedrop-line);
+  border-radius: 18px;
+  background: var(--paper);
+}
+.filedrop:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.filedrop.over {
+  border-color: var(--gold);
+  border-style: solid;
+  background: var(--filedrop-gold);
+}
+.filedrop.bad {
+  border-color: var(--pom);
+}
+.filedrop.off {
+  opacity: 0.6;
+}
+.filedrop-zone {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12) var(--sp-16);
+  align-items: center;
+  margin: 0;
+  padding: var(--sp-16);
+  cursor: pointer;
+}
+.filedrop.off .filedrop-zone {
+  cursor: not-allowed;
+}
+.filedrop-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--filedrop-gold);
+  color: var(--filedrop-ink);
+}
+.filedrop.over .filedrop-icon {
+  background: var(--paper);
+}
+.filedrop.over small {
+  color: var(--ink2);
+}
+.filedrop-text {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.filedrop-text b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.filedrop-text small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+}
+.filedrop-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 var(--sp-18);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+}
+.filedrop-again {
+  color: var(--pom);
+  font-size: 14px;
+  text-decoration: underline;
+}
+.filedrop-zone.chosen {
+  padding-bottom: var(--sp-10);
+}
+.filedrop-files {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-6);
+  margin: 0;
+  padding: 0 var(--sp-16) var(--sp-16);
+  list-style: none;
+}
+.filedrop-chip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-10);
+  align-items: center;
+  padding: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-12);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  font-size: 13px;
+}
+.filedrop-chip.bad {
+  border-color: var(--pom);
+}
+.filedrop-chip svg {
+  flex: none;
+  color: var(--ink2);
+}
+.filedrop-name {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filedrop-size {
+  color: var(--muted);
+}
+.filedrop-status.ready {
+  color: var(--ok);
+}
+.filedrop-status.error {
+  color: var(--pom);
+}
+.filedrop-chip button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font-size: 14px;
+  cursor: pointer;
+}
+.filedrop-chip button:hover {
+  background: var(--parch);
+}
+.filedrop-chip progress {
+  flex-basis: 100%;
+  height: 6px;
+  accent-color: var(--gold);
+}
+.filedrop-errors p {
+  margin: var(--sp-6) 0 0;
+  color: var(--pom);
+  font-size: 14px;
+}
