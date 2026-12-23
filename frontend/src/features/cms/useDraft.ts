@@ -16,7 +16,10 @@ import type { Version } from './Versions';
 // no connection, a clash): the editor opens with them again.
 const left = new Map<string, Left>();
 
-const hasLeft = () => left.size > 0;
+// Editors that closed and are still saving.
+let closing = 0;
+
+const hasLeft = () => left.size > 0 || closing > 0;
 window.addEventListener('beforeunload', (e) => {
   if (hasLeft()) e.preventDefault();
 });
@@ -42,7 +45,7 @@ export function useDraft(doc: ItemDoc, user: Principal, create: boolean) {
       doc,
       {
         put: ({ relations, ...body }) =>
-          create ? cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body) : cms<ItemDoc>('PUT', url, { ...body, relations }),
+          create ? cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body) : cms<ItemDoc>('PUT', url, { ...body, relations }, { keepalive: body.auto }),
         load: () => cms<ItemDoc>('GET', url),
         lastEditor: async () => (await cms<{ items: Version[] }>('GET', `${url}/versions`)).items[0]?.actorEmail ?? '',
       },
@@ -78,7 +81,10 @@ export function useDraft(doc: ItemDoc, user: Principal, create: boolean) {
 
   useEffect(() => {
     store.start();
-    return () => void store.stop();
+    return () => {
+      closing += 1;
+      void store.stop().finally(() => { closing -= 1; });
+    };
   }, [store]);
   useEffect(() => { store.receive(doc); }, [store, doc]);
 

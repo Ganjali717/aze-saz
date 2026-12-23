@@ -238,13 +238,13 @@ Ctrl K и сообщения (на макете нарисовано тольк�
 
 Ещё: [768](screens/cms-v2/c2-yeni-768.webp), [несколько файлов](screens/cms-v2/c2-yeni-fayllar-1440.webp).
 
-**C3, правка «Doluluq» (23.12).** Обязательные поля блокируют публикацию, рекомендуемые только входят в процент; для неизвестных дат есть флажок «Naməlum». Правила и два вопроса EM — в PROGRESS.md.
+**C3, правка «Doluluq» (23.12).** Обязательные поля блокируют публикацию, рекомендуемые только входят в процент; для неизвестных дат есть флажок «Naməlum». Правила — в PROGRESS.md.
 
 Редактор: [1440](screens/cms-v2/c3-redaktor-1440.webp), [390](screens/cms-v2/c3-redaktor-390.webp).
 
 **C3, палитра админки (23.12).** Слева до, справа после: [панель](screens/cms-v2/c3-palitra-panel-1440.webp), [список](screens/cms-v2/c3-palitra-siyahi-1440.webp), [редактор](screens/cms-v2/c3-palitra-redaktor-1440.webp); на 390: [панель](screens/cms-v2/c3-palitra-panel-390.webp), [список](screens/cms-v2/c3-palitra-siyahi-390.webp), [редактор](screens/cms-v2/c3-palitra-redaktor-390.webp).
 
-**C3, автосохранение (23.12).** Конфликт двух редакторов: [1440](screens/cms-v2/c3-toqqusma-1440.webp), [390](screens/cms-v2/c3-toqqusma-390.webp). Опубликованный материал сам не сохраняется — вопрос EM в PROGRESS.md.
+**C3, автосохранение (23.12).** Конфликт двух редакторов: [1440](screens/cms-v2/c3-toqqusma-1440.webp), [390](screens/cms-v2/c3-toqqusma-390.webp). Опубликованный материал сохраняется только кнопкой.
 
 Выбор файла, единый на всём сайте: [пусто](screens/cms-v2/filedrop-bos-1440.webp), [файл над зоной](screens/cms-v2/filedrop-ustunde-1440.webp), [ошибка](screens/cms-v2/filedrop-xeta-1440.webp), [выбран](screens/cms-v2/filedrop-secilib-1440.webp), [390](screens/cms-v2/filedrop-secilib-390.webp).
 

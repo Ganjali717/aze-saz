@@ -172,12 +172,17 @@ test('autosave: typed text is there after a reload, without a button', async () 
   await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
   await page.reload();
   await expect(lead).toHaveValue('Avtomatik');
-  // Leaving at once saves too.
+  // Leaving at once saves too, and the request outlives the page.
   await lead.fill('Tələsik');
+  const saved = page.waitForRequest((r) => r.method() === 'PUT');
   await page.getByRole('link', { name: 'Materiallar' }).first().click();
+  expect((await saved).postDataJSON()).toMatchObject({ auto: true, fields: { lead: 'Tələsik' } });
   await expect(page).toHaveURL(/\/cms\/material$/);
-  await page.goto(`/cms/material/news/news-${RUN}-news`);
-  await expect(lead).toHaveValue('Tələsik');
+  await page.reload();
+  await expect(async () => {
+    await page.goto(`/cms/material/news/news-${RUN}-news`);
+    await expect(lead).toHaveValue('Tələsik', { timeout: 1_000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test('two windows: another field is merged, the same field asks', async () => {
