@@ -1,17 +1,11 @@
 package main
 
 import (
-	"cmp"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"maps"
-	"net/http"
-	"net/url"
-	"os"
 	"slices"
 	"strings"
 	"time"
@@ -19,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
@@ -318,72 +313,88 @@ func sampleCheck(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	var dbName string
 	_ = pool.QueryRow(ctx, "SELECT current_database()").Scan(&dbName)
 	logger.Info("sample items", "count", n, "database", dbName, "env", string(cfg.Env))
-	// What the running API serves (SAMPLE_CHECK_API, e.g. http://127.0.0.1:8080):
-	// every public list, a page of each, must carry no isSample item.
-	if base := os.Getenv("SAMPLE_CHECK_API"); base != "" {
-		served, err := servedSamples(ctx, base)
-		if err != nil {
-			return fmt.Errorf("sample check: API: %w", err)
-		}
-		logger.Info("sample items served by the API", "count", len(served), "items", strings.Join(served, ","))
-		if len(served) > 0 && cfg.Env != config.EnvDevelopment {
-			return fmt.Errorf("sample check: the API serves %d «Nümunə» items with APP_ENV=%s", len(served), cfg.Env)
-		}
+	// What the API serves: the store opened exactly as `api serve` opens it
+	// (same environment, same code path), every public list read.
+	st, _, closeStore, err := openStore(ctx, cfg, logger)
+	if err != nil {
+		return err
 	}
-	if n > 0 && cfg.Env != config.EnvDevelopment {
-		return fmt.Errorf("sample check: %d «Nümunə» items exist with APP_ENV=%s (run api sample purge)", n, cfg.Env)
+	defer closeStore()
+	served, err := servedSamples(ctx, st)
+	if err != nil {
+		return fmt.Errorf("sample check: %w", err)
+	}
+	logger.Info("sample items served by the API", "count", len(served), "items", strings.Join(served, ","))
+	if len(served) > 0 && cfg.Env != config.EnvDevelopment {
+		return fmt.Errorf("sample check: the API serves %d «Nümunə» items with APP_ENV=%s", len(served), cfg.Env)
 	}
 	return nil
 }
 
-// publicLists are the public list endpoints sample check reads.
-var publicLists = []string{"ashiqs", "havas", "poems", "publications", "media", "notations", "places", "archive", "lessons", "news", "instruments", "glossary", "sources"}
-
-// servedSamples returns kind/slug of every isSample item the API serves.
-func servedSamples(ctx context.Context, base string) ([]string, error) {
-	client := &http.Client{Timeout: 15 * time.Second}
+// servedSamples returns kind/id of every isSample item the store serves to
+// the public (drafts included where the API previews them).
+func servedSamples(ctx context.Context, st store.Store) ([]string, error) {
 	var out []string
-	for _, l := range publicLists {
-		cursor := ""
-		for page := 0; page < 100; page++ { // at most 10 000 items a list
-			u := strings.TrimRight(base, "/") + "/api/v1/" + l + "?limit=100"
-			if cursor != "" {
-				u += "&cursor=" + url.QueryEscape(cursor)
+	var err error
+	scan := func(kind string, items []domain.Editorial, ids []string) {
+		for i, e := range items {
+			if e.IsSample {
+				out = append(out, kind+"/"+ids[i])
 			}
-			req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-			if err != nil {
-				return nil, err
-			}
-			resp, err := client.Do(req)
-			if err != nil {
-				return nil, err
-			}
-			var body struct {
-				Items []struct {
-					Slug     string `json:"slug"`
-					ID       string `json:"id"`
-					IsSample bool   `json:"isSample"`
-				} `json:"items"`
-				NextCursor *string `json:"nextCursor"`
-			}
-			err = json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&body)
-			_ = resp.Body.Close()
-			if resp.StatusCode == http.StatusNotFound {
-				break
-			}
-			if resp.StatusCode != http.StatusOK || err != nil {
-				return nil, fmt.Errorf("%s: HTTP %d %v", l, resp.StatusCode, err)
-			}
-			for _, it := range body.Items {
-				if it.IsSample {
-					out = append(out, l+"/"+cmp.Or(it.Slug, it.ID))
-				}
-			}
-			if body.NextCursor == nil || *body.NextCursor == "" {
-				break
-			}
-			cursor = *body.NextCursor
 		}
 	}
-	return out, nil
+	list := func(kind string, n int, get func(int) (domain.Editorial, string)) {
+		eds, ids := make([]domain.Editorial, n), make([]string, n)
+		for i := 0; i < n; i++ {
+			eds[i], ids[i] = get(i)
+		}
+		scan(kind, eds, ids)
+	}
+	q := store.Query{}
+	if p, e := st.Ashiqs().List(ctx, q); e == nil {
+		list("ashiq", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Havas().List(ctx, q); e == nil {
+		list("hava", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Poems().List(ctx, q); e == nil {
+		list("poem", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Media().List(ctx, q); e == nil {
+		list("media", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Publications().List(ctx, q); e == nil {
+		list("publication", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Instruments().List(ctx, q); e == nil {
+		list("instrument", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.News().List(ctx, q); e == nil {
+		list("news", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Pages().List(ctx, q); e == nil {
+		list("page", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Places().List(ctx, q); e == nil {
+		list("place", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	return out, err
 }

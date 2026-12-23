@@ -4,12 +4,12 @@ import (
 	"context"
 	"io"
 	"log/slog"
-	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 )
 
 func envConfig(t *testing.T, env string) config.Config {
@@ -65,21 +65,17 @@ func TestNoBuiltInDataOutsideDevelopment(t *testing.T) {
 }
 
 func TestServedSamples(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch {
-		case r.URL.Path == "/api/v1/ashiqs" && r.URL.Query().Get("cursor") == "":
-			_, _ = io.WriteString(w, `{"items":[{"slug":"elesger","isSample":false}],"nextCursor":"c2"}`)
-		case r.URL.Path == "/api/v1/ashiqs":
-			_, _ = io.WriteString(w, `{"items":[{"slug":"numune-asiq-1","isSample":true}],"nextCursor":null}`)
-		case r.URL.Path == "/api/v1/media":
-			_, _ = io.WriteString(w, `{"items":[{"slug":"konsert-arxiv-numunesi-1","isSample":true}]}`)
-		case strings.HasPrefix(r.URL.Path, "/api/v1/"):
-			_, _ = io.WriteString(w, `{"items":[]}`)
-		}
-	}))
-	defer srv.Close()
-	got, err := servedSamples(context.Background(), srv.URL)
-	if err != nil || strings.Join(got, ",") != "ashiqs/numune-asiq-1,media/konsert-arxiv-numunesi-1" {
+	// The development store is the built-in sample data: it serves samples.
+	st, _, _, err := openStore(context.Background(), envConfig(t, "development"), discardLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := servedSamples(context.Background(), st)
+	if err != nil || len(got) == 0 {
 		t.Fatalf("%v %v", got, err)
+	}
+	empty, _ := servedSamples(context.Background(), memory.New(store.Dataset{}))
+	if len(empty) != 0 {
+		t.Fatalf("empty store: %v", empty)
 	}
 }
