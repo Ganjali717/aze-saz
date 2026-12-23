@@ -961,6 +961,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/editors:
+    get:
+      operationId: cmsEditors
+      summary: Active editors (who an item can be assigned to) and the tags in use.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch
@@ -1009,6 +1030,22 @@ paths:
         schema:
           type: string
       - name: q
+        in: query
+        schema:
+          type: string
+      - name: assignee
+        in: query
+        schema:
+          type: string
+      - name: source
+        in: query
+        schema:
+          type: string
+      - name: tag
+        in: query
+        schema:
+          type: string
+      - name: sort
         in: query
         schema:
           type: string

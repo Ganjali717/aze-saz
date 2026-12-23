@@ -179,6 +179,11 @@ func (s *Service) RestoreTrash(ctx context.Context, p Principal, kind domain.Kin
 	if _, err := s.putSEO(ctx, doc, nil); err != nil {
 		return ItemDoc{}, err
 	}
+	if doc.Work != nil {
+		if err := s.content.PutWork(ctx, kind, id, *doc.Work); err != nil {
+			return ItemDoc{}, err
+		}
+	}
 	self := domain.Ref{Kind: kind, ID: id}
 	var refs []domain.Ref
 	for _, r := range doc.Relations {

@@ -10,7 +10,6 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
-	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
 // ytState is the last daily check (CheckYouTube) for the dashboard.
@@ -176,13 +175,13 @@ func (s *Service) CheckYouTube(ctx context.Context) ([]YouTubeBroken, error) {
 		return nil, nil
 	}
 	broken := []YouTubeBroken{}
-	var after *store.Cursor
+	var after *ListCursor
 	for {
-		list, next, err := s.content.List(ctx, ListParams{Kind: domain.KindMedia, After: after, Limit: 200})
+		page, err := s.content.List(ctx, ListParams{Kind: domain.KindMedia, Kinds: []domain.Kind{domain.KindMedia}, ByTitle: true, After: after, Limit: 200})
 		if err != nil {
 			return nil, err
 		}
-		for _, it := range list {
+		for _, it := range page.Items {
 			doc, err := s.content.Get(ctx, it.Kind, it.ID)
 			if err != nil {
 				continue
@@ -230,10 +229,10 @@ func (s *Service) CheckYouTube(ctx context.Context) ([]YouTubeBroken, error) {
 					Diff: map[string]any{"youtube.unavailable": map[string]any{"from": was, "to": gone}}})
 			}
 		}
-		if next == nil {
+		if page.Next == nil {
 			break
 		}
-		after = next
+		after = page.Next
 	}
 	s.ytMu.Lock()
 	s.ytBroken = broken

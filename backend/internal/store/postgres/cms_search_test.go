@@ -49,8 +49,8 @@ func TestCMSSearch(t *testing.T) {
 		}
 	}
 	// The list of materials folds its filter the same way.
-	items, _, err := svc.List(ctx, p, cms.ListParams{Kind: domain.KindAshiq, Text: "ƏLƏSGƏR aşıq"})
-	if err != nil || len(items) != 1 || items[0].ID != "a-elesger" {
-		t.Errorf("list: %v %+v", err, items)
+	page, err := svc.List(ctx, p, cms.ListParams{Kind: domain.KindAshiq, Text: "ƏLƏSGƏR aşıq"})
+	if err != nil || len(page.Items) != 1 || page.Items[0].ID != "a-elesger" {
+		t.Errorf("list: %v %+v", err, page.Items)
 	}
 }

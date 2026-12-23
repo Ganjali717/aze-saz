@@ -1,13 +1,9 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { axe, dashboard, editors, row, session, shot } from './cmsRows';
 
 // C1, part 3: the command palette (Ctrl K), messages with «Geri al» and
 // server errors in the editor's language. The CMS API is stubbed.
-const session = { user: { id: 'u1', email: 'redaktor@example.az', role: 'super_admin', csrfToken: 'x' } };
-const item = (kind: string, id: string, title: string, workflow = 'draft') => ({
-  kind, id, slug: id, title, workflow, sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T10:00:00Z',
-});
-const found = [item('ashiq', 'numune-1', 'Aşıq Nümunə', 'published'), item('poem', 'numune-2', 'Nümunə qoşma'), item('hava', 'numune-3', 'Nümunə havası', 'in_review')];
+const found = [row('ashiq', 'numune-1', 'Aşıq Nümunə', { workflow: 'published' }), row('poem', 'numune-2', 'Nümunə qoşma'), row('hava', 'numune-3', 'Nümunə havası', { workflow: 'in_review' })];
 
 async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
   const posts: string[] = [];
@@ -16,7 +12,9 @@ async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
     const url = new URL(route.request().url());
     const p = url.pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: session });
-    if (p === '/cms/dashboard') return route.fulfill({ json: { dashboard: { workflow: {}, byKind: {}, newInbox: 0, trash: 0, redirects: 0, recentAudit: [] }, sitemap: { urls: 0, builtAt: '2026-12-22T08:00:00Z' } } });
+    if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/editors') return route.fulfill({ json: editors });
+    if (p === '/cms/items') return route.fulfill({ json: { items: found, nextCursor: null, counts: { ashiq: 1, poem: 1, hava: 1 } } });
     if (p === '/cms/search') {
       if (opts.slow) await new Promise((r) => setTimeout(r, 400));
       return route.fulfill({ json: { items: /^(n|N)/.test(url.searchParams.get('q') ?? '') ? found : [] } });
@@ -27,27 +25,25 @@ async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
       posts.push(stage);
       return route.fulfill({ json: { nextStates: stage === 'in_edit' ? ['draft', 'in_review'] : ['in_edit'] } });
     }
-    if (p === '/cms/items') return route.fulfill({ json: { items: [item('ashiq', 'numune-1', 'Aşıq Nümunə', stage)], nextCursor: null } });
-    return route.fulfill({ json: {} });
+    if (p === '/cms/items/ashiq/numune-1') {
+      return route.fulfill({
+        json: {
+          kind: 'ashiq', id: 'numune-1', workflow: stage, updatedAt: '2026-12-21T10:00:00Z', fields: { slug: 'numune-1', displayName: 'Aşıq Nümunə' }, relations: [],
+          editorial: { sourceStatus: 'checking', rights: 'open', editorNote: null, sourceIds: [], isSample: true }, nextStates: stage === 'draft' ? ['in_edit'] : ['draft', 'in_review'],
+        },
+      });
+    }
+    return route.fulfill({ json: { items: [] } });
   });
   return posts;
-}
-
-async function axe(page: Page) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([]);
-}
-
-async function shot(page: Page, name: string) {
-  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` });
 }
 
 for (const width of [1440, 768, 390]) {
   test(`palette and message at ${String(width)}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 800 });
     await stub(page);
-    await page.goto('/cms/material');
-    await page.getByRole('button', { name: 'İrəli →' }).click();
+    await page.goto('/cms/material/ashiq/numune-1');
+    await page.getByRole('button', { name: '→ Redaktədə' }).click();
     const toast = page.locator('.cms-toast');
     await expect(toast.getByRole('paragraph')).toHaveText('«Aşıq Nümunə» Redaktədə mərhələsinə keçdi');
     await axe(page);
@@ -95,8 +91,8 @@ test('Enter before the answer opens the first material found', async ({ page }) 
 test('«Geri al» moves the material back; the message leaves by itself', async ({ page }) => {
   await page.clock.install();
   const posts = await stub(page);
-  await page.goto('/cms/material');
-  await page.getByRole('button', { name: 'İrəli →' }).click();
+  await page.goto('/cms/material/ashiq/numune-1');
+  await page.getByRole('button', { name: '→ Redaktədə' }).click();
   await page.getByRole('button', { name: 'Geri al' }).click();
   const toast = page.locator('.cms-toast');
   await expect(toast).toHaveCount(1);
@@ -113,8 +109,8 @@ test('«Geri al» moves the material back; the message leaves by itself', async 
 
 test('a refused move says why, in Azerbaijani', async ({ page }) => {
   await stub(page, { fail: true });
-  await page.goto('/cms/material');
-  await page.getByRole('button', { name: 'İrəli →' }).click();
+  await page.goto('/cms/material/ashiq/numune-1');
+  await page.getByRole('button', { name: '→ Redaktədə' }).click();
   await expect(page.getByRole('alert')).toHaveText('Dərc etməzdən əvvəl ən azı bir mənbə göstərin.');
   await expect(page.locator('.cms-toast')).toHaveCount(0);
 });

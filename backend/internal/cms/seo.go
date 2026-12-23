@@ -114,9 +114,19 @@ func normSEO(v SEO) SEO {
 // load is content.Get plus the item's SEO.
 func (s *Service) load(ctx context.Context, kind domain.Kind, id string) (ItemDoc, error) {
 	d, err := s.content.Get(ctx, kind, id)
-	d.SEO = nil // the item store does not keep SEO; only s.seo does
-	if err != nil || s.seo == nil {
+	d.SEO, d.Work = nil, nil // the item store does not keep them
+	if err != nil {
 		return d, err
+	}
+	w, err := s.content.Work(ctx, kind, id)
+	if err != nil {
+		return ItemDoc{}, err
+	}
+	if w.Assignee != nil || len(w.Tags) > 0 {
+		d.Work = &w
+	}
+	if s.seo == nil {
+		return d, nil
 	}
 	v, err := s.seo.SEO(ctx, kind, id)
 	if err != nil {

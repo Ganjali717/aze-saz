@@ -55,11 +55,11 @@ func TestCMSOnPostgres(t *testing.T) {
 		t.Fatalf("authenticate: %v %+v", err, p)
 	}
 
-	items, _, err := svc.List(ctx, p, cms.ListParams{Kind: domain.KindAshiq})
-	if err != nil || len(items) == 0 {
-		t.Fatalf("list: %v %d", err, len(items))
+	page, err := svc.List(ctx, p, cms.ListParams{Kind: domain.KindAshiq})
+	if err != nil || len(page.Items) == 0 {
+		t.Fatalf("list: %v %d", err, len(page.Items))
 	}
-	doc, err := svc.Get(ctx, p, items[0].Kind, items[0].ID)
+	doc, err := svc.Get(ctx, p, page.Items[0].Kind, page.Items[0].ID)
 	if err != nil {
 		t.Fatal(err)
 	}

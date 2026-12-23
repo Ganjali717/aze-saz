@@ -9,7 +9,7 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, setCsrf, type Principal } from './api';
 import { AuditPage } from './AuditPage';
-import { Desk } from './Desk';
+import { MaterialsPage } from './MaterialsPage';
 import { Inbox } from './Inbox';
 import { ItemEditor } from './ItemEditor';
 import { LoginPage } from './LoginPage';
@@ -100,6 +100,17 @@ function Shell({ user }: { user: Principal }) {
   const segment = pathname.slice(paths.cms().length + 1).split('/')[0] ?? '';
   const current = entryOf(nav, segment);
   const section = flat(NAV).find((s) => s.id === segment) ?? (segment === 'yeni' ? { id: 'yeni', label: 'cms.nav.material' as const } : undefined);
+  const tabs = current?.tabs && current.tabs.length > 1 && !pathname.startsWith(`${paths.cms()}/material/`) && segment !== 'yeni' && (
+    <nav className="cms-tabs" aria-label={t(current.label)}>
+      {current.tabs.map((x) => (
+        <Link key={x.id} to={`${paths.cms()}/${x.id}`} aria-current={x.id === segment ? 'page' : undefined}>
+          {t(x.label)}
+        </Link>
+      ))}
+    </nav>
+  );
+  // These screens draw their own heading.
+  const ownHead = segment === 'panel' || pathname === `${paths.cms()}/material`;
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -118,20 +129,12 @@ function Shell({ user }: { user: Principal }) {
       />
       <main id="cms-main" className="cms-main" tabIndex={-1}>
         <div className="cms-content">
-          {section && segment !== 'panel' && <h1 className="cms-title">{t(section.label)}</h1>}
-          {current?.tabs && current.tabs.length > 1 && !pathname.startsWith(`${paths.cms()}/material/`) && segment !== 'yeni' && (
-            <nav className="cms-tabs" aria-label={t(current.label)}>
-              {current.tabs.map((x) => (
-                <Link key={x.id} to={`${paths.cms()}/${x.id}`} aria-current={x.id === segment ? 'page' : undefined}>
-                  {t(x.label)}
-                </Link>
-              ))}
-            </nav>
-          )}
+          {section && !ownHead && <h1 className="cms-title">{t(section.label)}</h1>}
+          {!ownHead && tabs}
           <Routes>
             <Route index element={<Navigate to="panel" replace />} />
             <Route path="panel" element={<DashboardPage user={user} onSearch={search} />} />
-            <Route path="material" element={<Desk user={user} />} />
+            <Route path="material" element={<MaterialsPage user={user} tabs={tabs} />} />
             <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
             <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
             <Route path="moderasiya" element={<Inbox user={user} />} />

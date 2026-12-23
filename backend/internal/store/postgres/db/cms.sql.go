@@ -10,62 +10,150 @@ import (
 	"time"
 )
 
-const cMSItemSortKey = `-- name: CMSItemSortKey :one
-SELECT sort_key FROM items WHERE kind = $1 AND id = $2
+const cMSItemCounts = `-- name: CMSItemCounts :many
+SELECT i.kind, count(*)::int AS n
+FROM items i
+LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
+WHERE ($1::text = '' OR i.workflow = $1)
+  AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
+  AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
+  AND ($4::text = '' OR $4 = ANY (w.tags))
+  AND (cardinality($5::text[]) = 0 OR i.slug::text LIKE ALL ($5::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+      CASE i.kind
+        WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
+        WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
+        WHEN 'poem' THEN (SELECT concat_ws(' ', x.body->>'original', x.body->>'transcription', x.body->>'normalized', x.body->>'published') FROM poems x WHERE x.id = i.id)
+        WHEN 'publication' THEN (SELECT x.abstract FROM publications x WHERE x.id = i.id)
+        WHEN 'media' THEN (SELECT concat_ws(' ', x.author, x.transcript) FROM media_assets x WHERE x.id = i.id)
+        WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
+        WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
+        WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
+      END, '')) LIKE ALL ($5::text[]))
+  AND i.kind = ANY ($6::text[])
+GROUP BY i.kind
 `
 
-type CMSItemSortKeyParams struct {
-	Kind string
-	ID   string
+type CMSItemCountsParams struct {
+	Workflow string
+	Assignee string
+	Source   string
+	Tag      string
+	Patterns []string
+	Kinds    []string
 }
 
-func (q *Queries) CMSItemSortKey(ctx context.Context, arg CMSItemSortKeyParams) (string, error) {
-	row := q.db.QueryRow(ctx, cMSItemSortKey, arg.Kind, arg.ID)
-	var sort_key string
-	err := row.Scan(&sort_key)
-	return sort_key, err
+type CMSItemCountsRow struct {
+	Kind string
+	N    int32
+}
+
+// How many items of each kind match the same filter (the tabs of the list).
+func (q *Queries) CMSItemCounts(ctx context.Context, arg CMSItemCountsParams) ([]CMSItemCountsRow, error) {
+	rows, err := q.db.Query(ctx, cMSItemCounts,
+		arg.Workflow,
+		arg.Assignee,
+		arg.Source,
+		arg.Tag,
+		arg.Patterns,
+		arg.Kinds,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CMSItemCountsRow{}
+	for rows.Next() {
+		var i CMSItemCountsRow
+		if err := rows.Scan(&i.Kind, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const cMSItems = `-- name: CMSItems :many
-SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
-FROM items
-WHERE ($1::text = '' OR kind = $1)
-  AND ($2::text = '' OR workflow = $2)
-  AND (search_norm LIKE ALL ($3::text[]) OR slug::text LIKE ALL ($3::text[]))
-  AND ($4::text = '' OR (sort_key, id) > ($4::text, $5::text))
-ORDER BY sort_key, id
-LIMIT $6
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.sort_key,
+       w.assignee_id, u.email AS assignee_email, coalesce(w.tags, '{}')::text[] AS tags
+FROM items i
+LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
+LEFT JOIN users u ON u.id = w.assignee_id
+WHERE ($1::text = '' OR i.workflow = $1)
+  AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
+  AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
+  AND ($4::text = '' OR $4 = ANY (w.tags))
+  AND (cardinality($5::text[]) = 0 OR i.slug::text LIKE ALL ($5::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+      CASE i.kind
+        WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
+        WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
+        WHEN 'poem' THEN (SELECT concat_ws(' ', x.body->>'original', x.body->>'transcription', x.body->>'normalized', x.body->>'published') FROM poems x WHERE x.id = i.id)
+        WHEN 'publication' THEN (SELECT x.abstract FROM publications x WHERE x.id = i.id)
+        WHEN 'media' THEN (SELECT concat_ws(' ', x.author, x.transcript) FROM media_assets x WHERE x.id = i.id)
+        WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
+        WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
+        WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
+      END, '')) LIKE ALL ($5::text[]))
+  AND ($6::text = '' OR i.kind = $6)
+  AND i.kind = ANY ($7::text[])
+  AND ($8::text = ''
+       OR ($9::boolean AND (i.sort_key, i.kind, i.id) > ($10::text, $11::text, $8))
+       OR (NOT $9 AND (i.updated_at < $12::timestamptz
+           OR (i.updated_at = $12 AND (i.sort_key, i.kind, i.id) > ($10, $11, $8)))))
+ORDER BY CASE WHEN $9 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
+LIMIT $13
 `
 
 type CMSItemsParams struct {
-	Kind     string
-	Workflow string
-	Patterns []string
-	AfterKey string
-	AfterID  string
-	Lim      int32
+	Workflow  string
+	Assignee  string
+	Source    string
+	Tag       string
+	Patterns  []string
+	Kind      string
+	Kinds     []string
+	AfterID   string
+	ByTitle   bool
+	AfterKey  string
+	AfterKind string
+	AfterAt   time.Time
+	Lim       int32
 }
 
 type CMSItemsRow struct {
-	Kind         string
-	ID           string
-	Slug         string
-	Workflow     string
-	SourceStatus string
-	Rights       string
-	IsSample     bool
-	UpdatedAt    time.Time
+	Kind          string
+	ID            string
+	Slug          string
+	Workflow      string
+	SourceStatus  string
+	Rights        string
+	IsSample      bool
+	UpdatedAt     time.Time
+	SortKey       string
+	AssigneeID    *string
+	AssigneeEmail *string
+	Tags          []string
 }
 
-// Every workflow state; every pattern (one per word of the folded query)
-// must match the search text or the slug.
+// The CMS list, every workflow state, newest change first or by title. Every
+// pattern (one per word of the folded query) must match the names, the main
+// text or the slug. Keep the filter equal to CMSItemCounts.
 func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsRow, error) {
 	rows, err := q.db.Query(ctx, cMSItems,
-		arg.Kind,
 		arg.Workflow,
+		arg.Assignee,
+		arg.Source,
+		arg.Tag,
 		arg.Patterns,
-		arg.AfterKey,
+		arg.Kind,
+		arg.Kinds,
 		arg.AfterID,
+		arg.ByTitle,
+		arg.AfterKey,
+		arg.AfterKind,
+		arg.AfterAt,
 		arg.Lim,
 	)
 	if err != nil {
@@ -84,6 +172,10 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 			&i.Rights,
 			&i.IsSample,
 			&i.UpdatedAt,
+			&i.SortKey,
+			&i.AssigneeID,
+			&i.AssigneeEmail,
+			&i.Tags,
 		); err != nil {
 			return nil, err
 		}
@@ -352,6 +444,54 @@ func (q *Queries) InsertSubmission(ctx context.Context, arg InsertSubmissionPara
 	return id, err
 }
 
+const itemTags = `-- name: ItemTags :many
+SELECT DISTINCT unnest(tags)::text AS tag FROM item_work ORDER BY 1 LIMIT 500
+`
+
+func (q *Queries) ItemTags(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, itemTags)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var tag string
+		if err := rows.Scan(&tag); err != nil {
+			return nil, err
+		}
+		items = append(items, tag)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const itemWork = `-- name: ItemWork :one
+SELECT w.assignee_id, u.email AS assignee_email, w.tags
+FROM item_work w LEFT JOIN users u ON u.id = w.assignee_id
+WHERE w.kind = $1 AND w.id = $2
+`
+
+type ItemWorkParams struct {
+	Kind string
+	ID   string
+}
+
+type ItemWorkRow struct {
+	AssigneeID    *string
+	AssigneeEmail *string
+	Tags          []string
+}
+
+func (q *Queries) ItemWork(ctx context.Context, arg ItemWorkParams) (ItemWorkRow, error) {
+	row := q.db.QueryRow(ctx, itemWork, arg.Kind, arg.ID)
+	var i ItemWorkRow
+	err := row.Scan(&i.AssigneeID, &i.AssigneeEmail, &i.Tags)
+	return i, err
+}
+
 const listAudit = `-- name: ListAudit :many
 SELECT id, at, actor_email, action, entity_kind, entity_id, diff
 FROM audit_log
@@ -511,6 +651,84 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const mediaWithFile = `-- name: MediaWithFile :many
+SELECT DISTINCT media_id FROM media_files WHERE media_id = ANY ($1::text[])
+`
+
+func (q *Queries) MediaWithFile(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := q.db.Query(ctx, mediaWithFile, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var media_id string
+		if err := rows.Scan(&media_id); err != nil {
+			return nil, err
+		}
+		items = append(items, media_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const poemAuthors = `-- name: PoemAuthors :many
+SELECT r.to_id AS poem_id, a.name
+FROM relations r JOIN ashiqs a ON r.from_kind = 'ashiq' AND a.id = r.from_id
+WHERE r.type = 'author_of' AND r.to_kind = 'poem' AND r.to_id = ANY ($1::text[])
+ORDER BY r.position
+`
+
+type PoemAuthorsRow struct {
+	PoemID string
+	Name   string
+}
+
+func (q *Queries) PoemAuthors(ctx context.Context, ids []string) ([]PoemAuthorsRow, error) {
+	rows, err := q.db.Query(ctx, poemAuthors, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PoemAuthorsRow{}
+	for rows.Next() {
+		var i PoemAuthorsRow
+		if err := rows.Scan(&i.PoemID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const putItemWork = `-- name: PutItemWork :exec
+INSERT INTO item_work (kind, id, assignee_id, tags) VALUES ($1, $2, $3, $4)
+ON CONFLICT (kind, id) DO UPDATE SET assignee_id = EXCLUDED.assignee_id, tags = EXCLUDED.tags
+`
+
+type PutItemWorkParams struct {
+	Kind       string
+	ID         string
+	AssigneeID *string
+	Tags       []string
+}
+
+func (q *Queries) PutItemWork(ctx context.Context, arg PutItemWorkParams) error {
+	_, err := q.db.Exec(ctx, putItemWork,
+		arg.Kind,
+		arg.ID,
+		arg.AssigneeID,
+		arg.Tags,
+	)
+	return err
 }
 
 const recordLoginFailure = `-- name: RecordLoginFailure :exec

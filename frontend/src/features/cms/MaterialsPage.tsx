@@ -1,0 +1,261 @@
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useMeta } from '../../api/meta';
+import { paths } from '../../app/paths';
+import { useI18n } from '../../i18n/context';
+import { cms, cmsKeys, type EditorsInfo, type ItemSummary, type Principal } from './api';
+import { QueryError } from './QueryError';
+import { ago, num, personName } from './hello';
+import { filterQuery, isFiltered, readFilter, type ListKey } from './listParams';
+import { Choices, Menu, type Choice } from './Menu';
+import { FLOW, KINDS, canEdit, type Kind } from './model';
+import { useFieldLabel, useLabel } from './msg';
+import { publicPath } from './seoPaths';
+import { useWindowRows } from './useWindowRows';
+
+interface Page {
+  items: ItemSummary[];
+  nextCursor: string | null;
+  counts?: Partial<Record<Kind, number>>;
+}
+
+// The tabs of mockup A03; the other types are behind «+N».
+const TABS: readonly Kind[] = ['ashiq', 'hava', 'poem', 'publication', 'media', 'place', 'news'];
+const MORE = KINDS.filter((k) => !TABS.includes(k));
+const ROW = 63;
+const SOURCES = ['any', 'none', 'confirmed', 'checking', 'oral', 'disputed'] as const;
+
+// «Materiallar» (mockup A03): type tabs with counts, search, filters and the
+// list. The address holds the filter.
+export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode }) {
+  const { t } = useI18n();
+  const lbl = useLabel();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const f = readFilter(params);
+  const [more, setMore] = useState(false);
+  // Typed text goes to the address after a pause. When the address changes
+  // by itself (Back, a reset), the box follows it.
+  const [box, setBox] = useState({ text: f.q, seen: f.q, sent: f.q });
+  if (box.seen !== f.q) setBox({ text: f.q === box.sent ? box.text : f.q, seen: f.q, sent: f.q });
+  const typing = useRef(0);
+  useEffect(() => () => { window.clearTimeout(typing.current); }, []);
+  const set = (k: ListKey, v: string) => {
+    setParams((old) => {
+      const next = new URLSearchParams(old);
+      if (v) next.set(k, v);
+      else next.delete(k);
+      return next;
+    }, { replace: true });
+  };
+  const open = (query: string) => {
+    window.clearTimeout(typing.current);
+    setParams(new URLSearchParams(query));
+  };
+
+  const query = filterQuery(f);
+  const list = useInfiniteQuery({
+    queryKey: cmsKeys.items({ query }),
+    initialPageParam: '',
+    queryFn: ({ pageParam }) => cms<Page>('GET', `/cms/items?limit=100${query && `&${query}`}${pageParam && `&cursor=${pageParam}`}`),
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    placeholderData: keepPreviousData,
+  });
+  const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000 });
+  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const counts = list.data?.pages[0]?.counts ?? {};
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const shown = f.kind ? (counts[f.kind as Kind] ?? 0) : total;
+
+  const body = useRef<HTMLTableSectionElement>(null);
+  const rows = useWindowRows(body, items.length, ROW);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
+  const nearEnd = rows.to >= items.length - 20;
+  useEffect(() => {
+    if (nearEnd && hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
+  }, [nearEnd, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+
+  const name = (id: string, email: string) => (id === user.id ? t('cms.list.you') : personName(email));
+  const tab = (kind: string, label: string, n: number) => (
+    <button key={kind} type="button" className="cms-pill" aria-pressed={f.kind === kind} onClick={() => { set('kind', kind); }}>
+      {label} {num(n)}
+    </button>
+  );
+  const moreShown = more || MORE.some((k) => k === f.kind);
+  const filter = (k: ListKey, label: string, options: readonly Choice[]) => {
+    const current = options.find((o) => o.value === f[k]);
+    return (
+      <Menu label={f[k] ? `${label}: ${current?.label ?? f[k]}` : label} active={f[k] !== ''}>
+        <Choices options={[{ value: '', label: t('cms.filter.all') }, ...options]} value={f[k]} onChoose={(v) => { set(k, v); }} />
+      </Menu>
+    );
+  };
+  const head = (label: string, sort?: 'title' | '') =>
+    sort === undefined ? (
+      <th scope="col">{label}</th>
+    ) : (
+      <th scope="col" aria-sort={f.sort === sort ? (sort ? 'ascending' : 'descending') : undefined}>
+        <button type="button" onClick={() => { set('sort', sort); }}>
+          {label}
+          <span aria-hidden="true">{f.sort === sort ? (sort ? ' ↑' : ' ↓') : ''}</span>
+        </button>
+      </th>
+    );
+
+  return (
+    <>
+      <div className="cms-page-head">
+        <div>
+          <p>{list.isSuccess ? t('cms.list.count').replace('{n}', num(shown)) : '\u00a0'}</p>
+          <h1 className="cms-title">{t('cms.nav.material')}</h1>
+        </div>
+        <Menu label={t('cms.newItem')} primary>
+          <Choices options={KINDS.filter((k) => canEdit(user.role, k)).map((k) => ({ value: k, label: lbl(`cms.kind.${k}`, k) }))} value="" onChoose={(k) => void navigate(`${paths.cms()}/yeni/${k}`)} />
+        </Menu>
+      </div>
+      {tabs}
+      <div className="cms-pills" role="group" aria-label={t('cms.filter.kind')}>
+        {tab('', t('cms.filter.all'), total)}
+        {TABS.map((k) => tab(k, t(`cms.kinds.${k}`), counts[k] ?? 0))}
+        {moreShown && MORE.map((k) => tab(k, t(`cms.kinds.${k}`), counts[k] ?? 0))}
+        {!moreShown && (
+          <button type="button" className="cms-pill" aria-expanded="false" aria-label={t('cms.list.moreKinds').replace('{n}', String(MORE.length))} onClick={() => { setMore(true); }}>
+            +{MORE.length}
+          </button>
+        )}
+      </div>
+      <div className="cms-tools" role="search">
+        <input
+          type="search"
+          className="cms-find"
+          value={box.text}
+          maxLength={200}
+          aria-label={t('cms.filter.search')}
+          placeholder={t('cms.list.find')}
+          onChange={(e) => {
+            const text = e.target.value;
+            setBox((b) => ({ ...b, text }));
+            window.clearTimeout(typing.current);
+            typing.current = window.setTimeout(() => {
+              setBox((b) => ({ ...b, sent: text.trim() }));
+              set('q', text.trim());
+            }, 250);
+          }}
+        />
+        {filter('workflow', t('cms.filter.workflow'), [...FLOW, 'archived' as const].map((w) => ({ value: w, label: t(`cms.wf.${w}`) })))}
+        {filter('assignee', t('cms.filter.assignee'), [
+          { value: 'me', label: t('cms.list.mine') },
+          { value: 'none', label: t('cms.list.nobody') },
+          ...(people.data?.editors ?? []).filter((p) => p.id !== user.id).map((p) => ({ value: p.id, label: personName(p.email) })),
+        ])}
+        {filter('source', t('cms.filter.source'), SOURCES.map((s) => ({ value: s, label: t(`cms.src.${s}`) })))}
+        {(people.data?.tags.length ?? 0) > 0 && filter('tag', t('cms.filter.tag'), (people.data?.tags ?? []).map((x) => ({ value: x, label: x })))}
+        {isFiltered(f) && (
+          <button type="button" className="cms-btn plain" onClick={() => { open(filterQuery({ ...f, workflow: '', assignee: '', source: '', tag: '', q: '' })); }}>
+            {t('cms.list.reset')}
+          </button>
+        )}
+      </div>
+      <QueryError error={list.error} />
+      {list.isPending && <p role="status">{t('page.loading')}</p>}
+      {items.length > 0 && (
+        <div className="cms-list" tabIndex={0} role="region" aria-label={t('cms.nav.material')}>
+          <table aria-rowcount={shown + 1}>
+            <thead>
+              <tr>
+                {head(t('cms.col.material'), 'title')}
+                {head(t('cms.filter.kind'))}
+                {head(t('cms.filter.workflow'))}
+                {head(t('cms.col.filled'))}
+                {head(t('cms.filter.assignee'))}
+                {head(t('cms.col.changed'), '')}
+              </tr>
+            </thead>
+            <tbody ref={body}>
+              {rows.before > 0 && <tr aria-hidden="true" className="gap" style={{ height: rows.before }} />}
+              {items.slice(rows.from, rows.to).map((it, i) => (
+                <tr key={`${it.kind}/${it.id}`} aria-rowindex={rows.from + i + 2}>
+                  <td>
+                    <Link to={`${paths.cms()}/material/${it.kind}/${encodeURIComponent(it.id)}`}>{it.title || it.slug}</Link>
+                    <small>
+                      <Second item={it} />
+                    </small>
+                  </td>
+                  <td>{lbl(`cms.kind.${it.kind}`, it.kind)}</td>
+                  <td>
+                    <span className={`cms-status ${it.workflow}`}>{t(`cms.wf.${it.workflow}`)}</span>
+                  </td>
+                  <td>
+                    <Filled item={it} />
+                  </td>
+                  <td>{it.assignee ? <span title={it.assignee.email}>{name(it.assignee.id, it.assignee.email)}</span> : '—'}</td>
+                  <td>
+                    <Ago iso={it.updatedAt} />
+                  </td>
+                </tr>
+              ))}
+              {rows.after > 0 && <tr aria-hidden="true" className="gap" style={{ height: rows.after }} />}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {list.isSuccess && items.length === 0 && <Nothing filtered={isFiltered(f)} />}
+      {isFetchingNextPage && <p role="status" className="muted">{t('page.loading')}</p>}
+    </>
+  );
+}
+
+function Nothing({ filtered }: { filtered: boolean }) {
+  const { t } = useI18n();
+  return (
+    <div className="cms-nothing">
+      <b>{t(filtered ? 'cms.empty' : 'cms.list.none')}</b>
+      <p>{t(filtered ? 'cms.list.emptyHint' : 'cms.list.noneHint')}</p>
+    </div>
+  );
+}
+
+// The second line: «Ələsgər · qoşma», «audio · 2:14», «kənd» or the address.
+function Second({ item }: { item: ItemSummary }) {
+  const { t } = useI18n();
+  const meta = useMeta();
+  const d = item.detail;
+  const parts: string[] = [];
+  if (item.kind === 'poem') {
+    if (d.author) parts.push(d.author);
+    const genre = meta.data?.taxonomies.poem_genre?.find((x) => x.slug === d.genre)?.label.az;
+    if (genre) parts.push(genre.toLocaleLowerCase('az'));
+  } else if (item.kind === 'place') {
+    const level = meta.data?.placeLevels.find((x) => x.value === d.level)?.label;
+    if (level) parts.push(level.toLocaleLowerCase('az'));
+  } else if (item.kind === 'media') {
+    if (d.youtube) parts.push('YouTube');
+    else if (d.mediaKind) parts.push((meta.data?.mediaKinds.find((x) => x.value === d.mediaKind)?.label ?? d.mediaKind).toLocaleLowerCase('az'));
+    if (d.durationSec) parts.push(`${String(Math.floor(d.durationSec / 60))}:${String(d.durationSec % 60).padStart(2, '0')}`);
+  }
+  if (parts.length === 0) parts.push(publicPath(item.kind, item.slug) ?? item.slug);
+  if (item.isSample) parts.push(t('card.sample'));
+  parts.push(...item.tags.map((x) => `#${x}`));
+  return parts.join(' · ');
+}
+
+function Filled({ item }: { item: ItemSummary }) {
+  const { t } = useI18n();
+  const field = useFieldLabel();
+  const text = `${String(item.filled)}%${item.missing.length ? `. ${t('cms.list.missing')} ${item.missing.map(field).join(', ')}` : ''}`;
+  return (
+    <span className="cms-filled" role="img" aria-label={text} title={text}>
+      <span style={{ width: `${String(item.filled)}%` }} />
+    </span>
+  );
+}
+
+function Ago({ iso }: { iso: string }) {
+  const a = ago(iso, new Date());
+  return (
+    <time dateTime={iso} title={a.full}>
+      {a.text}
+    </time>
+  );
+}
