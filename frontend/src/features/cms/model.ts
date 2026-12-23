@@ -42,19 +42,53 @@ export const LONG_FIELDS = new Set([
 // Fields the editor never types: computed or owned by the server.
 export const READONLY_FIELDS = new Set(['id', 'updatedAt', 'isDraft', 'isSample', 'sourceStatus', 'rights']);
 
-// A new item starts from the shape of an existing one of its kind with
-// every value emptied, so the form always matches the domain type.
-export function blank(v: unknown): unknown {
-  if (Array.isArray(v)) return [];
-  if (v === null) return null;
-  if (typeof v === 'string') return '';
-  if (typeof v === 'number') return null;
-  if (typeof v === 'boolean') return false;
-  if (typeof v === 'object') {
-    return Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([k, x]) => [k, blank(x)]));
-  }
-  return null;
-}
+// The empty form of a new item, field by field as in backend
+// internal/domain/content.go. It is not copied from an existing item: that
+// sent updatedAt "" or an empty YouTube reference, which the server refuses,
+// and left only «slug» for a kind without items. e2e-cms checks that no
+// field of the domain type is missing here.
+export const NEW_FIELDS: Record<Kind, Record<string, unknown>> = {
+  ashiq: {
+    slug: '', displayName: '', name: '', letter: '', altNames: [], role: '', period: '', placeId: null, genres: [],
+    glyph: '', birthYear: null, deathYear: null, bio: null, portrait: null,
+  },
+  hava: {
+    slug: '', name: '', altNames: [], group: '', features: [], durationSec: null, mode: null, meter: null, origin: null,
+    description: null, tuning: null, poemForm: null, region: null,
+  },
+  poem: {
+    slug: '', title: '', genre: '', topic: null, isEpic: false, chapters: [],
+    text: { original: null, transcription: null, normalized: null, published: null, variants: [] },
+  },
+  publication: { slug: '', title: '', type: '', authors: [], year: null, field: null, abstract: null, meta: {} },
+  media: {
+    slug: '', title: '', type: '', kind: '', durationSec: null, recordedAt: null, transcript: null, license: null,
+    licenseUrl: null, author: null, sourceUrl: null,
+  },
+  notation: { slug: '', title: '', havaId: '', note: null },
+  place: {
+    slug: '', name: '', historicalName: null, modernName: null, altNames: [], level: '', parentId: null, mapX: null,
+    mapY: null, lat: null, lon: null,
+  },
+  source: { slug: '', title: '', type: null, citation: null, url: null },
+  news: { slug: '', title: '', category: '', date: null, lead: '', body: null },
+  lesson: { slug: '', title: '', category: '', level: '', steps: [] },
+  archive: { slug: '', title: '', type: '', glyph: '', description: null, date: null },
+  page: { slug: '', section: '', title: '', order: 0, lead: null, body: null, facts: [], lists: [] },
+  instrument: { slug: '', name: '', altNames: [], tradition: null, strings: null, frets: null, parts: [], images: [] },
+  glossary: { slug: '', term: '', definition: null },
+};
+
+export const newFields = (kind: string): Record<string, unknown> => structuredClone(kind in NEW_FIELDS ? NEW_FIELDS[kind as Kind] : { slug: '' });
+
+// Fields with a closed list of values the database checks: a required
+// select instead of free text. meta names the list of GET /meta.
+export const ENUM_FIELDS: Partial<Record<Kind, { field: string; meta?: 'ashiqRoles' | 'mediaKinds' | 'placeLevels'; values?: { value: string; key: string }[] }>> = {
+  ashiq: { field: 'role', meta: 'ashiqRoles' },
+  media: { field: 'kind', meta: 'mediaKinds' },
+  place: { field: 'level', meta: 'placeLevels' },
+  page: { field: 'section', values: [{ value: 'goyce', key: 'nav.goyce' }, { value: 'haqqinda', key: 'nav.about' }] },
+};
 
 export const RELATION_TYPES = [
   'teacher_of',

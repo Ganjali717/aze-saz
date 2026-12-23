@@ -22,7 +22,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'playwright.import.config.ts', 'vite/**/*.ts', 'e2e/**/*.ts', 'e2e-import/**/*.ts', 'scripts/**/*.mjs'],
+    files: ['vite.config.ts', 'vitest.config.ts', 'playwright.config.ts', 'playwright.import.config.ts', 'playwright.cms.config.ts', 'vite/**/*.ts', 'e2e/**/*.ts', 'e2e-import/**/*.ts', 'e2e-cms/**/*.ts', 'scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {
