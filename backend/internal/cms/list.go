@@ -50,6 +50,9 @@ type Person struct {
 	ID    string `json:"id"`
 	Email string `json:"email"`
 	Role  Role   `json:"role,omitempty"`
+	// Name as the editor gave it; "" until then.
+	Name   string `json:"name,omitempty"`
+	Avatar bool   `json:"avatar,omitempty"`
 }
 
 // Work is the editorial work on an item: who is responsible, and tags.
@@ -157,10 +160,13 @@ func (s *Service) Editors(ctx context.Context, p Principal) ([]Person, error) {
 	if err != nil {
 		return nil, err
 	}
+	if users, err = s.named(ctx, users); err != nil {
+		return nil, err
+	}
 	out := []Person{}
 	for _, u := range users {
 		if u.Active {
-			out = append(out, Person{ID: u.ID, Email: u.Email, Role: u.Role})
+			out = append(out, Person{ID: u.ID, Email: u.Email, Role: u.Role, Name: u.Name, Avatar: u.Avatar})
 		}
 	}
 	slices.SortFunc(out, func(a, b Person) int { return strings.Compare(a.Email, b.Email) })

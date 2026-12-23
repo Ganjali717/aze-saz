@@ -3,8 +3,12 @@ import { expect, type Page } from '@playwright/test';
 
 /** Signs in a demo user (api dev users). A TOTP code works once: one sign-in
  * per user within 30 seconds. */
+const lastStep = new Map<string, number>();
 export async function signIn(page: Page, email: string) {
+  const step = () => Math.floor(Date.now() / 30_000);
+  while (lastStep.get(email) === step()) await page.waitForTimeout(500);
   const out = execFileSync(process.env.E2E_API_BIN ?? 'api', ['dev', 'totp', '--email', email], { encoding: 'utf8' });
+  lastStep.set(email, step());
   await page.goto('/cms/login');
   await page.locator('input[name=email]').fill(email);
   await page.locator('input[name=password]').fill(process.env.DEV_DEMO_PASSWORD ?? '');

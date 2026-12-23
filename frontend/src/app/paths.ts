@@ -46,6 +46,7 @@ export const paths = {
   // CMS (M3): /cms/login is the editors' entry; the CMS chunk arrives in M3.
   cms: () => '/cms',
   cmsLogin: () => '/cms/login',
+  cmsJoin: () => '/cms/devet',
 } as const;
 
 // Sub-sections of «Göyçə», in the order of TZ v2 §3.B.

@@ -5,7 +5,7 @@ import { features } from '../../config/features';
 import { useI18n } from '../../i18n/context';
 import type { Principal } from './api';
 import { CmsIcon } from './CmsIcon';
-import { initials } from './hello';
+import { initials, personName } from './hello';
 import type { NavEntry } from './sections';
 
 const PHONE_ITEMS = 4; // the rest is behind «Menyu»
@@ -116,7 +116,8 @@ function UserPanel({ user, onLogout }: { user: Principal; onLogout: () => void }
   const { t, lang, setLang } = useI18n();
   return (
     <div className="cms-user">
-      <b>{user.email}</b>
+      <b>{personName(user.email)}</b>
+      <small>{user.email}</small>
       <small>{t(`cms.role.${user.role}`)}</small>
       {features.languages.length > 1 && (
         <label>
@@ -130,6 +131,7 @@ function UserPanel({ user, onLogout }: { user: Principal; onLogout: () => void }
           </select>
         </label>
       )}
+      <Link to={`${paths.cms()}/profil`}>{t('cms.me.title')}</Link>
       <a href={paths.home()} target="_blank" rel="noopener">
         {t('cms.toSite')} <span aria-hidden="true">↗</span>
         <span className="sr-only"> {t('cms.newTab')}</span>

@@ -66,6 +66,11 @@ const answers: Record<string, unknown> = {
   'items/source/source-1': { ...newsDoc, kind: 'source', id: 'source-1', fields: { title: 'Nümunə kitab' } },
   editors: { editors: [{ id: 'u1', email: 'redaktor@example.az' }, { id: 'u2', email: 'ramil.h@example.az' }], tags: [] },
   users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
+  invites: { items: [{ id: 'i1', email: 'leyla.q@example.az', name: 'Leyla Q.', role: 'media_archivist', createdAt: at, expiresAt: '2099-01-01T00:00:00Z' }] },
+  links: { url: 'https://goycheashig.az/cms/devet#nümunə-açar' },
+  'link/open': { kind: 'invite', email: 'leyla.q@example.az', name: 'Leyla Q.', role: 'media_archivist', secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/goycheashig.az:leyla.q%40example.az?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=goycheashig.az' },
+  me: { name: 'Redaktor Elçin', email: 'redaktor@example.az', role: 'super_admin', avatar: false, sessions: [
+    { id: 's1', agent: 'Chrome · Windows', createdAt: at, lastSeenAt: at, current: true }, { id: 's2', agent: 'Safari · iPhone', createdAt: at, lastSeenAt: at, current: false }] },
   audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
   trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: at }] },
   redirects: { items: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
@@ -114,4 +119,4 @@ export async function stub(page: Page) {
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }
-export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema', 'sehifeler/s/fond', 'zibil', 'ayarlar', 'tercume'];
+export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'profil', 'audit', 'seo', 'menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema', 'sehifeler/s/fond', 'zibil', 'ayarlar', 'tercume'];

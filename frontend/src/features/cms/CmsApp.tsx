@@ -6,12 +6,14 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-rou
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { cms, cmsKeys, setCsrf, type Principal } from './api';
+import { cms, cmsKeys, setCsrf, type EditorsInfo, type Principal } from './api';
 import { AuditPage } from './AuditPage';
 import { MaterialsPage } from './MaterialsPage';
 import { Inbox } from './Inbox';
 import { ItemEditor } from './ItemEditor';
 import { LoginPage } from './LoginPage';
+import { ProfilePage } from './ProfilePage';
+import { rememberNames } from './hello';
 import { NewPage } from './NewPage';
 import { MediaLibrary } from './MediaLibrary';
 import { TranslationsPage } from './TranslationsPage';
@@ -25,6 +27,7 @@ import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 import { ToastProvider } from './Toasts';
 
+const JoinPage = lazy(() => import('./JoinPage').then((m) => ({ default: m.JoinPage })));
 // The site builder is a chunk of its own: most editors never open it.
 const MenusScreen = lazy(() => import('./site/MenusScreen').then((m) => ({ default: m.MenusScreen })));
 const PageBuilder = lazy(() => import('./site/PageBuilder').then((m) => ({ default: m.PageBuilder })));
@@ -42,6 +45,12 @@ function BuilderAt({ user }: { user: Principal }) {
 // rail and the page. No public header, topbar, mega menu or footer: /cms/* is
 // routed outside the site Layout.
 export function CmsApp() {
+  // A link of the team works without a session, and with somebody's else.
+  if (useLocation().pathname === paths.cmsJoin()) return <Suspense fallback={null}><JoinPage /></Suspense>;
+  return <Office />;
+}
+
+function Office() {
   const { t } = useI18n();
   const { pathname } = useLocation();
   const session = useQuery({
@@ -110,6 +119,8 @@ function Shell({ user }: { user: Principal }) {
   };
   // The badge of «Müraciət»; shared with the board.
   const dash = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard'), staleTime: 30_000 });
+  const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000 });
+  useEffect(() => { if (people.data) rememberNames(people.data.editors); }, [people.data]);
   const nav = navFor(user.role);
   const segment = pathname.slice(paths.cms().length + 1).split('/')[0] ?? '';
   const current = entryOf(nav, segment);
@@ -124,7 +135,7 @@ function Shell({ user }: { user: Principal }) {
     </nav>
   );
   // These screens draw their own heading.
-  const ownHead = segment === 'panel' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
+  const ownHead = segment === 'panel' || segment === 'profil' || segment === 'istifadeci' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -154,6 +165,7 @@ function Shell({ user }: { user: Principal }) {
             <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />
             <Route path="moderasiya" element={<Inbox user={user} />} />
             <Route path="media" element={<MediaLibrary user={user} />} />
+            <Route path="profil" element={<ProfilePage user={user} />} />
             <Route path="istifadeci" element={<UsersPage user={user} />} />
             <Route path="tercume" element={<TranslationsPage />} />
             <Route path="audit" element={<AuditPage user={user} />} />

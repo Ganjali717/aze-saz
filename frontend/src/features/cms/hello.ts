@@ -22,10 +22,21 @@ export function when(iso: string): string {
   return `${two(d.getDate())}.${two(d.getMonth() + 1)}.${String(d.getFullYear())}, ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** Two letters for the avatar: accounts have an e-mail and no name yet. */
-export function initials(email: string): string {
-  const [a = '', b = ''] = (email.split('@')[0] ?? '').split(/[._-]+/);
-  return ((a[0] ?? '') + (b[0] ?? a[1] ?? '')).toUpperCase();
+// Names the editors gave themselves, by e-mail: comments, versions and the
+// journal keep only the address.
+const names = new Map<string, string>();
+export function rememberNames(list: { email: string; name?: string }[]): void {
+  names.clear();
+  for (const p of list) if (p.name) names.set(p.email.toLowerCase(), p.name);
+}
+const nameOf = (email: string) => names.get(email.toLowerCase());
+
+/** Two letters for the avatar. */
+export function initials(email: string, name = nameOf(email)): string {
+  const [a = '', b = ''] = name ? name.split(/\s+/) : (email.split('@')[0] ?? '').split(/[._-]+/);
+  const two = (a[0] ?? '') + (b[0] ?? a[1] ?? '');
+  // «i» is «İ» in a name, but an address is Latin.
+  return name ? two.toLocaleUpperCase('az') : two.toUpperCase();
 }
 
 const SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'];
@@ -49,8 +60,10 @@ export function ago(iso: string, now: Date): { text: string; full: string } {
 /** 1278 → «1 278» (does not break). */
 export const num = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
 
-/** «nigar.memmedova@…» → «Nigar M.»: accounts have no name yet (C7). */
+/** The name of an editor; until there is one, «nigar.memmedova@…» → «Nigar M.». */
 export function personName(email: string): string {
+  const own = nameOf(email);
+  if (own) return own;
   const [a = '', b = ''] = (email.split('@')[0] ?? '').split(/[._-]+/);
   const up = (s: string) => s.charAt(0).toUpperCase();
   return b ? `${up(a)}${a.slice(1)} ${up(b)}.` : `${up(a)}${a.slice(1)}`;

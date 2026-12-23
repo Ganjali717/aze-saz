@@ -378,6 +378,8 @@ type Session struct {
 	CreatedAt  time.Time
 	LastSeenAt time.Time
 	ExpiresAt  time.Time
+	ID         string
+	Agent      string
 }
 
 type SiteDoc struct {
@@ -438,6 +440,21 @@ type Taxonomy struct {
 	IsOther   bool
 }
 
+type TeamLink struct {
+	ID         string
+	TokenHash  []byte
+	Kind       string
+	Email      string
+	Name       string
+	Role       string
+	UserID     *string
+	TotpSecret []byte
+	Failures   int32
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
+	UsedAt     *time.Time
+}
+
 type Trash struct {
 	Kind       string
 	ID         string
@@ -461,4 +478,11 @@ type User struct {
 	CreatedAt    time.Time
 	LastLoginAt  *time.Time
 	IsDemo       bool
+}
+
+type UserProfile struct {
+	UserID    string
+	Name      string
+	Avatar    []byte
+	UpdatedAt time.Time
 }
