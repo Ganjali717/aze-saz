@@ -17,6 +17,7 @@ Names in the mockups (Nigar M., Ramil H., …) and numbers are placeholders.
 | A04RedHava … A09RedMekan | Editors per type: hava, poem, publication, media (file/YouTube), news, place |
 | A19Media | Media library: folders, drag-drop upload, scan status, file panel, usage |
 | A20AnaSehife | Home page builder: blocks drag/hide/edit + live preview |
+| A21Tema | Theme: presets, colour tokens, fonts, live preview, contrast check, publish + rollback |
 | A10Menyu | Site structure: menu (drag, nested, AZ/EN/RU), footer, top bar, pages |
 | A11Muraciet | Submissions inbox → create draft / reply / reject |
 | A12Istifadeci | Team: invite, roles, permission matrix |

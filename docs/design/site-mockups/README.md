@@ -19,6 +19,7 @@ Motif: **buta + rhombus**. The eight-pointed star is removed from all page desig
 | S15Tedris / S16Ders | Teaching / lesson |
 | S17Xeberler / S18Xeber | News list / news item |
 | S19Axtaris … S23NotFound | Search, about, submit material, contact, 404 |
+| S24Gorme | Vision mode panel (accessibility) |
 | M01Asiqlar, M02Hava, M03Seir | Mobile (390 px) |
 
 Portraits without a photo use the coloured medallion (buta + initial + «portret yoxdur»). Names and numbers are placeholders.
@@ -27,3 +28,13 @@ Portraits without a photo use the coloured medallion (buta + initial + «portret
 
 - **«Saz necə qurulub?»** (interactive saz with numbered parts, list on the left, dark info card) — the existing
   component stays unchanged in the redesign (owner decision). Do not restyle or replace it; S12 shows it as a screenshot.
+- **Home: «Portalda yeniliklər» and «Arxivinizdə foto…» CTA** — existing blocks stay unchanged (shown as a screenshot in V2Home).
+- **Footer** — the existing footer (logo, 3 link columns İRS / ARXİV VƏ ELM / PORTAL, bottom line) stays; mockups reproduce it.
+
+## Palette (softer, less tiring)
+
+Page background `#faf9f6` (was cream `#fbf7ef`), band `#f1eee8`, secondary text `#5a544b` (darker for contrast). All colours must come from theme tokens: the admin «Görünüş və rənglər» screen (A21Tema) edits them.
+
+## Vision mode (accessibility) — S24Gorme
+
+Header button (half-filled circle, next to search; Alt+A) opens a panel: text size A…A+++, colour mode (normal / high contrast / dark / greyscale), colour-blind palette (red-green, blue-yellow), underline links, readable font, wider spacing, stop animation, strong focus. Stored per browser (localStorage, try/catch). Implement as CSS variables / classes on `<html>`. Information never by colour alone. AA everywhere, AAA in high contrast.
