@@ -31,10 +31,10 @@ function notesOf(root: RichNode, sources: Source[]): Note[] {
 export function RichText({ of, field, plain }: { of: RichView; field: string; plain: string }) {
   const doc = of.rich?.[field];
   if (!doc) return <div className="prose">{plain}</div>;
-  return <RichDoc id={field} doc={doc} media={of.richMedia ?? []} sources={of.richSources ?? []} />;
+  return <RichDoc id={field} doc={doc} sources={of.richSources ?? []} cards={of.richMedia ?? []} />;
 }
 
-export function RichDoc({ id, doc, media, sources }: { id: string; doc: RichNode; media: MediaCard[]; sources: Source[] }) {
+export function RichDoc({ id, doc, sources, cards }: { id: string; doc: RichNode; sources: Source[]; cards: MediaCard[] }) {
   const { t } = useI18n();
   const notes = notesOf(doc, sources);
 
@@ -80,7 +80,7 @@ export function RichDoc({ id, doc, media, sources }: { id: string; doc: RichNode
       case 'stanza':
         return <p className="rich-stanza">{kids(n, inline)}</p>;
       case 'media': {
-        const m = media.find((x) => x.id === n.attrs?.id);
+        const m = cards.find((x) => x.id === n.attrs?.id);
         // Not published (any more): the text goes on without it.
         if (!m) return null;
         return (

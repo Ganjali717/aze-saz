@@ -39,6 +39,16 @@ export const LONG_FIELDS = new Set([
   'origin',
 ]);
 
+/** Long texts with formatting (cms.RichFields on the server). */
+export const RICH_FIELDS: Partial<Record<Kind, string>> = {
+  ashiq: 'bio',
+  hava: 'description',
+  publication: 'abstract',
+  news: 'body',
+  archive: 'description',
+  page: 'body',
+};
+
 // Fields the editor never types: computed or owned by the server.
 export const READONLY_FIELDS = new Set(['id', 'updatedAt', 'isDraft', 'isSample', 'sourceStatus', 'rights']);
 

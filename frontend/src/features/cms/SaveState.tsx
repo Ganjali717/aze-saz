@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { RichNode } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import type { Principal } from './api';
 import { draftOf, valueOf, type Draft } from './draft';
@@ -6,6 +7,7 @@ import type { Clash, DraftState } from './draftStore';
 import { errorText } from './errors';
 import { personName } from './hello';
 import { usePartLabel } from './msg';
+import { plainOf } from './rich/plain';
 
 /** «✓ Yadda saxlanıldı» of mockup V2Redaktor, and what else can happen. */
 export function SaveStatus({ state, published }: { state: DraftState; published: boolean }) {
@@ -23,7 +25,8 @@ export function SaveStatus({ state, published }: { state: DraftState; published:
   );
 }
 
-const show = (v: unknown): string => {
+const show = (p: string, v: unknown): string => {
+  if (p === 'fields.rich' && v) return Object.values(v as Record<string, RichNode>).map(plainOf).join('\n');
   if (v === null || v === undefined || v === '') return '—';
   return typeof v === 'string' ? v : JSON.stringify(v, null, 1);
 };
@@ -36,11 +39,13 @@ export function ClashPanel({ clash, mine, user, onSettle }: { clash: Clash; mine
   const own = !clash.email || clash.email === user.email;
   const name = own ? t('cms.clash.other') : personName(clash.email);
   const theirs = draftOf(clash.theirs);
+  // The text says more than its formatting, when both differ.
+  const parts = clash.parts.length > 1 ? clash.parts.filter((p) => p !== 'fields.rich') : clash.parts;
   return (
     <section className="cms-clash" aria-label={t('cms.save.clash')}>
       <div role="alert">
         <p>
-          <b>{own ? t('cms.clash.elsewhere') : t('cms.clash.who').replace('{name}', name)}</b> {t('cms.clash.same')} {clash.parts.map(label).join(', ')}.
+          <b>{own ? t('cms.clash.elsewhere') : t('cms.clash.who').replace('{name}', name)}</b> {t('cms.clash.same')} {parts.map(label).join(', ')}.
         </p>
         <p>{t('cms.clash.note')}</p>
       </div>
@@ -57,16 +62,16 @@ export function ClashPanel({ clash, mine, user, onSettle }: { clash: Clash; mine
       </div>
       {open && (
         <dl className="cms-clash-parts">
-          {clash.parts.map((p) => (
+          {parts.map((p) => (
             <div key={p}>
               <dt>{label(p)}</dt>
               <dd>
                 <b>{name}</b>
-                <div>{show(valueOf(theirs, p))}</div>
+                <div>{show(p, valueOf(theirs, p))}</div>
               </dd>
               <dd>
                 <b>{t('cms.clash.you')}</b>
-                <div>{show(valueOf(mine, p))}</div>
+                <div>{show(p, valueOf(mine, p))}</div>
               </dd>
             </div>
           ))}

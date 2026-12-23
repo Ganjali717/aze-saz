@@ -33,6 +33,8 @@ export interface Backend {
 export interface Options {
   /** Published items and new ones are saved by hand only. */
   auto: (doc: ItemDoc) => boolean;
+  /** Parts whose input keeps its own state: the server's spelling of them is no reason to draw it anew. */
+  quiet?: Part[];
   onSaved: (doc: ItemDoc) => void;
   /** The editor closed with changes that could not be saved. */
   onLeft: (left: Left) => void;
@@ -214,7 +216,7 @@ export class DraftStore {
     const answer = draftOf(saved);
     const now = this.state.draft;
     const typed = changed(sent, now);
-    const rewritten = changed(sent, answer).filter((p) => !typed.includes(p));
+    const rewritten = changed(sent, answer).filter((p) => !typed.includes(p) && !this.opts.quiet?.includes(p));
     this.base = saved;
     this.set({ status: 'idle', error: null, draft: pick(answer, now, typed), dirty: typed.length > 0, epochs: this.bump(rewritten) });
     this.opts.onSaved(saved);

@@ -7,7 +7,7 @@ import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { DraftStore, type Left } from './draftStore';
 import type { Part } from './draft';
 import { personName } from './hello';
-import { canEdit, READONLY_FIELDS } from './model';
+import { canEdit, READONLY_FIELDS, RICH_FIELDS, type Kind } from './model';
 import { usePartLabel } from './msg';
 import { useToast } from './toastContext';
 import type { Version } from './Versions';
@@ -38,6 +38,8 @@ export function useDraft(doc: ItemDoc, user: Principal, create: boolean) {
   const url = `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}`;
   const key = `${doc.kind}/${doc.id}`;
 
+  const rich = RICH_FIELDS[doc.kind as Kind];
+
   const [store] = useState(() => {
     const parked = left.get(key);
     left.delete(key);
@@ -52,6 +54,7 @@ export function useDraft(doc: ItemDoc, user: Principal, create: boolean) {
       {
         // A published item is on the site: it changes only when asked to.
         auto: (d) => !create && d.workflow !== 'published' && canEdit(user.role, d.kind),
+        quiet: rich ? ['fields.rich', `fields.${rich}`] : [],
         onSaved: (saved) => {
           if (create) {
             void qc.invalidateQueries({ queryKey: ['cms'] });
