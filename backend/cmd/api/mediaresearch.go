@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"maps"
 	"net/url"
@@ -63,12 +64,14 @@ const (
 	skipNotFree    = "not_free"  // no CC or PD licence on the file page
 	skipNoRender   = "svg_without_png"
 	skipEditor     = "changed_by_editor"
+	skipInfected   = "infected" // archived by an earlier run
 )
 
 // mirrorReport counts what a run did. Skipped is on purpose, Failed is not:
 // only Failed makes the command exit with an error.
 type mirrorReport struct {
 	Mirrored, Already, Failed int
+	Rescanned                 int // published before the scan rule, now scanned
 	Skipped                   map[string]int
 }
 
@@ -94,9 +97,13 @@ type imageMirror struct {
 	base   string // MEDIA_PUBLIC_BASE with a final slash
 	bucket string
 	store  storage.Store
-	work   string
-	pause  time.Duration // between downloads: politeness towards Wikimedia
-	logger *slog.Logger
+	// Every picture is scanned before it reaches the public bucket (EM
+	// 23.12). masters holds the marks of the scanned ones.
+	scanner media.Scanner
+	masters string
+	work    string
+	pause   time.Duration // between downloads: politeness towards Wikimedia
+	logger  *slog.Logger
 	// editable is false for a picture the editors changed or deleted.
 	editable func(context.Context, domain.Image) (bool, error)
 	// lookup asks Commons, lookupWiki az.wikipedia for what Commons lacks.
@@ -131,10 +138,32 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 		}
 		skip(im, why)
 	}
+	// rescan checks a picture that was published before the scan rule, once.
+	// Infected: the file is deleted and the picture hidden.
+	rescan := func(im domain.Image, key string) bool {
+		done, err := m.rescan(ctx, key)
+		if errors.Is(err, media.ErrInfected) {
+			im.URL, im.Workflow = m.base+key, domain.WfArchived
+			err = errors.Join(err, m.store.Delete(ctx, m.bucket, key), m.save(ctx, im))
+		}
+		if err != nil {
+			fail(im, err)
+			return false
+		}
+		if done {
+			rep.Rescanned++
+		}
+		return true
+	}
 	var todo []domain.Image
 	for _, im := range images {
 		if strings.HasPrefix(im.URL, m.base) {
+			if im.Workflow == domain.WfArchived {
+				skip(im, skipInfected)
+				continue
+			}
 			rep.Already++
+			rescan(im, strings.TrimPrefix(im.URL, m.base))
 			continue
 		}
 		if im.Rights != domain.RightsOpen || len(im.Licenses) == 0 {
@@ -186,6 +215,9 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 			key := researchImageKey(im.URL)
 			// Copied by an earlier run that could not save the address.
 			if _, err := m.store.Head(ctx, m.bucket, key); err == nil {
+				if !rescan(im, key) {
+					continue
+				}
 				if err := m.saveAddress(ctx, im, key); err != nil {
 					fail(im, err)
 					continue
@@ -200,6 +232,10 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 			case <-time.After(m.pause):
 			}
 			if err := m.copy(ctx, src, key); err != nil {
+				if errors.Is(err, media.ErrInfected) {
+					im.URL, im.Workflow = m.base+key, domain.WfArchived
+					err = errors.Join(err, m.save(ctx, im))
+				}
 				fail(im, err)
 				continue
 			}
@@ -211,6 +247,43 @@ func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorRepo
 		}
 	}
 	return rep
+}
+
+// scanMark is the object that says a published picture was scanned.
+func scanMark(key string) string {
+	return "research/scanned/" + strings.TrimSuffix(filepath.Base(key), ".webp") + ".txt"
+}
+
+func (m *imageMirror) mark(ctx context.Context, key string) error {
+	const clean = "clean\n"
+	return m.store.Put(ctx, m.masters, scanMark(key), strings.NewReader(clean), int64(len(clean)), "text/plain")
+}
+
+// rescan scans a published picture that has no mark yet; done says whether
+// it did. A scanner without an answer leaves the picture for the next run.
+func (m *imageMirror) rescan(ctx context.Context, key string) (done bool, err error) {
+	if _, err := m.store.Head(ctx, m.masters, scanMark(key)); err == nil {
+		return false, nil
+	}
+	body, _, err := m.store.Get(ctx, m.bucket, key, "")
+	if err != nil {
+		return false, fmt.Errorf("rescan: %w", err)
+	}
+	defer func() { _ = body.Close() }()
+	path := filepath.Join(m.work, "rescan")
+	defer func() { _ = os.Remove(path) }()
+	f, err := os.Create(path) // #nosec G304 -- our own work file
+	if err != nil {
+		return false, err
+	}
+	_, err = io.Copy(f, body)
+	if err = errors.Join(err, f.Close()); err != nil {
+		return false, fmt.Errorf("rescan: %w", err)
+	}
+	if err := m.scanner.Scan(ctx, path); err != nil {
+		return false, err
+	}
+	return true, m.mark(ctx, key)
 }
 
 // find looks the files up on Commons, then the missing ones in az.wikipedia.
@@ -260,6 +333,10 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 	if strings.TrimSpace(cfg.MediaPublicBase) == "" {
 		return fmt.Errorf("media research: MEDIA_PUBLIC_BASE is not set")
 	}
+	if ms.pipeline.Scanner == nil {
+		return errors.New("media research: no virus scanner, nothing may be published unscanned: set SCAN_DIR (server) " +
+			"or CLAMD_ADDR (docker compose --profile scan)")
+	}
 	work, err := os.MkdirTemp("", "goyce-research-")
 	if err != nil {
 		return err
@@ -274,7 +351,7 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 	look := postgres.Lookup{Pool: ms.content.Pool()}
 	mirror := &imageMirror{
 		base: strings.TrimRight(cfg.MediaPublicBase, "/") + "/", bucket: ms.pipeline.Buckets.Public,
-		store: ms.store, work: work, pause: time.Second, logger: logger,
+		store: ms.store, scanner: ms.pipeline.Scanner, masters: ms.pipeline.Buckets.Masters, work: work, pause: time.Second, logger: logger,
 		editable: func(ctx context.Context, im domain.Image) (bool, error) {
 			d := store.Dataset{Images: []domain.Image{im}}
 			_, err := research.KeepEditorChanges(ctx, &d, look)
@@ -339,7 +416,7 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 		skipped += n
 	}
 	logger.Info("research media in the object store", "images_total", len(page.Items), "mirrored", pics.Mirrored,
-		"already", pics.Already, "skipped", skipped, "skipped_reasons", pics.reasons(), "failed", pics.Failed,
+		"already", pics.Already, "rescanned", pics.Rescanned, "skipped", skipped, "skipped_reasons", pics.reasons(), "failed", pics.Failed,
 		"recordings_queued", queued, "recordings_already", present, "recordings_and_covers_failed", failed, "covers_queued", covers)
 	if n := pics.Failed + failed; n > 0 {
 		return fmt.Errorf("media research: %d failed, see the log; run it again to retry only those", n)
@@ -347,8 +424,8 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 	return nil
 }
 
-// copy downloads a Commons picture, checks that it is an allowed
-// image, re-encodes it as WebP (EXIF dropped, at most 1280 px wide) and puts
+// copy downloads a Commons picture, checks that it is an allowed image and
+// clean (ClamAV), re-encodes it as WebP (EXIF dropped, at most 1280 px wide) and puts
 // it into the public bucket.
 func (m *imageMirror) copy(ctx context.Context, source, key string) error {
 	in := filepath.Join(m.work, "in")
@@ -364,6 +441,9 @@ func (m *imageMirror) copy(ctx context.Context, source, key string) error {
 	if typ != media.TypeImage {
 		return fmt.Errorf("not an image (%s)", typ)
 	}
+	if err := m.scanner.Scan(ctx, in); err != nil {
+		return err
+	}
 	if err := media.WebImage(ctx, in, out, 1280); err != nil {
 		return err
 	}
@@ -376,7 +456,10 @@ func (m *imageMirror) copy(ctx context.Context, source, key string) error {
 	if err != nil {
 		return err
 	}
-	return m.store.Put(ctx, m.bucket, key, f, st.Size(), "image/webp")
+	if err := m.store.Put(ctx, m.bucket, key, f, st.Size(), "image/webp"); err != nil {
+		return err
+	}
+	return m.mark(ctx, key)
 }
 
 // hasMedia: the item has files or a job waiting, so it is not queued again.

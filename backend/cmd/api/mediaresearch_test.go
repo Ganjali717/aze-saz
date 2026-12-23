@@ -96,11 +96,17 @@ func TestImageMirror(t *testing.T) {
 	if err := st.Put(ctx, "public", storedKey, strings.NewReader("x"), 1, "image/webp"); err != nil {
 		t.Fatal(err)
 	}
+	// Published before the scan rule.
+	oursKey := strings.TrimPrefix(ours.URL, base)
+	if err := st.Put(ctx, "public", oursKey, strings.NewReader("old"), 3, "image/webp"); err != nil {
+		t.Fatal(err)
+	}
+	scan := &countScanner{}
 	saved, hidden := map[string]string{}, map[string]bool{}
 	var fetched []string
 	healthy := false
 	m := &imageMirror{
-		base: base, bucket: "public", store: st, work: t.TempDir(), logger: slog.New(slog.DiscardHandler),
+		base: base, bucket: "public", masters: "masters", scanner: scan, store: st, work: t.TempDir(), logger: slog.New(slog.DiscardHandler),
 		editable: func(_ context.Context, im domain.Image) (bool, error) { return im.ID != "edited", nil },
 		lookup: func(_ context.Context, files []string) (map[string]media.CommonsImage, error) {
 			return commons, nil
@@ -138,7 +144,7 @@ func TestImageMirror(t *testing.T) {
 		},
 	}
 	rep := m.run(ctx, images)
-	want := mirrorReport{Mirrored: 3, Already: 2, Failed: 4, Skipped: map[string]int{
+	want := mirrorReport{Mirrored: 3, Already: 2, Rescanned: 2, Failed: 4, Skipped: map[string]int{
 		skipMissing: 1, skipNotFree: 1, skipEditor: 1, skipNoRender: 1, skipNotOpen: 2, skipNotCommons: 1}}
 	if !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report %+v, want %+v", rep, want)
@@ -168,6 +174,11 @@ func TestImageMirror(t *testing.T) {
 		t.Errorf("not WebP: %q", head)
 	}
 
+	// Scanned: every copied original and the two published before.
+	if scan.n != 3+1+2 { // "nosave" was copied, too
+		t.Errorf("%d scans", scan.n)
+	}
+
 	// The cause is gone: only the failed ones are done again.
 	healthy, fetched = true, nil
 	for i := range images {
@@ -188,6 +199,86 @@ func TestImageMirror(t *testing.T) {
 	// "nosave" was copied before; now only its address is saved.
 	if rep.Mirrored != 3 || rep.Already != 6 || rep.Failed != 1 || len(fetched) != 3 {
 		t.Fatalf("second run %+v, fetched %v", rep, fetched)
+	}
+}
+
+type countScanner struct {
+	n   int
+	err error
+}
+
+func (s *countScanner) Scan(context.Context, string) error { s.n++; return s.err }
+
+// Nothing reaches the public bucket unscanned; what was published before
+// is scanned once, and deleted and hidden when infected (EM 23.12).
+func TestImageMirrorScan(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg is not installed")
+	}
+	const base = "https://media.example/"
+	ctx := context.Background()
+	fresh, old := researchImage("fresh"), researchImage("old")
+	oldKey := researchImageKey(old.URL)
+	old.URL = base + oldKey
+	run := func(s *countScanner, st *storage.Fake, images ...domain.Image) (mirrorReport, map[string]domain.Image) {
+		saved := map[string]domain.Image{}
+		m := &imageMirror{
+			base: base, bucket: "public", masters: "masters", scanner: s, store: st, work: t.TempDir(), logger: slog.New(slog.DiscardHandler),
+			editable: func(context.Context, domain.Image) (bool, error) { return true, nil },
+			lookup: func(context.Context, []string) (map[string]media.CommonsImage, error) {
+				return map[string]media.CommonsImage{"fresh.jpg": {URL: "https://upload.wikimedia.org/fresh", MIME: "image/png", License: "pd"}}, nil
+			},
+			fetch: func(_ context.Context, _, path string) error {
+				f, err := os.Create(path)
+				if err != nil {
+					return err
+				}
+				defer func() { _ = f.Close() }()
+				return png.Encode(f, image.NewRGBA(image.Rect(0, 0, 64, 48)))
+			},
+			save: func(_ context.Context, im domain.Image) error { saved[im.ID] = im; return nil },
+		}
+		return m.run(ctx, images), saved
+	}
+	public := func(st *storage.Fake) (n int) {
+		for _, key := range []string{oldKey, researchImageKey(fresh.URL)} {
+			if _, err := st.Head(ctx, "public", key); err == nil {
+				n++
+			}
+		}
+		return n
+	}
+	store := func() *storage.Fake {
+		st := storage.NewFake()
+		if err := st.Put(ctx, "public", oldKey, strings.NewReader("old"), 3, "image/webp"); err != nil {
+			t.Fatal(err)
+		}
+		return st
+	}
+
+	// No answer: the new one is not published, the old one waits.
+	st := store()
+	if rep, saved := run(&countScanner{err: media.ErrScanPending}, st, fresh, old); rep.Failed != 2 || public(st) != 1 || len(saved) != 0 {
+		t.Errorf("pending: %+v, %d public, saved %v", rep, public(st), saved)
+	}
+	// Clean: both; the next run scans nothing.
+	s := &countScanner{}
+	if rep, saved := run(s, st, fresh, old); rep.Failed != 0 || rep.Mirrored != 1 || rep.Rescanned != 1 || s.n != 2 || public(st) != 2 || saved["fresh"].URL == "" {
+		t.Errorf("clean: %+v, %d scans", rep, s.n)
+	}
+	fresh2 := fresh
+	fresh2.URL = base + researchImageKey(fresh.URL)
+	if rep, _ := run(s, st, fresh2, old); rep.Already != 2 || rep.Rescanned != 0 || s.n != 2 {
+		t.Errorf("again: %+v, %d scans", rep, s.n)
+	}
+	// Infected: neither is public, both are hidden and stay so.
+	st = store()
+	rep, saved := run(&countScanner{err: media.ErrInfected}, st, fresh, old)
+	if rep.Failed != 2 || public(st) != 0 || saved["fresh"].Workflow != domain.WfArchived || saved["old"].Workflow != domain.WfArchived {
+		t.Errorf("infected: %+v, %d public, saved %v", rep, public(st), saved)
+	}
+	if rep, _ = run(&countScanner{}, st, saved["fresh"], saved["old"]); rep.Skipped[skipInfected] != 2 || rep.Failed != 0 || public(st) != 0 {
+		t.Errorf("after infected: %+v", rep)
 	}
 }
 
