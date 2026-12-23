@@ -203,7 +203,7 @@
 }
 .art-parch {
   background: linear-gradient(135deg, var(--parch2), var(--line));
-  color: var(--teal);
+  color: var(--ink2);
 }
 .art-night {
   background: linear-gradient(135deg, var(--night), var(--teal));

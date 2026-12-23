@@ -3084,3 +3084,415 @@ a.cms-btn {
 .cms-moves a.cms-btn {
   gap: var(--sp-6);
 }
+
+/* ---------- «Sayt»: pages, theme, menus (mockups A10, A20, A21) ---------- */
+.cms-site-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10) var(--sp-18);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--sp-20);
+}
+.cms-site-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.cms-site-head .cms-title {
+  margin-bottom: 0;
+}
+.cms-site-head .cms-moves {
+  margin-left: auto;
+}
+.cms-site-head .cms-site-msg,
+.cms-site-msg {
+  flex: 1 0 100%;
+  margin: 0;
+  padding: var(--sp-12) var(--sp-16);
+  border: 1px solid var(--pom);
+  border-radius: 12px;
+  background: var(--cms-card);
+  color: var(--ink);
+}
+.cms-site-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-22);
+  align-items: start;
+}
+.cms-site-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-18);
+}
+@media (min-width: 1100px) {
+  .cms-site-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(400px, 46%);
+  }
+  .cms-site-side .cms-preview {
+    position: static;
+  }
+  .cms-site-grid.theme .cms-preview {
+    top: var(--sp-18);
+  }
+}
+.cms-sort {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-sort li {
+  position: relative;
+}
+.cms-sort li.dragging {
+  z-index: 3;
+  opacity: 0.9;
+}
+.cms-grip {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: 48px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 18px;
+  cursor: grab;
+  touch-action: none;
+}
+.cms-block {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  min-height: 62px;
+  padding: var(--sp-6) var(--sp-12) var(--sp-6) var(--sp-48);
+  border: 1px solid var(--cms-line2);
+  border-radius: 14px;
+  background: var(--cms-card);
+}
+.cms-block.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.cms-block.off b {
+  color: var(--muted);
+}
+.cms-block-name {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: var(--sp-6);
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cms-block-name small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cms-block .chk,
+.cms-side-card .chk {
+  display: flex;
+  gap: var(--sp-8);
+  align-items: center;
+  font-size: 13.5px;
+}
+.cms-add-block {
+  margin: var(--sp-16) 0;
+}
+.cms-add-block > .cms-menu > .cms-btn,
+.cms-add-row {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--cms-line2);
+  border-radius: 12px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+.cms-add-row {
+  margin-top: var(--sp-16);
+}
+.cms-side-card {
+  margin: 0;
+  padding: var(--sp-20);
+  border: 1px solid var(--cms-line2);
+  border-radius: 18px;
+  background: var(--cms-card);
+}
+.cms-side-card h2,
+.cms-pages-head ~ section h2 {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 700;
+}
+.cms-side-card h2 small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.cms-side-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+  align-items: center;
+  justify-content: space-between;
+}
+.cms-missing {
+  margin: 0;
+  padding: var(--sp-10) var(--sp-14);
+  border-radius: 10px;
+  background: var(--cms-warn-bg);
+  color: var(--cms-warn-ink);
+  font-size: 13px;
+}
+.cms-buttons > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: var(--sp-8);
+  align-items: end;
+}
+.cms-buttons code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cms-page-texts {
+  margin-bottom: var(--sp-16);
+}
+.cms-site-grid.theme .cms-side-card + .cms-side-card {
+  margin-top: var(--sp-18);
+}
+.cms-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-10);
+  margin-top: var(--sp-14);
+}
+.cms-presets button {
+  display: grid;
+  gap: var(--sp-10);
+  padding: var(--sp-11);
+  border: 1px solid var(--cms-line2);
+  border-radius: 14px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.cms-presets button[aria-pressed='true'] {
+  border-color: var(--pom);
+  box-shadow: 0 0 0 1px var(--pom);
+}
+.cms-presets span {
+  display: flex;
+  height: 34px;
+  border: 1px solid var(--cms-line2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.cms-presets i {
+  flex: 1;
+}
+.cms-colors {
+  margin: var(--sp-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-colors li {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  padding: var(--sp-14) 0 var(--sp-10);
+  border-bottom: 1px solid var(--cms-line2);
+}
+.cms-colors span {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.cms-colors small {
+  color: var(--muted);
+}
+.cms-colors input[type='color'] {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--cms-field-line);
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.cms-colors input:not([type='color']) {
+  width: 118px;
+  min-height: 44px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--cms-field-line);
+  border-radius: 10px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: 13px ui-monospace, monospace;
+}
+.cms-colors input[aria-invalid='true'] {
+  border-color: var(--pom);
+}
+.cms-side-card details {
+  margin-top: var(--sp-14);
+}
+.cms-side-card summary {
+  min-height: 32px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cms-contrast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+  margin-top: var(--sp-16);
+}
+.cms-tag {
+  padding: var(--sp-3) var(--sp-10);
+  border-radius: 999px;
+  background: var(--parch);
+  color: var(--ink2);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.cms-tag.ok {
+  background: var(--cms-teal-bg);
+  color: var(--teal);
+}
+.cms-tag.gold {
+  background: var(--cms-gold-bg);
+  color: var(--cms-gold-ink);
+}
+.cms-tag.bad {
+  background: var(--cms-bad-bg);
+  color: var(--cms-bad-ink);
+}
+.cms-shape {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+}
+.cms-shape h2 {
+  grid-column: 1 / -1;
+}
+.cms-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: var(--sp-16);
+  margin-top: var(--sp-16);
+}
+.cms-pages-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-12);
+  align-items: center;
+  justify-content: space-between;
+}
+.cms-pages-head ~ section {
+  margin-top: var(--sp-24);
+}
+.cms-pages {
+  margin: var(--sp-10) 0 0;
+  padding: 0;
+  border: 1px solid var(--cms-line2);
+  border-radius: 16px;
+  background: var(--cms-card);
+  list-style: none;
+}
+.cms-pages li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-16);
+  align-items: center;
+  padding: var(--sp-8) var(--sp-18);
+}
+.cms-pages li + li {
+  border-top: 1px solid var(--cms-line);
+}
+.cms-pages a {
+  display: grid;
+  flex: 1 1 200px;
+  align-content: center;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.cms-pages small {
+  color: var(--muted);
+}
+.cms-page-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+}
+.cms-new-page {
+  margin-top: var(--sp-16);
+}
+.form .cms-templates {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+.form .cms-templates label {
+  position: relative;
+  align-content: start;
+  padding: var(--sp-14);
+  border: 1px solid var(--cms-line2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.form .cms-templates label.on {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.form .cms-templates input {
+  justify-self: start;
+}
+.form .cms-templates small {
+  color: var(--muted);
+  font-weight: 400;
+}
+@media (max-width: 560px) {
+  .cms-buttons > div {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .cms-buttons > div > label:nth-child(2) {
+    grid-row: 2;
+  }
+  .cms-block {
+    flex-wrap: wrap;
+  }
+  .cms-block-name {
+    flex-basis: 60%;
+  }
+}
+.cms-block .chk {
+  min-height: 36px;
+}
+.cms-block .chk input,
+.cms-side-card .chk input {
+  accent-color: var(--pom);
+}
+.cms-site-head .primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.cms-block .chk input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}

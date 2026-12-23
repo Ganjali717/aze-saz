@@ -646,11 +646,6 @@
     "note": "player and downloads — M3.5"
   },
   {
-    "text": "Boşluq",
-    "reason": "not-built",
-    "note": "player and downloads — M3.5"
-  },
-  {
     "text": "— oxut/dayandır,",
     "reason": "not-built",
     "note": "player and downloads — M3.5"
@@ -862,10 +857,6 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Bənd",
-    "reason": "not-built"
-  },
-  {
     "text": "— mətn elmi nəşrdən əlavə ediləcək",
     "reason": "prototype-note",
     "note": "placeholder / demo note of the prototype"
@@ -889,10 +880,6 @@
   },
   {
     "text": "Elmi rəhbər",
-    "reason": "not-built"
-  },
-  {
-    "text": "Tədbir",
     "reason": "not-built"
   },
   {
@@ -1412,11 +1399,6 @@
   },
   {
     "text": "footer.site",
-    "reason": "code",
-    "note": "JS/CSS of the prototype, not interface text"
-  },
-  {
-    "text": "Space",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"
   },

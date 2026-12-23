@@ -71,9 +71,21 @@ const answers: Record<string, unknown> = {
   redirects: { items: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
   submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Mətn', status: 'yeni', createdAt: at }] },
   'settings/site': { value: { contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
-  'settings/menu': { value: { sections: [] }, updatedAt: at },
-  'settings/footer': { value: { about: null, columns: [] }, updatedAt: at },
-  'settings/topbar': { value: { links: [] }, updatedAt: at },
+  'site-theme': {
+    colors: { paper: '#faf9f6', parch: '#f1eee8', parch2: '#e6e1d8', line: '#ddd8cd', ink: '#1b1916', ink2: '#3a352f', muted: '#5a544b', pom: '#8f2d2a', pom2: '#a9403a', gold: '#b88a3e', gold2: '#d9b36a', night: '#16211f', teal: '#24403b', teal2: '#2f5650', ok: '#3d6b4f', on: '#ffffff', card: '#ffffff', link: '#8f2d2a' },
+    fonts: { cormorant: "'Cormorant Garamond', serif", inter: 'Inter, sans-serif', georgia: 'Georgia, serif', arial: 'Arial, sans-serif' },
+    pairs: [{ text: 'ink', on: 'paper', min: 4.5 }, { text: 'link', on: 'paper', min: 4.5 }, { text: 'on', on: 'pom', min: 4.5 }, { text: 'on', on: 'night', min: 4.5 }],
+  },
+  site: { items: [
+    { key: 'page:home', draft: null, live: null, rev: 3, published: null, hasDraft: true, actorEmail: 'redaktor@example.az', updatedAt: at },
+    { key: 'page:s/fond', draft: null, live: null, rev: 2, published: 1, hasDraft: false, actorEmail: 'redaktor@example.az', updatedAt: at },
+  ] },
+  'site/page:s/fond': { doc: { key: 'page:s/fond', rev: 2, published: 2, hasDraft: true, actorEmail: 'redaktor@example.az', updatedAt: at,
+    live: { title: { az: 'Fond haqqında' }, blocks: [{ id: 'a', type: 'hero', heading: { az: 'Fond haqqında' } }] },
+    draft: { title: { az: 'Fond haqqında' }, blocks: [
+      { id: 'a', type: 'hero', heading: { az: 'Sazın *yaddaşı*' }, text: { az: 'Göyçə aşıqlarının irsi.' }, buttons: [{ label: { az: 'Havalar' }, to: '/havalar' }] },
+      { id: 'b', type: 'quote', text: { az: 'Söz sazla yaşayır' } }, { id: 'c', type: 'gallery' }, { id: 'd', type: 'banner', hidden: true, text: { az: 'Elan' } },
+    ] } }, versions: [{ n: 2, note: '', actorEmail: 'redaktor@example.az', publishedAt: at }, { n: 1, note: '', actorEmail: 'ramil.h@example.az', publishedAt: at }] },
   featured: { ashiqIds: ['ashiq-1'], havaIds: [], havaOfWeek: null },
   sitemap: { urls: 10, builtAt: at },
 };
@@ -88,9 +100,18 @@ export async function stub(page: Page) {
       return;
     }
     const key = Object.keys(answers).find((k) => p === k) ?? Object.keys(answers).find((k) => p.startsWith(`${k}/`));
+    if (p.startsWith('site/')) {
+      const name = decodeURIComponent(p.slice(5));
+      if (name.endsWith('/preview')) {
+        const { value } = route.request().postDataJSON() as { value: { blocks: { hidden?: boolean }[] } };
+        return route.fulfill({ json: { ...value, blocks: value.blocks.filter((b) => !b.hidden), data: {} } });
+      }
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { rev: 9, version: 3 } });
+      return route.fulfill({ json: answers[`site/${name}`] ?? { doc: { key: name, draft: null, live: null, rev: 0, published: null, hasDraft: false, actorEmail: '', updatedAt: at }, versions: [] } });
+    }
     if (p.endsWith('/preview') && !(p in answers)) return route.fulfill({ status: 404, json: { error: { code: 'not_found' } } });
     if (p.endsWith('/team') && !(p in answers)) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }
-export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar', 'tercume'];
+export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema', 'sehifeler/s/fond', 'zibil', 'ayarlar', 'tercume'];

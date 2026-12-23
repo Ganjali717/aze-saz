@@ -199,6 +199,10 @@ func (a *api) resolvePage(ctx context.Context, d cms.PageDoc) (pageView, error) 
 	return v, nil
 }
 
+// revalidate: the owner publishes and looks at the site at once, so the
+// browser asks each time; an unchanged answer is a 304 without a body.
+const revalidate = "public, no-cache"
+
 // sitePage answers GET /site/page?key=ashiqs: the published blocks of a page.
 func (a *api) sitePage(w http.ResponseWriter, r *http.Request) {
 	p, err := params(r, "key")
@@ -215,6 +219,9 @@ func (a *api) sitePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v, err := a.resolvePage(r.Context(), d)
+	if err == nil {
+		w.Header().Set("Cache-Control", revalidate)
+	}
 	writeItem(w, r, v, err)
 }
 

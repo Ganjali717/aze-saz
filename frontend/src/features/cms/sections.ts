@@ -20,6 +20,8 @@ export interface NavEntry extends Section {
   roles?: readonly Role[];
 }
 
+/** The builder of the site: super_admin only, as on the server. */
+const SITE = ['menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema'];
 const PUBLISHERS: readonly Role[] = ['super_admin', 'science_editor'];
 
 export const NAV: readonly NavEntry[] = [
@@ -41,7 +43,12 @@ export const NAV: readonly NavEntry[] = [
     label: 'cms.rail.site',
     roles: PUBLISHERS,
     tabs: [
-      { id: 'menyu', label: 'cms.nav.menus' },
+      { id: 'menyu', label: 'cms.menus.menu' },
+      { id: 'futer', label: 'cms.menus.footer' },
+      { id: 'ust-zolaq', label: 'cms.menus.topbar' },
+      { id: 'sehifeler', label: 'cms.nav.pages' },
+      { id: 'ana-sehife', label: 'cms.nav.home' },
+      { id: 'tema', label: 'cms.nav.theme' },
       { id: 'seo', label: 'cms.nav.seo' },
     ],
   },
@@ -64,7 +71,7 @@ export const NAV: readonly NavEntry[] = [
 export function navFor(role: Role): NavEntry[] {
   const allowed = (id: string) => {
     if (id === 'zibil' || id === 'seo' || id === 'audit') return PUBLISHERS.includes(role);
-    if (id === 'menyu') return role === 'super_admin';
+    if (SITE.includes(id)) return role === 'super_admin';
     return true;
   };
   return NAV.filter((e) => !e.roles || e.roles.includes(role)).map((e) => {
