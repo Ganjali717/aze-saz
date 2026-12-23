@@ -140,6 +140,9 @@ ssh goyce-prod 'for kv in S3_BUCKET_PUBLIC=goyce-public-staging S3_BUCKET_PROTEC
 - `pg_hba` (`infra/compose/postgres/pg_hba.conf`): с порта на хосте пускаются **только** `ganjali_rw`/`ganjali_ro` (scram-sha-256); `goyce_app`, `goyce_migrator`, `postgres` — отказ. Приложение ходит по внутренней сети `db`.
 - Каждое подключение и отключение пишется в лог Postgres: `sudo docker logs goyce-<env>-postgres-1 | grep "connection authorized"`.
 
+- Роль появляется при деплое и при `bootstrap.sh 80-deploy` (команда `goyce-deploy <env> sync-role`, если postgres запущен). Вручную: `ssh goyce-prod 'cd / && sudo -u deploy /usr/local/sbin/goyce-deploy staging sync-role'`.
+- **DataGrip пишет `password authentication failed`?** Смотрите лог postgres: `ssh goyce-prod 'sudo docker logs --tail 50 goyce-staging-postgres-1 2>&1 | grep -i ganjali'`. `Role "ganjali_rw" does not exist` → выполните `sync-role` (строка выше) или перезапустите **последний** deploy-staging. Если роль есть, значит, пароль скопирован с ошибкой: возьмите его заново из файла.
+
 **Пароль** (читать на сервере, в чат не пересылать):
 ```bash
 ssh goyce-prod 'sudo cat /etc/goyce/staging/people-db.env'    # staging: ganjali_rw

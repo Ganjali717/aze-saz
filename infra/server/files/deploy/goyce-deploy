@@ -40,6 +40,55 @@ edge() { # edge <release-dir> args...
   docker compose -p goyce-edge -f "$rel/infra/compose/edge.yml" "$@"
 }
 
+# Personal DataGrip role (/etc/goyce/<env>/people-db.env): created or updated on
+# every deploy (after migrations, so new tables are covered) and by `sync-role`
+# (bootstrap 80-deploy, right after the file appears or changes). Staging: read-write
+# data, no DDL; prod: read-only. The password goes to psql on stdin, not argv.
+people_role() {
+  local f=/etc/goyce/$ENV/people-db.env role pw
+  [[ -r "$f" ]] || return 0
+  role=$(sed -n 's/^DB_PERSON_ROLE=//p' "$f"); pw=$(sed -n 's/^DB_PERSON_PASSWORD=//p' "$f")
+  [[ "$role" =~ ^ganjali_(rw|ro)$ && "$pw" =~ ^[0-9a-f]{32,}$ ]] || { log "WARNING: $f malformed, role skipped"; return 0; }
+  if [[ "$ENV" == prod && "$role" != ganjali_ro ]]; then log "WARNING: prod allows only ganjali_ro, role skipped"; return 0; fi
+  local mode=ro; [[ "$role" == ganjali_rw ]] && mode=rw
+  if {
+    printf '\\set role %s\n\\set pw %s\n\\set mode %s\n' "$role" "$pw" "$mode"
+    cat <<'SQL'
+SELECT format('CREATE ROLE %I LOGIN', :'role') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
+SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT CONNECTION LIMIT 5 PASSWORD %L', :'role', :'pw') \gexec
+SELECT format('ALTER ROLE %I SET idle_in_transaction_session_timeout = %L', :'role', '10min') \gexec
+SELECT format('ALTER ROLE %I SET default_transaction_read_only = %L', :'role', CASE WHEN :'mode' = 'ro' THEN 'on' ELSE 'off' END) \gexec
+SELECT format('GRANT CONNECT ON DATABASE goyce TO %I', :'role') \gexec
+SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'role') \gexec
+SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA public TO %I', :'role') \gexec
+SELECT format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', :'role') \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT SELECT ON TABLES TO %I', :'role') \gexec
+SELECT format('GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', :'role') WHERE :'mode' = 'rw' \gexec
+SELECT format('GRANT USAGE, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I', :'role') WHERE :'mode' = 'rw' \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT INSERT, UPDATE, DELETE ON TABLES TO %I', :'role') WHERE :'mode' = 'rw' \gexec
+SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT USAGE, UPDATE ON SEQUENCES TO %I', :'role') WHERE :'mode' = 'rw' \gexec
+SELECT format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM %I', :'role') WHERE :'mode' = 'ro' \gexec
+SQL
+  } | compose "$REL" "$NEW" exec -T postgres psql -q -X -v ON_ERROR_STOP=1 -U postgres -d goyce >/dev/null; then
+    log "database role $role ready ($mode)"
+  else
+    log "WARNING: database role $role not updated"
+  fi
+}
+
+if [[ "${2:-}" == sync-role ]]; then
+  # Apply people-db.env to the running postgres of the live release, without a deploy.
+  [[ -f "$STATE/current" ]] || { log "no release yet — the role is created by the first deploy"; exit 0; }
+  LIVE=$(sed -n 's/^sha=//p' "$STATE/current")
+  REL=$RELEASES/$LIVE NEW=$STATE/images.$LIVE.env
+  [[ -d "$REL" && -f "$NEW" ]] || { log "live release files missing — the role is created by the next deploy"; exit 0; }
+  if [[ "$(docker inspect -f '{{.State.Health.Status}}' "goyce-$ENV-postgres-1" 2>/dev/null)" != healthy ]]; then
+    log "postgres is not running — the role is created by the next deploy"; exit 0
+  fi
+  people_role
+  exit 0
+fi
+
 if [[ "${2:-}" == status ]]; then
   [[ -f "$STATE/current" ]] && cat "$STATE/current" || echo "no release yet"
   docker ps --filter "label=com.docker.compose.project=goyce-$ENV" --format '{{.Names}}\t{{.Status}}'
@@ -135,41 +184,6 @@ fi
 
 compose "$REL" "$NEW" up -d --wait postgres || rollback "postgres not healthy"
 compose "$REL" "$NEW" run --rm migrate || rollback "migrations failed"
-# Personal DataGrip role (/etc/goyce/<env>/people-db.env): created or updated on
-# every deploy, after migrations, so new tables are covered. Staging: read-write
-# data, no DDL; prod: read-only. The password goes to psql on stdin, not argv.
-people_role() {
-  local f=/etc/goyce/$ENV/people-db.env role pw
-  [[ -r "$f" ]] || return 0
-  role=$(sed -n 's/^DB_PERSON_ROLE=//p' "$f"); pw=$(sed -n 's/^DB_PERSON_PASSWORD=//p' "$f")
-  [[ "$role" =~ ^ganjali_(rw|ro)$ && "$pw" =~ ^[0-9a-f]{32,}$ ]] || { log "WARNING: $f malformed, role skipped"; return 0; }
-  if [[ "$ENV" == prod && "$role" != ganjali_ro ]]; then log "WARNING: prod allows only ganjali_ro, role skipped"; return 0; fi
-  local mode=ro; [[ "$role" == ganjali_rw ]] && mode=rw
-  if {
-    printf '\\set role %s\n\\set pw %s\n\\set mode %s\n' "$role" "$pw" "$mode"
-    cat <<'SQL'
-SELECT format('CREATE ROLE %I LOGIN', :'role') WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') \gexec
-SELECT format('ALTER ROLE %I WITH LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT CONNECTION LIMIT 5 PASSWORD %L', :'role', :'pw') \gexec
-SELECT format('ALTER ROLE %I SET idle_in_transaction_session_timeout = %L', :'role', '10min') \gexec
-SELECT format('ALTER ROLE %I SET default_transaction_read_only = %L', :'role', CASE WHEN :'mode' = 'ro' THEN 'on' ELSE 'off' END) \gexec
-SELECT format('GRANT CONNECT ON DATABASE goyce TO %I', :'role') \gexec
-SELECT format('GRANT USAGE ON SCHEMA public TO %I', :'role') \gexec
-SELECT format('GRANT SELECT ON ALL TABLES IN SCHEMA public TO %I', :'role') \gexec
-SELECT format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', :'role') \gexec
-SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT SELECT ON TABLES TO %I', :'role') \gexec
-SELECT format('GRANT INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', :'role') WHERE :'mode' = 'rw' \gexec
-SELECT format('GRANT USAGE, UPDATE ON ALL SEQUENCES IN SCHEMA public TO %I', :'role') WHERE :'mode' = 'rw' \gexec
-SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT INSERT, UPDATE, DELETE ON TABLES TO %I', :'role') WHERE :'mode' = 'rw' \gexec
-SELECT format('ALTER DEFAULT PRIVILEGES FOR ROLE goyce_migrator IN SCHEMA public GRANT USAGE, UPDATE ON SEQUENCES TO %I', :'role') WHERE :'mode' = 'rw' \gexec
-SELECT format('REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON ALL TABLES IN SCHEMA public FROM %I', :'role') WHERE :'mode' = 'ro' \gexec
-SQL
-  } | compose "$REL" "$NEW" exec -T postgres psql -q -X -v ON_ERROR_STOP=1 -U postgres -d goyce >/dev/null; then
-    log "database role $role ready ($mode)"
-  else
-    log "WARNING: database role $role not updated"
-  fi
-}
-
 # Services added over time: run them only if this commit's compose has them.
 has_service() { grep -qx "$1" <<<"$(compose "$REL" "$NEW" --profile tools config --services 2>/dev/null)"; }
 if has_service media-init; then
