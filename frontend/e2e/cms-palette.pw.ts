@@ -20,7 +20,7 @@ async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
       return route.fulfill({ json: { items: /^(n|N)/.test(url.searchParams.get('q') ?? '') ? found : [] } });
     }
     if (p.endsWith('/workflow')) {
-      if (opts.fail) return route.fulfill({ status: 422, json: { error: { code: 'invalid', message: 'name at least one source before publishing' } } });
+      if (opts.fail) return route.fulfill({ status: 422, json: { error: { code: 'invalid', message: 'required before publishing: text, sources' } } });
       stage = (route.request().postDataJSON() as { to: string }).to;
       posts.push(stage);
       return route.fulfill({ json: { nextStates: stage === 'in_edit' ? ['draft', 'in_review'] : ['in_edit'] } });
@@ -111,6 +111,6 @@ test('a refused move says why, in Azerbaijani', async ({ page }) => {
   await stub(page, { fail: true });
   await page.goto('/cms/material/ashiq/numune-1');
   await page.getByRole('button', { name: '→ Redaktədə' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Dərc etməzdən əvvəl ən azı bir mənbə göstərin.');
+  await expect(page.getByRole('alert')).toHaveText('Dərc etmək üçün doldurun: Mətn, Mənbələr.');
   await expect(page.locator('.cms-toast')).toHaveCount(0);
 });

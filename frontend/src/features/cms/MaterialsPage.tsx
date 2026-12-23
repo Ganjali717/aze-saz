@@ -334,7 +334,8 @@ function Second({ item }: { item: ItemSummary }) {
 function Filled({ item }: { item: ItemSummary }) {
   const { t } = useI18n();
   const field = useFieldLabel();
-  const text = `${String(item.filled)}%${item.missing.length ? `. ${t('cms.list.missing')} ${item.missing.map(field).join(', ')}` : ''}`;
+  const part = (label: string, names: string[]) => (names.length ? `. ${label} ${names.map(field).join(', ')}` : '');
+  const text = `${String(item.filled)}%${part(t('cms.list.required'), item.missingRequired)}${part(t('cms.list.recommended'), item.missingRecommended)}`;
   return (
     <span className="cms-filled" role="img" aria-label={text} title={text}>
       <span style={{ width: `${String(item.filled)}%` }} />

@@ -148,6 +148,26 @@ test('a taken slug is refused in Azerbaijani', async () => {
   await expect(page.locator('.cms-editor [role=alert]')).toHaveText('Bu id və ya ünvan adı (slug) artıq istifadə olunur.');
 });
 
+test('a date nobody knows is marked «naməlum» and a real one takes the mark away', async () => {
+  await page.goto(`/cms/material/news/news-${RUN}-news`);
+  const mark = page.getByRole('checkbox', { name: 'Tarix: Naməlum' });
+  const save = async () => {
+    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith('/relations'));
+    await page.getByRole('button', { name: 'Yadda saxla' }).click();
+    expect((await saved).status()).toBe(200);
+    await expect(page.getByText('Saxlanılmamış dəyişikliklər var')).toHaveCount(0);
+    await page.reload();
+  };
+  await mark.check();
+  await save();
+  await expect(mark).toBeChecked();
+  await page.getByLabel('Tarix', { exact: true }).fill('2026-12-23');
+  await expect(mark).not.toBeChecked();
+  await save();
+  await expect(mark).not.toBeChecked();
+  await expect(page.getByLabel('Tarix', { exact: true })).toHaveValue('2026-12-23');
+});
+
 // C2: the list against the real server.
 test('the list counts, filters and searches', async () => {
   await page.goto('/cms/material');

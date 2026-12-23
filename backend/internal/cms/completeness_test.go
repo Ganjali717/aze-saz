@@ -2,39 +2,109 @@ package cms_test
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 )
 
-func TestCompleteness(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		kind    domain.Kind
-		fields  map[string]any
-		rights  domain.Rights
-		sources int
-		file    bool
-		percent int
-		missing []string
+// One row per kind (EM 23.12): the smallest item that may be published and
+// what it still lacks. Taking any one required thing away blocks it.
+func TestRulesPerKind(t *testing.T) {
+	type m = map[string]any
+	ok := cms.Facts{Rights: domain.RightsOpen, Sources: 1}
+	file, author := ok, ok
+	file.HasFile, author.HasAuthor = true, true
+	noSource := cms.Facts{Rights: domain.RightsOpen}
+	cases := map[domain.Kind]struct {
+		fields      m
+		facts       cms.Facts
+		recommended string
+		percent     int
 	}{
-		{"empty term", domain.KindGlossary, map[string]any{"term": "", "definition": nil}, domain.RightsUnknown, 0, false, 0, []string{"term", "definition", "sources", "rights"}},
-		{"half a term", domain.KindGlossary, map[string]any{"term": "Saz"}, domain.RightsOpen, 0, false, 50, []string{"definition", "sources"}},
-		{"poem with one text layer", domain.KindPoem, map[string]any{"title": "A", "genre": "qosma", "topic": "B", "text": map[string]any{"original": "x", "variants": []any{}}}, domain.RightsOpen, 1, false, 100, nil},
-		{"poem without text", domain.KindPoem, map[string]any{"title": "A", "genre": "qosma", "topic": "B", "text": map[string]any{"original": nil, "variants": []any{}}}, domain.RightsOpen, 1, false, 83, []string{"text"}},
-		{"YouTube instead of a file", domain.KindMedia, map[string]any{"title": "A", "type": "x", "author": "B", "license": "C", "recordedAt": "1990", "youtube": map[string]any{"id": "x"}}, domain.RightsOpen, 1, false, 100, nil},
-		{"the mahal has no parent", domain.KindPlace, map[string]any{"name": "A", "level": "mahal", "lat": 40.1}, domain.RightsOpen, 1, false, 100, nil},
-		{"a page of facts", domain.KindPage, map[string]any{"title": "A", "lead": "B", "facts": []any{map[string]any{"text": "x"}}}, domain.RightsOpen, 0, false, 100, nil},
-	} {
-		p, m := cms.Completeness(tc.kind, tc.fields, tc.rights, tc.sources, tc.file)
-		if p != tc.percent || !slices.Equal(m, tc.missing) {
-			t.Errorf("%s: %d %v, want %d %v", tc.name, p, m, tc.percent, tc.missing)
-		}
+		domain.KindAshiq:       {m{"displayName": "Aşıq A"}, ok, "role period placeId genres birthYear bio portrait", 30},
+		domain.KindHava:        {m{"name": "A"}, ok, "group mode meter origin description tuning poemForm region", 27},
+		domain.KindPoem:        {m{"title": "A", "text": m{"original": "x", "variants": []any{}}}, author, "genre topic", 71},
+		domain.KindPublication: {m{"title": "A", "type": "kitab", "authors": []any{"B"}}, ok, "year field abstract", 62},
+		domain.KindMedia:       {m{"title": "A"}, file, "type author license recordedAt", 50},
+		domain.KindNotation:    {m{"title": "A", "havaId": "hava-a"}, ok, "note", 80},
+		domain.KindPlace:       {m{"name": "A", "level": "kend", "lat": 40.1, "lon": 45.2}, ok, "parentId", 85},
+		domain.KindSource:      {m{"title": "A"}, noSource, "type citation", 50},
+		domain.KindNews:        {m{"title": "A", "date": "2026-12-23", "body": "B"}, ok, "category lead", 71},
+		domain.KindLesson:      {m{"title": "A", "steps": []any{"1"}}, ok, "category level", 66},
+		domain.KindArchive:     {m{"title": "A"}, ok, "type description date", 50},
+		domain.KindPage:        {m{"title": "A"}, noSource, "lead body", 50},
+		domain.KindInstrument:  {m{"name": "Saz"}, ok, "tradition strings frets parts images", 37},
+		domain.KindGlossary:    {m{"term": "A", "definition": "B"}, ok, "", 100},
 	}
 	for _, k := range cms.EditableKinds {
-		if p, m := cms.Completeness(k, map[string]any{}, domain.RightsUnknown, 0, false); p != 0 || len(m) < 3 {
-			t.Errorf("%s without data: %d %v", k, p, m)
+		tc, found := cases[k]
+		if !found {
+			t.Errorf("%s has no case", k)
+			continue
+		}
+		r := cms.Check(k, tc.fields, tc.facts)
+		if len(r.MissingRequired) != 0 || strings.Join(r.MissingRecommended, " ") != tc.recommended || r.Filled != tc.percent {
+			t.Errorf("%s: %+v, want %d%% and %q", k, r, tc.percent, tc.recommended)
+		}
+		for f := range tc.fields {
+			less := m{}
+			for g, v := range tc.fields {
+				if g != f {
+					less[g] = v
+				}
+			}
+			if r := cms.Check(k, less, tc.facts); !slices.Equal(r.MissingRequired, []string{f}) {
+				t.Errorf("%s without %s: %+v", k, f, r)
+			}
+		}
+		x := tc.facts
+		x.Rights = domain.RightsPending
+		if r := cms.Check(k, tc.fields, x); !slices.Equal(r.MissingRequired, []string{"rights"}) {
+			t.Errorf("%s, rights undecided: %+v", k, r)
+		}
+		x = tc.facts
+		x.Sources = 0
+		if r := cms.Check(k, tc.fields, x); (len(r.MissingRequired) == 0) != (k == domain.KindPage || k == domain.KindSource) {
+			t.Errorf("%s without sources: %+v", k, r)
+		}
+		if r := cms.Check(k, m{}, cms.Facts{}); r.Filled != 0 {
+			t.Errorf("%s without data: %+v", k, r)
+		}
+	}
+}
+
+func TestSpecialRules(t *testing.T) {
+	type m = map[string]any
+	ok := cms.Facts{Rights: domain.RightsOpen, Sources: 1}
+	missing := func(k domain.Kind, f m, x cms.Facts, name string) bool {
+		r := cms.Check(k, f, x)
+		return slices.Contains(r.MissingRequired, name) || slices.Contains(r.MissingRecommended, name)
+	}
+	if !missing(domain.KindPoem, m{"title": "A", "text": m{"original": "x"}}, ok, "ashiqId") {
+		t.Error("a poem without an author passes")
+	}
+	if missing(domain.KindMedia, m{"youtube": m{"id": "x"}}, ok, "file") {
+		t.Error("YouTube is not taken for a file")
+	}
+	if missing(domain.KindPlace, m{"level": "mahal"}, ok, "parentId") {
+		t.Error("the mahal is asked for a parent")
+	}
+	if missing(domain.KindPage, m{"facts": []any{m{"text": "x"}}}, ok, "body") {
+		t.Error("a page of facts is asked for a text")
+	}
+	if !missing(domain.KindGlossary, m{"term": "  "}, ok, "term") {
+		t.Error("blanks count as a value")
+	}
+	// «Naməlum» counts as filled, for every date that may have it.
+	for k, fields := range cms.UnknownFields {
+		for _, f := range fields {
+			x := ok
+			x.Unknown = []string{f}
+			if missing(k, m{}, x, f) {
+				t.Errorf("%s.%s: marked unknown and still missing", k, f)
+			}
 		}
 	}
 }

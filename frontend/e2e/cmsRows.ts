@@ -18,7 +18,7 @@ export const dashboard = {
 
 export const row = (kind: string, id: string, title: string, more: Record<string, unknown> = {}) => ({
   kind, id, slug: id, title, workflow: 'draft', sourceStatus: 'checking', rights: 'open', isSample: false,
-  updatedAt: '2026-12-20T10:00:00Z', assignee: null, tags: [], filled: 50, missing: ['sources'], detail: {}, ...more,
+  updatedAt: '2026-12-20T10:00:00Z', assignee: null, tags: [], filled: 50, missingRequired: ['sources'], missingRecommended: [], detail: {}, ...more,
 });
 
 export async function axe(page: Page) {

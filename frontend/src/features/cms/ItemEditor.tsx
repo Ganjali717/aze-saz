@@ -10,7 +10,7 @@ import { useMeta, type Option } from '../../api/meta';
 import { cms, cmsKeys, type AuditEntry, type Editorial,
   type Seo, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Flow } from './Flow';
-import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
+import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
@@ -63,6 +63,7 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
 function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; create: boolean; onSaved: (d: ItemDoc) => Promise<void> }) {
   const { t } = useI18n();
   const lbl = useLabel();
+  const fieldLabel = useFieldLabel();
   const meta = useMeta();
   const [fields, setFields] = useState<Record<string, unknown>>(doc.fields);
   const [ed, setEd] = useState<Editorial>(doc.editorial);
@@ -82,6 +83,13 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
 
   const setField = (k: string, v: unknown) => {
     setFields((f) => ({ ...f, [k]: v }));
+    // A real value takes the «naməlum» mark away.
+    if (v !== null && v !== '') setEd((e) => (e.unknown?.includes(k) ? { ...e, unknown: e.unknown.filter((x) => x !== k) } : e));
+    setDirty(true);
+  };
+  const setUnknown = (k: string, on: boolean) => {
+    if (on) setFields((f) => ({ ...f, [k]: null }));
+    setEd((e) => ({ ...e, unknown: [...(e.unknown ?? []).filter((x) => x !== k), ...(on ? [k] : [])] }));
     setDirty(true);
   };
 
@@ -177,6 +185,19 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             {keys.map((k) =>
               k === enumField?.field ? (
                 <EnumField key={k} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
+              ) : UNKNOWN_FIELDS[doc.kind as Kind]?.includes(k) ? (
+                <div className="cms-dated" key={k}>
+                  <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+                  <label className="chk">
+                    <input
+                      type="checkbox"
+                      aria-label={`${fieldLabel(k)}: ${t('cms.unknown')}`}
+                      checked={ed.unknown?.includes(k) ?? false}
+                      onChange={(e) => { setUnknown(k, e.target.checked); }}
+                    />{' '}
+                    {t('cms.unknown')}
+                  </label>
+                </div>
               ) : (
                 <Field key={k} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
               ),

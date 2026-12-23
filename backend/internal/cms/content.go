@@ -30,6 +30,8 @@ type EditorialDoc struct {
 	EditorNote   *string             `json:"editorNote"`
 	SourceIDs    []string            `json:"sourceIds"`
 	IsSample     bool                `json:"isSample"`
+	// Unknown names the dates marked «naməlum» (UnknownFields).
+	Unknown []string `json:"unknown,omitempty"`
 }
 
 // ItemDoc is one item for the editor: the typed fields as JSON plus the
@@ -46,6 +48,10 @@ type ItemDoc struct {
 	SEO *SEO `json:"seo,omitempty"`
 	// Work travels with the item (trash and back); a save does not change it.
 	Work *Work `json:"work,omitempty"`
+	// HasFile: a media item with a processed upload.
+	HasFile bool `json:"-"`
+	// Readiness is filled for the editor, never sent back.
+	Readiness *Readiness `json:"readiness,omitempty"`
 	// NextStates is filled for the requesting editor.
 	NextStates []domain.Workflow `json:"nextStates"`
 }
@@ -157,6 +163,8 @@ func (s *Service) Get(ctx context.Context, p Principal, kind domain.Kind, id str
 		return ItemDoc{}, err
 	}
 	doc.NextStates = NextStates(p.Role, kind, doc.Workflow)
+	r := ReadinessOf(doc)
+	doc.Readiness = &r
 	return doc, nil
 }
 
@@ -193,6 +201,9 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 	dec.UseNumber()
 	if err := dec.Decode(&fields); err != nil || fields == nil {
 		return ItemDoc{}, ItemDoc{}, "", ValidationError{"fields must be a JSON object"}
+	}
+	if doc.Editorial.Unknown, err = normUnknown(doc.Kind, fields, doc.Editorial.Unknown); err != nil {
+		return ItemDoc{}, ItemDoc{}, "", err
 	}
 	if err := checkURLFields(fields, ""); err != nil {
 		return ItemDoc{}, ItemDoc{}, "", err
@@ -536,6 +547,11 @@ func Diff(old, cur ItemDoc) map[string]any {
 	var ma, mb map[string]any
 	_ = json.Unmarshal(ea, &ma)
 	_ = json.Unmarshal(eb, &mb)
+	for k := range ma {
+		if _, ok := mb[k]; !ok {
+			mb[k] = nil
+		}
+	}
 	for k := range mb {
 		if !reflect.DeepEqual(ma[k], mb[k]) {
 			out["editorial."+k] = []any{ma[k], mb[k]}
@@ -564,17 +580,4 @@ func deref(p *string) any {
 		return nil
 	}
 	return *p
-}
-
-// ReadyToPublish is the rule of prototype v2: «Mənbə və hüquq sahələri
-// doldurulmadan material dərc edilə bilməz». Rights must be decided and at
-// least one source named. Editorial pages and sources themselves are exempt.
-func ReadyToPublish(doc ItemDoc) error {
-	if doc.Editorial.Rights == domain.RightsUnknown || doc.Editorial.Rights == domain.RightsPending {
-		return ValidationError{"rights must be decided before publishing"}
-	}
-	if doc.Kind != domain.KindPage && doc.Kind != domain.KindSource && len(doc.Editorial.SourceIDs) == 0 {
-		return ValidationError{"name at least one source before publishing"}
-	}
-	return nil
 }

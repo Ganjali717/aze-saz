@@ -168,7 +168,7 @@ func writeIndex(ctx context.Context, q *db.Queries, r derive.Row) (int, error) {
 	e := r.Editorial
 	if err := q.UpsertItem(ctx, db.UpsertItemParams{
 		Kind: string(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: string(e.Workflow),
-		SourceStatus: string(e.SourceStatus), Rights: string(e.Rights), SourceIds: nonNil(e.SourceIDs),
+		SourceStatus: string(e.SourceStatus), Rights: string(e.Rights), SourceIds: nonNil(e.SourceIDs), UnknownFields: nonNil(e.Unknown),
 		EditorNote: e.EditorNote, IsSample: e.IsSample, UpdatedAt: e.UpdatedAt,
 		SortKey: r.SortKey, SearchNorm: r.SearchNorm,
 	}); err != nil {

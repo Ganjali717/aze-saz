@@ -115,18 +115,19 @@ type Instrument struct {
 }
 
 type Item struct {
-	Kind         string
-	ID           string
-	Slug         string
-	Workflow     string
-	SourceStatus string
-	Rights       string
-	SourceIds    []string
-	EditorNote   *string
-	IsSample     bool
-	UpdatedAt    time.Time
-	SortKey      string
-	SearchNorm   string
+	Kind          string
+	ID            string
+	Slug          string
+	Workflow      string
+	SourceStatus  string
+	Rights        string
+	SourceIds     []string
+	EditorNote    *string
+	IsSample      bool
+	UpdatedAt     time.Time
+	SortKey       string
+	SearchNorm    string
+	UnknownFields []string
 }
 
 type ItemField struct {

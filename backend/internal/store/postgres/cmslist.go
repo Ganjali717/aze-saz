@@ -127,9 +127,10 @@ func (c *CMS) fill(ctx context.Context, items []cms.ItemSummary) error {
 		it := &items[i]
 		l := fields[domain.Ref{Kind: it.Kind, ID: it.ID}]
 		str := func(k string) string { v, _ := l.fields[k].(string); return v }
-		it.Fields, it.SourceIDs = l.fields, l.ed.SourceIDs
+		it.Fields, it.SourceIDs, it.Unknown = l.fields, l.ed.SourceIDs, l.ed.Unknown
 		it.Title = cms.TitleOfFields(l.fields)
-		it.Filled, it.Missing = cms.Completeness(it.Kind, l.fields, it.Rights, len(l.ed.SourceIDs), slices.Contains(withFile, it.ID))
+		it.Readiness = cms.Check(it.Kind, l.fields, cms.Facts{Rights: it.Rights, Sources: len(l.ed.SourceIDs), Unknown: l.ed.Unknown,
+			HasFile: slices.Contains(withFile, it.ID), HasAuthor: authors[it.ID] != ""})
 		switch it.Kind {
 		case domain.KindPoem:
 			it.Detail = cms.Detail{Author: authors[it.ID], Genre: str("genre")}

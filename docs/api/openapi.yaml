@@ -2295,7 +2295,7 @@ components:
       properties:
         editorial:
           type: object
-          description: sourceStatus, rights, editorNote, sourceIds, isSample.
+          description: sourceStatus, rights, editorNote, sourceIds, isSample, unknown (dates marked «naməlum»).
         fields:
           type: object
           description: The typed fields of the item's kind.
