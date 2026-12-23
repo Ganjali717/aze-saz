@@ -22,6 +22,11 @@ const item = (id: string, workflow: string) => ({
   rights: 'open',
   isSample: false,
   updatedAt: '2026-12-21T00:00:00Z',
+  assignee: null,
+  tags: [],
+  filled: 50,
+  missing: [],
+  detail: {},
 });
 
 describe('CMS', () => {
@@ -46,17 +51,31 @@ describe('CMS', () => {
     expect(calls).not.toContain('/cms/login');
   });
 
-  it('shows the desk with workflow chips; a content editor cannot publish', async () => {
-    mockApi({ '/cms/session': session, '/cms/items': { items: [item('a', 'in_review'), item('b', 'draft')], nextCursor: null } });
-    renderWithApp(cmsRoutes, { route: '/cms/material' });
+  it('lists materials with counts, stage, assignee and completeness', async () => {
+    const items = [
+      { ...item('a', 'in_review'), assignee: { id: 'u1', email: 'editor@test.az' }, filled: 70, missing: ['bio', 'sources'] },
+      { ...item('b', 'draft'), assignee: { id: 'u2', email: 'nigar.memmedova@test.az' } },
+    ];
+    const calls = mockApi({
+      '/cms/session': session,
+      '/cms/items': { items, nextCursor: null, counts: { ashiq: 2, poem: 1276 } },
+      '/cms/editors': { editors: [{ id: 'u1', email: 'editor@test.az' }, { id: 'u2', email: 'nigar.memmedova@test.az' }], tags: [] },
+    });
+    renderWithApp(cmsRoutes, { route: '/cms/material?workflow=in_review' });
     expect(await screen.findByRole('heading', { name: 'Materiallar' })).toBeTruthy();
-    expect(screen.getByText('Bu rol dərc edə bilməz — yalnız elmi redaktor və ya baş administrator.')).toBeTruthy();
     const rowA = (await screen.findByText('Aşıq a')).closest('tr') as HTMLElement;
-    expect(within(rowA).getByText('Elmi yoxlamada').classList.contains('cur')).toBe(true);
-    // in_review → approved needs the publish right.
-    expect(within(rowA).getByRole<HTMLButtonElement>('button', { name: 'İrəli →' }).disabled).toBe(true);
-    const rowB = screen.getByText('Aşıq b').closest('tr') as HTMLElement;
-    expect(within(rowB).getByRole<HTMLButtonElement>('button', { name: 'İrəli →' }).disabled).toBe(false);
+    expect(within(rowA).getByText('Elmi yoxlamada').className).toBe('cms-status in_review');
+    expect(within(rowA).getByText('Siz')).toBeTruthy();
+    expect(within(rowA).getByRole('img').getAttribute('aria-label')).toBe('70%. Çatmır: Tərcümeyi-hal, Mənbələr');
+    expect(within(screen.getByText('Aşıq b').closest('tr') as HTMLElement).getByText('Nigar M.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hamısı 1\u00a0278' }).getAttribute('aria-pressed')).toBe('true');
+    expect(calls).toContain('/cms/items?limit=100&workflow=in_review');
+    // The filter menu shows and changes the choice.
+    fireEvent.click(screen.getByRole('button', { name: /^Status: Elmi yoxlamada/ }));
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Qaralama' }));
+    await waitFor(() => { expect(calls).toContain('/cms/items?limit=100&workflow=draft'); });
+    fireEvent.click(screen.getByRole('button', { name: 'Filtrləri təmizlə' }));
+    await waitFor(() => { expect(calls).toContain('/cms/items?limit=100'); });
   });
 
   it('answers without a database with a clear note', async () => {

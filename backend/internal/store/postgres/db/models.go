@@ -147,6 +147,13 @@ type ItemVersion struct {
 	Doc        []byte
 }
 
+type ItemWork struct {
+	Kind       string
+	ID         string
+	AssigneeID *string
+	Tags       []string
+}
+
 type Lesson struct {
 	Kind     string
 	ID       string

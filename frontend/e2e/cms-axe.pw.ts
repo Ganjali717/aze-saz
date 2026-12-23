@@ -7,17 +7,24 @@ const session = { user: { id: 'u1', email: 'redaktor@example.az', role: 'super_a
 const item = (i: number) => ({
   kind: i % 2 ? 'hava' : 'ashiq', id: `numune-${String(i)}`, slug: `numune-${String(i)}`, title: `Nümunə ${String(i)}`,
   workflow: ['draft', 'in_review', 'published'][i % 3], sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T10:00:00Z',
+  assignee: null, tags: [], filled: 50, missing: [], detail: {},
 });
 const at = '2026-12-22T08:10:00Z';
 const answers: Record<string, unknown> = {
   session,
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
-  items: { items: [1, 2, 3, 4].map(item), nextCursor: null },
-  users: { users: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
+  items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
+  editors: { editors: [], tags: [] },
+  users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
   audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
   trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: at }] },
-  redirects: { redirects: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
-  submissions: { submissions: [] },
+  redirects: { items: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
+  submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Mətn', status: 'yeni', createdAt: at }] },
+  'settings/site': { value: { contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
+  'settings/menu': { value: { sections: [] }, updatedAt: at },
+  'settings/footer': { value: { about: null, columns: [] }, updatedAt: at },
+  'settings/topbar': { value: { links: [] }, updatedAt: at },
+  featured: { ashiqIds: ['ashiq-1'], havaIds: [], havaOfWeek: null },
   sitemap: { urls: 10, builtAt: at },
 };
 async function stub(page: Page) {
@@ -36,6 +43,7 @@ for (const width of [320, 375, 1440]) {
         await stub(page);
         await page.goto(`/cms/${s}`);
         await page.waitForLoadState('networkidle');
+        await expect(page.locator('.cms-rail')).toBeVisible();
         await expect(page.locator('h1')).toHaveCount(1);
         // Nothing wider than the screen (tables scroll inside their region).
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

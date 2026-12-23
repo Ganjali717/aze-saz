@@ -146,3 +146,17 @@ test('a taken slug is refused in Azerbaijani', async () => {
   await page.getByRole('button', { name: 'Qaralama yarat' }).click();
   await expect(page.locator('.cms-editor [role=alert]')).toHaveText('Bu id və ya ünvan adı (slug) artıq istifadə olunur.');
 });
+
+// C2: the list against the real server.
+test('the list counts, filters and searches', async () => {
+  await page.goto('/cms/material');
+  const tab = page.getByRole('button', { name: /^Şeirlər \d/ });
+  await tab.click();
+  await expect(page.locator('.cms-list tbody a').filter({ hasText: 'Sınaq poem 2' }).first()).toBeVisible();
+  await expect(page.locator('.cms-page-head p')).toHaveText(`${(await tab.innerText()).replace(/^Şeirlər /, '')} material`);
+  await page.getByRole('searchbox').fill('sinaq POEM');
+  await expect(page.locator('.cms-list tbody a').first()).toHaveText('Sınaq poem 2');
+  await page.getByRole('button', { name: 'Mənbə', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Mənbəsi var' }).click();
+  await expect(page.locator('.cms-nothing')).toBeVisible();
+});

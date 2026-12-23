@@ -13,7 +13,6 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
-	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
 // Session cookie names: the __Host- prefix needs Secure, so plain-http
@@ -41,6 +40,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
+	{Method: "GET", Pattern: "/cms/editors", handler: (*api).cmsEditors},
 	{Method: "GET", Pattern: "/cms/search", handler: (*api).cmsSearch},
 	{Method: "POST", Pattern: "/cms/items/{kind}", handler: (*api).cmsCreate},
 	{Method: "GET", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsItem},
@@ -268,7 +268,7 @@ func (a *api) cmsSession(w http.ResponseWriter, _ *http.Request, p cms.Principal
 	writeJSON(w, http.StatusOK, sessionBody{User: p})
 }
 
-func encodeCMSCursor(c *store.Cursor) *string {
+func encodeCMSCursor(c *cms.ListCursor) *string {
 	if c == nil {
 		return nil
 	}
@@ -277,12 +277,12 @@ func encodeCMSCursor(c *store.Cursor) *string {
 	return &s
 }
 
-func decodeCMSCursor(s string) (*store.Cursor, error) {
+func decodeCMSCursor(s string) (*cms.ListCursor, error) {
 	if s == "" {
 		return nil, nil
 	}
 	raw, err := base64.RawURLEncoding.DecodeString(s)
-	var c store.Cursor
+	var c cms.ListCursor
 	if err != nil || json.Unmarshal(raw, &c) != nil {
 		return nil, cms.ValidationError{Msg: "invalid cursor"}
 	}
@@ -308,18 +308,38 @@ func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) 
 		return
 	}
 	limit, _ := strconv.Atoi(q.Get("limit"))
-	items, next, err := a.cms.List(r.Context(), p, cms.ListParams{
-		Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")),
-		Text: q.Get("q"), After: after, Limit: limit,
+	page, err := a.cms.List(r.Context(), p, cms.ListParams{
+		Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")), Assignee: q.Get("assignee"),
+		Source: q.Get("source"), Tag: q.Get("tag"), Text: q.Get("q"), ByTitle: q.Get("sort") == "title", After: after, Limit: limit,
 	})
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	if items == nil {
-		items = []cms.ItemSummary{}
+	out := map[string]any{"items": page.Items, "nextCursor": encodeCMSCursor(page.Next)}
+	if page.Items == nil {
+		out["items"] = []cms.ItemSummary{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items, "nextCursor": encodeCMSCursor(next)})
+	if page.Counts != nil {
+		out["counts"] = page.Counts
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// cmsEditors: who an item can be assigned to, and the tags in use (the
+// filter menus of the list).
+func (a *api) cmsEditors(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	people, err := a.cms.Editors(r.Context(), p)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	tags, err := a.cms.Tags(r.Context(), p)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"editors": people, "tags": tags})
 }
 
 func (a *api) cmsItem(w http.ResponseWriter, r *http.Request, p cms.Principal) {

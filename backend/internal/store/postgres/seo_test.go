@@ -12,11 +12,11 @@ import (
 func TestSEOStoreOnPostgres(t *testing.T) {
 	_, repo := cmsService(t)
 	ctx := context.Background()
-	items, _, err := repo.List(ctx, cms.ListParams{Kind: domain.KindAshiq, Limit: 5})
-	if err != nil || len(items) == 0 {
+	page, err := repo.List(ctx, cms.ListParams{Kind: domain.KindAshiq, Kinds: cms.EditableKinds, Limit: 5})
+	if err != nil || len(page.Items) == 0 {
 		t.Fatalf("fixture: %v", err)
 	}
-	it := items[0]
+	it := page.Items[0]
 	title := "Başlıq"
 	if err := repo.PutSEO(ctx, it.Kind, it.ID, cms.SEO{Title: &title, NoIndex: true}); err != nil {
 		t.Fatal(err)

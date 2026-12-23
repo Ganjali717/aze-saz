@@ -1,0 +1,155 @@
+package postgres_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+	"time"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/search"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/storetest"
+)
+
+// The CMS list on PostgreSQL: paging visits every item once in both orders,
+// every filter works, the tabs count the same filter.
+func TestCMSList(t *testing.T) {
+	svc, repo := cmsService(t)
+	svc.SetHistory(repo)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "nigar@test.az", "$argon2id$x", []byte("x"), cms.RoleSuperAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cms.Principal{UserID: uid, Email: "nigar@test.az", Role: cms.RoleSuperAdmin}
+	at := time.Now().UTC().Truncate(time.Second)
+	add := func(kind domain.Kind, id string, when time.Time, sources []string, fields string) {
+		t.Helper()
+		if err := repo.Save(ctx, cms.ItemDoc{Kind: kind, ID: id, Workflow: domain.WfDraft, UpdatedAt: when,
+			Editorial: cms.EditorialDoc{SourceStatus: domain.SrcOral, Rights: domain.RightsUnknown, SourceIDs: sources}, Fields: []byte(fields)}, true); err != nil {
+			t.Fatalf("%s: %v", id, err)
+		}
+	}
+	// Many with one time (an import) and the same id in two kinds.
+	for i := range 23 {
+		add(domain.KindNews, fmt.Sprintf("same-%d", i), at, nil, fmt.Sprintf(`{"id":"same-%d","slug":"n-%d","title":"Xəbər","lead":"x"}`, i, i))
+		add(domain.KindGlossary, fmt.Sprintf("same-%d", i), at, nil, fmt.Sprintf(`{"id":"same-%d","slug":"g-%d","term":"Xəbər"}`, i, i))
+	}
+	add(domain.KindPoem, "poem-daglar", at.Add(time.Hour), []string{"src-1"}, `{"id":"poem-daglar","slug":"daglar","title":"Dağlar","genre":"qosma","chapters":[],"text":{"original":"Bahar Fəsli İŞIQ","variants":[]}}`)
+	if err := repo.SetRelations(ctx, domain.Ref{Kind: domain.KindAshiq, ID: "a-elesger"}, []domain.Relation{{ID: "r-1", Type: domain.RelAuthorOf,
+		From: domain.Ref{Kind: domain.KindAshiq, ID: "a-elesger"}, To: domain.Ref{Kind: domain.KindPoem, ID: "poem-daglar"}, Status: domain.SrcChecking}}); err != nil {
+		t.Fatal(err)
+	}
+	list := func(lp cms.ListParams) cms.ItemPage {
+		t.Helper()
+		page, err := svc.List(ctx, p, lp)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return page
+	}
+
+	first := list(cms.ListParams{Limit: 7})
+	total := 0
+	for _, n := range first.Counts {
+		total += n
+	}
+	if first.Counts[domain.KindNews] < 23 || first.Counts[domain.KindGlossary] < 23 {
+		t.Fatalf("counts %v", first.Counts)
+	}
+	if first.Items[0].ID != "poem-daglar" {
+		t.Errorf("the newest change is %s", first.Items[0].ID)
+	}
+	if d := first.Items[0]; d.Detail.Author != "Ələsgər" || d.Detail.Genre != "qosma" || d.Title != "Dağlar" || d.Filled != 66 {
+		t.Errorf("row: %+v", d)
+	}
+	for _, byTitle := range []bool{false, true} {
+		seen := map[string]bool{}
+		var after *cms.ListCursor
+		for {
+			page := list(cms.ListParams{Limit: 7, ByTitle: byTitle, After: after})
+			for _, it := range page.Items {
+				k := string(it.Kind) + "/" + it.ID
+				if seen[k] {
+					t.Fatalf("byTitle=%v: %s twice", byTitle, k)
+				}
+				seen[k] = true
+			}
+			if after != nil && page.Counts != nil {
+				t.Error("counts on a later page")
+			}
+			if after = page.Next; after == nil {
+				break
+			}
+		}
+		if len(seen) != total {
+			t.Errorf("byTitle=%v: %d of %d items", byTitle, len(seen), total)
+		}
+	}
+
+	if err := repo.PutWork(ctx, domain.KindPoem, "poem-daglar", cms.Work{Assignee: &cms.Person{ID: uid}, Tags: []string{"bahar", "yoxla"}}); err != nil {
+		t.Fatal(err)
+	}
+	only := func(name string, lp cms.ListParams, want bool) {
+		t.Helper()
+		page := list(lp)
+		found := false
+		for _, it := range page.Items {
+			found = found || it.ID == "poem-daglar"
+		}
+		if found != want || (want && page.Counts[domain.KindPoem] != 1) {
+			t.Errorf("%s: found=%v, want %v, counts %v", name, found, want, page.Counts)
+		}
+	}
+	only("me", cms.ListParams{Assignee: cms.FilterMe}, true)
+	only("id", cms.ListParams{Assignee: uid}, true)
+	only("nobody", cms.ListParams{Assignee: cms.FilterNone, Limit: 100}, false)
+	only("tag", cms.ListParams{Tag: "bahar"}, true)
+	only("other tag", cms.ListParams{Tag: "bah"}, false)
+	only("has sources", cms.ListParams{Source: cms.FilterAny, Kind: domain.KindPoem}, true)
+	only("no sources", cms.ListParams{Source: cms.FilterNone, Limit: 100}, false)
+	only("oral", cms.ListParams{Source: "oral"}, true)
+	only("checking", cms.ListParams{Source: "checking", Limit: 100}, false)
+	only("draft", cms.ListParams{Workflow: domain.WfDraft}, true)
+	only("published", cms.ListParams{Workflow: domain.WfPublished, Limit: 100}, false)
+	only("text of the poem", cms.ListParams{Text: "isiq fesli"}, true)
+	only("title and text", cms.ListParams{Text: "DAĞLAR bahar"}, true)
+	only("a JSON key is not text", cms.ListParams{Text: "original"}, false)
+	only("slug", cms.ListParams{Text: "daglar"}, true)
+
+	for _, bad := range []cms.ListParams{{Assignee: "x' OR 1=1"}, {Source: "x"}, {Kind: "image"}, {Workflow: "x"}} {
+		if _, err := svc.List(ctx, p, bad); err == nil {
+			t.Errorf("%+v accepted", bad)
+		}
+	}
+
+	// The trash keeps the assignee and the tags.
+	if err := svc.Delete(ctx, p, domain.KindPoem, "poem-daglar"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RestoreTrash(ctx, p, domain.KindPoem, "poem-daglar"); err != nil {
+		t.Fatal(err)
+	}
+	w, err := repo.Work(ctx, domain.KindPoem, "poem-daglar")
+	if err != nil || w.Assignee == nil || w.Assignee.Email != "nigar@test.az" || len(w.Tags) != 2 {
+		t.Errorf("after the trash: %+v %v", w, err)
+	}
+	if tags, err := svc.Tags(ctx, p); err != nil || len(tags) != 2 {
+		t.Errorf("tags %v %v", tags, err)
+	}
+}
+
+// az_fold (SQL) folds the way search.Fold does.
+func TestAzFold(t *testing.T) {
+	pool := fresh(t, storetest.Fixture())
+	for _, s := range []string{"Aşıq Ələsgər", "İŞIQ ışıq IĞDIR", "ÖÜÇĞ öüçğ ŞƏKİ", "Göyçə 1821–1926", "plain ASCII"} {
+		var got string
+		if err := pool.QueryRow(context.Background(), "SELECT az_fold($1)", s).Scan(&got); err != nil {
+			t.Fatal(err)
+		}
+		if got != search.Fold(s) {
+			t.Errorf("%q: SQL %q, Go %q", s, got, search.Fold(s))
+		}
+	}
+}

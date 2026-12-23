@@ -120,16 +120,81 @@ DELETE FROM submissions WHERE created_at < @before;
 DELETE FROM relations WHERE id = @id;
 
 -- name: CMSItems :many
--- Every workflow state; every pattern (one per word of the folded query)
--- must match the search text or the slug.
-SELECT kind, id, slug, workflow, source_status, rights, is_sample, updated_at
-FROM items
-WHERE (@kind::text = '' OR kind = @kind)
-  AND (@workflow::text = '' OR workflow = @workflow)
-  AND (search_norm LIKE ALL (@patterns::text[]) OR slug::text LIKE ALL (@patterns::text[]))
-  AND (@after_key::text = '' OR (sort_key, id) > (@after_key::text, @after_id::text))
-ORDER BY sort_key, id
+-- The CMS list, every workflow state, newest change first or by title. Every
+-- pattern (one per word of the folded query) must match the names, the main
+-- text or the slug. Keep the filter equal to CMSItemCounts.
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.sort_key,
+       w.assignee_id, u.email AS assignee_email, coalesce(w.tags, '{}')::text[] AS tags
+FROM items i
+LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
+LEFT JOIN users u ON u.id = w.assignee_id
+WHERE (@workflow::text = '' OR i.workflow = @workflow)
+  AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
+  AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
+  AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+      CASE i.kind
+        WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
+        WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
+        WHEN 'poem' THEN (SELECT concat_ws(' ', x.body->>'original', x.body->>'transcription', x.body->>'normalized', x.body->>'published') FROM poems x WHERE x.id = i.id)
+        WHEN 'publication' THEN (SELECT x.abstract FROM publications x WHERE x.id = i.id)
+        WHEN 'media' THEN (SELECT concat_ws(' ', x.author, x.transcript) FROM media_assets x WHERE x.id = i.id)
+        WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
+        WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
+        WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
+      END, '')) LIKE ALL (@patterns::text[]))
+  AND (@kind::text = '' OR i.kind = @kind)
+  AND i.kind = ANY (@kinds::text[])
+  AND (@after_id::text = ''
+       OR (@by_title::boolean AND (i.sort_key, i.kind, i.id) > (@after_key::text, @after_kind::text, @after_id))
+       OR (NOT @by_title AND (i.updated_at < @after_at::timestamptz
+           OR (i.updated_at = @after_at AND (i.sort_key, i.kind, i.id) > (@after_key, @after_kind, @after_id)))))
+ORDER BY CASE WHEN @by_title THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
 LIMIT @lim;
+
+-- name: CMSItemCounts :many
+-- How many items of each kind match the same filter (the tabs of the list).
+SELECT i.kind, count(*)::int AS n
+FROM items i
+LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
+WHERE (@workflow::text = '' OR i.workflow = @workflow)
+  AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
+  AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
+  AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+      CASE i.kind
+        WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
+        WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
+        WHEN 'poem' THEN (SELECT concat_ws(' ', x.body->>'original', x.body->>'transcription', x.body->>'normalized', x.body->>'published') FROM poems x WHERE x.id = i.id)
+        WHEN 'publication' THEN (SELECT x.abstract FROM publications x WHERE x.id = i.id)
+        WHEN 'media' THEN (SELECT concat_ws(' ', x.author, x.transcript) FROM media_assets x WHERE x.id = i.id)
+        WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
+        WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
+        WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
+      END, '')) LIKE ALL (@patterns::text[]))
+  AND i.kind = ANY (@kinds::text[])
+GROUP BY i.kind;
+
+-- name: PoemAuthors :many
+SELECT r.to_id AS poem_id, a.name
+FROM relations r JOIN ashiqs a ON r.from_kind = 'ashiq' AND a.id = r.from_id
+WHERE r.type = 'author_of' AND r.to_kind = 'poem' AND r.to_id = ANY (@ids::text[])
+ORDER BY r.position;
+
+-- name: MediaWithFile :many
+SELECT DISTINCT media_id FROM media_files WHERE media_id = ANY (@ids::text[]);
+
+-- name: ItemWork :one
+SELECT w.assignee_id, u.email AS assignee_email, w.tags
+FROM item_work w LEFT JOIN users u ON u.id = w.assignee_id
+WHERE w.kind = @kind AND w.id = @id;
+
+-- name: PutItemWork :exec
+INSERT INTO item_work (kind, id, assignee_id, tags) VALUES (@kind, @id, @assignee_id, @tags)
+ON CONFLICT (kind, id) DO UPDATE SET assignee_id = EXCLUDED.assignee_id, tags = EXCLUDED.tags;
+
+-- name: ItemTags :many
+SELECT DISTINCT unnest(tags)::text AS tag FROM item_work ORDER BY 1 LIMIT 500;
 
 -- name: CMSSearch :many
 -- Candidates of the command palette. The title comes first in search_norm
@@ -143,9 +208,6 @@ WHERE kind = ANY (@kinds::text[])
 ORDER BY NOT (starts_with(search_norm, @q::text) OR starts_with(search_norm, 'asiq ' || @q::text)),
     length(search_norm), sort_key, id
 LIMIT @lim;
-
--- name: CMSItemSortKey :one
-SELECT sort_key FROM items WHERE kind = @kind AND id = @id;
 
 -- name: SetWorkflow :execrows
 UPDATE items SET workflow = @workflow, updated_at = @updated_at WHERE kind = @kind AND id = @id;

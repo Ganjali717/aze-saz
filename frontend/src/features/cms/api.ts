@@ -22,6 +22,23 @@ export interface ItemSummary {
   rights: string;
   isSample: boolean;
   updatedAt: string;
+  assignee: Person | null;
+  tags: string[];
+  /** Percent of the wanted fields, and the names of the empty ones. */
+  filled: number;
+  missing: string[];
+  detail: { author?: string; genre?: string; level?: string; mediaKind?: string; durationSec?: number; youtube?: boolean };
+}
+
+export interface Person {
+  id: string;
+  email: string;
+  role?: Role;
+}
+
+export interface EditorsInfo {
+  editors: Person[];
+  tags: string[];
 }
 
 export interface Editorial {
@@ -134,6 +151,7 @@ export async function cms<T>(method: string, path: string, body?: unknown): Prom
 export const cmsKeys = {
   session: ['cms', 'session'] as const,
   items: (q: Record<string, string>) => ['cms', 'items', q] as const,
+  editors: ['cms', 'editors'] as const,
   search: (q: string) => ['cms', 'items', 'search', q] as const,
   item: (kind: string, id: string) => ['cms', 'item', kind, id] as const,
   audit: (kind: string, id: string) => ['cms', 'audit', kind, id] as const,

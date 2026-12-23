@@ -14,7 +14,6 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/search"
-	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
 // EditableKinds are the content kinds the CMS edits.
@@ -22,19 +21,6 @@ var EditableKinds = []domain.Kind{
 	domain.KindAshiq, domain.KindHava, domain.KindPoem, domain.KindPublication, domain.KindMedia,
 	domain.KindNotation, domain.KindPlace, domain.KindSource, domain.KindNews, domain.KindLesson,
 	domain.KindArchive, domain.KindPage, domain.KindInstrument, domain.KindGlossary,
-}
-
-// ItemSummary is a row of the CMS list.
-type ItemSummary struct {
-	Kind         domain.Kind         `json:"kind"`
-	ID           string              `json:"id"`
-	Slug         string              `json:"slug"`
-	Title        string              `json:"title"`
-	Workflow     domain.Workflow     `json:"workflow"`
-	SourceStatus domain.SourceStatus `json:"sourceStatus"`
-	Rights       domain.Rights       `json:"rights"`
-	IsSample     bool                `json:"isSample"`
-	UpdatedAt    time.Time           `json:"updatedAt"`
 }
 
 // EditorialDoc is the editorial envelope as the CMS edits it.
@@ -58,22 +44,15 @@ type ItemDoc struct {
 	Relations []domain.Relation `json:"relations"`
 	// SEO overrides of the item's page; nil = none (or not sent: unchanged).
 	SEO *SEO `json:"seo,omitempty"`
+	// Work travels with the item (trash and back); a save does not change it.
+	Work *Work `json:"work,omitempty"`
 	// NextStates is filled for the requesting editor.
 	NextStates []domain.Workflow `json:"nextStates"`
 }
 
-// ListParams filters the CMS list.
-type ListParams struct {
-	Kind     domain.Kind
-	Workflow domain.Workflow
-	Text     string
-	After    *store.Cursor
-	Limit    int
-}
-
 // Content is the CMS storage of content items.
 type Content interface {
-	List(ctx context.Context, p ListParams) ([]ItemSummary, *store.Cursor, error)
+	List(ctx context.Context, p ListParams) (ItemPage, error)
 	// Search returns at most limit items whose names hold every word of the
 	// folded query, the best candidates first.
 	Search(ctx context.Context, folded string, kinds []domain.Kind, limit int) ([]ItemSummary, error)
@@ -86,6 +65,10 @@ type Content interface {
 	Delete(ctx context.Context, kind domain.Kind, id string) error
 	// SetRelations replaces the relations that start at from.
 	SetRelations(ctx context.Context, from domain.Ref, rels []domain.Relation) error
+	// Work is zero for an item nobody took yet. PutWork replaces it.
+	Work(ctx context.Context, kind domain.Kind, id string) (Work, error)
+	PutWork(ctx context.Context, kind domain.Kind, id string, w Work) error
+	Tags(ctx context.Context) ([]string, error)
 	Exists(ctx context.Context, refs []domain.Ref) (map[domain.Ref]bool, error)
 	Featured(ctx context.Context) (domain.Featured, error)
 	SetFeatured(ctx context.Context, f domain.Featured) error
@@ -96,30 +79,6 @@ func (s *Service) contentOK() error {
 		return ErrUnavailable
 	}
 	return nil
-}
-
-// List returns the CMS list (every workflow state).
-func (s *Service) List(ctx context.Context, p Principal, lp ListParams) ([]ItemSummary, *store.Cursor, error) {
-	if err := Require(p, ActRead); err != nil {
-		return nil, nil, err
-	}
-	if err := s.contentOK(); err != nil {
-		return nil, nil, err
-	}
-	if lp.Kind != "" && !slices.Contains(EditableKinds, lp.Kind) {
-		return nil, nil, ValidationError{"unknown kind"}
-	}
-	if lp.Workflow != "" && !slices.Contains(domain.Workflows, lp.Workflow) {
-		return nil, nil, ValidationError{"unknown workflow"}
-	}
-	if lp.Limit <= 0 || lp.Limit > 100 {
-		lp.Limit = 50
-	}
-	if len(lp.Text) > 200 {
-		return nil, nil, ValidationError{"query too long"}
-	}
-	lp.Text = search.Fold(lp.Text)
-	return s.content.List(ctx, lp)
 }
 
 const (
@@ -399,12 +358,23 @@ func (s *Service) Delete(ctx context.Context, p Principal, kind domain.Kind, id 
 func TitleOf(d ItemDoc) string {
 	var f map[string]any
 	_ = json.Unmarshal(d.Fields, &f) // stored fields are valid JSON
-	for _, k := range []string{"title", "displayName", "name", "term", "slug"} {
+	if t := TitleOfFields(f); t != "" {
+		return t
+	}
+	if v, ok := f["slug"].(string); ok && v != "" {
+		return v
+	}
+	return d.ID
+}
+
+// TitleOfFields is the title in an item's fields, "" without one.
+func TitleOfFields(f map[string]any) string {
+	for _, k := range []string{"title", "displayName", "name", "term"} {
 		if v, ok := f[k].(string); ok && v != "" {
 			return v
 		}
 	}
-	return d.ID
+	return ""
 }
 
 // SetRelations replaces the relations starting at an item. Every relation

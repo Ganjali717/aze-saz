@@ -14,7 +14,6 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/search"
-	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
 // Repo implements cms.Accounts, cms.Content and cms.Inbox in memory.
@@ -34,6 +33,7 @@ type Repo struct {
 	seo       map[string]cms.SEO
 	redirects map[string]cms.Redirect
 	settings  map[string]cms.Setting
+	work      map[string]cms.Work
 }
 
 var (
@@ -48,7 +48,7 @@ func New() *Repo {
 	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
 		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{},
 		seo: map[string]cms.SEO{}, redirects: map[string]cms.Redirect{},
-		settings: map[string]cms.Setting{}}
+		settings: map[string]cms.Setting{}, work: map[string]cms.Work{}}
 }
 
 func (r *Repo) id() string { r.nextID++; return fmt.Sprintf("00000000-0000-4000-8000-%012d", r.nextID) }
@@ -308,21 +308,54 @@ func (r *Repo) Search(_ context.Context, folded string, _ []domain.Kind, limit i
 	return out, nil
 }
 
-// List implements cms.Content.
-func (r *Repo) List(_ context.Context, p cms.ListParams) ([]cms.ItemSummary, *store.Cursor, error) {
+// List implements cms.Content (kind and workflow only; the rest of the
+// filter is tested on PostgreSQL).
+func (r *Repo) List(_ context.Context, p cms.ListParams) (cms.ItemPage, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	var out []cms.ItemSummary
+	page := cms.ItemPage{Items: []cms.ItemSummary{}, Counts: map[domain.Kind]int{}}
 	for _, d := range r.items {
-		if (p.Kind == "" || d.Kind == p.Kind) && (p.Workflow == "" || d.Workflow == p.Workflow) {
+		if p.Workflow != "" && d.Workflow != p.Workflow {
+			continue
+		}
+		page.Counts[d.Kind]++
+		if p.Kind == "" || d.Kind == p.Kind {
 			var f map[string]any
 			_ = json.Unmarshal(d.Fields, &f)
 			slug, _ := f["slug"].(string)
-			out = append(out, cms.ItemSummary{Kind: d.Kind, ID: d.ID, Slug: slug, Workflow: d.Workflow})
+			w := r.work[key(d.Kind, d.ID)]
+			page.Items = append(page.Items, cms.ItemSummary{Kind: d.Kind, ID: d.ID, Slug: slug, Title: cms.TitleOfFields(f), Workflow: d.Workflow, Assignee: w.Assignee, Tags: w.Tags})
 		}
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
-	return out, nil, nil
+	sort.Slice(page.Items, func(i, j int) bool { return page.Items[i].ID < page.Items[j].ID })
+	return page, nil
+}
+
+// Work implements cms.Content.
+func (r *Repo) Work(_ context.Context, kind domain.Kind, id string) (cms.Work, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.work[key(kind, id)], nil
+}
+
+// PutWork implements cms.Content.
+func (r *Repo) PutWork(_ context.Context, kind domain.Kind, id string, w cms.Work) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.work[key(kind, id)] = w
+	return nil
+}
+
+// Tags implements cms.Content.
+func (r *Repo) Tags(context.Context) ([]string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := []string{}
+	for _, w := range r.work {
+		out = append(out, w.Tags...)
+	}
+	sort.Strings(out)
+	return out, nil
 }
 
 func (r *Repo) Get(_ context.Context, k domain.Kind, id string) (cms.ItemDoc, error) {

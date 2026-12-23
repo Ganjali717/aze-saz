@@ -14,7 +14,7 @@ describe('commands of the palette', () => {
     expect(find('content_editor', 'şəkil yüklə')).toEqual(['Fayl yüklə']);
   });
   it('offers a media archivist media only', () => {
-    expect(commandsFor('media_archivist', t).map((c) => c.label)).toEqual(['Yeni media fayl', 'Fayl yüklə']);
+    expect(commandsFor('media_archivist', t).map((c) => c.label)).toEqual(['Yeni media', 'Fayl yüklə']);
   });
   it('matches the start of words, not their middle', () => {
     expect(matches('Zibil qutusu', 'qutu')).toBe(true);

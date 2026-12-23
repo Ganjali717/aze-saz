@@ -288,7 +288,14 @@ func (c *CMS) DeleteSubmissionsBefore(ctx context.Context, t time.Time) (int, er
 // kindOps reads and writes one content kind through its domain type.
 type kindOps struct {
 	get    func(ctx context.Context, s *Store, id string) (any, domain.Editorial, string, error)
+	many   func(ctx context.Context, s *Store, ids []string) ([]loaded, error)
 	decode func(raw []byte, ed domain.Editorial) (store.Dataset, error)
+}
+
+// loaded is one item read for a list: its fields as the API sends them.
+type loaded struct {
+	fields map[string]any
+	ed     domain.Editorial
 }
 
 func ops[T any](coll func(*Store) store.Collection[T], ed func(*T) *domain.Editorial, slug func(*T) string, put func(*store.Dataset, T)) kindOps {
@@ -303,6 +310,24 @@ func ops[T any](coll func(*Store) store.Collection[T], ed func(*T) *domain.Edito
 			}
 			x := items[0]
 			return x, *ed(&x), slug(&x), nil
+		},
+		many: func(ctx context.Context, s *Store, ids []string) ([]loaded, error) {
+			items, err := coll(s).ByIDs(ctx, ids, store.AllStates)
+			if err != nil {
+				return nil, err
+			}
+			out := make([]loaded, len(items))
+			for i := range items {
+				raw, err := json.Marshal(items[i])
+				if err != nil {
+					return nil, err
+				}
+				if err := json.Unmarshal(raw, &out[i].fields); err != nil {
+					return nil, err
+				}
+				out[i].ed = *ed(&items[i])
+			}
+			return out, nil
 		},
 		decode: func(raw []byte, e domain.Editorial) (store.Dataset, error) {
 			var x T
@@ -361,73 +386,6 @@ var kinds = map[domain.Kind]kindOps{
 	domain.KindInstrument: ops(func(s *Store) store.Collection[domain.Instrument] { return s.Instruments() },
 		func(x *domain.Instrument) *domain.Editorial { return &x.Editorial }, func(x *domain.Instrument) string { return x.Slug },
 		func(d *store.Dataset, x domain.Instrument) { d.Instruments = append(d.Instruments, x) }),
-}
-
-func titleOf(v any) string {
-	raw, _ := json.Marshal(v)
-	var m map[string]any
-	_ = json.Unmarshal(raw, &m)
-	for _, k := range []string{"displayName", "title", "name", "term"} {
-		if s, ok := m[k].(string); ok && s != "" {
-			return s
-		}
-	}
-	return ""
-}
-
-func (c *CMS) List(ctx context.Context, p cms.ListParams) ([]cms.ItemSummary, *store.Cursor, error) {
-	params := db.CMSItemsParams{Kind: string(p.Kind), Workflow: string(p.Workflow), Patterns: likeWords(p.Text), Lim: int32(p.Limit + 1)} // #nosec G115 -- ≤ 101
-	if p.After != nil {
-		params.AfterKey, params.AfterID = p.After.Key, p.After.ID
-	}
-	rows, err := c.q.CMSItems(ctx, params)
-	if err != nil {
-		return nil, nil, err
-	}
-	var next *store.Cursor
-	if len(rows) > p.Limit {
-		rows = rows[:p.Limit]
-		last := rows[len(rows)-1]
-		key, err := c.q.CMSItemSortKey(ctx, db.CMSItemSortKeyParams{Kind: last.Kind, ID: last.ID})
-		if err != nil {
-			return nil, nil, err
-		}
-		next = &store.Cursor{Key: key, ID: last.ID}
-	}
-	out := make([]cms.ItemSummary, len(rows))
-	for i, r := range rows {
-		out[i] = c.summary(ctx, r)
-	}
-	return out, next, nil
-}
-
-// summary is a list row with its title, which lives in the kind's own table.
-func (c *CMS) summary(ctx context.Context, r db.CMSItemsRow) cms.ItemSummary {
-	it := cms.ItemSummary{Kind: domain.Kind(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: domain.Workflow(r.Workflow),
-		SourceStatus: domain.SourceStatus(r.SourceStatus), Rights: domain.Rights(r.Rights), IsSample: r.IsSample, UpdatedAt: r.UpdatedAt}
-	if k, ok := kinds[domain.Kind(r.Kind)]; ok {
-		if v, _, _, err := k.get(ctx, c.store, r.ID); err == nil {
-			it.Title = titleOf(v)
-		}
-	}
-	return it
-}
-
-// Search implements cms.Content.
-func (c *CMS) Search(ctx context.Context, folded string, ks []domain.Kind, limit int) ([]cms.ItemSummary, error) {
-	params := db.CMSSearchParams{Patterns: likeWords(folded), Q: folded, Lim: int32(limit)} // #nosec G115 -- a small constant
-	for _, k := range ks {
-		params.Kinds = append(params.Kinds, string(k))
-	}
-	rows, err := c.q.CMSSearch(ctx, params)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]cms.ItemSummary, len(rows))
-	for i, r := range rows {
-		out[i] = c.summary(ctx, db.CMSItemsRow(r))
-	}
-	return out, nil
 }
 
 // likeWords turns a folded query into LIKE patterns, one per word; % and _

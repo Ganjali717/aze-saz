@@ -27,3 +27,31 @@ export function initials(email: string): string {
   const [a = '', b = ''] = (email.split('@')[0] ?? '').split(/[._-]+/);
   return ((a[0] ?? '') + (b[0] ?? a[1] ?? '')).toUpperCase();
 }
+
+const SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyn', 'iyl', 'avq', 'sen', 'okt', 'noy', 'dek'];
+
+/** «indi», «12 dəq», «1 saat», «dünən», «22 dek», «22 dek 2025». */
+export function ago(iso: string, now: Date): { text: string; full: string } {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { text: '—', full: '' };
+  const full = when(iso);
+  const min = Math.floor((now.getTime() - d.getTime()) / 60_000);
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((day(now) - day(d)) / 86_400_000);
+  if (min < 1) return { text: 'indi', full };
+  if (min < 60) return { text: `${String(min)} dəq`, full };
+  if (days === 0) return { text: `${String(Math.floor(min / 60))} saat`, full };
+  if (days === 1) return { text: 'dünən', full };
+  const date = `${String(d.getDate())} ${SHORT[d.getMonth()] ?? ''}`;
+  return { text: d.getFullYear() === now.getFullYear() ? date : `${date} ${String(d.getFullYear())}`, full };
+}
+
+/** 1278 → «1 278» (does not break). */
+export const num = (n: number): string => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0');
+
+/** «nigar.memmedova@…» → «Nigar M.»: accounts have no name yet (C7). */
+export function personName(email: string): string {
+  const [a = '', b = ''] = (email.split('@')[0] ?? '').split(/[._-]+/);
+  const up = (s: string) => s.charAt(0).toUpperCase();
+  return b ? `${up(a)}${a.slice(1)} ${up(b)}.` : `${up(a)}${a.slice(1)}`;
+}
