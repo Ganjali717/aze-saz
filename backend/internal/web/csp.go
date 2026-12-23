@@ -8,12 +8,12 @@ import (
 
 // Third-party origins the site may use, each for one reason:
 //   - YouTube media (EM 2026-12-22): the embed is youtube-nocookie and loads
-//     only after a click; thumbnails come from i.ytimg.com.
+//     only after a click. Covers are our own copies in the public bucket
+//     (EM 23.12), so i.ytimg.com is not allowed.
 //   - Cloudflare Turnstile on the public forms: script, frame and its calls.
 const (
-	youtubeEmbed  = "https://www.youtube-nocookie.com"
-	youtubeThumbs = "https://i.ytimg.com"
-	turnstile     = "https://challenges.cloudflare.com"
+	youtubeEmbed = "https://www.youtube-nocookie.com"
+	turnstile    = "https://challenges.cloudflare.com"
 )
 
 // CSP is the Content-Security-Policy of the site's pages. mediaBases are the
@@ -42,7 +42,7 @@ func CSP(mediaBases ...string) string {
 		"form-action 'self'",
 		"script-src 'self' " + turnstile,
 		"style-src 'self' 'unsafe-inline'",
-		"img-src 'self' data: blob: " + youtubeThumbs + m,
+		"img-src 'self' data: blob:" + m,
 		"media-src 'self' blob:" + m,
 		"connect-src 'self' " + turnstile + m,
 		"font-src 'self'",

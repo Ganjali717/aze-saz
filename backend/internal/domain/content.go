@@ -222,6 +222,9 @@ type MediaFiles struct {
 	Audio  *AudioFile `json:"audio,omitempty"`
 	Video  *VideoFile `json:"video,omitempty"`
 	Images []ImageSrc `json:"images,omitempty"`
+	// YouTubePoster is our copy of the video's cover; absent until the media
+	// worker has made it (the site then shows its own neutral poster).
+	YouTubePoster string `json:"youtubePoster,omitempty"`
 }
 
 // AudioFile is the AAC version with its waveform.

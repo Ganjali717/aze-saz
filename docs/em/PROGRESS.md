@@ -311,4 +311,4 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - Адреса из API Commons, PNG-рендер вместо SVG, сводка mirrored / skipped (причина) / failed, понятная ошибка без ffmpeg.
 - Миграция 00012 (адрес нашего бакета) и PG-тест, в том числе откат при уже зеркалированной картинке.
 - Новая CI-джоба `e2e-import` (`scripts/e2e-import.sh`): импорт манифеста в PostgreSQL → 11 карточек на /media и запись на /hava/goycegulu.
-- Дальше: п.2 очереди EM — YouTube, CSP и зеркало обложек.
+- П.2 очереди EM (ветка media/03-youtube-poster): обложки YouTube зеркалит воркер, `ytimg` убран из CSP. e2e на импортированных данных: 0 запросов к YouTube до клика, после клика iframe без нарушений CSP. `frame-src youtube-nocookie` в CSP был и раньше (#72).

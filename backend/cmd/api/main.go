@@ -272,6 +272,10 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetDemoLogin(cfg.Env == config.EnvDevelopment)
 	// YouTube media: oEmbed metadata on save, availability checked daily.
 	svc.SetYouTube(media.NewOEmbed())
+	svc.SetPosterQueue(func(ctx context.Context, mediaID, videoID string) error {
+		_, err := repo.Media().QueueYouTubePoster(ctx, mediaID, videoID)
+		return err
+	})
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetSettingsStore(repo)

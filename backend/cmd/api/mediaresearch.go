@@ -284,13 +284,22 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 		}
 		queued++
 	}
+	// 3. YouTube covers that are missing (cards from before the covers were
+	// mirrored, failed downloads).
+	all, err := ms.content.Media().List(ctx, store.Query{Visibility: store.AllStates})
+	if err != nil {
+		return err
+	}
+	covers, coversFailed := queuePosters(ctx, ms.repo, all.Items, logger)
+	failed += coversFailed
+
 	skipped := 0
 	for _, n := range pics.Skipped {
 		skipped += n
 	}
 	logger.Info("research media in the object store", "images_total", len(page.Items), "mirrored", pics.Mirrored,
 		"already", pics.Already, "skipped", skipped, "skipped_reasons", pics.reasons(), "failed", pics.Failed,
-		"recordings_queued", queued, "recordings_already", present, "recordings_failed", failed)
+		"recordings_queued", queued, "recordings_already", present, "recordings_and_covers_failed", failed, "covers_queued", covers)
 	if n := pics.Failed + failed; n > 0 {
 		return fmt.Errorf("media research: %d failed, see the log; run it again to retry only those", n)
 	}

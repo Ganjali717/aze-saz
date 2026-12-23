@@ -66,6 +66,7 @@ export interface MediaFiles {
   audio?: { url: string; mime: string; durationSec: number; peaks: number[] | null };
   video?: { hls: string; poster?: string; width: number; height: number; durationSec: number };
   images?: { url: string; mime: string; width: number }[];
+  youtubePoster?: string;
 }
 
 export interface MediaCard extends Editorial {

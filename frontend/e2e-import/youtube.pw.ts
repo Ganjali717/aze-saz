@@ -26,7 +26,49 @@ test('hava/goycegulu lists its recording and the card opens the player', async (
   for (const v of goycegulu) await expect(page.getByRole('heading', { name: v.title, exact: true })).toBeVisible();
   await page.getByRole('heading', { name: goycegulu[0].title, exact: true }).getByRole('link').click();
   await expect(page).toHaveURL(/\/media\/.+-yt-[0-9a-f]{8}$/);
-  // Click-to-load: a poster button, no iframe yet.
-  await expect(page.locator('.yt-poster')).toBeVisible();
+});
+
+// Privacy and CSP (EM 23.12, P1): nothing goes to YouTube before the click;
+// the click opens the youtube-nocookie player and the site's CSP allows it.
+test('no request to YouTube before the click, the player after it', async ({ page }) => {
+  const foreign: string[] = [];
+  const violations: string[] = [];
+  // Both the requests sent and those the CSP stopped count.
+  const isYouTube = (u: string) => /(^|\.)(youtube|youtube-nocookie|ytimg|googlevideo)\.com$/.test(new URL(u).hostname);
+  page.on('request', (r) => {
+    if (r.url().startsWith('http') && isYouTube(r.url())) foreign.push(r.url());
+  });
+  await page.exposeFunction('reportCSP', (v: string) => violations.push(v));
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      (window as unknown as { reportCSP: (v: string) => void }).reportCSP(`${e.violatedDirective} ${e.blockedURI}`);
+    });
+  });
+  // The test needs the frame, not YouTube itself.
+  await page.route('https://www.youtube-nocookie.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>player</p>' }));
+
+  await page.goto('/media');
+  await page.waitForLoadState('networkidle');
+  await page.goto('/hava/goycegulu');
+  await page.getByRole('tab', { name: /^İfa variantları/ }).click();
+  await page.getByRole('heading', { name: goycegulu[0].title, exact: true }).getByRole('link').click();
+  const poster = page.locator('.yt-poster');
+  await expect(poster).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await expect(page.locator('iframe')).toHaveCount(0);
+  expect(foreign).toEqual([]);
+  expect(violations).toEqual([]);
+
+  // The box keeps its size (the click itself may scroll the page).
+  const size = async () => {
+    const b = await page.locator('.yt-box').boundingBox();
+    return [b?.width, b?.height];
+  };
+  const before = await size();
+  await poster.click();
+  const frame = page.locator('.yt-box iframe');
+  await expect(frame).toHaveAttribute('src', new RegExp(`^https://www\\.youtube-nocookie\\.com/embed/${goycegulu[0].youtubeId}\\?`));
+  await expect(page.frameLocator('.yt-box iframe').getByText('player')).toBeVisible();
+  expect(await size()).toEqual(before);
+  expect(violations).toEqual([]);
 });

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
@@ -100,4 +101,49 @@ func TestMediaYouTubeStored(t *testing.T) {
 	if got, _ := postgres.New(pool).Media().ByIDs(ctx, []string{"media-yt"}, store.AllStates); len(got) != 1 || got[0].YouTube != nil {
 		t.Fatalf("youtube kept: %+v", got)
 	}
+}
+
+// A cover job has no file: the name of a former upload must not come back
+// with it, a waiting upload is never replaced, and a cover that is there
+// is not queued again.
+func TestQueueYouTubePoster(t *testing.T) {
+	_, repo := cmsService(t)
+	ctx := context.Background()
+	m := repo.Media()
+	const id = "media-cover"
+	if err := repo.Save(ctx, cms.ItemDoc{Kind: domain.KindMedia, ID: id, Workflow: domain.WfDraft, UpdatedAt: time.Now().UTC(),
+		Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen},
+		Fields:    []byte(`{"id":"media-cover","slug":"cover","title":"C","type":"diger","kind":"video","youtube":{"id":"aaaaaaaaaaa"}}`)}, true); err != nil {
+		t.Fatal(err)
+	}
+	queue := func(video string, want bool) {
+		t.Helper()
+		if got, err := m.QueueYouTubePoster(ctx, id, video); err != nil || got != want {
+			t.Fatalf("queue %s: %v %v, want %v", video, got, err, want)
+		}
+	}
+	if err := m.SetJob(ctx, id, "queued", "", "upload-1", "a.mp4"); err != nil {
+		t.Fatal(err)
+	}
+	queue("aaaaaaaaaaa", false)
+	if got, q, _, ok, err := m.Claim(ctx); err != nil || !ok || got != id || q != "upload-1" {
+		t.Fatalf("upload lost: %q %v %v", q, ok, err)
+	}
+	queue("aaaaaaaaaaa", false) // running
+	if err := m.SetJob(ctx, id, "ready", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	queue("aaaaaaaaaaa", true)
+	queue("aaaaaaaaaaa", false) // one job
+	if got, q, orig, ok, err := m.Claim(ctx); err != nil || !ok || got != id || q != "" || orig != "" {
+		t.Fatalf("claimed %q %q %q %v %v", got, q, orig, ok, err)
+	}
+	if err := m.ReplaceFiles(ctx, id, []domain.MediaFile{{Role: "poster", Variant: "aaaaaaaaaaa", Bucket: "goyce-public", Key: "m/0123456789abcdef/youtube.webp", Mime: "image/webp"}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.SetJob(ctx, id, "ready", "", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	queue("aaaaaaaaaaa", false)
+	queue("bbbbbbbbbbb", true)
 }

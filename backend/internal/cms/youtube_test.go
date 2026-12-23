@@ -3,6 +3,7 @@ package cms_test
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -101,4 +102,40 @@ func TestYouTubeDailyCheck(t *testing.T) {
 	if m, _ := field(t, d, "youtube").(map[string]any); m["unavailable"] != nil {
 		t.Fatalf("not cleared: %v", m)
 	}
+}
+
+// One cover job when an item gets a video or another one, none on a save
+// that does not change it (EM 23.12).
+func TestYouTubeCoverQueue(t *testing.T) {
+	ctx := context.Background()
+	svc, _ := histEnv(t)
+	svc.SetYouTube(fakeYT{})
+	var jobs []string
+	fail := false
+	svc.SetPosterQueue(func(_ context.Context, mediaID, videoID string) error {
+		jobs = append(jobs, mediaID+" "+videoID)
+		if fail {
+			return errors.New("queue is down")
+		}
+		return nil
+	})
+	step := func(name string, create bool, extra string, want ...string) {
+		t.Helper()
+		jobs = nil
+		doc := ytDoc("cover", domain.RightsOpen, extra)
+		doc.ID = "media-cover"
+		if _, err := svc.Save(ctx, admin, doc, create); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if strings.Join(jobs, ",") != strings.Join(want, ",") {
+			t.Errorf("%s: jobs %v, want %v", name, jobs, want)
+		}
+	}
+	step("created", true, `,"youtube":"https://youtu.be/aaaaaaaaaaa"`, "media-cover aaaaaaaaaaa")
+	step("unchanged", false, `,"youtube":{"id":"aaaaaaaaaaa"}`)
+	step("only the start second", false, `,"youtube":"https://youtu.be/aaaaaaaaaaa?t=9"`)
+	step("another video", false, `,"youtube":"https://youtu.be/ddddddddddd"`, "media-cover ddddddddddd")
+	step("removed", false, `,"youtube":null`)
+	fail = true
+	step("queue down, saved anyway", false, `,"youtube":"https://youtu.be/aaaaaaaaaaa"`, "media-cover aaaaaaaaaaa")
 }
