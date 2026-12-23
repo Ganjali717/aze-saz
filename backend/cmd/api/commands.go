@@ -16,6 +16,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
@@ -38,6 +39,9 @@ const usage = `usage:
   api import DIR...   import research packages as drafts (DATABASE_URL; development and staging only),
                       e.g. api import research/wiki-goyce-ashiqs/data research/goyce-elmi-irs/data;
                       research/media/*.json next to them (YouTube cards) are imported too
+  api sample purge    remove the synthetic «Nümunə» items (is_sample), their relations, history and media
+                      objects; never in production (DATABASE_URL; S3_* when media exist)
+  api sample check    exit 1 when «Nümunə» items exist outside development (deploy smoke test)
   api reference sync  add missing reference lists (genres, media/publication types…); every environment,
                       after migrate; never renames or deletes (DATABASE_URL)
   api user create --email EMAIL --role super_admin
@@ -246,6 +250,62 @@ func keepMirroredImages(ctx context.Context, pool *pgxpool.Pool, publicBase stri
 		if u, ok := url[d.Images[i].ID]; ok {
 			d.Images[i].URL = u
 		}
+	}
+	return nil
+}
+
+// samplePurge removes the synthetic «Nümunə» items left by early staging
+// deploys (EM 23.12). Refused in production; only rows marked is_sample go.
+func samplePurge(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	if cfg.Env == config.EnvProduction {
+		return fmt.Errorf("sample purge: not run when APP_ENV=%s", cfg.Env)
+	}
+	if cfg.DatabaseURL == "" {
+		return errors.New("sample purge: DATABASE_URL is not set")
+	}
+	pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	var del func(context.Context, string, string) error
+	if cfg.S3Endpoint != "" {
+		st, err := storage.NewS3(storage.Config{Endpoint: cfg.S3Endpoint, Region: cfg.S3Region, AccessKey: cfg.S3AccessKey, SecretKey: cfg.S3SecretKey})
+		if err != nil {
+			return err
+		}
+		del = st.Delete
+	}
+	rep, err := postgres.PurgeSamples(ctx, pool, del)
+	if err != nil {
+		return fmt.Errorf("sample purge: %w", err)
+	}
+	logger.Info("sample data purged", "items", rep.Items, "versions", rep.Versions, "trash", rep.Trash,
+		"objects_deleted", rep.Objects, "object_errors", rep.ObjectErrors, "storage", del != nil)
+	if rep.ObjectErrors > 0 {
+		return fmt.Errorf("sample purge: %d media objects not deleted", rep.ObjectErrors)
+	}
+	return nil
+}
+
+// sampleCheck fails when synthetic items exist outside development: the
+// staging contract is 0 (EM 23.12), for the deploy smoke test.
+func sampleCheck(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
+	if cfg.DatabaseURL == "" {
+		return errors.New("sample check: DATABASE_URL is not set")
+	}
+	pool, err := postgres.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	n, err := postgres.CountSamples(ctx, pool)
+	if err != nil {
+		return err
+	}
+	logger.Info("sample items", "count", n, "env", string(cfg.Env))
+	if n > 0 && cfg.Env != config.EnvDevelopment {
+		return fmt.Errorf("sample check: %d «Nümunə» items exist with APP_ENV=%s (run api sample purge)", n, cfg.Env)
 	}
 	return nil
 }

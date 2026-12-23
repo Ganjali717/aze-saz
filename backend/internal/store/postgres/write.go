@@ -436,3 +436,65 @@ func (l Lookup) StoredJSON(ctx context.Context, kind domain.Kind, ids []string) 
 	}
 	return out, nil
 }
+
+// SampleReport counts what PurgeSamples removed.
+type SampleReport struct {
+	Items, Versions, Trash, Objects int
+	ObjectErrors                    int
+}
+
+// PurgeSamples removes the synthetic «Nümunə» items (is_sample) with their
+// relations, files, jobs, SEO, history and trash entries, takes them off the
+// home page selection and deletes their media objects (del, nil: none).
+// Real content is never touched: only rows marked is_sample.
+func PurgeSamples(ctx context.Context, pool *pgxpool.Pool, del func(ctx context.Context, bucket, key string) error) (SampleReport, error) {
+	var rep SampleReport
+	q := db.New(pool)
+	items, err := q.SampleItems(ctx)
+	if err != nil {
+		return rep, err
+	}
+	files, err := q.SampleMediaFiles(ctx)
+	if err != nil {
+		return rep, err
+	}
+	if del != nil {
+		for _, f := range files {
+			if err := del(ctx, f.Bucket, f.ObjectKey); err != nil {
+				rep.ObjectErrors++
+				continue
+			}
+			rep.Objects++
+		}
+	}
+	kinds, ids := make([]string, len(items)), make([]string, len(items))
+	for i, it := range items {
+		kinds[i], ids[i] = it.Kind, it.ID
+	}
+	err = pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
+		t := db.New(tx)
+		if err := t.ClearSampleFeatured(ctx, ids); err != nil {
+			return err
+		}
+		n, err := t.DeleteSampleHistory(ctx, db.DeleteSampleHistoryParams{Kinds: kinds, Ids: ids})
+		if err != nil {
+			return err
+		}
+		rep.Versions = int(n)
+		if n, err = t.DeleteSampleTrash(ctx); err != nil {
+			return err
+		}
+		rep.Trash = int(n)
+		if n, err = t.DeleteSampleItems(ctx); err != nil {
+			return err
+		}
+		rep.Items = int(n)
+		return nil
+	})
+	return rep, err
+}
+
+// CountSamples counts the synthetic «Nümunə» items.
+func CountSamples(ctx context.Context, pool *pgxpool.Pool) (int64, error) {
+	return db.New(pool).CountSampleItems(ctx)
+}

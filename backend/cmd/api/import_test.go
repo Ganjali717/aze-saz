@@ -40,3 +40,9 @@ func TestImportAndSeedGates(t *testing.T) {
 }
 
 var discardLog = slog.New(slog.NewTextHandler(io.Discard, nil))
+
+func TestSamplePurgeRefusedInProduction(t *testing.T) {
+	if err := samplePurge(context.Background(), envConfig(t, "production"), discardLog); err == nil || !strings.Contains(err.Error(), "not run when APP_ENV=production") {
+		t.Fatal(err)
+	}
+}

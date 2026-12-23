@@ -92,6 +92,14 @@ func run(args []string) error {
 		return seedCmd(ctx, cfg, logger)
 	case "import":
 		return importCmd(ctx, cfg, logger, args)
+	case "sample":
+		switch {
+		case len(args) == 1 && args[0] == "purge":
+			return samplePurge(ctx, cfg, logger)
+		case len(args) == 1 && args[0] == "check":
+			return sampleCheck(ctx, cfg, logger)
+		}
+		return errors.New(usage)
 	case "reference":
 		if len(args) != 1 || args[0] != "sync" {
 			return errors.New(usage)
