@@ -221,6 +221,14 @@ func Image(ctx context.Context, in, outWebP, outAVIF string, w int) error {
 	return err
 }
 
+// WebImage writes one WebP at most w px wide (never upscaled); EXIF and
+// other metadata are dropped by the re-encode.
+func WebImage(ctx context.Context, in, out string, w int) error {
+	_, err := tool(ctx, 5*time.Minute, "ffmpeg", append(base, "-i", in, "-frames:v", "1", "-map_metadata", "-1",
+		"-vf", fmt.Sprintf("scale='min(%d,iw)':-2", w), "-c:v", "libwebp", "-quality", "82", "-y", out)...)
+	return err
+}
+
 // ImageSize reads the width and height of a picture.
 func ImageSize(ctx context.Context, path string) (int, int, error) {
 	p, err := ProbeFile(ctx, path)

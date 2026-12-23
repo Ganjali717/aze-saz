@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -51,6 +52,8 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 		return ingestCmd(ctx, ms, pool, args[1:])
 	case "demo":
 		return demoMedia(ctx, ms, pool, logger)
+	case "research":
+		return mediaResearch(ctx, cfg, ms, logger)
 	case "worker":
 		// The media worker on its own (compose service "media-worker", M4.1):
 		// one job at a time, queue in PostgreSQL, ffmpeg memory counted
@@ -229,30 +232,57 @@ func demoMedia(ctx context.Context, ms *mediaStack, pool interface{ Close() }, l
 }
 
 func download(ctx context.Context, url, path string) error {
+	// Wikimedia answers 429 when asked too fast: wait as told (Retry-After,
+	// at most 30 s) and try again, three times in all.
+	var err error
+	for attempt := 0; attempt < 3; attempt++ {
+		var wait time.Duration
+		if wait, err = downloadOnce(ctx, url, path); err == nil || wait == 0 {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(wait):
+		}
+	}
+	return err
+}
+
+// downloadOnce returns how long to wait before a retry (0: do not retry).
+func downloadOnce(ctx context.Context, url, path string) (time.Duration, error) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	req.Header.Set("User-Agent", "GoycePortalDev/0.1 (Göyçə Aşıq Məktəbi heritage portal, development; https://github.com/Ganjali717/aze-saz)")
+	// Wikimedia User-Agent policy: name the tool and how to reach its owner.
+	req.Header.Set("User-Agent", "GoycePortal/1.0 (Göyçə Aşıq Məktəbi heritage portal; +https://github.com/Ganjali717/aze-saz)")
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusServiceUnavailable {
+		wait := 5 * time.Second
+		if s, err := strconv.Atoi(resp.Header.Get("Retry-After")); err == nil && s > 0 {
+			wait = time.Duration(min(s, 30)) * time.Second
+		}
+		return wait, fmt.Errorf("HTTP %d", resp.StatusCode)
+	}
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("HTTP %d", resp.StatusCode)
+		return 0, fmt.Errorf("HTTP %d", resp.StatusCode)
 	}
 	f, err := os.Create(path) // #nosec G304 -- temp dir
 	if err != nil {
-		return err
+		return 0, err
 	}
 	if _, err := io.Copy(f, io.LimitReader(resp.Body, 1<<30)); err != nil {
 		_ = f.Close()
-		return err
+		return 0, err
 	}
-	return f.Close()
+	return 0, f.Close()
 }
 
 // sampleFile makes a short synthetic file: tones for audio, a test card
