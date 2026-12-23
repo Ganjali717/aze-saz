@@ -44,8 +44,15 @@ function measureAll(): (Measured | null)[] {
   if (!text || el instanceof HTMLSelectElement) return null;
   type RGBA = [number, number, number, number];
   const parse = (c: string): RGBA => {
+    // What color-mix() computes to: color(srgb r g b / a), each 0–1.
+    const x = /color\(srgb ([^)]+)\)/.exec(c);
+    if (x) {
+      const q = x[1].split(/[ /]+/).filter(Boolean).map(Number);
+      return [q[0] * 255, q[1] * 255, q[2] * 255, q.length > 3 ? q[3] : 1];
+    }
     const m = /rgba?\(([^)]+)\)/.exec(c);
-    if (!m) return [0, 0, 0, 0];
+    // Not «transparent»: an unknown colour would hide what is wrong.
+    if (!m) throw new Error(`cannot read the colour ${c}`);
     const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
     return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
   };

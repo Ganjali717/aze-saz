@@ -96,6 +96,13 @@ export const az = {
   'page.stubTitle': 'Bölmə hazırlanır',
   'page.stubText': 'Bu bölmənin interfeysi növbəti mərhələdə əlavə ediləcək.',
   // Home (TZ v2 §2)
+  'block.line': 'Günün misrası',
+  'block.line.poem': 'şeirin tam mətni',
+  'block.line.next': 'Başqa misra',
+  'block.lineage.all': 'Bütün şəcərəni aç',
+  'map.lake': 'Göyçə gölü',
+  'map.label': 'Xəritədəki kəndlər',
+  'map.sketch': 'sxematik xəritə',
   'home.hero.eyebrow': 'Sazın yaddaşı · Sözün hikməti',
   'home.hero.titleBefore': 'Göyçə aşıq mühiti ',
   'home.hero.titleEm': 'irsini',

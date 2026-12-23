@@ -127,6 +127,24 @@ func TestEntryCSSNotRelinked(t *testing.T) {
 
 // The API serves dist with no proxy in front (local demo, CI): text assets
 // and the HTML go out gzipped when the client asks, raw otherwise.
+func TestBuiltPagesInHead(t *testing.T) {
+	s := newSite(t)
+	if strings.Contains(get(s, "/").Body.String(), "theme.css") {
+		t.Fatal("theme linked without one")
+	}
+	s.Theme = func(context.Context) Built { return Built{Theme: 3, Pages: []string{"home", "s/fond"}} }
+	b := get(s, "/").Body.String()
+	for _, want := range []string{`href="/theme.css?v=3"`, `<meta name="built-pages" content="home s/fond" />`} {
+		if !strings.Contains(b, want) {
+			t.Errorf("no %s", want)
+		}
+	}
+	// The office keeps its own look whatever theme is on.
+	if strings.Contains(get(s, "/cms").Body.String(), "theme.css") {
+		t.Error("the theme reaches the CMS")
+	}
+}
+
 func TestGzip(t *testing.T) {
 	d := dist(t)
 	big := strings.Repeat("console.log('saz');\n", 200)

@@ -58,8 +58,16 @@ type Route struct {
 	Fonts []string
 }
 
-// ThemeFunc returns the version of the published theme; 0 = none.
-type ThemeFunc func(ctx context.Context) int
+// Built is what the owner has published in the site builder: the version of
+// the theme (0 = none) and the names of the built pages. The page needs both
+// before its first paint, or it would show the built-in look first.
+type Built struct {
+	Theme int
+	Pages []string
+}
+
+// ThemeFunc returns what is published now.
+type ThemeFunc func(ctx context.Context) Built
 
 type themeKey struct{}
 
@@ -271,8 +279,11 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	b.WriteString(s.before)
 	s.writeHead(&b, p, head, module)
 	// The CMS keeps its own look.
-	if v, _ := r.Context().Value(themeKey{}).(int); v > 0 && !strings.HasPrefix(p, "/cms") {
-		fmt.Fprintf(&b, "    <link rel=\"stylesheet\" href=\"/theme.css?v=%d\" />\n", v)
+	if v, ok := r.Context().Value(themeKey{}).(Built); ok && !strings.HasPrefix(p, "/cms") {
+		if v.Theme > 0 {
+			fmt.Fprintf(&b, "    <link rel=\"stylesheet\" href=\"/theme.css?v=%d\" />\n", v.Theme)
+		}
+		fmt.Fprintf(&b, "    <meta name=\"built-pages\" content=\"%s\" />\n", html.EscapeString(strings.Join(v.Pages, " ")))
 	}
 	b.WriteString(s.after)
 	h := w.Header()
@@ -432,9 +443,7 @@ func New(dir, baseURL string, routes []Route) (*Site, error) {
 func (s *Site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.refresh()
 	if s.Theme != nil {
-		if v := s.Theme(r.Context()); v > 0 {
-			r = r.WithContext(context.WithValue(r.Context(), themeKey{}, v))
-		}
+		r = r.WithContext(context.WithValue(r.Context(), themeKey{}, s.Theme(r.Context())))
 	}
 	s.cur.Load().ServeHTTP(w, r)
 }

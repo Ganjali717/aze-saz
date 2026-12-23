@@ -30,7 +30,7 @@ export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false,
   const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3' | 'h4';
   return (
     <article className="card">
-      <div className={`card-art art-${tone} pattern`} aria-hidden="true">
+      <div className={`card-art art-${tone} dots`} aria-hidden="true">
         <span className="glyph">{glyph}</span>
         {artExtra}
       </div>

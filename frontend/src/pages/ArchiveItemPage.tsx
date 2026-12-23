@@ -36,7 +36,7 @@ export function ArchiveItemPage() {
               {a.image ? (
                 <PagePicture of={a.image} />
               ) : (
-                <div className="archive-art art-parch pattern" aria-hidden="true">
+                <div className="archive-art art-parch dots" aria-hidden="true">
                 <span className="glyph">{a.glyph}</span>
               </div>
               )}

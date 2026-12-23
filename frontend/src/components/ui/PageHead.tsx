@@ -28,7 +28,7 @@ export function PageHead({
   const { t } = useI18n();
   useHead({ title, ...head });
   return (
-    <div className="phead pattern">
+    <div className="phead dots">
       <div className="wrap">
         <nav className="crumbs" aria-label={t('common.breadcrumbs')}>
           <ol>
@@ -46,7 +46,7 @@ export function PageHead({
             ))}
           </ol>
         </nav>
-        <p className="eyebrow eyebrow--gold">{eyebrow}</p>
+        {eyebrow && <p className="eyebrow eyebrow--gold">{eyebrow}</p>}
         <h1>{title}</h1>
         {children}
       </div>

@@ -159,6 +159,13 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		if err != nil {
 			return err
 		}
+		site.Theme = func(ctx context.Context) web.Built {
+			_, v, err := cmsSvc.PublicTheme(ctx)
+			if err != nil {
+				return web.Built{} // the built-in look
+			}
+			return web.Built{Theme: v, Pages: cmsSvc.BuiltPages(ctx)}
+		}
 		webHandler = site
 		logger.Info("serving the SPA", "dir", cfg.WebDir)
 	}

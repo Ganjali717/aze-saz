@@ -996,11 +996,6 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Göyçə gölü",
-    "reason": "not-built",
-    "note": "Göyçə section with real data — M2.8"
-  },
-  {
     "text": "Sxematik xəritə · real koordinat və sərhəd deyil · dövr və mənbə izahı əlavə olunacaq",
     "reason": "prototype-note",
     "note": "placeholder / demo note of the prototype"
@@ -1479,5 +1474,15 @@
     "text": "＋ Yeni material",
     "reason": "decision",
     "note": "New CMS mockup A03 (EM 23.12): «+ Yeni material»."
+  },
+  {
+    "text": "hero pattern",
+    "reason": "code",
+    "note": "CSS classes; the star pattern gave way to dots (owner, 23.12)"
+  },
+  {
+    "text": "phead pattern",
+    "reason": "code",
+    "note": "CSS classes; the star pattern gave way to dots (owner, 23.12)"
   }
 ]

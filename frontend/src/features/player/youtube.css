@@ -40,8 +40,8 @@
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: var(--accent, #8b1e1e);
-  color: #fff;
+  background: var(--pom);
+  color: var(--on);
   font-size: 26px;
   transform: translate(-50%, -50%);
   transition: transform 0.15s ease;
@@ -51,7 +51,7 @@
   transform: translate(-50%, -50%) scale(1.08);
 }
 .yt-poster:focus-visible {
-  outline: 3px solid var(--gold2, #c9a45c);
+  outline: 3px solid var(--gold2);
   outline-offset: -3px;
 }
 @media (prefers-reduced-motion: reduce) {

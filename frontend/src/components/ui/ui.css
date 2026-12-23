@@ -19,7 +19,7 @@
   gap: var(--sp-6);
   font-size: 0.8125rem;
   font-weight: 800;
-  color: var(--pom);
+  color: var(--link);
   transition: gap 0.15s;
 }
 
@@ -27,10 +27,10 @@
   position: relative;
   z-index: 2; /* above the card's stretched title link */
   font-weight: 700;
-  color: var(--pom);
+  color: var(--link);
 }
 
-.eyebrow--gold {
+.eyebrow.eyebrow--gold {
   color: var(--gold2);
 }
 .small {
@@ -54,27 +54,27 @@
 }
 /* Text colours darkened from the prototype for 4.5:1 on their tints. */
 .badge.ok {
-  background: #dfeadf;
-  color: #335a42;
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 .badge.warn {
-  background: #f3e5c8;
-  color: #7d581d;
+  background: var(--gold-tint);
+  color: var(--gold-ink);
 }
 .badge.pom {
-  background: #f3dcd7;
-  color: var(--pom);
+  background: var(--pom-tint);
+  color: var(--link);
 }
 .badge.sample {
   background: var(--night);
   color: var(--gold2);
 }
 /* Dashed outline: an unpublished record under review (dev/staging only).
-   #7a5418 on --paper is 6.4:1 (contrast.test.ts). */
+   --gold-ink on --paper: contrast.test.ts. */
 .badge.draft {
   background: transparent;
-  color: #7a5418;
-  border: 1px dashed #7a5418;
+  color: var(--gold-ink);
+  border: 1px dashed var(--gold-ink);
 }
 /* On the dark page header: --gold2 on --night is 8.6:1. */
 .phead .badge.draft {
@@ -93,7 +93,7 @@
   padding: var(--sp-72) 0;
 }
 .blk--tinted {
-  background: var(--paper);
+  background: var(--parch);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -134,15 +134,17 @@
 
 /* ---------- Ornament ---------- */
 /* An overlay, so it combines with any background (card gradients, hero). */
-.pattern {
+.dots {
   position: relative;
 }
-.pattern::before {
+.dots::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23b88a3e' stroke-opacity='.22' stroke-width='1'%3E%3Cpath d='M32 4l8 20 20 8-20 8-8 20-8-20-20-8 20-8z'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: radial-gradient(var(--gold-line) 1px, transparent 1.4px);
+  background-size: 26px 26px;
+  opacity: 0.4;
 }
 
 /* ---------- Cards ---------- */
@@ -151,14 +153,14 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: var(--paper);
+  background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--r);
   transition: 0.22s;
 }
 .card:focus-within {
   transform: translateY(-4px);
-  box-shadow: 0 22px 40px -24px #3a2a1366;
+  box-shadow: 0 22px 40px -24px var(--shade);
   border-color: var(--gold);
 }
 .card-art {
@@ -182,8 +184,8 @@
   z-index: 1;
   padding: var(--sp-3) var(--sp-8);
   border-radius: 6px;
-  background: #000a;
-  color: #fff;
+  background: var(--veil);
+  color: var(--on);
   font-size: 0.6875rem;
   font-weight: 700;
 }
@@ -192,19 +194,19 @@
   color: var(--gold2);
 }
 .art-pom {
-  background: linear-gradient(135deg, #6e211f, var(--pom2));
-  color: #f1d9a6;
+  background: linear-gradient(135deg, var(--pom-dark), var(--pom2));
+  color: var(--gold2);
 }
 .art-gold {
-  background: linear-gradient(135deg, #c9a25a, #e8cf98);
+  background: linear-gradient(135deg, var(--gold), var(--gold2));
   color: var(--night);
 }
 .art-parch {
-  background: linear-gradient(135deg, var(--parch2), #d9c9a9);
+  background: linear-gradient(135deg, var(--parch2), var(--line));
   color: var(--teal);
 }
 .art-night {
-  background: linear-gradient(135deg, #0f1716, #2b3a36);
+  background: linear-gradient(135deg, var(--night), var(--teal));
   color: var(--gold2);
 }
 .card-body {
@@ -284,8 +286,8 @@
   margin-top: var(--sp-24);
   padding: var(--sp-14) var(--sp-18);
   border-radius: var(--r);
-  background: #f3dcd7;
-  color: var(--pom);
+  background: var(--pom-tint);
+  color: var(--link);
   font-weight: 600;
 }
 
@@ -296,9 +298,9 @@
   gap: var(--sp-14);
   margin: var(--sp-14) 0 var(--sp-18);
   padding: var(--sp-12) var(--sp-14);
-  border: 1px solid #ffffff22;
+  border: 1px solid var(--on-line);
   border-radius: 16px;
-  background: #00000033;
+  background: color-mix(in srgb, var(--night) 40%, transparent);
 }
 .pbtn {
   display: grid;
@@ -334,7 +336,7 @@
   height: 4px;
   margin-top: var(--sp-8);
   border-radius: 4px;
-  background: #ffffff26;
+  background: var(--on-line);
 }
 .ptime {
   font-size: 0.75rem;
@@ -383,7 +385,7 @@
     background: var(--gold2);
   }
   .btn.ghost:hover {
-    background: #ffffff14;
+    background: var(--on-tint);
   }
   .link:hover {
     gap: var(--sp-10);
@@ -393,7 +395,7 @@
   }
   .card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 22px 40px -24px #3a2a1366;
+    box-shadow: 0 22px 40px -24px var(--shade);
     border-color: var(--gold);
   }
 }
@@ -406,7 +408,7 @@
   padding: var(--sp-50) var(--sp-20);
   border: 1px dashed var(--line);
   border-radius: var(--r);
-  background: var(--paper);
+  background: var(--card);
   text-align: center;
   color: var(--muted);
 }
