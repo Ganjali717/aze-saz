@@ -652,3 +652,10 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - Визуальный дифф: 0 из 108 снимков.
   - `stylelint.config.js` запрещает голые px в margin/padding/gap (кроме 0 и 1px). Проверка `npm run lint:css` стоит в CI.
   - Следующий шаг (на утверждение Ganjali, меняет вид): свести редкие значения (3, 5, 7, 9, 11, 13, 38, 52, 78, 92) к ближайшим шагам шкалы.
+- **`api media research` через Commons API (EM 23.12):**
+  - Адрес картинки даёт API Commons (`prop=imageinfo`, `iiprop=url|mime`, `iiurlwidth=1920`, до 50 имён за запрос), а не склейка из md5. Хост зашит, редиректы не выполняются. Скачивается `thumburl`; для SVG — только PNG-рендер, сам SVG не берётся.
+  - Рендеры Commons лежат на `thumb.wikimedia.org`, поэтому разрешены два хоста: `upload.` и `thumb.wikimedia.org`.
+  - Ошибка на одном файле не останавливает прогон. В сводке `mirrored`, `already`, `skipped` с причинами и `failed`; код выхода не 0, только если `failed` > 0. Повторный запуск берёт только незавершённое.
+  - Без ffmpeg (образ `api`) команда сразу отвечает «run the command in media-worker».
+  - Миграция 00012: `images.url` — любой абсолютный http(s)-адрес, чтобы картинка могла указывать на наш бакет.
+  - Четырёх файлов на Commons нет, они только в az.wikipedia: «Aşıq İdris.png», «Aşağı Qaranlıq rayonunda mənzərə.jpg», «Böyük Məzrə kəndində 881-ci ilə aid Alban xaçdaşı..jpg», «Göyçə mahalı və Kəlbəcər rayonunu birləşdirən Zod aşırımı..jpg». Они и давали 404, теперь это `skipped: not_on_commons`. [Dev, ждёт EM]: брать их через API az.wikipedia или скрыть.
