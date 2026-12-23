@@ -27,8 +27,11 @@ async function signIn(page: Page) {
   await page.goto('/cms/login');
   await page.locator('input[name=email]').fill(EMAIL);
   await page.locator('input[name=password]').fill(process.env.DEV_DEMO_PASSWORD ?? '');
-  await page.locator('input[name=code]').fill(out.trim().slice(0, 6));
-  await page.locator('form button').click();
+  await page.getByRole('button', { name: 'Davam et' }).click();
+  // Typed digit by digit: the boxes move on by themselves.
+  await expect(page.getByLabel('Rəqəm 1')).toBeFocused();
+  await page.keyboard.type(out.trim().slice(0, 6));
+  await page.getByRole('button', { name: 'Daxil ol' }).click();
   await expect(page).not.toHaveURL(/login/);
 }
 
