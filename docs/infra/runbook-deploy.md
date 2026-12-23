@@ -172,3 +172,16 @@ ssh goyce-prod 'sudo cat /etc/goyce/prod/people-db.env'       # prod: ganjali_ro
 | Журнал сканов | `ssh goyce-prod 'sudo journalctl -u "goyce-clamscan@*" --since -1d --no-pager \| tail -20'` |
 | Обновить сигнатуры сейчас | `ssh goyce-prod 'sudo systemctl start goyce-freshclam.service'` |
 | Проверка EICAR | тестовая строка EICAR в `in/` → `out/…json` = `{"status":"infected","signature":"Eicar-Test-Signature"}` |
+
+## 7. Загрузка частями на staging (C5) — после бакетов карантина
+
+После шагов 1–3 из `runbook-r2-setup.md` («Карантин…»):
+```bash
+ssh goyce-prod 'echo goyce-quarantine-staging | sudo /usr/local/sbin/goyce-set-secret staging S3_QUARANTINE_BUCKET'
+```
+`app.env` читают и api, и media-worker, поэтому переменная попадает в оба. Затем Actions → **последний** deploy-staging → Re-run: compose пересоздаёт контейнеры с новым окружением. Проверка:
+```bash
+ssh goyce-prod 'sudo docker logs goyce-staging-api-1 2>&1 | grep "storage ready"'
+```
+В строке должен быть `goyce-quarantine-staging` и `created:false`: api сделал HeadBucket и для бакета карантина. Если бакет недоступен, api не стартует, и деплой откатывается. Строки `uploads in parts are off` в логе быть не должно.
+Сканер ClamAV проверяет файлы до 512 MB целиком (`--max-filesize/--max-scansize 512M`). Файлы крупнее получают `error`: fail-closed, файл ждёт в карантине. Временные файлы сканера лежат на диске (`/srv/goyce-scan/<env>/tmp`) и чистятся после каждого прогона.

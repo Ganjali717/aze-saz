@@ -31,6 +31,11 @@ for env in prod staging; do
       changed "$d"
     fi
   done
+  # Scanner temp (archive unpacking), root only.
+  if [[ "$(stat -c '%u %a' "/srv/goyce-scan/$env/tmp" 2>/dev/null)" != "0 700" ]]; then
+    install -d -m 700 -o 0 -g 0 "/srv/goyce-scan/$env/tmp"
+    changed "/srv/goyce-scan/$env/tmp"
+  fi
 done
 
 if is_test; then
