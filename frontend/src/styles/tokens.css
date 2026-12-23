@@ -51,6 +51,7 @@
   --pom: #8f2d2a;
   --pom2: #a9403a;
   --gold: #b88a3e;
+  --sp-gold: var(--gold);
   --gold2: #d9b36a;
   --night: #16211f;
   --teal: #24403b;

@@ -1,20 +1,59 @@
 /* The CMS (mockups in docs/design/cms-mockups): prototype tokens plus the
-   paper tones of the mockups. Text is never below 12px. */
+   paper tones of the mockups. Text is never below 12px.
+   Every colour of the CMS is one of these tokens: stylelint refuses a colour
+   value anywhere else in this file. The first block also serves the public
+   forms (.form, .note), which keep the colours of the site. */
+:root {
+  --cms-on: #fff; /* text on pomegranate, teal and green */
+  --cms-field-on: #fff; /* a field with the focus */
+  --cms-veil: #0007; /* behind a dialog */
+  --cms-warn-bg: #f3e5c8;
+  --cms-warn-ink: #6b4f1d;
+  --cms-bad-bg: #f6e1dc;
+  --cms-bad-ink: #6e2522;
+  --cms-over: #a3341f;
+  --cms-ok-bg: #dfeadf;
+  --cms-row-hover: #fffaf0;
+  --cms-shadow-deep: #000a;
+}
+/* The softer palette of the site (owner, 23.12). */
 .cms-root,
 .cms-solo,
 .cms-toasts,
 .cms-auth {
-  --cms-bg: #f4efe6;
+  --paper: #fff;
+  --parch: #f1eee8;
+  --parch2: #e9e4da;
+  --line: #e6dccb;
+  --muted: #5a544b;
+  --cms-bg: #faf9f6;
   --cms-card: #fff;
-  --cms-line: #ebe3d4;
+  --cms-line: #ece5d8;
   --cms-line2: #e6dccb;
-  --cms-chip: #ebe4d6;
+  --cms-hover: #faf9f6;
+  --cms-row-hover: #faf9f6;
   --cms-rail-ink: #c9c2b4;
+  --cms-rail-hover: #ffffff0d;
+  --cms-teal-ink: #d8d1c3;
   --cms-teal-line: #3c5a54;
-  --cms-hover: #fffbf3;
+  --cms-auth-ink: #a59d8e;
+  --cms-field-line: #8f8571;
   --cms-toast: #16211f;
   --cms-toast-ink: #fbf7ef;
   --cms-toast-gold: #d9b36a;
+  --cms-shadow: #0004;
+  --cms-shadow-soft: #0005;
+  --cms-shadow-strong: #0006;
+  --cms-gold-ink: #7a5418;
+  --cms-gold-bg: #f6e9cf;
+  --cms-teal-bg: #dfece6;
+  --cms-demo-bg: #f3e3b8;
+  --cms-demo-ink: #6b4a00;
+
+  /* The search result as Google draws it (SEO preview). */
+  --cms-serp-url: #1f6f3f;
+  --cms-serp-title: #1a0dab;
+  --cms-serp-text: #4d5156;
 }
 .cms-root {
   display: grid;
@@ -72,12 +111,12 @@
   cursor: pointer;
 }
 .cms-rail-item:hover {
-  background: #ffffff0d;
-  color: #fff;
+  background: var(--cms-rail-hover);
+  color: var(--cms-on);
 }
 .cms-rail-item[aria-current] {
   background: var(--teal);
-  color: #fff;
+  color: var(--cms-on);
 }
 .cms-rail-item[aria-current] .cms-icon {
   color: var(--gold2);
@@ -99,7 +138,7 @@
   padding: 1px var(--sp-5);
   border-radius: 9px;
   background: var(--pom);
-  color: #fff;
+  color: var(--cms-on);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
@@ -176,7 +215,7 @@
 .cms-btn.primary {
   border-color: transparent;
   background: var(--pom);
-  color: #fff;
+  color: var(--cms-on);
   font-weight: 600;
 }
 .cms-btn.primary:hover {
@@ -227,7 +266,7 @@
   gap: var(--sp-8);
 }
 .cms-sheet::backdrop {
-  background: #0007;
+  background: var(--cms-veil);
 }
 .cms-sheet .cms-user {
   flex: 1 1 100%;
@@ -291,7 +330,7 @@
   border: 0;
   border-radius: 14px;
   background: var(--teal);
-  color: #d8d1c3;
+  color: var(--cms-teal-ink);
   font: inherit;
   font-size: 17px;
   line-height: 1.3;
@@ -393,10 +432,10 @@
   border-radius: 14px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 24px 64px #0004;
+  box-shadow: 0 24px 64px var(--cms-shadow);
 }
 .cms-search::backdrop {
-  background: #0007;
+  background: var(--cms-veil);
 }
 .cms-search input {
   width: 100%;
@@ -474,7 +513,7 @@
   padding: var(--sp-6) var(--sp-8) var(--sp-6) var(--sp-16);
   border-radius: 12px;
   background: var(--cms-toast);
-  box-shadow: 0 16px 30px -14px #0006;
+  box-shadow: 0 16px 30px -14px var(--cms-shadow-strong);
   color: var(--cms-toast-ink);
   font-size: 14px;
   pointer-events: auto;
@@ -587,12 +626,12 @@ table.t .nowrap {
   font-weight: 700;
 }
 .flow span.done {
-  background: #dfeadf;
+  background: var(--cms-ok-bg);
   color: var(--ok);
 }
 .flow span.cur {
   background: var(--pom);
-  color: #fff;
+  color: var(--cms-on);
 }
 .audit {
   max-height: 280px;
@@ -635,14 +674,14 @@ table.diff th[scope='row'] {
   padding: var(--sp-14) var(--sp-16);
   border-left: 3px solid var(--gold);
   border-radius: 10px;
-  background: #f3e5c8;
-  color: #6b4f1d;
+  background: var(--cms-warn-bg);
+  color: var(--cms-warn-ink);
   font-size: 14px;
 }
 .note.pom {
   border-color: var(--pom);
-  background: #f6e1dc;
-  color: #6e2522;
+  background: var(--cms-bad-bg);
+  color: var(--cms-bad-ink);
 }
 .cg {
   display: grid;
@@ -688,7 +727,7 @@ table.diff th[scope='row'] {
 .form select:focus,
 .form textarea:focus {
   border-color: var(--gold);
-  background: #fff;
+  background: var(--cms-field-on);
 }
 .form .err {
   border-color: var(--pom) !important;
@@ -772,7 +811,7 @@ table.diff th[scope='row'] {
 }
 @media (hover: hover) {
   table.t tr:hover td {
-    background: #fffaf0;
+    background: var(--cms-row-hover);
   }
   .audit summary:hover {
     color: var(--pom);
@@ -871,7 +910,7 @@ table.diff th[scope='row'] {
   max-width: 760px;
   border-radius: 20px;
   background: var(--paper);
-  box-shadow: 0 40px 80px -20px #000a;
+  box-shadow: 0 40px 80px -20px var(--cms-shadow-deep);
 }
 .modal-h {
   display: flex;
@@ -924,7 +963,7 @@ table.diff th[scope='row'] {
 }
 .cms-versions .tag {
   font-size: 12px;
-  color: var(--gold-deep, #8a6a1f);
+  color: var(--cms-gold-ink);
 }
 .cms-version {
   padding: 0 0 0.75rem;
@@ -950,17 +989,17 @@ table.diff th[scope='row'] {
   display: grid;
   gap: var(--sp-2);
   padding: 0.75rem;
-  border: 1px solid var(--line, #e3d7c2);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--cms-card);
   margin-bottom: 0.75rem;
   font-family: Arial, sans-serif;
 }
-.cms-snippet .url { color: #1f6f3f; font-size: 12.5px; overflow-wrap: anywhere; }
-.cms-snippet .t { color: #1a0dab; font-size: 16px; }
-.cms-snippet .d { color: #4d5156; font-size: 13px; }
-.count { display: block; font-size: 12px; color: var(--muted, #6b6252); text-align: right; }
-.count.over { color: #a3341f; }
+.cms-snippet .url { color: var(--cms-serp-url); font-size: 12.5px; overflow-wrap: anywhere; }
+.cms-snippet .t { color: var(--cms-serp-title); font-size: 16px; }
+.cms-snippet .d { color: var(--cms-serp-text); font-size: 13px; }
+.count { display: block; font-size: 12px; color: var(--muted); text-align: right; }
+.count.over { color: var(--cms-over); }
 .cms-redirect-form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
@@ -1028,8 +1067,8 @@ table.diff th[scope='row'] {
   font-size: 12px;
 }
 .badge.demo {
-  background: #f3e3b8;
-  color: #6b4a00;
+  background: var(--cms-demo-bg);
+  color: var(--cms-demo-ink);
 }
 .cms-yt {
   display: grid;
@@ -1102,7 +1141,7 @@ table.diff th[scope='row'] {
   line-height: 1.6;
 }
 .cms-auth-brand small {
-  color: #a59d8e;
+  color: var(--cms-auth-ink);
   font-size: 13px;
 }
 .cms-auth-form {
@@ -1156,9 +1195,9 @@ table.diff th[scope='row'] {
 }
 .cms-auth-fields input,
 .cms-code input {
-  border: 1.5px solid #8f8571;
+  border: 1.5px solid var(--cms-field-line);
   border-radius: 12px;
-  background: #fff;
+  background: var(--cms-card);
   color: var(--ink);
   font: inherit;
 }
@@ -1354,7 +1393,7 @@ table.diff th[scope='row'] {
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--cms-card);
-  box-shadow: 0 24px 50px -20px #0005;
+  box-shadow: 0 24px 50px -20px var(--cms-shadow-soft);
   overflow-y: auto;
 }
 .cms-menu-list.right {
@@ -1463,39 +1502,39 @@ table.diff th[scope='row'] {
   display: inline-block;
   padding: var(--sp-4) var(--sp-10);
   border-radius: 999px;
-  background: #eee8dd;
-  color: #5a524a;
+  background: var(--parch);
+  color: var(--muted);
   font-size: 12px;
   font-weight: 600;
 }
 .cms-status.in_edit {
-  background: #f6e9cf;
-  color: #7a5418;
+  background: var(--cms-gold-bg);
+  color: var(--cms-gold-ink);
 }
 .cms-status.in_review {
-  background: #dfece6;
-  color: #24403b;
+  background: var(--cms-teal-bg);
+  color: var(--teal);
 }
 .cms-status.approved {
-  background: #24403b;
-  color: #fbf7ef;
+  background: var(--teal);
+  color: var(--cms-toast-ink);
 }
 .cms-status.published {
-  background: #3d6b4f;
-  color: #fff;
+  background: var(--ok);
+  color: var(--cms-on);
 }
 .cms-filled {
   display: block;
   width: 80px;
   height: 6px;
   border-radius: 3px;
-  background: #f0e9dc;
+  background: var(--parch);
 }
 .cms-filled span {
   display: block;
   height: 6px;
   border-radius: 3px;
-  background: #b88a3e;
+  background: var(--gold);
 }
 .cms-nothing {
   padding: var(--sp-40) var(--sp-20);
@@ -1619,7 +1658,7 @@ table.diff th[scope='row'] {
   color: var(--ink);
 }
 .cms-import::backdrop {
-  background: #0007;
+  background: var(--cms-veil);
 }
 .cms-import h2 {
   margin: 0 0 var(--sp-8);
@@ -1652,16 +1691,16 @@ table.diff th[scope='row'] {
   margin-top: var(--sp-18);
 }
 .cms-status.csv-create {
-  background: #dfece6;
-  color: #24403b;
+  background: var(--cms-teal-bg);
+  color: var(--teal);
 }
 .cms-status.csv-update {
-  background: #f6e9cf;
-  color: #7a5418;
+  background: var(--cms-gold-bg);
+  color: var(--cms-gold-ink);
 }
 .cms-status.csv-error {
   background: var(--pom);
-  color: #fff;
+  color: var(--cms-on);
 }
 a.cms-btn {
   display: inline-flex;
@@ -1700,7 +1739,7 @@ a.cms-btn {
   font-weight: 600;
 }
 .cms-card:hover {
-  box-shadow: 0 14px 30px -18px #0007;
+  box-shadow: 0 14px 30px -18px var(--cms-veil);
 }
 .cms-card.teal {
   background: var(--teal);
@@ -1721,7 +1760,7 @@ a.cms-btn {
   color: var(--cms-toast);
 }
 .cms-card.sand {
-  background: #e9dfcc;
+  background: var(--parch2);
 }
 .cms-card.sand span {
   color: var(--teal);

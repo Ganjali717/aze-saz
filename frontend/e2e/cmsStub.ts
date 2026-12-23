@@ -1,0 +1,44 @@
+import { type Page } from '@playwright/test';
+import { session } from './cmsRows';
+
+// Answers for every CMS screen: the e2e server has no database.
+export const newsDoc = {
+  kind: 'news', id: 'news-numune', workflow: 'draft', updatedAt: '2026-12-23T10:00:00Z', relations: [], nextStates: ['in_edit'],
+  fields: { slug: 'numune', title: 'Nümunə xəbər', category: 'Tədbir', date: null, lead: 'Qısa mətn', body: 'Mətn' },
+  editorial: { sourceStatus: 'checking', rights: 'open', editorNote: null, sourceIds: ['src-1'], isSample: true },
+  readiness: { filled: 85, missingRequired: ['date'], missingRecommended: [] },
+};
+
+const item = (i: number) => ({
+  kind: i % 2 ? 'hava' : 'ashiq', id: `numune-${String(i)}`, slug: `numune-${String(i)}`, title: `Nümunə ${String(i)}`,
+  workflow: ['draft', 'in_review', 'published'][i % 3], sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T10:00:00Z',
+  assignee: null, tags: [], filled: 50, missingRequired: [], missingRecommended: [], detail: {},
+});
+const at = '2026-12-22T08:10:00Z';
+const answers: Record<string, unknown> = {
+  session,
+  'items/news/news-numune': newsDoc,
+  dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
+  items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
+  editors: { editors: [], tags: [] },
+  users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
+  audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
+  trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: at }] },
+  redirects: { items: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
+  submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Mətn', status: 'yeni', createdAt: at }] },
+  'settings/site': { value: { contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
+  'settings/menu': { value: { sections: [] }, updatedAt: at },
+  'settings/footer': { value: { about: null, columns: [] }, updatedAt: at },
+  'settings/topbar': { value: { links: [] }, updatedAt: at },
+  featured: { ashiqIds: ['ashiq-1'], havaIds: [], havaOfWeek: null },
+  sitemap: { urls: 10, builtAt: at },
+};
+
+export async function stub(page: Page) {
+  await page.route('**/api/v1/cms/**', async (route) => {
+    const p = new URL(route.request().url()).pathname.replace(/^.*\/cms\//, '');
+    const key = Object.keys(answers).find((k) => p === k || p.startsWith(`${k}/`) || p.startsWith(`${k}?`));
+    await route.fulfill({ json: key ? answers[key] : {} });
+  });
+}
+export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar'];
