@@ -12,6 +12,7 @@ import { Choices, Menu, type Choice } from './Menu';
 import { FLOW, KINDS, canEdit, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { publicPath } from './seoPaths';
+import { ImportDialog } from './ImportDialog';
 import { BulkBar } from './BulkBar';
 import { ViewsMenu } from './ViewsMenu';
 import type { Failure } from './useBulk';
@@ -37,6 +38,7 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const f = readFilter(params);
+  const [importing, setImporting] = useState(false);
   const [more, setMore] = useState(false);
   // Typed text goes to the address after a pause. When the address changes
   // by itself (Back, a reset), the box follows it.
@@ -116,9 +118,23 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
           <p>{list.isSuccess ? t('cms.list.count').replace('{n}', num(shown)) : '\u00a0'}</p>
           <h1 className="cms-title">{t('cms.nav.material')}</h1>
         </div>
+        <div className="cms-head-actions">
+        <Menu label={`⬇ ${t('cms.csv.title')}`}>
+          <Choices
+            options={[
+              { value: 'export', label: t('cms.csv.export').replace('{n}', num(shown)) },
+              { value: 'import', label: t('cms.csv.import') },
+            ]}
+            onChoose={(v) => {
+              if (v === 'import') setImporting(true);
+              else window.location.assign(`/api/v1/cms/export${query && `?${query}`}`);
+            }}
+          />
+        </Menu>
         <Menu label={t('cms.newItem')} primary>
           <Choices options={KINDS.filter((k) => canEdit(user.role, k)).map((k) => ({ value: k, label: lbl(`cms.kind.${k}`, k) }))} value="" onChoose={(k) => void navigate(`${paths.cms()}/yeni/${k}`)} />
         </Menu>
+        </div>
       </div>
       {tabs}
       <div className="cms-pills" role="group" aria-label={t('cms.filter.kind')}>
@@ -265,6 +281,7 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
         </div>
       )}
       {list.isSuccess && items.length === 0 && <Nothing filtered={isFiltered(f)} />}
+      {importing && <ImportDialog user={user} kind={f.kind} onClose={() => { setImporting(false); }} />}
       {isFetchingNextPage && <p role="status" className="muted">{t('page.loading')}</p>}
     </>
   );

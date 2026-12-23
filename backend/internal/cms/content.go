@@ -61,6 +61,8 @@ type Content interface {
 	// writes the item with its derived index; create fails on a taken id or
 	// slug with ErrConflict.
 	Save(ctx context.Context, doc ItemDoc, create bool) error
+	// Check is Save that writes nothing: the same errors.
+	Check(ctx context.Context, doc ItemDoc, create bool) error
 	SetWorkflow(ctx context.Context, kind domain.Kind, id string, wf domain.Workflow, at time.Time) error
 	Delete(ctx context.Context, kind domain.Kind, id string) error
 	// SetRelations replaces the relations that start at from.
@@ -166,55 +168,53 @@ func (s *Service) Save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	return s.save(ctx, p, doc, create, "")
 }
 
-// save is Save; action names the audit and version entry ("" = created or
-// updated).
-func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create bool, action string) (ItemDoc, error) {
+// prepare checks a document and completes it as it will be stored; it also
+// returns the item as it is now. Nothing is written.
+func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create bool) (ready, old ItemDoc, slug string, err error) {
 	if err := s.contentOK(); err != nil {
-		return ItemDoc{}, err
+		return ItemDoc{}, ItemDoc{}, "", err
 	}
 	if !slices.Contains(EditableKinds, doc.Kind) {
-		return ItemDoc{}, ErrNotFound
+		return ItemDoc{}, ItemDoc{}, "", ErrNotFound
 	}
 	if !CanEditKind(p.Role, doc.Kind) {
-		return ItemDoc{}, ErrForbidden
+		return ItemDoc{}, ItemDoc{}, "", ErrForbidden
 	}
 	if err := validateEditorial(doc.Editorial); err != nil {
-		return ItemDoc{}, err
+		return ItemDoc{}, ItemDoc{}, "", err
 	}
 	if doc.SEO != nil {
 		if err := validateSEO(normSEO(*doc.SEO)); err != nil {
-			return ItemDoc{}, err
+			return ItemDoc{}, ItemDoc{}, "", err
 		}
 	}
 	var fields map[string]any
 	dec := json.NewDecoder(bytes.NewReader(doc.Fields))
 	dec.UseNumber()
 	if err := dec.Decode(&fields); err != nil || fields == nil {
-		return ItemDoc{}, ValidationError{"fields must be a JSON object"}
+		return ItemDoc{}, ItemDoc{}, "", ValidationError{"fields must be a JSON object"}
 	}
 	if err := checkURLFields(fields, ""); err != nil {
-		return ItemDoc{}, err
+		return ItemDoc{}, ItemDoc{}, "", err
 	}
 	if doc.Kind == domain.KindMedia {
 		if err := s.normYouTube(ctx, fields, doc.Editorial.Rights); err != nil {
-			return ItemDoc{}, err
+			return ItemDoc{}, ItemDoc{}, "", err
 		}
 	}
 	// Sources have no slug of their own; a new one takes its id from "slug".
-	slug, _ := fields["slug"].(string)
+	slug, _ = fields["slug"].(string)
 	if (create || doc.Kind != domain.KindSource) && (!slugRe.MatchString(slug) || len(slug) > 120) {
-		return ItemDoc{}, ValidationError{"slug: lowercase latin letters, digits and hyphens"}
+		return ItemDoc{}, ItemDoc{}, "", ValidationError{"slug: lowercase latin letters, digits and hyphens"}
 	}
 	now := s.now()
-	var old ItemDoc
 	if create {
 		doc.ID = string(doc.Kind) + "-" + slug
 		doc.Workflow = domain.WfDraft
 	} else {
-		var err error
 		old, err = s.load(ctx, doc.Kind, doc.ID)
 		if err != nil {
-			return ItemDoc{}, err
+			return ItemDoc{}, ItemDoc{}, "", err
 		}
 		doc.Workflow = old.Workflow
 		doc.Editorial.IsSample = old.Editorial.IsSample
@@ -222,9 +222,19 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 	fields["id"] = doc.ID
 	raw, err := json.Marshal(fields)
 	if err != nil {
-		return ItemDoc{}, err
+		return ItemDoc{}, ItemDoc{}, "", err
 	}
 	doc.Fields, doc.UpdatedAt = raw, now
+	return doc, old, slug, nil
+}
+
+// save is Save; action names the audit and version entry ("" = created or
+// updated).
+func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create bool, action string) (ItemDoc, error) {
+	doc, old, slug, err := s.prepare(ctx, p, doc, create)
+	if err != nil {
+		return ItemDoc{}, err
+	}
 	if err := s.content.Save(ctx, doc, create); err != nil {
 		return ItemDoc{}, err
 	}

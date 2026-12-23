@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 )
 
 // maxBodyBytes caps request bodies. Public reads have none; forms (later
@@ -124,7 +126,11 @@ func limitBody(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBodyBytes)
+		limit := int64(maxBodyBytes)
+		if r.URL.Path == apiPrefix+"/cms/import" {
+			limit = cms.MaxImportBytes
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }

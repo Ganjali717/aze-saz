@@ -1,9 +1,11 @@
 package httpapi
 
 import (
+	"bytes"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -41,6 +43,8 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
 	{Method: "POST", Pattern: "/cms/bulk", handler: (*api).cmsBulk},
+	{Method: "GET", Pattern: "/cms/export", handler: (*api).cmsExport},
+	{Method: "POST", Pattern: "/cms/import", handler: (*api).cmsImport},
 	{Method: "GET", Pattern: "/cms/views", handler: (*api).cmsViews},
 	{Method: "POST", Pattern: "/cms/views", handler: (*api).cmsAddView},
 	{Method: "DELETE", Pattern: "/cms/views/{id}", handler: (*api).cmsDeleteView},
@@ -341,6 +345,43 @@ func (a *api) cmsBulk(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// cmsExport: the list under the current filter as a CSV file; template=1
+// gives the header only. The file is built first, so a fault is still an
+// error answer and not half a file.
+func (a *api) cmsExport(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	var buf bytes.Buffer
+	if err := a.cms.ExportCSV(r.Context(), p, cms.ListParamsOf(q), q.Get("template") == "1", &buf); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
+	w.Header().Set("Content-Disposition", `attachment; filename="materiallar.csv"`)
+	_, _ = w.Write(buf.Bytes())
+}
+
+// cmsImport: a CSV file as the body. Without apply=1 it only reports.
+func (a *api) cmsImport(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	file, err := io.ReadAll(r.Body)
+	if err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			err = errTooLarge
+		}
+		a.bodyFail(w, r, err)
+		return
+	}
+	q := r.URL.Query()
+	from, _ := strconv.Atoi(q.Get("from"))
+	to, _ := strconv.Atoi(q.Get("to"))
+	rep, err := a.cms.ImportCSV(r.Context(), p, file, q.Get("apply") == "1", from, to)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, rep)
 }
 
 func (a *api) cmsViews(w http.ResponseWriter, r *http.Request, p cms.Principal) {

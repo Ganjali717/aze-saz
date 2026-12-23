@@ -228,7 +228,7 @@ Ctrl K и сообщения (на макете нарисовано тольк�
 
 Ещё: [1024](screens/cms-v2/c2-siyahi-1024.webp), [768](screens/cms-v2/c2-siyahi-768.webp), [меню фильтра](screens/cms-v2/c2-siyahi-filtr-390.webp).
 
-Выделение и массовые действия (на макете не нарисованы): [1440](screens/cms-v2/c2-secim-1440.webp), [теги](screens/cms-v2/c2-secim-etiket-1440.webp), [390](screens/cms-v2/c2-secim-390.webp). [Görünüşlər](screens/cms-v2/c2-gorunusler-1280.webp).
+Выделение и массовые действия (на макете не нарисованы): [1440](screens/cms-v2/c2-secim-1440.webp), [теги](screens/cms-v2/c2-secim-etiket-1440.webp), [390](screens/cms-v2/c2-secim-390.webp). [Görünüşlər](screens/cms-v2/c2-gorunusler-1280.webp). Импорт CSV: [1440](screens/cms-v2/c2-csv-1440.webp), [390](screens/cms-v2/c2-csv-390.webp).
 
 **YouTube (23.12).** Обложки теперь лежат у нас: до клика страница не обращается к YouTube. Для карточек, созданных раньше, один раз запустите на staging `api media research` в `media-worker`; до этого виден нейтральный постер.
 

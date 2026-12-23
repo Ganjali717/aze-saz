@@ -268,6 +268,8 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"POST /cms/items/{kind}/{id}/workflow":             "", // checked per transition below
 		"GET /cms/items":                                   cms.ActRead,
 		"POST /cms/bulk":                                   "", // per item: TestBulkRights
+		"GET /cms/export":                                  cms.ActRead,
+		"POST /cms/import":                                 "", // per row: TestImportCSV
 		"GET /cms/views":                                   cms.ActRead,
 		"POST /cms/views":                                  cms.ActRead,
 		"DELETE /cms/views/{id}":                           cms.ActRead,

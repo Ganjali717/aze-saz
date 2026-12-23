@@ -3,6 +3,7 @@ package postgres
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"strings"
@@ -101,6 +102,15 @@ func ExistingRefs(ctx context.Context, pool *pgxpool.Pool, refs []domain.Ref) (m
 }
 
 func load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured bool) (LoadStats, error) {
+	return loadTx(ctx, pool, d, featured, false)
+}
+
+// errDry rolls a checking load back.
+var errDry = errors.New("postgres: dry run")
+
+// loadTx writes d in one transaction. dry takes everything back at the end:
+// the database's own checks ran, nothing is stored.
+func loadTx(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured, dry bool) (LoadStats, error) {
 	var stats LoadStats
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
@@ -134,6 +144,9 @@ func load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured boo
 			}
 			stats.Relations++
 		}
+		if dry {
+			return errDry
+		}
 		if !featured {
 			return nil
 		}
@@ -143,6 +156,9 @@ func load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured boo
 		}
 		return q.UpsertFeatured(ctx, f)
 	})
+	if dry && errors.Is(err, errDry) {
+		err = nil
+	}
 	return stats, err
 }
 

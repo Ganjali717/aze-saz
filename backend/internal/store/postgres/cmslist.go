@@ -127,6 +127,7 @@ func (c *CMS) fill(ctx context.Context, items []cms.ItemSummary) error {
 		it := &items[i]
 		l := fields[domain.Ref{Kind: it.Kind, ID: it.ID}]
 		str := func(k string) string { v, _ := l.fields[k].(string); return v }
+		it.Fields, it.SourceIDs = l.fields, l.ed.SourceIDs
 		it.Title = cms.TitleOfFields(l.fields)
 		it.Filled, it.Missing = cms.Completeness(it.Kind, l.fields, it.Rights, len(l.ed.SourceIDs), slices.Contains(withFile, it.ID))
 		switch it.Kind {
