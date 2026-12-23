@@ -1,14 +1,18 @@
 import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { lazy, Suspense, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel, useLabel } from './msg';
 import { useMeta, type Option } from '../../api/meta';
 import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
-import { Flow } from './Flow';
+import { Checklist } from './Checklist';
+import { EditorHead } from './EditorHead';
+import { EnumField, Field } from './fields';
+import { lines } from './lines';
+import { useMediaQuery } from '../../lib/useMediaQuery';
 import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RICH_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
@@ -18,10 +22,14 @@ import { errorText } from './errors';
 import { useToast } from './toastContext';
 import type { RichNode } from '../../api/types';
 import { useDraft } from './useDraft';
-import { ClashPanel, SaveStatus } from './SaveState';
+import { ClashPanel } from './SaveState';
 import { useMove } from './useMove';
 
 const RichEditor = lazy(() => import('./rich/RichEditor'));
+const LivePreview = lazy(() => import('./LivePreview'));
+
+// The field that names an item: the big heading of the editor.
+const NAME_FIELDS = ['displayName', 'title', 'name', 'term'];
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -130,6 +138,10 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
     });
   };
 
+  const hasPage = !['source', 'glossary', 'notation'].includes(doc.kind);
+  const wide = useMediaQuery('(min-width: 1100px)');
+  const [chosen, setPreviewOn] = useState<boolean | null>(null);
+  const previewOn = hasPage && !create && (chosen ?? wide);
   const richField = RICH_FIELDS[doc.kind as Kind];
   const enumField = ENUM_FIELDS[doc.kind as Kind];
   const enumOptions: Option[] = enumField?.meta
@@ -138,64 +150,100 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
 
   // A value that came from the server is drawn in a new input.
   const at = (k: string) => `${k}:${String(state.epochs[`fields.${k}`] ?? 0)}`;
-  const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube' && k !== 'rich'), [doc.fields]);
+  const nameField = NAME_FIELDS.find((k) => k in doc.fields) ?? 'title';
+  const keys = Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && !['youtube', 'rich', nameField].includes(k));
+  // The text first, as on the page; short facts in two columns under it.
+  const text = keys.filter((k) => k === richField || LONG_FIELDS.has(k) || k === 'text');
+  const facts = keys.filter((k) => !text.includes(k));
+  const title = typeof fields[nameField] === 'string' ? fields[nameField] : '';
+
+  const input = (k: string) => (
+    <div key={at(k)} data-field={k}>
+      {k === enumField?.field ? (
+        <EnumField name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
+      ) : k === richField ? (
+        <Suspense key={at('rich')} fallback={<p role="status">{t('page.loading')}</p>}>
+          <RichEditor
+            label={fieldLabel(k)}
+            doc={(fields.rich as Record<string, RichNode> | undefined)?.[k]}
+            plain={typeof fields[k] === 'string' ? fields[k] : ''}
+            disabled={!editable}
+            onChange={(rich, plain) => { store.edit((d) => ({ ...d, fields: { ...d.fields, [k]: plain || null, rich: { [k]: rich } } })); }}
+          />
+        </Suspense>
+      ) : UNKNOWN_FIELDS[doc.kind as Kind]?.includes(k) ? (
+        <div className="cms-dated">
+          <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+          <label className="chk">
+            <input
+              type="checkbox"
+              aria-label={`${fieldLabel(k)}: ${t('cms.unknown')}`}
+              checked={ed.unknown?.includes(k) ?? false}
+              onChange={(e) => { setUnknown(k, e.target.checked); }}
+            />{' '}
+            {t('cms.unknown')}
+          </label>
+        </div>
+      ) : (
+        <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+      )}
+    </div>
+  );
+  const problem = failed || (state.error && !state.error.auto ? errorText(state.error.err, t) : '');
+  const mayDelete = (user.role === 'super_admin' || user.role === 'science_editor') && (doc.workflow === 'draft' || doc.workflow === 'archived');
 
   return (
-    <div className="cms-editor">
-      <p className="crumbs">
-        <Link to={`${paths.cms()}/material`}>{t('cms.nav.material')}</Link> / {lbl(`cms.kind.${doc.kind}`, doc.kind)}
-      </p>
-      <div className="cms-editor-head">
-        <h2>{create ? t('cms.newItem') : titleOf(fields, doc.id)}</h2>
-        {!create && editable && <SaveStatus state={state} published={doc.workflow === 'published'} />}
-        {!create && <Flow state={doc.workflow} />}
-      </div>
+    <form
+      className="cms-editor"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void run(save);
+      }}
+    >
+      <h1 className="sr-only">{create ? t('cms.newItem') : titleOf(fields, doc.id)}</h1>
+      <EditorHead
+        doc={doc}
+        title={titleOf(fields, doc.id)}
+        state={state}
+        create={create}
+        editable={editable}
+        busy={busy}
+        mayDelete={mayDelete}
+        previewOn={previewOn}
+        onPreview={hasPage && !create ? () => { setPreviewOn(!previewOn); } : undefined}
+        onMove={(to) => void move(to)}
+        onDelete={remove}
+      />
+      {problem && (
+        <p className="note pom" role="alert">
+          {problem}
+        </p>
+      )}
       {state.clash && <ClashPanel clash={state.clash} mine={state.draft} user={user} onSettle={(w) => void store.settle(w)} />}
       {!editable && <p className="note">{t('cms.readOnly')}</p>}
-      <div className="cg">
-        <form
-          className="form panel"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void run(save);
-          }}
-        >
+      <div className={previewOn ? 'cms-desk with-preview' : 'cms-desk'}>
+        <div className="cms-sheet-body form">
+          {!create && doc.readiness && <Checklist readiness={doc.readiness} />}
           <fieldset disabled={!editable}>
             <legend className="sr-only">{t('cms.fields')}</legend>
-            {keys.map((k) =>
-              k === enumField?.field ? (
-                <EnumField key={at(k)} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
-              ) : k === richField ? (
-                <Suspense key={`${at(k)}/${at('rich')}`} fallback={<p role="status">{t('page.loading')}</p>}>
-                  <RichEditor
-                    label={fieldLabel(k)}
-                    doc={(fields.rich as Record<string, RichNode> | undefined)?.[k]}
-                    plain={typeof fields[k] === 'string' ? fields[k] : ''}
-                    disabled={!editable}
-                    onChange={(doc, plain) => { store.edit((d) => ({ ...d, fields: { ...d.fields, [k]: plain || null, rich: { [k]: doc } } })); }}
-                  />
-                </Suspense>
-              ) : UNKNOWN_FIELDS[doc.kind as Kind]?.includes(k) ? (
-                <div className="cms-dated" key={at(k)}>
-                  <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
-                  <label className="chk">
-                    <input
-                      type="checkbox"
-                      aria-label={`${fieldLabel(k)}: ${t('cms.unknown')}`}
-                      checked={ed.unknown?.includes(k) ?? false}
-                      onChange={(e) => { setUnknown(k, e.target.checked); }}
-                    />{' '}
-                    {t('cms.unknown')}
-                  </label>
-                </div>
-              ) : (
-                <Field key={at(k)} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
-              ),
-            )}
+            <label className="cms-name" data-field={nameField} key={at(nameField)}>
+              <span>{fieldLabel(nameField)}</span>
+              <textarea
+                rows={1}
+                aria-label={fieldLabel(nameField)}
+                value={title}
+                placeholder={fieldLabel(nameField)}
+                onChange={(e) => { setField(nameField, e.target.value.replace(/\n/g, ' ')); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }}
+              />
+            </label>
+            {text.map(input)}
+            <div className="cms-facts">{facts.map(input)}</div>
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>
+          {!create && doc.kind === 'media' && <div data-field="file"><MediaFilePanel id={doc.id} user={user} /></div>}
           {!create && (
-            <fieldset disabled={!editable} className="cms-rels">
+            <fieldset disabled={!editable} className="cms-rels" data-field="ashiqId">
               <legend>{t('cms.relations')}</legend>
               {rels.map((r, i) => (
                 <div className="cms-rel" key={i}>
@@ -240,22 +288,9 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
               )}
             </fieldset>
           )}
-          {(failed || (state.error && !state.error.auto)) && (
-            <p className="note pom" role="alert">
-              {failed || errorText(state.error?.err, t)}
-            </p>
-          )}
-          {editable && (
-            <div className="cms-actions">
-              <button className="btn" disabled={busy}>
-                {create ? t('cms.create') : t('cms.save')}
-              </button>
-            </div>
-          )}
-        </form>
-        <aside>
-          <div className="panel form">
-            <h3>{t('cms.editorial')}</h3>
+          <details className="cms-more" open data-field="editorial">
+            <summary>{t('cms.editorial')}</summary>
+            <div className="form">
             <label>
               {t('cms.sourceStatus')}
               <select className="sel" value={ed.sourceStatus} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceStatus: e.target.value }); }}>
@@ -266,7 +301,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
                 ))}
               </select>
             </label>
-            <label>
+            <label data-field="rights">
               {t('cms.rights')}
               <select className="sel" value={ed.rights} disabled={!editable} onChange={(e) => { setEd({ ...ed, rights: e.target.value }); }}>
                 {(meta.data?.rights ?? []).map((o) => (
@@ -276,7 +311,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
                 ))}
               </select>
             </label>
-            <label>
+            <label data-field="sources">
               {t('cms.sourceIds')}
               <textarea rows={3} value={ed.sourceIds.join('\n')} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceIds: lines(e.target.value) }); }} />
             </label>
@@ -285,7 +320,8 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
               <textarea rows={8} value={ed.editorNote ?? ''} disabled={!editable} onChange={(e) => { setEd({ ...ed, editorNote: e.target.value || null }); }} />
             </label>
             {ed.isSample && <p className="note">{t('cms.sample')}</p>}
-          </div>
+            </div>
+          </details>
           <SeoPanel
             kind={doc.kind}
             slug={typeof fields.slug === 'string' ? fields.slug : ''}
@@ -296,26 +332,6 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
               store.edit((d) => ({ ...d, seo: v }));
             }}
           />
-          {!create && (
-            <div className="panel">
-              <h3>{t('cms.workflow')}</h3>
-              <div className="cms-moves">
-                {(doc.nextStates ?? []).map((to) => (
-                  <button key={to} type="button" className="btn light sm" disabled={busy || state.clash !== null} onClick={() => void move(to)}>
-                    → {t(`cms.wf.${to}`)}
-                  </button>
-                ))}
-                {(doc.nextStates ?? []).length === 0 && <p className="muted">{t('cms.noMoves')}</p>}
-              </div>
-              {(user.role === 'super_admin' || user.role === 'science_editor') &&
-                (doc.workflow === 'draft' || doc.workflow === 'archived') && (
-                <button type="button" className="btn light sm cms-danger" onClick={remove}>
-                  {t('cms.delete')}
-                </button>
-              )}
-            </div>
-          )}
-          {!create && doc.kind === 'media' && <MediaFilePanel id={doc.id} user={user} />}
           {!create && (
             <Versions
               kind={doc.kind}
@@ -332,106 +348,14 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             />
           )}
           {!create && <History kind={doc.kind} id={doc.id} user={user} />}
-        </aside>
+        </div>
+        {previewOn && (
+          <Suspense fallback={null}>
+            <LivePreview doc={doc} fields={fields} />
+          </Suspense>
+        )}
       </div>
-    </div>
-  );
-}
-
-function lines(s: string) {
-  return s
-    .split('\n')
-    .map((x) => x.trim())
-    .filter(Boolean);
-}
-
-function Field({ name, value, onChange }: { name: string; value: unknown; onChange: (v: unknown) => void }) {
-  const { t } = useI18n();
-  const label = useFieldLabel()(name);
-  if (typeof value === 'boolean') {
-    return (
-      <label className="chk">
-        <input type="checkbox" checked={value} onChange={(e) => { onChange(e.target.checked); }} /> {label}
-      </label>
-    );
-  }
-  if (typeof value === 'number' || (value === null && /(year|sec|order|num|lat|lon|map)/i.test(name))) {
-    return (
-      <label>
-        {label}
-        <input type="number" value={value === null ? '' : String(value)} onChange={(e) => { onChange(e.target.value === '' ? null : Number(e.target.value)); }} />
-      </label>
-    );
-  }
-  if (Array.isArray(value) && value.every((x) => typeof x === 'string')) {
-    return (
-      <label>
-        {label} <small className="muted">{t('cms.onePerLine')}</small>
-        <textarea rows={Math.min(8, Math.max(2, value.length + 1))} value={(value).join('\n')} onChange={(e) => { onChange(lines(e.target.value)); }} />
-      </label>
-    );
-  }
-  if (value !== null && typeof value === 'object') {
-    return <JSONField name={name} value={value} onChange={onChange} />;
-  }
-  const text = typeof value === 'string' ? value : '';
-  const long = LONG_FIELDS.has(name) || text.length > 90;
-  return (
-    <label>
-      {label}
-      {long ? (
-        <textarea rows={6} value={text} onChange={(e) => { onChange(e.target.value === '' && value === null ? null : e.target.value); }} />
-      ) : (
-        <input value={text} onChange={(e) => { onChange(e.target.value === '' && value === null ? null : e.target.value); }} />
-      )}
-    </label>
-  );
-}
-
-function EnumField({ name, value, options, onChange }: { name: string; value: unknown; options: Option[]; onChange: (v: string) => void }) {
-  const label = useFieldLabel()(name);
-  const v = typeof value === 'string' ? value : '';
-  return (
-    <label>
-      {label}
-      <select className="sel" required value={v} onChange={(e) => { onChange(e.target.value); }}>
-        {v === '' && <option value="">—</option>}
-        {/* The stored value stays visible until the lists are loaded. */}
-        {v !== '' && !options.some((o) => o.value === v) && <option value={v}>{v}</option>}
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function JSONField({ name, value, onChange }: { name: string; value: unknown; onChange: (v: unknown) => void }) {
-  const { t } = useI18n();
-  const label = useFieldLabel()(name);
-  const [text, setText] = useState(JSON.stringify(value, null, 2));
-  const [bad, setBad] = useState(false);
-  return (
-    <label>
-      {label} <small className="muted">JSON</small>
-      <textarea
-        rows={8}
-        className={bad ? 'err' : undefined}
-        value={text}
-        onChange={(e) => {
-          setText(e.target.value);
-          try {
-            onChange(JSON.parse(e.target.value));
-            setBad(false);
-          } catch {
-            setBad(true);
-          }
-        }}
-      />
-      {bad && <small className="muted">{t('cms.badJson')}</small>}
-    </label>
+    </form>
   );
 }
 

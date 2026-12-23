@@ -221,6 +221,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 	paths := map[string]string{
 		"/cms/items/{kind}/{id}":                      "/cms/items/ashiq/ashiq-x",
 		"/cms/items/{kind}":                           "/cms/items/ashiq",
+		"/cms/items/{kind}/{id}/preview":              "/cms/items/ashiq/ashiq-x/preview",
 		"/cms/items/{kind}/{id}/workflow":             "/cms/items/ashiq/ashiq-x/workflow",
 		"/cms/items/{kind}/{id}/relations":            "/cms/items/ashiq/ashiq-x/relations",
 		"/cms/users/{id}":                             "/cms/users/00000000-0000-4000-8000-000000000099",
@@ -278,6 +279,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"DELETE /cms/views/{id}":                           cms.ActRead,
 		"GET /cms/editors":                                 cms.ActRead,
 		"GET /cms/search":                                  cms.ActRead,
+		"GET /cms/items/{kind}/{id}/preview":               cms.ActRead,
 		"GET /cms/items/{kind}/{id}":                       cms.ActRead,
 		"GET /cms/featured":                                cms.ActRead,
 		"GET /cms/session":                                 "",

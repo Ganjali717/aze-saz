@@ -23,6 +23,10 @@ interface Doc {
   fields: Record<string, unknown>;
 }
 
+// The live preview draws the site's own page from the server's answer: each
+// kind once, seeded and full of relations.
+const NO_PAGE = ['source', 'glossary', 'notation'];
+
 test.describe.configure({ mode: 'serial' });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
@@ -35,7 +39,7 @@ for (const kind of KINDS) {
   test(`${kind}: create, save, reload`, async () => {
     const sel = SELECT[kind];
     const slug = `${RUN}-${kind}`;
-    const form = page.locator('.cms-editor form').first();
+    const form = page.locator('form.cms-editor');
     const field = (label: string) => form.getByLabel(label, { exact: true });
     const title = field(LABEL[titleField(kind)] ?? '');
 
@@ -100,13 +104,13 @@ test('Ctrl K finds the material without Azerbaijani letters', async () => {
   await expect(dialog.getByRole('option').first()).toContainText('Sınaq poem 2');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/cms\/material\/poem\//);
-  await expect(page.locator('.cms-editor h2').first()).toHaveText('Sınaq poem 2');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sınaq poem 2');
 });
 
 test('a stage and a deletion are taken back with «Geri al»', async () => {
   const toast = page.locator('.cms-toast').last().getByRole('paragraph');
   const undo = page.getByRole('button', { name: 'Geri al' }).last();
-  const move = page.locator('.cms-moves').getByRole('button', { name: '→ Redaktədə' });
+  const move = page.getByRole('button', { name: 'Redaktəyə götür →' });
   await move.click();
   await expect(toast).toHaveText('«Sınaq poem 2» Redaktədə mərhələsinə keçdi');
   await expect(move).toHaveCount(0);
@@ -116,7 +120,8 @@ test('a stage and a deletion are taken back with «Geri al»', async () => {
 
   const address = page.url();
   page.once('dialog', (d) => void d.accept());
-  await page.locator('.cms-danger').click();
+  await page.getByRole('button', { name: 'Daha çox' }).click();
+  await page.getByRole('menuitem', { name: 'Zibil qutusuna at' }).click();
   await expect(toast).toHaveText('«Sınaq poem 2» zibil qutusuna atıldı');
   await expect(page).toHaveURL(/\/cms\/material$/);
   await undo.click();
@@ -327,3 +332,24 @@ test('CSV: export, change a cell, import', async () => {
   await page.goto(`/cms/material/glossary/${id}`);
   await expect(page.locator('.cms-editor label', { hasText: 'Tərif' }).locator('textarea')).toHaveValue('CSV-dən gələn tərif');
 });
+
+for (const kind of KINDS.filter((k) => !NO_PAGE.includes(k))) {
+  test(`${kind}: live preview`, async () => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    const list = await page.request.get(`/api/v1/cms/items?kind=${kind}&limit=50`);
+    const { items } = (await list.json()) as { items: { id: string }[] };
+    expect(items.length).toBeGreaterThan(0);
+    const errors: string[] = [];
+    const onError = (e: Error) => { errors.push(e.message); };
+    page.on('pageerror', onError);
+    for (const { id } of [items[0], items.at(-1)].filter((x) => x !== undefined)) {
+      await page.goto(`/cms/material/${kind}/${id}`);
+      const name = await page.locator('form.cms-editor .cms-name textarea').inputValue();
+      // A text page is a part of its section: its title is the second level.
+      await expect(page.frameLocator('iframe').locator(kind === 'page' ? '.text-page h2' : 'h1').first()).toContainText(name.trim());
+      await expect(page.locator('.cms-preview [role=status]')).toHaveCount(0);
+    }
+    page.off('pageerror', onError);
+    expect(errors).toEqual([]);
+  });
+}

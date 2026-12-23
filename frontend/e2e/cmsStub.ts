@@ -18,6 +18,7 @@ const at = '2026-12-22T08:10:00Z';
 const answers: Record<string, unknown> = {
   session,
   'items/news/news-numune': newsDoc,
+  'items/news/news-numune/preview': { ...newsDoc.fields, ...newsDoc.editorial, id: 'news-numune', updatedAt: newsDoc.updatedAt, isDraft: true, prev: null, next: null, other: [] },
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
   items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
   'items/media/media-1': { ...newsDoc, kind: 'media', id: 'media-1', fields: { title: 'Nümunə foto' } },

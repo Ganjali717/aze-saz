@@ -1,6 +1,7 @@
-import { useEffect } from 'react';
+import { useContext, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { brand } from '../config/brand';
+import { HeadOff } from './headOff';
 
 export interface HeadOptions {
   // Page title without the brand; omitted on the home page.
@@ -48,7 +49,9 @@ export function absoluteUrl(path: string): string {
 export function useHead({ title, description, type = 'website', jsonLd, noindex = false }: HeadOptions): void {
   const { pathname } = useLocation();
   const json = jsonLd ? JSON.stringify(jsonLd) : null;
+  const off = useContext(HeadOff);
   useEffect(() => {
+    if (off) return;
     const fullTitle = title ? `${title} — ${brand.name}` : brand.name;
     const desc = description ?? brand.fullName;
     const url = absoluteUrl(pathname);
@@ -75,7 +78,7 @@ export function useHead({ title, description, type = 'website', jsonLd, noindex 
     } else {
       ld?.remove();
     }
-  }, [title, description, type, json, noindex, pathname]);
+  }, [title, description, type, json, noindex, pathname, off]);
 }
 
 // Short plain description from parts, skipping empty ones.

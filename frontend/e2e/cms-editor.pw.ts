@@ -121,3 +121,66 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     expect(errors).toEqual([]);
   });
 }
+
+// The site beside the editor: the real public page, drawn from what is
+// typed, in a frame as wide as a phone or a computer.
+test('the live preview follows the typing and leaves the page alone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  const errors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await stub(page);
+  // Saves for real: the answer is what was sent.
+  let rev = 1;
+  await page.route('**/api/v1/cms/items/news/news-numune', async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const sent = route.request().postDataJSON() as Partial<typeof newsDoc>;
+    return route.fulfill({ json: { ...newsDoc, ...sent, rev: ++rev } });
+  });
+  await page.goto('/cms/material/news/news-numune');
+  const title = await page.title();
+  const box = page.locator('.cms-preview');
+  const inBox = async () => ((await page.locator('iframe').boundingBox())?.width ?? 0) <= ((await box.boundingBox())?.width ?? 0);
+  const site = page.frameLocator('iframe');
+  await expect(site.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Nümunə xəbər');
+  await page.getByLabel('Başlıq', { exact: true }).fill('Yeni başlıq');
+  await expect(site.getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Yeni başlıq');
+  const text = page.getByRole('textbox', { name: 'Mətn', exact: true });
+  await text.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Control+b');
+  await page.keyboard.type(' qalın');
+  await expect(site.locator('.rich strong')).toHaveText('qalın');
+  expect(await site.locator('body').evaluate(() => window.innerWidth)).toBe(390);
+  expect(await inBox()).toBe(true);
+  await shot(page, 'c3-v2redaktor-1440');
+  await axe(page);
+  await page.getByRole('button', { name: 'Kompüter' }).click();
+  expect(await site.locator('body').evaluate(() => window.innerWidth)).toBe(1280);
+  expect(await inBox()).toBe(true);
+  await expect(site.locator('.rich strong')).toHaveText('qalın');
+  await shot(page, 'c3-v2redaktor-komputer-1440');
+  // Its title and meta tags stay out of the CMS.
+  expect(await page.title()).toBe(title);
+  await page.getByRole('button', { name: 'Önizləmə' }).click();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+for (const width of [1024, 768, 390]) {
+  test(`editor layout ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await stub(page);
+    await page.goto('/cms/material/news/news-numune');
+    await expect(page.getByRole('button', { name: 'Redaktəyə götür →' })).toBeVisible();
+    await expect(page.locator('iframe')).toHaveCount(0); // on demand here
+    // The checklist leads to the field.
+    await page.getByRole('region', { name: 'Dərc üçün siyahı' }).getByRole('button', { name: 'Tarix' }).click();
+    await expect(page.getByLabel('Tarix', { exact: true })).toBeFocused();
+    await page.evaluate(() => { window.scrollTo(0, 0); });
+    await shot(page, `c3-v2redaktor-${String(width)}`);
+    await page.getByRole('button', { name: 'Önizləmə' }).click();
+    await expect(page.frameLocator('iframe').getByRole('heading', { level: 1, includeHidden: true })).toHaveText('Nümunə xəbər');
+    await axe(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}

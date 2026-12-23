@@ -173,3 +173,46 @@ func TestRichTextRoundTrip(t *testing.T) {
 		t.Errorf("after CSV: %v %s", err, doc.Fields)
 	}
 }
+
+// The editor's preview gets a draft as its public page would show it; for
+// visitors the draft does not exist, and neither do drafts linked to it.
+func TestPreview(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "a@test.az", "$argon2id$x", []byte("x"), cms.RoleSuperAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cms.Principal{UserID: uid, Email: "a@test.az", Role: cms.RoleSuperAdmin}
+	ed := cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{}}
+	for kind, f := range map[domain.Kind]string{
+		domain.KindAshiq: `"displayName":"Aşıq D","role":"ustad"`, domain.KindHava: `"name":"D"`, domain.KindPoem: `"title":"D"`, domain.KindPublication: `"title":"D"`,
+		domain.KindMedia: `"title":"D","kind":"audio"`, domain.KindPlace: `"name":"D","level":"kend"`, domain.KindArchive: `"title":"D"`, domain.KindLesson: `"title":"D"`,
+		domain.KindNews: `"title":"D"`, domain.KindPage: `"title":"D","section":"haqqinda"`, domain.KindInstrument: `"name":"D"`,
+	} {
+		if _, err := svc.Save(ctx, p, cms.ItemDoc{Kind: kind, Editorial: ed, Fields: []byte(`{"slug":"pre-d",` + f + `}`)}, true); err != nil {
+			t.Fatalf("%s: %v", kind, err)
+		}
+		cat := service.NewCatalog(postgres.New(repo.Pool()))
+		v, err := cat.Preview(ctx, kind, "pre-d")
+		raw, _ := json.Marshal(v)
+		if err != nil || !strings.Contains(string(raw), `"slug":"pre-d"`) {
+			t.Errorf("%s: %v %s", kind, err, raw)
+		}
+	}
+	cat := service.NewCatalog(postgres.New(repo.Pool()))
+	if _, err := cat.Ashiq(ctx, "pre-d"); !errors.Is(err, service.ErrNotFound) {
+		t.Errorf("the draft is public: %v", err)
+	}
+	rels := []domain.Relation{{Type: domain.RelAuthorOf, To: domain.Ref{Kind: domain.KindPoem, ID: "poem-pre-d"}}}
+	if _, err := svc.SetRelations(ctx, p, domain.KindAshiq, "ashiq-pre-d", rels); err != nil {
+		t.Fatal(err)
+	}
+	v, err := cat.Preview(ctx, domain.KindAshiq, "pre-d")
+	if d, ok := v.(service.AshiqDetail); err != nil || !ok || d.Counts.Poems != 0 {
+		t.Errorf("a linked draft is counted: %v %+v", err, v)
+	}
+	if _, err := cat.Preview(ctx, domain.KindGlossary, "x"); !errors.Is(err, service.ErrNotFound) {
+		t.Errorf("a kind without a page: %v", err)
+	}
+}
