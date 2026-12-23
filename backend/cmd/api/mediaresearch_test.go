@@ -67,16 +67,17 @@ func TestImageMirror(t *testing.T) {
 	}
 	const base = "https://media.example/"
 	thumb := func(name string) media.CommonsImage {
-		return media.CommonsImage{ThumbURL: "https://thumb.wikimedia.org/" + name, MIME: "image/jpeg"}
+		return media.CommonsImage{ThumbURL: "https://thumb.wikimedia.org/" + name, MIME: "image/jpeg", License: "cc-by-4.0"}
 	}
 	commons := map[string]media.CommonsImage{
 		"broken.jpg": thumb("broken"), "notimage.jpg": thumb("notimage"), "nosave.jpg": thumb("nosave"), "good.jpg": thumb("good"),
-		"evil.jpg":  {ThumbURL: "https://example.org/x.png", MIME: "image/jpeg"},
-		"flag.svg":  {ThumbURL: "https://thumb.wikimedia.org/flag.svg.png", URL: "https://upload.wikimedia.org/flag.svg", MIME: "image/svg+xml"},
-		"plain.svg": {URL: "https://upload.wikimedia.org/plain.svg", MIME: "image/svg+xml"},
+		"stored.jpg": thumb("stored"), "fairuse.jpg": {ThumbURL: "https://upload.wikimedia.org/fairuse", MIME: "image/jpeg", License: "fair use"},
+		"evil.jpg":  {ThumbURL: "https://example.org/x.png", MIME: "image/jpeg", License: "pd"},
+		"flag.svg":  {ThumbURL: "https://thumb.wikimedia.org/flag.svg.png", URL: "https://upload.wikimedia.org/flag.svg", MIME: "image/svg+xml", License: "pd"},
+		"plain.svg": {URL: "https://upload.wikimedia.org/plain.svg", MIME: "image/svg+xml", License: "pd"},
 	}
 	var images []domain.Image
-	for _, id := range []string{"broken", "notimage", "nosave", "evil", "missing", "edited", "stored", "good"} {
+	for _, id := range []string{"broken", "notimage", "nosave", "evil", "missing", "edited", "stored", "good", "fairuse", "azwiki"} {
 		images = append(images, researchImage(id))
 	}
 	for _, id := range []string{"flag", "plain"} {
@@ -95,7 +96,7 @@ func TestImageMirror(t *testing.T) {
 	if err := st.Put(ctx, "public", storedKey, strings.NewReader("x"), 1, "image/webp"); err != nil {
 		t.Fatal(err)
 	}
-	saved := map[string]string{}
+	saved, hidden := map[string]string{}, map[string]bool{}
 	var fetched []string
 	healthy := false
 	m := &imageMirror{
@@ -103,6 +104,12 @@ func TestImageMirror(t *testing.T) {
 		editable: func(_ context.Context, im domain.Image) (bool, error) { return im.ID != "edited", nil },
 		lookup: func(_ context.Context, files []string) (map[string]media.CommonsImage, error) {
 			return commons, nil
+		},
+		lookupWiki: func(_ context.Context, files []string) (map[string]media.CommonsImage, error) {
+			if !reflect.DeepEqual(files, []string{"missing.jpg", "azwiki.jpg"}) {
+				t.Errorf("az.wikipedia asked for %v", files)
+			}
+			return map[string]media.CommonsImage{"azwiki.jpg": {URL: "https://upload.wikimedia.org/wikipedia/az/azwiki", MIME: "image/jpeg", License: "pd"}}, nil
 		},
 		fetch: func(_ context.Context, url, path string) error {
 			fetched = append(fetched, url)
@@ -123,21 +130,27 @@ func TestImageMirror(t *testing.T) {
 			if im.ID == "nosave" && !healthy {
 				return errors.New("database says no")
 			}
+			if hidden[im.ID] = im.Workflow == domain.WfArchived; hidden[im.ID] {
+				return nil
+			}
 			saved[im.ID] = im.URL
 			return nil
 		},
 	}
 	rep := m.run(ctx, images)
-	want := mirrorReport{Mirrored: 2, Already: 2, Failed: 4, Skipped: map[string]int{
-		skipMissing: 1, skipEditor: 1, skipNoRender: 1, skipNotOpen: 2, skipNotCommons: 1}}
+	want := mirrorReport{Mirrored: 3, Already: 2, Failed: 4, Skipped: map[string]int{
+		skipMissing: 1, skipNotFree: 1, skipEditor: 1, skipNoRender: 1, skipNotOpen: 2, skipNotCommons: 1}}
 	if !reflect.DeepEqual(rep, want) {
 		t.Fatalf("report %+v, want %+v", rep, want)
 	}
-	if got := rep.reasons(); got != "address_not_wikimedia=1, changed_by_editor=1, not_on_commons=1, not_open_or_no_licence=2, svg_without_png=1" {
+	if got := rep.reasons(); got != "address_not_wikimedia=1, changed_by_editor=1, not_found=1, not_free=1, not_open_or_no_licence=2, svg_without_png=1" {
 		t.Errorf("reasons %q", got)
 	}
-	if len(saved) != 3 || saved["good"] != base+researchImageKey(images[7].URL) || saved["stored"] != base+storedKey || saved["flag"] == "" {
+	if len(saved) != 4 || saved["azwiki"] == "" || saved["good"] != base+researchImageKey(images[7].URL) || saved["stored"] != base+storedKey || saved["flag"] == "" {
 		t.Errorf("saved %v", saved)
+	}
+	if !hidden["fairuse"] || !hidden["missing"] || !hidden["plain"] || hidden["good"] || hidden["broken"] {
+		t.Errorf("hidden %v", hidden)
 	}
 	for _, u := range fetched {
 		if strings.HasSuffix(u, ".svg") || !commonsHost(u) {
@@ -161,10 +174,19 @@ func TestImageMirror(t *testing.T) {
 		if u, ok := saved[images[i].ID]; ok {
 			images[i].URL = u
 		}
+		if hidden[images[i].ID] {
+			images[i].Workflow = domain.WfArchived
+		}
 	}
+	// The licence of "fairuse" was corrected: it is shown again.
+	commons["fairuse.jpg"] = thumb("fairuse")
+	m.lookupWiki = func(context.Context, []string) (map[string]media.CommonsImage, error) { return nil, nil }
 	rep = m.run(ctx, images)
+	if hidden["fairuse"] || saved["fairuse"] == "" || !hidden["missing"] {
+		t.Errorf("second run: hidden %v", hidden)
+	}
 	// "nosave" was copied before; now only its address is saved.
-	if rep.Mirrored != 2 || rep.Already != 5 || rep.Failed != 1 || len(fetched) != 2 {
+	if rep.Mirrored != 3 || rep.Already != 6 || rep.Failed != 1 || len(fetched) != 3 {
 		t.Fatalf("second run %+v, fetched %v", rep, fetched)
 	}
 }

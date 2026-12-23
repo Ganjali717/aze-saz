@@ -6,7 +6,7 @@
 ALTER TABLE images DROP CONSTRAINT IF EXISTS images_url_check;
 ALTER TABLE images ADD CONSTRAINT images_url_check CHECK (url ~ '^https?://[^\s/]+/\S+$');
 
--- NOT VALID: rows already pointing at the bucket stay, new ones are checked.
 -- +goose Down
+-- NOT VALID: rows already pointing at the bucket stay, new ones are checked.
 ALTER TABLE images DROP CONSTRAINT IF EXISTS images_url_check;
 ALTER TABLE images ADD CONSTRAINT images_url_check CHECK (url LIKE 'https://upload.wikimedia.org/%') NOT VALID;

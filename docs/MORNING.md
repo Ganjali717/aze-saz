@@ -195,7 +195,7 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 **Картинки research (23.12).** `api media research` берёт адреса из API Commons, SVG — в виде PNG, одна ошибка не останавливает прогон.
 - Запускать в `media-worker`: в контейнере `api` нет ffmpeg, команда об этом скажет.
-- 4 картинки зеркалить неоткуда: их нет на Commons, они только в az.wikipedia. Список — в DECISIONS.md, решение за EM.
+- Чего нет на Commons, берётся из az.wikipedia, если лицензия свободная. Несвободные и ненайденные картинки на сайте не показываются.
 
 **Следующее (EM 23.12):**
 - Тип «Musiqi əsəri» для `music-on-elesger-poems.json` (88 произведений):

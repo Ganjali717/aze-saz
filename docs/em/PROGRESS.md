@@ -309,6 +309,7 @@ CI-джоба `memory` (свежая база, после прогрева и о
 
 ## 23.12 — `api media research` через Commons API (ветка media/01-research-commons-api)
 - Адреса из API Commons, PNG-рендер вместо SVG, сводка mirrored / skipped (причина) / failed, понятная ошибка без ffmpeg.
+- Дополнение (ветка media/02-az-wikipedia): файлы только из az.wikipedia, проверка лицензии по extmetadata, несвободные и ненайденные скрыты, миграция 00013 (только https).
 - Миграция 00012 (адрес нашего бакета) и PG-тест, в том числе откат при уже зеркалированной картинке.
 - Новая CI-джоба `e2e-import` (`scripts/e2e-import.sh`): импорт манифеста в PostgreSQL → 11 карточек на /media и запись на /hava/goycegulu.
 - Дальше: п.2 очереди EM — YouTube, CSP и зеркало обложек.
