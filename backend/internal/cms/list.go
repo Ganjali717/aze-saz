@@ -25,13 +25,11 @@ type ItemSummary struct {
 	UpdatedAt    time.Time           `json:"updatedAt"`
 	Assignee     *Person             `json:"assignee"`
 	Tags         []string            `json:"tags"`
-	// Filled is how complete the item is, in percent; Missing names the
-	// empty fields (completeness.go).
-	Filled  int      `json:"filled"`
-	Missing []string `json:"missing"`
-	Detail  Detail   `json:"detail"`
+	Readiness
+	Detail Detail `json:"detail"`
 	// For the export only.
 	SourceIDs []string       `json:"-"`
+	Unknown   []string       `json:"-"`
 	Fields    map[string]any `json:"-"`
 }
 

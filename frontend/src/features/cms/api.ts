@@ -12,7 +12,15 @@ export interface Principal {
   csrfToken: string;
 }
 
-export interface ItemSummary {
+export interface Readiness {
+  /** Percent of the wanted fields, and the names of the empty ones: the
+   * required ones block publishing. */
+  filled: number;
+  missingRequired: string[];
+  missingRecommended: string[];
+}
+
+export interface ItemSummary extends Readiness {
   kind: string;
   id: string;
   slug: string;
@@ -24,9 +32,6 @@ export interface ItemSummary {
   updatedAt: string;
   assignee: Person | null;
   tags: string[];
-  /** Percent of the wanted fields, and the names of the empty ones. */
-  filled: number;
-  missing: string[];
   detail: { author?: string; genre?: string; level?: string; mediaKind?: string; durationSec?: number; youtube?: boolean };
 }
 
@@ -47,6 +52,8 @@ export interface Editorial {
   editorNote: string | null;
   sourceIds: string[];
   isSample: boolean;
+  /** Dates marked «naməlum»; absent when none. */
+  unknown?: string[];
 }
 
 export interface Relation {
@@ -68,6 +75,7 @@ export interface ItemDoc {
   fields: Record<string, unknown>;
   relations: Relation[];
   nextStates: Workflow[] | null;
+  readiness?: Readiness;
   seo?: Seo | null;
 }
 

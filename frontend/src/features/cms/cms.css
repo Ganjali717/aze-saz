@@ -1759,3 +1759,20 @@ a.cms-btn {
     font-size: 24px;
   }
 }
+
+/* A date with its «naməlum» mark beside it. */
+.cms-dated {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-16);
+  align-items: end;
+}
+
+.cms-dated > label:first-child {
+  flex: 1 1 12rem;
+}
+
+.cms-dated > .chk {
+  min-height: 44px;
+  align-items: center;
+}

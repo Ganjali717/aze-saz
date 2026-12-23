@@ -7,7 +7,7 @@ const session = { user: { id: 'u1', email: 'redaktor@example.az', role: 'super_a
 const item = (i: number) => ({
   kind: i % 2 ? 'hava' : 'ashiq', id: `numune-${String(i)}`, slug: `numune-${String(i)}`, title: `Nümunə ${String(i)}`,
   workflow: ['draft', 'in_review', 'published'][i % 3], sourceStatus: 'checking', rights: 'open', isSample: true, updatedAt: '2026-12-21T10:00:00Z',
-  assignee: null, tags: [], filled: 50, missing: [], detail: {},
+  assignee: null, tags: [], filled: 50, missingRequired: [], missingRecommended: [], detail: {},
 });
 const at = '2026-12-22T08:10:00Z';
 const answers: Record<string, unknown> = {

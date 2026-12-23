@@ -8,7 +8,7 @@ import (
 )
 
 func TestReadyToPublish(t *testing.T) {
-	ok := cms.ItemDoc{Kind: domain.KindAshiq, Editorial: cms.EditorialDoc{Rights: domain.RightsOpen, SourceIDs: []string{"s"}}}
+	ok := cms.ItemDoc{Kind: domain.KindAshiq, Fields: []byte(`{"displayName":"A","title":"A"}`), Editorial: cms.EditorialDoc{Rights: domain.RightsOpen, SourceIDs: []string{"s"}}}
 	if err := cms.ReadyToPublish(ok); err != nil {
 		t.Fatal(err)
 	}

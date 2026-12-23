@@ -420,9 +420,18 @@ func (c *CMS) Get(ctx context.Context, kind domain.Kind, id string) (cms.ItemDoc
 	if err != nil {
 		return cms.ItemDoc{}, err
 	}
+	hasFile := false
+	if kind == domain.KindMedia {
+		with, err := c.q.MediaWithFile(ctx, []string{id})
+		if err != nil {
+			return cms.ItemDoc{}, err
+		}
+		hasFile = len(with) > 0
+	}
 	return cms.ItemDoc{
 		Kind: kind, ID: id, Workflow: ed.Workflow, UpdatedAt: ed.UpdatedAt, Fields: raw,
-		Editorial: cms.EditorialDoc{SourceStatus: ed.SourceStatus, Rights: ed.Rights, EditorNote: ed.EditorNote, SourceIDs: nonNil(ed.SourceIDs), IsSample: ed.IsSample},
+		Editorial: cms.EditorialDoc{SourceStatus: ed.SourceStatus, Rights: ed.Rights, EditorNote: ed.EditorNote, SourceIDs: nonNil(ed.SourceIDs), IsSample: ed.IsSample, Unknown: ed.Unknown},
+		HasFile:   hasFile,
 		Relations: append(nonNil(from), to...),
 	}, nil
 }
@@ -442,7 +451,7 @@ func (c *CMS) save(ctx context.Context, doc cms.ItemDoc, create, dry bool) error
 		return cms.ErrNotFound
 	}
 	ed := domain.Editorial{Workflow: doc.Workflow, SourceStatus: doc.Editorial.SourceStatus, Rights: doc.Editorial.Rights,
-		SourceIDs: nonNil(doc.Editorial.SourceIDs), EditorNote: doc.Editorial.EditorNote, IsSample: doc.Editorial.IsSample, UpdatedAt: doc.UpdatedAt}
+		SourceIDs: nonNil(doc.Editorial.SourceIDs), EditorNote: doc.Editorial.EditorNote, IsSample: doc.Editorial.IsSample, Unknown: doc.Editorial.Unknown, UpdatedAt: doc.UpdatedAt}
 	d, err := k.decode(doc.Fields, ed)
 	if err != nil {
 		return err

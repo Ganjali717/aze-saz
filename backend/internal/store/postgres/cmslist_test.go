@@ -65,7 +65,7 @@ func TestCMSList(t *testing.T) {
 	if first.Items[0].ID != "poem-daglar" {
 		t.Errorf("the newest change is %s", first.Items[0].ID)
 	}
-	if d := first.Items[0]; d.Detail.Author != "Ələsgər" || d.Detail.Genre != "qosma" || d.Title != "Dağlar" || d.Filled != 66 {
+	if d := first.Items[0]; d.Detail.Author != "Ələsgər" || d.Detail.Genre != "qosma" || d.Title != "Dağlar" || d.Filled != 71 || fmt.Sprint(d.MissingRequired, d.MissingRecommended) != "[rights] [topic]" {
 		t.Errorf("row: %+v", d)
 	}
 	for _, byTitle := range []bool{false, true} {
@@ -246,5 +246,61 @@ func TestCSVOnPostgres(t *testing.T) {
 		if _, err := svc.Get(ctx, p, domain.KindAshiq, "ashiq-yeni"); apply != (err == nil) {
 			t.Errorf("apply=%v: the new ashiq: %v", apply, err)
 		}
+	}
+}
+
+// «Naməlum» is stored, counts as filled, goes away with a real value and
+// survives the CSV; an item without its required fields is not published.
+func TestUnknownDatesAndPublishGate(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "a@test.az", "$argon2id$x", []byte("x"), cms.RoleSuperAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := cms.Principal{UserID: uid, Email: "a@test.az", Role: cms.RoleSuperAdmin}
+	ed := cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{"src-1"}, Unknown: []string{"date"}}
+	doc, err := svc.Save(ctx, p, cms.ItemDoc{Kind: domain.KindNews, Editorial: ed, Fields: []byte(`{"slug":"x","title":"Xəbər","category":"","date":null,"lead":"","body":null}`)}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fmt.Sprint(doc.Editorial.Unknown, doc.Readiness.MissingRequired) != "[date] [body]" {
+		t.Fatalf("%v %+v", doc.Editorial.Unknown, doc.Readiness)
+	}
+	for _, to := range []domain.Workflow{domain.WfInEdit, domain.WfInReview, domain.WfApproved} {
+		if _, err := svc.Transition(ctx, p, doc.Kind, doc.ID, to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := svc.Transition(ctx, p, doc.Kind, doc.ID, domain.WfPublished); err == nil || err.Error() != "required before publishing: body" {
+		t.Fatalf("published without a text: %v", err)
+	}
+	doc.Fields = []byte(`{"slug":"x","title":"Xəbər","category":"","date":null,"lead":"","body":"Mətn"}`)
+	if _, err = svc.Save(ctx, p, doc, false); err != nil {
+		t.Fatal(err)
+	}
+	if doc, err = svc.Transition(ctx, p, doc.Kind, doc.ID, domain.WfPublished); err != nil {
+		t.Fatalf("complete item: %v", err)
+	}
+	var b bytes.Buffer
+	if err := svc.ExportCSV(ctx, p, cms.ListParams{Kind: domain.KindNews}, false, &b); err != nil || !strings.Contains(b.String(), ";naməlum;") {
+		t.Fatalf("export %v %q", err, b.String())
+	}
+	rep, err := svc.ImportCSV(ctx, p, b.Bytes(), false, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rep.Rows {
+		if r.Status != cms.RowSame {
+			t.Errorf("round trip changes %+v", r)
+		}
+	}
+	doc.Fields = []byte(`{"slug":"x","title":"Xəbər","category":"","date":"2026-12-23","lead":"","body":"Mətn"}`)
+	if doc, err = svc.Save(ctx, p, doc, false); err != nil || len(doc.Editorial.Unknown) != 0 {
+		t.Errorf("a real date keeps the mark: %v %v", doc.Editorial.Unknown, err)
+	}
+	doc.Editorial.Unknown = []string{"title"}
+	if _, err := svc.Save(ctx, p, doc, false); err == nil {
+		t.Error("a title may be marked unknown")
 	}
 }

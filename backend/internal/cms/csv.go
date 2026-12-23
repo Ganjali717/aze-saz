@@ -28,6 +28,8 @@ const (
 	// MaxImportBytes is the largest file.
 	MaxImportBytes = 5 << 20
 	listSep        = " | "
+	// unknownCell marks a date nobody knows (Editorial.Unknown).
+	unknownCell = "naməlum"
 )
 
 var kindTypes = map[domain.Kind]reflect.Type{
@@ -239,6 +241,9 @@ func exportCell(it ItemSummary, col string) string {
 		return cell(it.Slug)
 	case "title":
 		return cell(it.Title)
+	}
+	if slices.Contains(it.Unknown, col) {
+		return unknownCell
 	}
 	if col == "mediaKind" {
 		col = "kind"
@@ -500,6 +505,11 @@ func (s *Service) importRow(ctx context.Context, p Principal, header []string, g
 			}
 			return ValidationError{col + ": this type has no such field"}
 		}
+		if strings.EqualFold(c, unknownCell) && slices.Contains(UnknownFields[row.Kind], col) {
+			setPath(fields, own[at].path, nil)
+			doc.Editorial.Unknown = append(slices.Clone(doc.Editorial.Unknown), col)
+			continue
+		}
 		v, err := parseCell(own[at], c)
 		if err != nil {
 			return err
@@ -544,6 +554,9 @@ func (s *Service) importRow(ctx context.Context, p Principal, header []string, g
 		return err
 	}
 	doc.Fields = raw
+	if doc.Editorial.Unknown, err = normUnknown(row.Kind, fields, doc.Editorial.Unknown); err != nil {
+		return err
+	}
 	if row.Title = TitleOfFields(fields); row.Title == "" {
 		return ValidationError{"title is required"}
 	}

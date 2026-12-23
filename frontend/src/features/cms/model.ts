@@ -108,3 +108,12 @@ export const RELATION_TYPES = [
 
 export const ROLES: Role[] = ['super_admin', 'science_editor', 'content_editor', 'media_archivist'];
 export const SUBMISSION_STATUSES = ['yeni', 'baxilir', 'qebul', 'redd'];
+
+/** Dates that may be marked «naməlum» (cms.UnknownFields on the server). */
+export const UNKNOWN_FIELDS: Partial<Record<Kind, readonly string[]>> = {
+  ashiq: ['birthYear', 'deathYear'],
+  media: ['recordedAt'],
+  archive: ['date'],
+  news: ['date'],
+  publication: ['year'],
+};

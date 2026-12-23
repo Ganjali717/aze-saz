@@ -25,7 +25,8 @@ const item = (id: string, workflow: string) => ({
   assignee: null,
   tags: [],
   filled: 50,
-  missing: [],
+  missingRequired: [],
+  missingRecommended: [],
   detail: {},
 });
 
@@ -53,7 +54,7 @@ describe('CMS', () => {
 
   it('lists materials with counts, stage, assignee and completeness', async () => {
     const items = [
-      { ...item('a', 'in_review'), assignee: { id: 'u1', email: 'editor@test.az' }, filled: 70, missing: ['bio', 'sources'] },
+      { ...item('a', 'in_review'), assignee: { id: 'u1', email: 'editor@test.az' }, filled: 70, missingRequired: ['sources'], missingRecommended: ['bio'] },
       { ...item('b', 'draft'), assignee: { id: 'u2', email: 'nigar.memmedova@test.az' } },
     ];
     const calls = mockApi({
@@ -66,7 +67,7 @@ describe('CMS', () => {
     const rowA = (await screen.findByText('Aşıq a')).closest('tr') as HTMLElement;
     expect(within(rowA).getByText('Elmi yoxlamada').className).toBe('cms-status in_review');
     expect(within(rowA).getByText('Siz')).toBeTruthy();
-    expect(within(rowA).getByRole('img').getAttribute('aria-label')).toBe('70%. Çatmır: Tərcümeyi-hal, Mənbələr');
+    expect(within(rowA).getByRole('img').getAttribute('aria-label')).toBe('70%. Dərc üçün lazımdır: Mənbələr. Tövsiyə olunur: Tərcümeyi-hal');
     expect(within(screen.getByText('Aşıq b').closest('tr') as HTMLElement).getByText('Nigar M.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hamısı 1\u00a0278' }).getAttribute('aria-pressed')).toBe('true');
     expect(calls).toContain('/cms/items?limit=100&workflow=in_review');
