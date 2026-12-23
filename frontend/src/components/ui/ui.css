@@ -16,7 +16,7 @@
 .link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-6);
   font-size: 0.8125rem;
   font-weight: 800;
   color: var(--pom);
@@ -41,8 +41,8 @@
 .badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: var(--sp-6);
+  padding: var(--sp-5) var(--sp-10);
   border-radius: 999px;
   background: var(--parch2);
   color: var(--ink2);
@@ -90,7 +90,7 @@
 
 /* ---------- Sections and grids ---------- */
 .blk {
-  padding: 72px 0;
+  padding: var(--sp-72) 0;
 }
 .blk--tinted {
   background: var(--paper);
@@ -104,11 +104,11 @@
   display: flex;
   justify-content: space-between;
   align-items: end;
-  gap: 24px;
-  margin-bottom: 30px;
+  gap: var(--sp-24);
+  margin-bottom: var(--sp-30);
 }
 .sec-head h2 {
-  margin: 4px 0 0;
+  margin: var(--sp-4) 0 0;
 }
 .sec-head p {
   max-width: 460px;
@@ -120,7 +120,7 @@
 }
 .grid {
   display: grid;
-  gap: 20px;
+  gap: var(--sp-20);
 }
 .g2 {
   grid-template-columns: repeat(2, 1fr);
@@ -180,7 +180,7 @@
   right: 12px;
   bottom: 12px;
   z-index: 1;
-  padding: 3px 8px;
+  padding: var(--sp-3) var(--sp-8);
   border-radius: 6px;
   background: #000a;
   color: #fff;
@@ -211,14 +211,14 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 8px;
-  padding: 20px;
+  gap: var(--sp-8);
+  padding: var(--sp-20);
 }
 .card-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
+  gap: var(--sp-6) var(--sp-10);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -228,10 +228,10 @@
 }
 .card-meta li:nth-child(2)::before {
   content: '·';
-  margin-right: 10px;
+  margin-right: var(--sp-10);
 }
 .card-title {
-  margin: 2px 0 0;
+  margin: var(--sp-2) 0 0;
 }
 .card-title.size-h3 {
   font-size: 1.5rem;
@@ -265,8 +265,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--sp-8);
+  margin-top: var(--sp-6);
 }
 .skeleton {
   min-height: 330px;
@@ -281,8 +281,8 @@
 
 /* ---------- Notice ---------- */
 .notice {
-  margin-top: 24px;
-  padding: 14px 18px;
+  margin-top: var(--sp-24);
+  padding: var(--sp-14) var(--sp-18);
   border-radius: var(--r);
   background: #f3dcd7;
   color: var(--pom);
@@ -293,9 +293,9 @@
 .player {
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 14px 0 18px;
-  padding: 12px 14px;
+  gap: var(--sp-14);
+  margin: var(--sp-14) 0 var(--sp-18);
+  padding: var(--sp-12) var(--sp-14);
   border: 1px solid #ffffff22;
   border-radius: 16px;
   background: #00000033;
@@ -332,7 +332,7 @@
 }
 .pbar {
   height: 4px;
-  margin-top: 8px;
+  margin-top: var(--sp-8);
   border-radius: 4px;
   background: #ffffff26;
 }
@@ -356,10 +356,10 @@
   }
   .sec-head p,
   .sec-head .link {
-    margin-top: 8px;
+    margin-top: var(--sp-8);
   }
   .blk {
-    padding: 52px 0;
+    padding: var(--sp-52) 0;
   }
 }
 @media (max-width: 560px) {
@@ -386,7 +386,7 @@
     background: #ffffff14;
   }
   .link:hover {
-    gap: 10px;
+    gap: var(--sp-10);
   }
   .inline-link:hover {
     text-decoration: underline;
@@ -399,11 +399,11 @@
 }
 
 /* ---------- Empty and pending states (global: every page uses them) ---------- */
-/* Prototype v2: .empty{padding:50px;background:var(--paper);border:1px
+/* Prototype v2: .empty{padding:var(--sp-50);background:var(--paper);border:1px
    dashed var(--line);border-radius:16px} — the paper background was
    missing (D-005). */
 .empty {
-  padding: 50px 20px;
+  padding: var(--sp-50) var(--sp-20);
   border: 1px dashed var(--line);
   border-radius: var(--r);
   background: var(--paper);
@@ -412,7 +412,7 @@
 }
 /* Text the editors have not written yet: the same frame, less height. */
 .empty--pending {
-  padding: 28px 20px;
+  padding: var(--sp-28) var(--sp-20);
 }
 .empty > p {
   margin: 0;

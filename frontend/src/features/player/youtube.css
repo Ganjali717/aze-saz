@@ -1,6 +1,6 @@
 /* Lite YouTube player: fixed 16:9 box (no layout shift), site colours. */
 .yt {
-  margin: 0 0 24px;
+  margin: 0 0 var(--sp-24);
 }
 .yt-box {
   position: relative;
@@ -61,6 +61,6 @@
   }
 }
 .yt figcaption {
-  margin-top: 8px;
+  margin-top: var(--sp-8);
   font-size: 0.875rem;
 }

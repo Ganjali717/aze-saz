@@ -11,10 +11,10 @@
   position: relative;
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
-  gap: 40px;
+  gap: var(--sp-40);
   align-items: center;
-  padding-top: 78px;
-  padding-bottom: 92px;
+  padding-top: var(--sp-78);
+  padding-bottom: var(--sp-92);
 }
 .hero h1 {
   color: #fff;
@@ -33,8 +33,8 @@
 .feature .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 28px;
+  gap: var(--sp-12);
+  margin-top: var(--sp-28);
 }
 .hero-saz {
   position: relative;
@@ -98,19 +98,19 @@
 .gsearch {
   position: relative;
   z-index: 5;
-  margin-top: -38px;
+  margin-top: calc(-1 * var(--sp-38));
 }
 .hsearch--big {
   max-width: none;
   height: auto;
   margin: 0;
-  padding: 10px;
+  padding: var(--sp-10);
   border-radius: 20px;
   box-shadow:
     0 30px 60px -30px #3a2a1366,
     0 0 0 1px var(--line);
   border: 0;
-  gap: 10px;
+  gap: var(--sp-10);
 }
 .hsearch--big select {
   height: 48px;
@@ -125,13 +125,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  margin-top: 14px;
+  gap: var(--sp-8);
+  margin-top: var(--sp-14);
   font-size: 0.75rem;
   color: var(--muted);
 }
 .gsearch-quick a {
-  padding: 5px 11px;
+  padding: var(--sp-5) var(--sp-11);
   border: 1px dashed var(--line);
   border-radius: 999px;
   font-weight: 700;
@@ -146,7 +146,7 @@
 .quick {
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  gap: 14px;
+  gap: var(--sp-14);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -154,7 +154,7 @@
 .q {
   display: block;
   height: 100%;
-  padding: 20px 18px;
+  padding: var(--sp-20) var(--sp-18);
   border: 1px solid var(--line);
   border-radius: var(--r);
   background: var(--paper);
@@ -166,7 +166,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  margin-bottom: 14px;
+  margin-bottom: var(--sp-14);
   border-radius: 12px;
   background: var(--parch2);
   font-family: var(--serif);
@@ -194,13 +194,13 @@
   justify-content: flex-end;
   min-height: 420px;
   overflow: hidden;
-  padding: 34px;
+  padding: var(--sp-34);
   border-radius: 22px;
   color: #f4ecdc;
 }
 .feature--wide {
   min-height: auto;
-  padding: 44px;
+  padding: var(--sp-44);
 }
 .feature .bgglyph {
   position: absolute;
@@ -230,13 +230,13 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: var(--sp-10);
   font-size: 0.8125rem;
   font-weight: 700;
 }
 .home .feature.f2 {
   min-height: auto;
-  margin-bottom: 24px;
+  margin-bottom: var(--sp-24);
 }
 .home .feature.f2 .player {
   max-width: 560px;
@@ -269,8 +269,8 @@
     grid-template-columns: repeat(2, 1fr);
   }
   .hero-in {
-    padding-top: 44px;
-    padding-bottom: 80px;
+    padding-top: var(--sp-44);
+    padding-bottom: var(--sp-80);
   }
   .hsearch--big {
     flex-wrap: wrap;
@@ -285,7 +285,7 @@
   }
   .feature,
   .feature--wide {
-    padding: 26px;
+    padding: var(--sp-26);
   }
   .feature .bgglyph {
     font-size: 12.5rem;
@@ -304,19 +304,19 @@
 .anat {
   display: grid;
   grid-template-columns: 1fr 420px 1fr;
-  gap: 30px;
+  gap: var(--sp-30);
   align-items: center;
 }
 .parts {
   display: grid;
-  gap: 8px;
+  gap: var(--sp-8);
 }
 .part {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--sp-12);
   width: 100%;
-  padding: 12px 14px;
+  padding: var(--sp-12) var(--sp-14);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--paper);
@@ -383,13 +383,13 @@
 }
 .part-info {
   min-height: 280px;
-  padding: 28px;
+  padding: var(--sp-28);
   border-radius: 18px;
   background: var(--night);
   color: #efe6d4;
 }
 .part-info h3 {
-  margin-top: 8px;
+  margin-top: var(--sp-8);
   font-size: 2.25rem;
   color: #fff;
 }
@@ -399,15 +399,15 @@
 .part-info .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 18px;
+  gap: var(--sp-10);
+  margin-top: var(--sp-18);
 }
 .part-note {
-  margin: 18px 0 0;
+  margin: var(--sp-18) 0 0;
   font-size: 0.7188rem;
 }
 .btn.sm {
-  padding: 8px 14px;
+  padding: var(--sp-8) var(--sp-14);
   font-size: 0.75rem;
 }
 @media (max-width: 960px) {
