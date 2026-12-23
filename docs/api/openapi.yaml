@@ -1022,7 +1022,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
+              $ref: '#/components/schemas/CmsItemSave'
       responses:
         '201':
           description: OK
@@ -1091,7 +1091,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
+              $ref: '#/components/schemas/CmsItemSave'
       responses:
         '200':
           description: OK
@@ -2027,6 +2027,30 @@ components:
           schema: &id005
             type: integer
   schemas:
+    CmsItemSave:
+      type: object
+      additionalProperties: false
+      required: [editorial, fields]
+      properties:
+        editorial:
+          type: object
+          description: sourceStatus, rights, editorNote, sourceIds, isSample.
+        fields:
+          type: object
+          description: The typed fields of the item's kind.
+        seo:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: >-
+            Overrides of the page's title, description, Open Graph image and
+            noindex. Absent or null keeps the stored ones; an object replaces
+            them, empty fields fall back to the generated values.
+          properties:
+            title: {type: string, nullable: true, maxLength: 120}
+            description: {type: string, nullable: true, maxLength: 300}
+            ogImage: {type: string, nullable: true, maxLength: 500}
+            noindex: {type: boolean}
     ArchiveDetail:
       allOf:
       - $ref: '#/components/schemas/ArchiveItem'

@@ -17,8 +17,12 @@ import (
 // tool and how to reach its owner.
 const WikimediaUserAgent = "GoycePortal/1.0 (Göyçə Aşıq Məktəbi heritage portal; +https://github.com/Ganjali717/aze-saz)"
 
-// commonsAPI is the only address the server asks about Commons files.
-const commonsAPI = "https://commons.wikimedia.org/w/api.php"
+// The only addresses the server asks about Wikimedia files: Commons and, for
+// files that were never moved there, the Azerbaijani Wikipedia (EM 23.12).
+const (
+	commonsAPI     = "https://commons.wikimedia.org/w/api.php"
+	azWikipediaAPI = "https://az.wikipedia.org/w/api.php"
+)
 
 const (
 	commonsBatch = 50   // titles in one API request (the API limit)
@@ -33,6 +37,21 @@ type CommonsImage struct {
 	URL      string // the original
 	ThumbURL string // at most 1920 px wide; for SVG a PNG rendering
 	MIME     string // of the original
+	License  string // machine name (cc-by-sa-4.0, pd, …) or the short name
+	NonFree  bool   // fair use and the like, as the wiki marks it
+}
+
+// Free reports whether the file page names a free licence: public domain,
+// CC0, CC BY or CC BY-SA. Anything else, NC, ND and a missing licence
+// included, is not free. (extmetadata "Copyrighted" is "True" even for PD
+// files of az.wikipedia, so it is not used.)
+func (c CommonsImage) Free() bool {
+	l := strings.ReplaceAll(strings.ToLower(strings.TrimSpace(c.License)), " ", "-")
+	if c.NonFree || strings.Contains(l, "-nc") || strings.Contains(l, "-nd") {
+		return false
+	}
+	return l == "pd" || l == "pdm" || strings.HasPrefix(l, "pd-") || strings.HasPrefix(l, "public-domain") ||
+		strings.HasPrefix(l, "cc0") || l == "cc-zero" || l == "cc-by" || strings.HasPrefix(l, "cc-by-")
 }
 
 // Source is the address to download: the rendering when there is one. An
@@ -55,15 +74,21 @@ func (c CommonsImage) Source() (string, error) {
 // redirects, at most 4 MB of answer.
 type Commons struct {
 	Client *http.Client
+	api    string
 	// Base is for tests only (an httptest server); empty in production.
 	Base string
 	// RetryWait replaces the wait after 429/503 in tests; 0 in production.
 	RetryWait time.Duration
 }
 
-// NewCommons returns the production client.
-func NewCommons() *Commons {
-	return &Commons{Client: &http.Client{
+// NewCommons returns the production client of Wikimedia Commons.
+func NewCommons() *Commons { return newCommons(commonsAPI) }
+
+// NewAzWikipedia asks az.wikipedia.org, for files Commons does not have.
+func NewAzWikipedia() *Commons { return newCommons(azWikipediaAPI) }
+
+func newCommons(api string) *Commons {
+	return &Commons{api: api, Client: &http.Client{
 		Timeout: 30 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return errors.New("commons: redirects are not followed")
@@ -92,13 +117,13 @@ func (c *Commons) Images(ctx context.Context, files []string) (map[string]Common
 		}
 		titles[i] = commonsTitle(f)
 	}
-	base := commonsAPI
+	base := c.api
 	if c.Base != "" {
 		base = c.Base
 	}
 	body, err := c.get(ctx, base+"?"+url.Values{
 		"action": {"query"}, "format": {"json"}, "formatversion": {"2"},
-		"prop": {"imageinfo"}, "iiprop": {"url|mime"}, "iiurlwidth": {strconv.Itoa(commonsWidth)},
+		"prop": {"imageinfo"}, "iiprop": {"url|mime|extmetadata"}, "iiextmetadatafilter": {"License|LicenseShortName|NonFree"}, "iiurlwidth": {strconv.Itoa(commonsWidth)},
 		"titles": {strings.Join(titles, "|")},
 	}.Encode())
 	if err != nil {
@@ -119,6 +144,8 @@ func (c *Commons) Images(ctx context.Context, files []string) (map[string]Common
 					URL      string `json:"url"`
 					ThumbURL string `json:"thumburl"`
 					MIME     string `json:"mime"`
+					// An object, or [] when the page has none of the fields.
+					Ext json.RawMessage `json:"extmetadata"`
 				} `json:"imageinfo"`
 			} `json:"pages"`
 		} `json:"query"`
@@ -140,7 +167,7 @@ func (c *Commons) Images(ctx context.Context, files []string) (map[string]Common
 	for _, p := range v.Query.Pages {
 		if len(p.ImageInfo) > 0 {
 			i := p.ImageInfo[0]
-			found[p.Title] = CommonsImage{URL: i.URL, ThumbURL: i.ThumbURL, MIME: i.MIME}
+			found[p.Title] = CommonsImage{URL: i.URL, ThumbURL: i.ThumbURL, MIME: i.MIME}.withLicense(i.Ext)
 		}
 	}
 	out := map[string]CommonsImage{}
@@ -154,6 +181,29 @@ func (c *Commons) Images(ctx context.Context, files []string) (map[string]Common
 		}
 	}
 	return out, nil
+}
+
+// withLicense reads the licence fields of extmetadata; when they cannot be
+// read the licence stays empty, which is not free.
+func (c CommonsImage) withLicense(raw json.RawMessage) CommonsImage {
+	var ext map[string]struct {
+		Value any `json:"value"`
+	}
+	if json.Unmarshal(raw, &ext) != nil {
+		return c
+	}
+	text := func(k string) string {
+		if v := ext[k].Value; v != nil {
+			return strings.TrimSpace(fmt.Sprint(v))
+		}
+		return ""
+	}
+	if c.License = text("License"); c.License == "" {
+		c.License = text("LicenseShortName")
+	}
+	nf := strings.ToLower(text("NonFree"))
+	c.NonFree = nf != "" && nf != "false" && nf != "0"
+	return c
 }
 
 // get waits as told after 429/503 (at most 30 s) and tries three times.

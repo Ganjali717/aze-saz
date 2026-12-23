@@ -15,5 +15,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "playwright.import.config.ts", "vite/**/*.ts", "e2e/**/*.ts", "e2e-import/**/*.ts", "src/config/brand.ts"]
+  "include": ["vite.config.ts", "vitest.config.ts", "playwright.config.ts", "playwright.import.config.ts", "playwright.cms.config.ts", "vite/**/*.ts", "e2e/**/*.ts", "e2e-import/**/*.ts", "e2e-cms/**/*.ts", "src/config/brand.ts"]
 }
