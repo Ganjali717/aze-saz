@@ -102,7 +102,7 @@ func ExistingRefs(ctx context.Context, pool *pgxpool.Pool, refs []domain.Ref) (m
 }
 
 func load(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured bool) (LoadStats, error) {
-	return loadTx(ctx, pool, d, featured, false)
+	return loadTx(ctx, pool, d, featured, false, nil)
 }
 
 // errDry rolls a checking load back.
@@ -110,10 +110,15 @@ var errDry = errors.New("postgres: dry run")
 
 // loadTx writes d in one transaction. dry takes everything back at the end:
 // the database's own checks ran, nothing is stored.
-func loadTx(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured, dry bool) (LoadStats, error) {
+func loadTx(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured, dry bool, first func(*db.Queries) error) (LoadStats, error) {
 	var stats LoadStats
 	err := pgx.BeginFunc(ctx, pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
+		if first != nil {
+			if err := first(q); err != nil {
+				return err
+			}
+		}
 		for _, t := range d.Taxonomies {
 			if err := q.UpsertTaxonomy(ctx, db.UpsertTaxonomyParams{
 				Kind: string(t.Kind), Slug: t.Slug, LabelAz: t.Label.AZ, LabelEn: t.Label.EN, LabelRu: t.Label.RU,

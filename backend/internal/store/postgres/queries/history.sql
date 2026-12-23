@@ -6,6 +6,12 @@ SELECT @kind, @id, coalesce(max(n), 0) + 1, @action, @actor_email, @saved_at, @d
 FROM item_versions WHERE kind = @kind AND id = @id
 RETURNING n;
 
+-- name: AmendVersion :execrows
+-- An autosave continues the version of the autosave before it.
+UPDATE item_versions v SET doc = @doc
+WHERE v.kind = @kind AND v.id = @id AND v.action = @action AND v.actor_email = @actor_email AND v.saved_at > @since
+  AND v.n = (SELECT max(m.n) FROM item_versions m WHERE m.kind = @kind AND m.id = @id);
+
 -- name: ListVersions :many
 SELECT n, action, actor_email, saved_at FROM item_versions
 WHERE kind = @kind AND id = @id ORDER BY n DESC LIMIT 200;

@@ -25,6 +25,16 @@ func (c *CMS) AddVersion(ctx context.Context, doc cms.ItemDoc, action, actor str
 	return int(n), err
 }
 
+// AmendVersion implements cms.History.
+func (c *CMS) AmendVersion(ctx context.Context, doc cms.ItemDoc, action, actor string, since time.Time) (bool, error) {
+	raw, err := cms.EncodeDoc(doc)
+	if err != nil {
+		return false, err
+	}
+	n, err := c.q.AmendVersion(ctx, db.AmendVersionParams{Kind: string(doc.Kind), ID: doc.ID, Action: action, ActorEmail: actor, Since: since, Doc: raw})
+	return n > 0, err
+}
+
 func (c *CMS) Versions(ctx context.Context, kind domain.Kind, id string) ([]cms.Version, error) {
 	rows, err := c.q.ListVersions(ctx, db.ListVersionsParams{Kind: string(kind), ID: id})
 	if err != nil {

@@ -39,10 +39,10 @@ async function signIn(page: Page) {
 test.describe.configure({ mode: 'serial' });
 let page: Page;
 test.beforeAll(async ({ browser }) => {
-  page = await browser.newPage();
+  page = await (await browser.newContext()).newPage();
   await signIn(page);
 });
-test.afterAll(() => page.close());
+test.afterAll(() => page.context().close());
 
 for (const kind of KINDS) {
   test(`${kind}: create, save, reload`, async () => {
@@ -85,12 +85,10 @@ for (const kind of KINDS) {
     } else {
       await expect(seoTitle).toHaveCount(0);
     }
-    const relations = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith('/relations'));
     const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith(`/cms/items/${kind}/${doc.id}`));
     await page.getByRole('button', { name: 'Yadda saxla' }).click();
     const put = await saved;
     expect(put.status(), await put.text()).toBe(200);
-    expect((await relations).status()).toBe(200);
     await expect(page.locator('.cms-editor [role=alert]')).toHaveCount(0);
 
     await page.reload();
@@ -152,10 +150,8 @@ test('a date nobody knows is marked «naməlum» and a real one takes the mark a
   await page.goto(`/cms/material/news/news-${RUN}-news`);
   const mark = page.getByRole('checkbox', { name: 'Tarix: Naməlum' });
   const save = async () => {
-    const saved = page.waitForResponse((r) => r.request().method() === 'PUT' && r.url().endsWith('/relations'));
     await page.getByRole('button', { name: 'Yadda saxla' }).click();
-    expect((await saved).status()).toBe(200);
-    await expect(page.getByText('Saxlanılmamış dəyişikliklər var')).toHaveCount(0);
+    await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
     await page.reload();
   };
   await mark.check();
@@ -166,6 +162,59 @@ test('a date nobody knows is marked «naməlum» and a real one takes the mark a
   await save();
   await expect(mark).not.toBeChecked();
   await expect(page.getByLabel('Tarix', { exact: true })).toHaveValue('2026-12-23');
+});
+
+// C3: autosave and two editors, against the real server.
+test('autosave: typed text is there after a reload, without a button', async () => {
+  await page.goto(`/cms/material/news/news-${RUN}-news`);
+  const lead = page.getByRole('textbox', { name: 'Giriş mətni', exact: true });
+  await lead.fill('Avtomatik');
+  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await page.reload();
+  await expect(lead).toHaveValue('Avtomatik');
+  // Leaving at once saves too.
+  await lead.fill('Tələsik');
+  await page.getByRole('link', { name: 'Materiallar' }).first().click();
+  await expect(page).toHaveURL(/\/cms\/material$/);
+  await page.goto(`/cms/material/news/news-${RUN}-news`);
+  await expect(lead).toHaveValue('Tələsik');
+});
+
+test('two windows: another field is merged, the same field asks', async () => {
+  const other = await page.context().newPage();
+  const address = `/cms/material/news/news-${RUN}-news`;
+  const save = async (p: Page) => { await p.keyboard.press('Control+s'); };
+  const title = (p: Page) => p.getByLabel('Başlıq', { exact: true });
+  const lead = (p: Page) => p.getByRole('textbox', { name: 'Giriş mətni', exact: true });
+  await page.goto(address);
+  await other.goto(address);
+  await lead(other).fill('Digər pəncərədən');
+  await save(other);
+  await expect(other.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await title(page).fill('Birinci');
+  await save(page);
+  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(lead(page)).toHaveValue('Digər pəncərədən');
+  await expect(page.locator('.cms-clash')).toHaveCount(0);
+
+  await title(other).fill('İkinci');
+  await save(other);
+  const clash = other.locator('.cms-clash');
+  await expect(clash).toContainText('Siz də eyni sahələri dəyişmisiniz: Başlıq.');
+  await clash.getByRole('button', { name: 'Müqayisə et' }).click();
+  await expect(clash.locator('dd').first()).toContainText('Birinci');
+  await expect(clash.locator('dd').last()).toContainText('İkinci');
+  await page.reload();
+  await expect(title(page)).toHaveValue('Birinci'); // nothing overwritten yet
+  await clash.getByRole('button', { name: 'Üstünə yaz' }).click();
+  await expect(clash).toHaveCount(0);
+  await expect(other.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await page.reload();
+  await expect(title(page)).toHaveValue('İkinci');
+  await other.close();
+  await title(page).fill('Sınaq news 2'); // the tests below look for it
+  await save(page);
+  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
 });
 
 // C2: the list against the real server.

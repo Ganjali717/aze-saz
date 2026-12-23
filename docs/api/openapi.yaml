@@ -2299,6 +2299,19 @@ components:
         fields:
           type: object
           description: The typed fields of the item's kind.
+        rev:
+          type: integer
+          description: >-
+            The item's rev this save starts from, required for PUT. A save
+            over a newer state answers 409 with the code "stale".
+        relations:
+          type: array
+          nullable: true
+          description: Replaces the relations starting at the item. Absent or null keeps them.
+          items: {type: object}
+        auto:
+          type: boolean
+          description: Autosave. Refused for a published item.
         seo:
           type: object
           nullable: true

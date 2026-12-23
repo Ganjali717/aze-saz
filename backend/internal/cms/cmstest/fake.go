@@ -289,6 +289,7 @@ func key(k domain.Kind, id string) string { return string(k) + "/" + id }
 func (r *Repo) PutItem(doc cms.ItemDoc) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	doc.Rev = max(doc.Rev, 1)
 	r.items[key(doc.Kind, doc.ID)] = doc
 }
 
@@ -393,6 +394,11 @@ func (r *Repo) Save(_ context.Context, doc cms.ItemDoc, create bool) error {
 	if _, ok := r.items[key(doc.Kind, doc.ID)]; ok && create {
 		return cms.ErrConflict
 	}
+	cur := r.items[key(doc.Kind, doc.ID)].Rev
+	if !create && doc.Rev > 0 && doc.Rev != cur {
+		return cms.ErrStale
+	}
+	doc.Rev = cur + 1
 	r.items[key(doc.Kind, doc.ID)] = doc
 	return nil
 }
@@ -405,6 +411,7 @@ func (r *Repo) SetWorkflow(_ context.Context, k domain.Kind, id string, wf domai
 		return cms.ErrNotFound
 	}
 	d.Workflow = wf
+	d.Rev++
 	r.items[key(k, id)] = d
 	return nil
 }
@@ -436,6 +443,10 @@ func (r *Repo) SetRelations(_ context.Context, from domain.Ref, rels []domain.Re
 		}
 	}
 	r.rels = append(keep, rels...)
+	if d, ok := r.items[key(from.Kind, from.ID)]; ok {
+		d.Rev++
+		r.items[key(from.Kind, from.ID)] = d
+	}
 	return nil
 }
 

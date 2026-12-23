@@ -128,6 +128,7 @@ type Item struct {
 	SortKey       string
 	SearchNorm    string
 	UnknownFields []string
+	Rev           int64
 }
 
 type ItemField struct {

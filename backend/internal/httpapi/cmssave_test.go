@@ -3,6 +3,8 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -14,18 +16,24 @@ import (
 func TestSaveBodyWithSEO(t *testing.T) {
 	e := newCMSEnv(t)
 	c, x := e.login(t, cms.RoleSuperAdmin)
+	var rev int64
+	last := ""
 	body := func(seo string) string {
 		return `{"editorial":{"sourceStatus":"checking","rights":"unknown","editorNote":null,"sourceIds":[],"isSample":false},
-			"fields":{"slug":"yeni","title":"Yeni"}` + seo + `}`
+			"fields":{"slug":"yeni","title":"Yeni"},"rev":` + strconv.FormatInt(rev, 10) + seo + `}`
 	}
 	send := func(method, path, seo string, want int) cms.ItemDoc {
 		t.Helper()
 		rec := e.do(method, path, body(seo), c, x)
+		last = rec.Body.String()
 		if rec.Code != want {
 			t.Fatalf("%s %s: %d %s", method, seo, rec.Code, rec.Body)
 		}
 		var d cms.ItemDoc
 		_ = json.Unmarshal(rec.Body.Bytes(), &d)
+		if d.Rev > 0 {
+			rev = d.Rev
+		}
 		return d
 	}
 	const list, item = "/api/v1/cms/items/news", "/api/v1/cms/items/news/news-yeni"
@@ -47,4 +55,14 @@ func TestSaveBodyWithSEO(t *testing.T) {
 	if d := send("PUT", item, `,"seo":{"title":null,"description":null,"ogImage":null,"noindex":false}`, http.StatusOK); d.SEO != nil {
 		t.Fatalf("seo not cleared: %+v", d.SEO)
 	}
+
+	// A save from an older state is refused with its own code; without a
+	// state it is not accepted at all.
+	rev--
+	send("PUT", item, "", http.StatusConflict)
+	if !strings.Contains(last, `"code":"stale"`) {
+		t.Errorf("answer %s", last)
+	}
+	rev = 0
+	send("PUT", item, "", http.StatusUnprocessableEntity)
 }

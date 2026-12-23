@@ -275,6 +275,7 @@ func TestUnknownDatesAndPublishGate(t *testing.T) {
 	if _, err := svc.Transition(ctx, p, doc.Kind, doc.ID, domain.WfPublished); err == nil || err.Error() != "required before publishing: body" {
 		t.Fatalf("published without a text: %v", err)
 	}
+	doc.Rev = 0
 	doc.Fields = []byte(`{"slug":"x","title":"Xəbər","category":"","date":null,"lead":"","body":"Mətn"}`)
 	if _, err = svc.Save(ctx, p, doc, false); err != nil {
 		t.Fatal(err)
@@ -295,6 +296,7 @@ func TestUnknownDatesAndPublishGate(t *testing.T) {
 			t.Errorf("round trip changes %+v", r)
 		}
 	}
+	doc.Rev = 0
 	doc.Fields = []byte(`{"slug":"x","title":"Xəbər","category":"","date":"2026-12-23","lead":"","body":"Mətn"}`)
 	if doc, err = svc.Save(ctx, p, doc, false); err != nil || len(doc.Editorial.Unknown) != 0 {
 		t.Errorf("a real date keeps the mark: %v %v", doc.Editorial.Unknown, err)

@@ -15,7 +15,7 @@ import (
 func editorial(i db.Item) domain.Editorial {
 	return domain.Editorial{
 		Workflow: domain.Workflow(i.Workflow), SourceStatus: domain.SourceStatus(i.SourceStatus),
-		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields,
+		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields, Rev: i.Rev,
 		IsSample: i.IsSample, UpdatedAt: i.UpdatedAt.UTC(), IsDraft: i.Workflow != string(domain.WfPublished),
 	}
 }

@@ -1,14 +1,13 @@
 import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel, useLabel } from './msg';
 import { useMeta, type Option } from '../../api/meta';
-import { cms, cmsKeys, type AuditEntry, type Editorial,
-  type Seo, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
+import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Flow } from './Flow';
 import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
@@ -17,6 +16,8 @@ import { YouTubeSource } from './YouTubeSource';
 import { when } from './hello';
 import { errorText } from './errors';
 import { useToast } from './toastContext';
+import { useDraft } from './useDraft';
+import { ClashPanel, SaveStatus } from './SaveState';
 import { useMove } from './useMove';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
@@ -25,8 +26,6 @@ import { useMove } from './useMove';
 export function ItemEditor({ user, create = false }: { user: Principal; create?: boolean }) {
   const { t } = useI18n();
   const { kind = '', id = '' } = useParams();
-  const qc = useQueryClient();
-  const navigate = useNavigate();
   const doc = useQuery({
     queryKey: create ? ['cms', 'template', kind] : cmsKeys.item(kind, id),
     queryFn: async (): Promise<ItemDoc> => {
@@ -43,105 +42,79 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
       };
     },
     staleTime: 0,
+    // Always the current state: a cached one could be minutes old.
+    gcTime: 0,
   });
   if (doc.isPending) return <p role="status">{t('page.loading')}</p>;
   if (doc.isError) return <p className="note pom" role="alert">{errorText(doc.error, t)}</p>;
-  return (
-    <Form
-      key={doc.data.id + doc.data.updatedAt}
-      doc={doc.data}
-      user={user}
-      create={create}
-      onSaved={async (saved) => {
-        await qc.invalidateQueries({ queryKey: ['cms'] });
-        if (create) void navigate(`${paths.cms()}/material/${saved.kind}/${encodeURIComponent(saved.id)}`, { replace: true });
-      }}
-    />
-  );
+  return <Form key={`${kind}/${id}`} doc={doc.data} user={user} create={create} />;
 }
 
-function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; create: boolean; onSaved: (d: ItemDoc) => Promise<void> }) {
+function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: boolean }) {
   const { t } = useI18n();
   const lbl = useLabel();
   const fieldLabel = useFieldLabel();
   const meta = useMeta();
-  const [fields, setFields] = useState<Record<string, unknown>>(doc.fields);
-  const [ed, setEd] = useState<Editorial>(doc.editorial);
-  const [seo, setSeo] = useState<Seo>(doc.seo ?? { title: null, description: null, ogImage: null, noindex: false });
-  const [rels, setRels] = useState<Relation[]>(doc.relations.filter((r) => r.from.kind === doc.kind && r.from.id === doc.id));
-  const [dirty, setDirty] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const editable = canEdit(user.role, doc.kind);
-  const incoming = doc.relations.filter((r) => !(r.from.kind === doc.kind && r.from.id === doc.id));
-
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
-    window.addEventListener('beforeunload', warn);
-    return () => { window.removeEventListener('beforeunload', warn); };
-  }, [dirty]);
-
-  const setField = (k: string, v: unknown) => {
-    setFields((f) => ({ ...f, [k]: v }));
-    // A real value takes the «naməlum» mark away.
-    if (v !== null && v !== '') setEd((e) => (e.unknown?.includes(k) ? { ...e, unknown: e.unknown.filter((x) => x !== k) } : e));
-    setDirty(true);
-  };
-  const setUnknown = (k: string, on: boolean) => {
-    if (on) setFields((f) => ({ ...f, [k]: null }));
-    setEd((e) => ({ ...e, unknown: [...(e.unknown ?? []).filter((x) => x !== k), ...(on ? [k] : [])] }));
-    setDirty(true);
-  };
-
-  // One request at a time (audit A-004): a double click sent two saves.
-  const busyRef = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<ItemDoc | undefined>, ok?: string) => {
-    if (busyRef.current) return;
-    busyRef.current = true;
-    setBusy(true);
-    setMsg(null);
-    try {
-      const saved = await fn();
-      setDirty(false);
-      if (ok) toast({ text: ok });
-      if (saved) await onSaved(saved);
-    } catch (e) {
-      setMsg({ ok: false, text: errorText(e, t) });
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
-
-  const save = () =>
-    run(async () => {
-      const body = { editorial: ed, fields, seo };
-      const saved = create
-        ? await cms<ItemDoc>('POST', `/cms/items/${doc.kind}`, body)
-        : await cms<ItemDoc>('PUT', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}`, body);
-      if (!create) {
-        await cms<ItemDoc>('PUT', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/relations`, {
-          relations: rels.map((r) => ({ ...r, from: { kind: doc.kind, id: doc.id } })),
-        });
-      }
-      return saved;
-    }, t('cms.saved'));
-
   const toast = useToast();
   const qc = useQueryClient();
   const navigate = useNavigate();
+  const editable = canEdit(user.role, doc.kind);
+  const { store, state, save } = useDraft(doc, user, create);
+  const { fields, editorial: ed, seo, relations: rels } = state.draft;
+  const { dirty } = state;
+  const incoming = doc.relations.filter((r) => !(r.from.kind === doc.kind && r.from.id === doc.id));
+
+  const setEd = (e: Editorial) => { store.edit((d) => ({ ...d, editorial: e })); };
+  const setRels = (r: Relation[]) => { store.edit((d) => ({ ...d, relations: r })); };
+  const setField = (k: string, v: unknown) => {
+    store.edit((d) => ({
+      ...d,
+      fields: { ...d.fields, [k]: v },
+      // A real value takes the «naməlum» mark away.
+      editorial: v !== null && v !== '' && d.editorial.unknown?.includes(k) ? { ...d.editorial, unknown: d.editorial.unknown.filter((x) => x !== k) } : d.editorial,
+    }));
+  };
+  const setUnknown = (k: string, on: boolean) => {
+    store.edit((d) => ({
+      ...d,
+      fields: on ? { ...d.fields, [k]: null } : d.fields,
+      editorial: { ...d.editorial, unknown: [...(d.editorial.unknown ?? []).filter((x) => x !== k), ...(on ? [k] : [])] },
+    }));
+  };
+
+  // One action at a time (audit A-004): a double click sent it twice.
+  const busyRef = useRef(false);
+  const [acting, setActing] = useState(false);
+  const [failed, setFailed] = useState('');
+  const busy = acting || (state.status === 'saving' && create);
+  const run = async (fn: () => Promise<unknown>) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setActing(true);
+    setFailed('');
+    try {
+      await fn();
+    } catch (e) {
+      setFailed(errorText(e, t));
+    } finally {
+      busyRef.current = false;
+      setActing(false);
+    }
+  };
+
   const moveItem = useMove();
   const move = (to: Workflow) =>
     run(async () => {
+      // The stage moves with what is on the screen, never without it.
+      if (!(await store.save())) return;
       toast(await moveItem(doc.kind, doc.id, titleOf(fields, doc.id), doc.workflow, to));
-      return undefined;
     });
 
   const remove = () => {
     if (!window.confirm(t('cms.confirmDelete'))) return;
     void run(async () => {
       await cms('DELETE', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}`);
+      store.drop();
       toast({
         text: t('cms.deletedItem').replace('{title}', titleOf(fields, doc.id)),
         undo: async () => {
@@ -151,7 +124,6 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
         },
       });
       void navigate(`${paths.cms()}/material`);
-      return undefined;
     });
   };
 
@@ -160,6 +132,8 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
     ? (meta.data?.[enumField.meta] ?? [])
     : (enumField?.values ?? []).map((v) => ({ value: v.value, label: lbl(v.key, v.value) }));
 
+  // A value that came from the server is drawn in a new input.
+  const at = (k: string) => `${k}:${String(state.epochs[`fields.${k}`] ?? 0)}`;
   const keys = useMemo(() => Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && k !== 'youtube'), [doc.fields]);
 
   return (
@@ -169,24 +143,26 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
       </p>
       <div className="cms-editor-head">
         <h2>{create ? t('cms.newItem') : titleOf(fields, doc.id)}</h2>
+        {!create && editable && <SaveStatus state={state} published={doc.workflow === 'published'} />}
         {!create && <Flow state={doc.workflow} />}
       </div>
+      {state.clash && <ClashPanel clash={state.clash} mine={state.draft} user={user} onSettle={(w) => void store.settle(w)} />}
       {!editable && <p className="note">{t('cms.readOnly')}</p>}
       <div className="cg">
         <form
           className="form panel"
           onSubmit={(e) => {
             e.preventDefault();
-            void save();
+            void run(save);
           }}
         >
           <fieldset disabled={!editable}>
             <legend className="sr-only">{t('cms.fields')}</legend>
             {keys.map((k) =>
               k === enumField?.field ? (
-                <EnumField key={k} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
+                <EnumField key={at(k)} name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
               ) : UNKNOWN_FIELDS[doc.kind as Kind]?.includes(k) ? (
-                <div className="cms-dated" key={k}>
+                <div className="cms-dated" key={at(k)}>
                   <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
                   <label className="chk">
                     <input
@@ -199,7 +175,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
                   </label>
                 </div>
               ) : (
-                <Field key={k} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+                <Field key={at(k)} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
               ),
             )}
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
@@ -209,16 +185,16 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               <legend>{t('cms.relations')}</legend>
               {rels.map((r, i) => (
                 <div className="cms-rel" key={i}>
-                  <select className="sel" aria-label={t('cms.rel.type')} value={r.type} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))); setDirty(true); }}>
+                  <select className="sel" aria-label={t('cms.rel.type')} value={r.type} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))); }}>
                     {RELATION_TYPES.map((rt) => (
                       <option key={rt} value={rt}>
                         {lbl(`cms.relt.${rt}`, rt)}
                       </option>
                     ))}
                   </select>
-                  <input aria-label={t('cms.rel.toKind')} value={r.to.kind} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, kind: e.target.value } } : x))); setDirty(true); }} />
-                  <input aria-label={t('cms.rel.toId')} value={r.to.id} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, id: e.target.value } } : x))); setDirty(true); }} />
-                  <button type="button" className="btn light sm" onClick={() => { setRels(rels.filter((_, j) => j !== i)); setDirty(true); }}>
+                  <input aria-label={t('cms.rel.toKind')} value={r.to.kind} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, kind: e.target.value } } : x))); }} />
+                  <input aria-label={t('cms.rel.toId')} value={r.to.id} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, id: e.target.value } } : x))); }} />
+                  <button type="button" className="btn light sm" onClick={() => { setRels(rels.filter((_, j) => j !== i)); }}>
                     {t('cms.remove')}
                   </button>
                 </div>
@@ -228,7 +204,6 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
                 className="btn light sm"
                 onClick={() => {
                   setRels([...rels, { id: '', type: RELATION_TYPES[0] ?? 'about', from: { kind: doc.kind, id: doc.id }, to: { kind: 'ashiq', id: '' }, sourceId: null, status: 'checking', note: null }]);
-                  setDirty(true);
                 }}
               >
                 {t('cms.addRelation')}
@@ -251,9 +226,9 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               )}
             </fieldset>
           )}
-          {msg && (
-            <p className={msg.ok ? 'note' : 'note pom'} role={msg.ok ? 'status' : 'alert'}>
-              {msg.text}
+          {(failed || (state.error && !state.error.auto)) && (
+            <p className="note pom" role="alert">
+              {failed || errorText(state.error?.err, t)}
             </p>
           )}
           {editable && (
@@ -261,7 +236,6 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               <button className="btn" disabled={busy}>
                 {create ? t('cms.create') : t('cms.save')}
               </button>
-              {dirty && <span className="muted">{t('cms.unsaved')}</span>}
             </div>
           )}
         </form>
@@ -270,7 +244,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             <h3>{t('cms.editorial')}</h3>
             <label>
               {t('cms.sourceStatus')}
-              <select className="sel" value={ed.sourceStatus} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceStatus: e.target.value }); setDirty(true); }}>
+              <select className="sel" value={ed.sourceStatus} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceStatus: e.target.value }); }}>
                 {(meta.data?.sourceStatuses ?? []).map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -280,7 +254,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             </label>
             <label>
               {t('cms.rights')}
-              <select className="sel" value={ed.rights} disabled={!editable} onChange={(e) => { setEd({ ...ed, rights: e.target.value }); setDirty(true); }}>
+              <select className="sel" value={ed.rights} disabled={!editable} onChange={(e) => { setEd({ ...ed, rights: e.target.value }); }}>
                 {(meta.data?.rights ?? []).map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.label}
@@ -290,11 +264,11 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             </label>
             <label>
               {t('cms.sourceIds')}
-              <textarea rows={3} value={ed.sourceIds.join('\n')} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceIds: lines(e.target.value) }); setDirty(true); }} />
+              <textarea rows={3} value={ed.sourceIds.join('\n')} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceIds: lines(e.target.value) }); }} />
             </label>
             <label>
               {t('cms.editorNote')}
-              <textarea rows={8} value={ed.editorNote ?? ''} disabled={!editable} onChange={(e) => { setEd({ ...ed, editorNote: e.target.value || null }); setDirty(true); }} />
+              <textarea rows={8} value={ed.editorNote ?? ''} disabled={!editable} onChange={(e) => { setEd({ ...ed, editorNote: e.target.value || null }); }} />
             </label>
             {ed.isSample && <p className="note">{t('cms.sample')}</p>}
           </div>
@@ -305,8 +279,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
             value={seo}
             disabled={!editable}
             onChange={(v) => {
-              setSeo(v);
-              setDirty(true);
+              store.edit((d) => ({ ...d, seo: v }));
             }}
           />
           {!create && (
@@ -314,13 +287,12 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               <h3>{t('cms.workflow')}</h3>
               <div className="cms-moves">
                 {(doc.nextStates ?? []).map((to) => (
-                  <button key={to} type="button" className="btn light sm" disabled={dirty || busy} onClick={() => void move(to)}>
+                  <button key={to} type="button" className="btn light sm" disabled={busy || state.clash !== null} onClick={() => void move(to)}>
                     → {t(`cms.wf.${to}`)}
                   </button>
                 ))}
                 {(doc.nextStates ?? []).length === 0 && <p className="muted">{t('cms.noMoves')}</p>}
               </div>
-              {dirty && <p className="muted">{t('cms.saveFirst')}</p>}
               {(user.role === 'super_admin' || user.role === 'science_editor') &&
                 (doc.workflow === 'draft' || doc.workflow === 'archived') && (
                 <button type="button" className="btn light sm cms-danger" onClick={remove}>
@@ -337,11 +309,11 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
               dirty={dirty}
               canRestore={editable}
               onRestore={(n) =>
-                void run(
-                  () =>
-                    cms<ItemDoc>('POST', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/versions/${n}/restore`),
-                  t('cms.versions.restored'),
-                )
+                void run(async () => {
+                  store.receive(await cms<ItemDoc>('POST', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/versions/${n}/restore`));
+                  toast({ text: t('cms.versions.restored') });
+                  await qc.invalidateQueries({ queryKey: ['cms'] });
+                })
               }
             />
           )}

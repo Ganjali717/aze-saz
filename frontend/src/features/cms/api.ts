@@ -71,6 +71,8 @@ export interface ItemDoc {
   id: string;
   workflow: Workflow;
   updatedAt: string;
+  /** The number of this state; a save sends the one it started from. */
+  rev?: number;
   editorial: Editorial;
   fields: Record<string, unknown>;
   relations: Relation[];

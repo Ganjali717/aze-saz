@@ -191,6 +191,8 @@ func (a *api) cmsFail(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusForbidden, "forbidden", "your role does not allow this")
 	case errors.Is(err, cms.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not_found", "no resource at "+r.URL.Path)
+	case errors.Is(err, cms.ErrStale):
+		writeError(w, http.StatusConflict, "stale", "the item was changed since you opened it")
 	case errors.Is(err, cms.ErrConflict):
 		writeError(w, http.StatusConflict, "conflict", "id or slug is already taken")
 	case errors.Is(err, cms.ErrUnavailable):
@@ -450,6 +452,13 @@ type saveBody struct {
 	Editorial cms.EditorialDoc `json:"editorial"`
 	Fields    json.RawMessage  `json:"fields"`
 	SEO       *cms.SEO         `json:"seo"`
+	// Relations absent keeps them; a list replaces those starting here.
+	Relations *[]domain.Relation `json:"relations"`
+	// Rev is the state the editor started from (ItemDoc.Rev): a save over a
+	// newer one answers 409 "stale".
+	Rev int64 `json:"rev"`
+	// Auto: saved by the editor itself, not by a person.
+	Auto bool `json:"auto"`
 }
 
 func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Principal, create bool) {
@@ -458,8 +467,8 @@ func (a *api) cmsSaveCommon(w http.ResponseWriter, r *http.Request, p cms.Princi
 		a.bodyFail(w, r, err)
 		return
 	}
-	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields, SEO: in.SEO}
-	out, err := a.cms.Save(r.Context(), p, doc, create)
+	doc := cms.ItemDoc{Kind: domain.Kind(r.PathValue("kind")), ID: r.PathValue("id"), Editorial: in.Editorial, Fields: in.Fields, SEO: in.SEO, Rev: in.Rev}
+	out, err := a.cms.SaveItem(r.Context(), p, cms.SaveInput{Doc: doc, Create: create, Relations: in.Relations, Auto: in.Auto})
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return

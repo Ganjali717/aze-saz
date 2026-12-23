@@ -63,6 +63,7 @@ type Editorial struct {
 	SourceIDs    []string     `json:"-"`
 	EditorNote   *string      `json:"-"`
 	Unknown      []string     `json:"-"` // dates marked «naməlum»
+	Rev          int64        `json:"-"` // number of this state, +1 with every write
 	IsSample     bool         `json:"isSample"`
 	UpdatedAt    time.Time    `json:"updatedAt"`
 	// IsDraft is set by the stores on read for an unpublished item. Only the

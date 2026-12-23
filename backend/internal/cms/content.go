@@ -37,10 +37,13 @@ type EditorialDoc struct {
 // ItemDoc is one item for the editor: the typed fields as JSON plus the
 // editorial envelope and the item's relations.
 type ItemDoc struct {
-	Kind      domain.Kind       `json:"kind"`
-	ID        string            `json:"id"`
-	Workflow  domain.Workflow   `json:"workflow"`
-	UpdatedAt time.Time         `json:"updatedAt"`
+	Kind      domain.Kind     `json:"kind"`
+	ID        string          `json:"id"`
+	Workflow  domain.Workflow `json:"workflow"`
+	UpdatedAt time.Time       `json:"updatedAt"`
+	// Rev is the number of this state. A save from an older one is refused
+	// (ErrStale); 0 = save without the check.
+	Rev       int64             `json:"rev,omitempty"`
 	Editorial EditorialDoc      `json:"editorial"`
 	Fields    json.RawMessage   `json:"fields"`
 	Relations []domain.Relation `json:"relations"`
@@ -173,7 +176,33 @@ var slugRe = regexp.MustCompile(`^[a-z0-9]+(?:-[a-z0-9]+)*$`)
 // Save creates (create=true) or updates an item. The workflow never changes
 // here: a new item starts as draft, an update keeps its state.
 func (s *Service) Save(ctx context.Context, p Principal, doc ItemDoc, create bool) (ItemDoc, error) {
-	return s.save(ctx, p, doc, create, "")
+	return s.save(ctx, p, SaveInput{Doc: doc, Create: create}, "")
+}
+
+// SaveInput is one save of the editor.
+type SaveInput struct {
+	Doc    ItemDoc
+	Create bool
+	// Relations replaces the relations starting at the item; nil = unchanged.
+	Relations *[]domain.Relation
+	// Auto is a save nobody asked for: refused for a published item, whose
+	// text would change on the site while it is being typed.
+	Auto bool
+}
+
+// SaveItem is Save with everything the editor sends in one request.
+func (s *Service) SaveItem(ctx context.Context, p Principal, in SaveInput) (ItemDoc, error) {
+	if !in.Create && in.Doc.Rev <= 0 {
+		if !CanEditKind(p.Role, in.Doc.Kind) {
+			return ItemDoc{}, ErrForbidden
+		}
+		return ItemDoc{}, ValidationError{"rev is required"}
+	}
+	action := ""
+	if in.Auto {
+		action = actAutosaved
+	}
+	return s.save(ctx, p, in, action)
 }
 
 // prepare checks a document and completes it as it will be stored; it also
@@ -239,14 +268,28 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 	return doc, old, slug, nil
 }
 
-// save is Save; action names the audit and version entry ("" = created or
+// save is SaveItem; action names the audit and version entry ("" = created or
 // updated).
-func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create bool, action string) (ItemDoc, error) {
-	doc, old, slug, err := s.prepare(ctx, p, doc, create)
+func (s *Service) save(ctx context.Context, p Principal, in SaveInput, action string) (ItemDoc, error) {
+	create := in.Create
+	doc, old, slug, err := s.prepare(ctx, p, in.Doc, create)
 	if err != nil {
 		return ItemDoc{}, err
 	}
+	if in.Auto && old.Workflow == domain.WfPublished {
+		return ItemDoc{}, ValidationError{"autosave: not for a published item"}
+	}
+	from := domain.Ref{Kind: doc.Kind, ID: doc.ID}
+	if in.Relations != nil {
+		if err := s.checkRelations(ctx, from, *in.Relations); err != nil {
+			return ItemDoc{}, err
+		}
+	}
 	if err := s.content.Save(ctx, doc, create); err != nil {
+		return ItemDoc{}, err
+	}
+	relDiff, err := s.putRelations(ctx, from, old.Relations, in.Relations)
+	if err != nil {
 		return ItemDoc{}, err
 	}
 	s.queuePoster(ctx, old, doc)
@@ -265,6 +308,9 @@ func (s *Service) save(ctx context.Context, p Principal, doc ItemDoc, create boo
 		}
 		for k, v := range seoDiff {
 			diff[k] = v
+		}
+		if relDiff != nil {
+			diff["relations"] = relDiff
 		}
 		if err := s.slugMoved(ctx, p, doc.Kind, slugOf(old.Fields), slug); err != nil {
 			return ItemDoc{}, err
@@ -398,6 +444,61 @@ func TitleOfFields(f map[string]any) string {
 	return ""
 }
 
+// checkRelations completes the relations starting at from and refuses one
+// that does not fit its type or points at a missing item.
+func (s *Service) checkRelations(ctx context.Context, from domain.Ref, rels []domain.Relation) error {
+	if len(rels) > 500 {
+		return ValidationError{"too many relations"}
+	}
+	var refs []domain.Ref
+	for i := range rels {
+		r := &rels[i]
+		r.From = from
+		if r.Status == "" {
+			r.Status = domain.SrcChecking
+		}
+		if !r.Valid() || !slices.Contains(domain.SourceStatuses, r.Status) {
+			return ValidationError{fmt.Sprintf("relation %d: %s %s→%s is not allowed", i+1, r.Type, r.From.Kind, r.To.Kind)}
+		}
+		if r.ID == "" {
+			r.ID = fmt.Sprintf("rel-%s-%s-%s-%s", from.ID, r.Type, r.To.Kind, r.To.ID)
+		}
+		refs = append(refs, r.To)
+	}
+	if len(refs) > 0 {
+		exists, err := s.content.Exists(ctx, refs)
+		if err != nil {
+			return err
+		}
+		for _, ref := range refs {
+			if !exists[ref] {
+				return ValidationError{fmt.Sprintf("no %s with id %s", ref.Kind, ref.ID)}
+			}
+		}
+	}
+	return nil
+}
+
+// putRelations stores the relations when they differ from the old ones; the
+// diff has the counts, as in SetRelations.
+func (s *Service) putRelations(ctx context.Context, from domain.Ref, old []domain.Relation, rels *[]domain.Relation) (any, error) {
+	if rels == nil {
+		return nil, nil
+	}
+	was := outgoing(old, from)
+	byID := func(a, b domain.Relation) int { return cmp.Compare(a.ID, b.ID) }
+	now := slices.Clone(*rels)
+	slices.SortFunc(was, byID)
+	slices.SortFunc(now, byID)
+	if len(was) == len(now) && (len(now) == 0 || reflect.DeepEqual(was, now)) {
+		return nil, nil
+	}
+	if err := s.content.SetRelations(ctx, from, *rels); err != nil {
+		return nil, err
+	}
+	return []any{len(was), len(now)}, nil
+}
+
 // SetRelations replaces the relations starting at an item. Every relation
 // must fit its type (Relation.Valid) and point at existing items.
 func (s *Service) SetRelations(ctx context.Context, p Principal, kind domain.Kind, id string, rels []domain.Relation) (ItemDoc, error) {
@@ -412,34 +513,8 @@ func (s *Service) SetRelations(ctx context.Context, p Principal, kind domain.Kin
 		return ItemDoc{}, err
 	}
 	from := domain.Ref{Kind: kind, ID: id}
-	if len(rels) > 500 {
-		return ItemDoc{}, ValidationError{"too many relations"}
-	}
-	var refs []domain.Ref
-	for i := range rels {
-		r := &rels[i]
-		r.From = from
-		if r.Status == "" {
-			r.Status = domain.SrcChecking
-		}
-		if !r.Valid() || !slices.Contains(domain.SourceStatuses, r.Status) {
-			return ItemDoc{}, ValidationError{fmt.Sprintf("relation %d: %s %s→%s is not allowed", i+1, r.Type, r.From.Kind, r.To.Kind)}
-		}
-		if r.ID == "" {
-			r.ID = fmt.Sprintf("rel-%s-%s-%s-%s", id, r.Type, r.To.Kind, r.To.ID)
-		}
-		refs = append(refs, r.To)
-	}
-	if len(refs) > 0 {
-		exists, err := s.content.Exists(ctx, refs)
-		if err != nil {
-			return ItemDoc{}, err
-		}
-		for _, ref := range refs {
-			if !exists[ref] {
-				return ItemDoc{}, ValidationError{fmt.Sprintf("no %s with id %s", ref.Kind, ref.ID)}
-			}
-		}
+	if err := s.checkRelations(ctx, from, rels); err != nil {
+		return ItemDoc{}, err
 	}
 	if err := s.content.SetRelations(ctx, from, rels); err != nil {
 		return ItemDoc{}, err

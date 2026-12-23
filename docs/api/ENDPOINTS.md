@@ -192,6 +192,7 @@ Contract: `docs/api/openapi.yaml` (tags `cms`, `forms`); plan and role matrix: `
 
 - `POST /cms/login`, `POST /cms/logout`, `GET /cms/session` — session cookie (HttpOnly, SameSite=Strict) and CSRF token.
 - `GET /cms/items`, `POST /cms/items/{kind}`, `GET|PUT|DELETE /cms/items/{kind}/{id}`, `POST …/workflow`, `PUT …/relations`.
+- An item has `rev`, the number of its state. `PUT /cms/items/{kind}/{id}` sends the `rev` it started from; over a newer state it answers 409 `stale` and writes nothing. `relations` in the same body replaces the outgoing relations (absent = unchanged). `auto: true` marks an autosave: refused for a published item, and autosaves of one editor within 10 minutes share one version (each has its own audit entry).
 - `GET /cms/items` filters: `kind`, `workflow`, `assignee` (id, `me`, `none`), `source` (a source status, `any`, `none`), `tag`, `q` (names, main text, slug), `sort=title` (default: newest change). The first page has `counts` per kind under the same filter; a row has `assignee`, `tags`, `filled` (percent), `missingRequired` (blocks publishing) and `missingRecommended`, `detail`.
 - `POST /cms/bulk` — `{refs, action, …}`: `workflow` (`to`), `assign` (`assigneeId` or null), `tags` (`add`, `remove` or `set`), `trash`, `restore`; at most 200 items. Answers `done` (with the state before), `failed` (code, message) and `undo`.
 - `POST /cms/media/drop` — a file without an item (multipart, 2 GB): the type is read from its content, a media draft is created and the file queued. 422 for a type that is not allowed.
