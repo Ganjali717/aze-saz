@@ -10,6 +10,23 @@ import (
 	"time"
 )
 
+const addView = `-- name: AddView :one
+INSERT INTO cms_views (user_id, name, query) VALUES ($1, $2, $3) RETURNING id
+`
+
+type AddViewParams struct {
+	UserID string
+	Name   string
+	Query  string
+}
+
+func (q *Queries) AddView(ctx context.Context, arg AddViewParams) (string, error) {
+	row := q.db.QueryRow(ctx, addView, arg.UserID, arg.Name, arg.Query)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const cMSItemCounts = `-- name: CMSItemCounts :many
 SELECT i.kind, count(*)::int AS n
 FROM items i
@@ -383,6 +400,23 @@ DELETE FROM sessions WHERE user_id = $1
 func (q *Queries) DeleteUserSessions(ctx context.Context, userID string) error {
 	_, err := q.db.Exec(ctx, deleteUserSessions, userID)
 	return err
+}
+
+const deleteView = `-- name: DeleteView :execrows
+DELETE FROM cms_views WHERE id = $1 AND user_id = $2
+`
+
+type DeleteViewParams struct {
+	ID     string
+	UserID string
+}
+
+func (q *Queries) DeleteView(ctx context.Context, arg DeleteViewParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteView, arg.ID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertAudit = `-- name: InsertAudit :exec
@@ -1042,4 +1076,34 @@ func (q *Queries) UserByID(ctx context.Context, id string) (User, error) {
 		&i.IsDemo,
 	)
 	return i, err
+}
+
+const views = `-- name: Views :many
+SELECT id, name, query FROM cms_views WHERE user_id = $1 ORDER BY created_at, name
+`
+
+type ViewsRow struct {
+	ID    string
+	Name  string
+	Query string
+}
+
+func (q *Queries) Views(ctx context.Context, userID string) ([]ViewsRow, error) {
+	rows, err := q.db.Query(ctx, views, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ViewsRow{}
+	for rows.Next() {
+		var i ViewsRow
+		if err := rows.Scan(&i.ID, &i.Name, &i.Query); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

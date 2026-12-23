@@ -56,6 +56,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetClock(func() time.Time { return e.now })
 	e.svc.SetHistory(e.repo)
 	e.svc.SetSEOStore(e.repo)
+	e.svc.SetViews(e.repo)
 	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
@@ -234,6 +235,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/trash/{kind}/{id}":                      "/cms/trash/ashiq/ashiq-x",
 		"/cms/redirects/{id}":                         "/cms/redirects/99",
 		"/cms/settings/{key}":                         "/cms/settings/menu",
+		"/cms/views/{id}":                             "/cms/views/00000000-0000-4000-8000-000000000099",
 	}
 	// What each route needs; "" = any signed-in editor.
 	need := map[string]cms.Action{
@@ -265,6 +267,10 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"PUT /cms/submissions/{id}":                        cms.ActSubmissions,
 		"POST /cms/items/{kind}/{id}/workflow":             "", // checked per transition below
 		"GET /cms/items":                                   cms.ActRead,
+		"POST /cms/bulk":                                   "", // per item: TestBulkRights
+		"GET /cms/views":                                   cms.ActRead,
+		"POST /cms/views":                                  cms.ActRead,
+		"DELETE /cms/views/{id}":                           cms.ActRead,
 		"GET /cms/editors":                                 cms.ActRead,
 		"GET /cms/search":                                  cms.ActRead,
 		"GET /cms/items/{kind}/{id}":                       cms.ActRead,

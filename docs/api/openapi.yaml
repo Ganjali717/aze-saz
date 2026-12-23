@@ -982,6 +982,95 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/bulk:
+    post:
+      operationId: cmsBulk
+      summary: One action (workflow, assign, tags, trash, restore) on up to 200 items; every item is reported.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/views:
+    post:
+      operationId: cmsAddView
+      summary: Saves a view (name, query of the list).
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      operationId: cmsViews
+      summary: The editor's own saved views of the list.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/views/{id}:
+    delete:
+      operationId: cmsDeleteView
+      summary: Deletes one of the editor's own views.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

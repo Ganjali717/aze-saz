@@ -2,6 +2,7 @@ package cms
 
 import (
 	"context"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -90,6 +91,13 @@ type ItemPage struct {
 	Items  []ItemSummary
 	Next   *ListCursor
 	Counts map[domain.Kind]int
+}
+
+// ListParamsOf reads the filter from a query string (the list, its export
+// and saved views use one format).
+func ListParamsOf(q url.Values) ListParams {
+	return ListParams{Kind: domain.Kind(q.Get("kind")), Workflow: domain.Workflow(q.Get("workflow")), Assignee: q.Get("assignee"),
+		Source: q.Get("source"), Tag: q.Get("tag"), Text: q.Get("q"), ByTitle: q.Get("sort") == "title"}
 }
 
 var uuidRe = regexp.MustCompile(`^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$`)

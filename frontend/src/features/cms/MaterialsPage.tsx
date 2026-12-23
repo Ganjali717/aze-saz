@@ -12,6 +12,9 @@ import { Choices, Menu, type Choice } from './Menu';
 import { FLOW, KINDS, canEdit, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { publicPath } from './seoPaths';
+import { BulkBar } from './BulkBar';
+import { ViewsMenu } from './ViewsMenu';
+import type { Failure } from './useBulk';
 import { useWindowRows } from './useWindowRows';
 
 interface Page {
@@ -59,6 +62,11 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
   };
 
   const query = filterQuery(f);
+  // Chosen rows, by «kind/id». Another filter starts anew.
+  const [chosen, setChosen] = useState<{ query: string; keys: ReadonlySet<string> }>({ query, keys: new Set() });
+  const [failed, setFailed] = useState<Failure[]>([]);
+  if (chosen.query !== query) setChosen({ query, keys: new Set() });
+  const choose = (keys: Iterable<string>) => { setChosen({ query, keys: new Set(keys) }); };
   const list = useInfiniteQuery({
     queryKey: cmsKeys.items({ query }),
     initialPageParam: '',
@@ -68,6 +76,8 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
   });
   const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000 });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const picked = items.filter((x) => chosen.keys.has(keyOf(x)));
+  const allPicked = items.length > 0 && picked.length === items.length;
   const counts = list.data?.pages[0]?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const shown = f.kind ? (counts[f.kind as Kind] ?? 0) : total;
@@ -121,7 +131,8 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
           </button>
         )}
       </div>
-      <div className="cms-tools" role="search">
+      {/* The actions take the place of the filters, so the rows do not jump. */}
+      <div className="cms-tools" role="search" hidden={picked.length > 0}>
         <input
           type="search"
           className="cms-find"
@@ -154,12 +165,40 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
         {(people.data?.tags.length ?? 0) > 0 && (
           <Filter label={t('cms.filter.tag')} value={f.tag} onChoose={(v) => { set('tag', v); }} options={(people.data?.tags ?? []).map((x) => ({ value: x, label: x }))} />
         )}
+        <ViewsMenu query={query} onOpen={open} />
         {isFiltered(f) && (
           <button type="button" className="cms-btn plain" onClick={() => { open(filterQuery({ ...f, workflow: '', assignee: '', source: '', tag: '', q: '' })); }}>
             {t('cms.list.reset')}
           </button>
         )}
       </div>
+      {picked.length > 0 && (
+        <BulkBar
+          user={user}
+          items={picked}
+          people={people.data}
+          onClear={() => { choose([]); }}
+          onDone={(left) => {
+            setFailed(left);
+            choose(left.map(keyOf));
+          }}
+        />
+      )}
+      {failed.length > 0 && (
+        <div className="cms-failed" role="alert">
+          <b>{t('cms.bulk.failed').replace('{n}', String(failed.length))}</b>
+          <ul>
+            {failed.slice(0, 50).map((x) => (
+              <li key={keyOf(x)}>
+                <Link to={`${paths.cms()}/material/${x.kind}/${encodeURIComponent(x.id)}`}>{x.title}</Link> — {x.why}
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="cms-btn plain" onClick={() => { setFailed([]); }}>
+            {t('cms.bulk.close')}
+          </button>
+        </div>
+      )}
       <QueryError error={list.error} />
       {list.isPending && <p role="status">{t('page.loading')}</p>}
       {items.length > 0 && (
@@ -167,6 +206,15 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
           <table aria-rowcount={shown + 1}>
             <thead>
               <tr>
+                <th scope="col" className="check">
+                  <input
+                    type="checkbox"
+                    aria-label={t('cms.bulk.all').replace('{n}', num(items.length))}
+                    checked={allPicked}
+                    ref={(el) => { if (el) el.indeterminate = picked.length > 0 && !allPicked; }}
+                    onChange={() => { choose(allPicked ? [] : items.map(keyOf)); }}
+                  />
+                </th>
                 {head(t('cms.col.material'), 'title')}
                 {head(t('cms.filter.kind'))}
                 {head(t('cms.filter.workflow'))}
@@ -178,7 +226,20 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
             <tbody ref={body}>
               {rows.before > 0 && <tr aria-hidden="true" className="gap" style={{ height: rows.before }} />}
               {items.slice(rows.from, rows.to).map((it, i) => (
-                <tr key={`${it.kind}/${it.id}`} aria-rowindex={rows.from + i + 2}>
+                <tr key={`${it.kind}/${it.id}`} aria-rowindex={rows.from + i + 2} className={chosen.keys.has(keyOf(it)) ? 'on' : undefined}>
+                  <td className="check">
+                    <input
+                      type="checkbox"
+                      aria-label={t('cms.bulk.pick').replace('{title}', it.title || it.slug)}
+                      checked={chosen.keys.has(keyOf(it))}
+                      onChange={(e) => {
+                        const next = new Set(chosen.keys);
+                        if (e.target.checked) next.add(keyOf(it));
+                        else next.delete(keyOf(it));
+                        choose(next);
+                      }}
+                    />
+                  </td>
                   <td>
                     <Link to={`${paths.cms()}/material/${it.kind}/${encodeURIComponent(it.id)}`}>{it.title || it.slug}</Link>
                     <small>
@@ -217,6 +278,8 @@ function Filter({ label, value, options, onChoose }: { label: string; value: str
     </Menu>
   );
 }
+
+const keyOf = (x: { kind: string; id: string }) => `${x.kind}/${x.id}`;
 
 function Nothing({ filtered }: { filtered: boolean }) {
   const { t } = useI18n();

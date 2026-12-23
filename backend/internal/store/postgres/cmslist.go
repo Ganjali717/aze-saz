@@ -170,3 +170,33 @@ func (c *CMS) PutWork(ctx context.Context, kind domain.Kind, id string, w cms.Wo
 
 // Tags implements cms.Content.
 func (c *CMS) Tags(ctx context.Context) ([]string, error) { return c.q.ItemTags(ctx) }
+
+var _ cms.Views = (*CMS)(nil)
+
+// Views implements cms.Views.
+func (c *CMS) Views(ctx context.Context, userID string) ([]cms.View, error) {
+	rows, err := c.q.Views(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cms.View, len(rows))
+	for i, r := range rows {
+		out[i] = cms.View{ID: r.ID, Name: r.Name, Query: r.Query}
+	}
+	return out, nil
+}
+
+// AddView implements cms.Views.
+func (c *CMS) AddView(ctx context.Context, userID string, v cms.View) (string, error) {
+	id, err := c.q.AddView(ctx, db.AddViewParams{UserID: userID, Name: v.Name, Query: v.Query})
+	return id, conflict(err)
+}
+
+// DeleteView implements cms.Views.
+func (c *CMS) DeleteView(ctx context.Context, userID, id string) error {
+	n, err := c.q.DeleteView(ctx, db.DeleteViewParams{ID: id, UserID: userID})
+	if err == nil && n == 0 {
+		return cms.ErrNotFound
+	}
+	return err
+}

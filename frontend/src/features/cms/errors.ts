@@ -83,6 +83,7 @@ const RULES: readonly Rule[] = [
   [/^socials\[(\d+)\]: /, 'cms.err.social', (m) => ({ n: String(Number(at(m, 1)) + 1) })],
   [/^from: \/api/, 'cms.err.redirectOwn'],
   [/^this redirect would make a loop/, 'cms.err.redirectLoop'],
+  [/^tags: up to (\d+) characters/, 'cms.err.tags', count],
   [/^at most (\d+) /, 'cms.err.max', count],
   [/^([\w.[\]]+): up to (\d+) characters/, 'cms.err.maxChars', field],
   [/^([\w.[\]]+): 1–(\d+) characters/, 'cms.err.chars', field],

@@ -160,3 +160,64 @@ test('the list counts, filters and searches', async () => {
   await page.getByRole('menuitemradio', { name: 'Mənbəsi var' }).click();
   await expect(page.locator('.cms-nothing')).toBeVisible();
 });
+
+test('several at once: stage, assignee, tag, trash, and «Geri al»', async () => {
+  const toast = page.locator('.cms-toast').last().getByRole('paragraph');
+  const undo = page.getByRole('button', { name: 'Geri al' }).last();
+  await page.goto('/cms/material?q=sinaq');
+  const names = ['Sınaq news 2', 'Sınaq page 2'];
+  const choose = async () => {
+    for (const n of names) await page.getByRole('checkbox', { name: `Seç: ${n}`, exact: true }).first().check();
+  };
+  const cell = (n: string, i: number) => page.locator('.cms-list tbody tr').filter({ hasText: n }).first().locator('td').nth(i);
+  const bar = page.getByRole('toolbar');
+
+  await choose();
+  await bar.getByRole('button', { name: 'Status' }).click();
+  await page.getByRole('menuitem', { name: 'Redaktədə' }).click();
+  await expect(toast).toHaveText('2 material Redaktədə mərhələsinə keçdi');
+  for (const n of names) await expect(cell(n, 3)).toHaveText('Redaktədə');
+  await undo.click();
+  await expect(toast).toHaveText('Dəyişiklik geri alındı');
+  for (const n of names) await expect(cell(n, 3)).toHaveText('Qaralama');
+
+  await choose();
+  await bar.getByRole('button', { name: 'Məsul' }).click();
+  await page.getByRole('menuitem', { name: 'Mənə ver' }).click();
+  for (const n of names) await expect(cell(n, 5)).toHaveText('Siz');
+
+  await choose();
+  await bar.getByRole('button', { name: 'Etiket' }).click();
+  await page.getByRole('textbox', { name: /Yeni etiket/ }).fill('yoxlama');
+  await page.keyboard.press('Enter');
+  for (const n of names) await expect(cell(n, 1)).toContainText('#yoxlama');
+
+  // Not ready to publish: the reason, not a silent skip.
+  await choose();
+  await bar.getByRole('button', { name: 'Status' }).click();
+  await page.getByRole('menuitem', { name: 'Dərc olunub' }).click();
+  await expect(page.locator('.cms-failed li')).toHaveCount(2);
+  await expect(page.locator('.cms-failed li').first()).toContainText('mərhələsinə keçmək olmaz');
+
+  await bar.getByRole('button', { name: 'Zibil qutusuna at' }).click();
+  await expect(toast).toHaveText('2 material zibil qutusuna atıldı');
+  await undo.click();
+  await expect(toast).toHaveText('Dəyişiklik geri alındı');
+  for (const n of names) {
+    await expect(cell(n, 5)).toHaveText('Siz');
+    await expect(cell(n, 1)).toContainText('#yoxlama');
+  }
+});
+
+test('a saved view opens the same filter', async () => {
+  await page.goto('/cms/material?kind=poem&assignee=me');
+  const views = page.getByRole('button', { name: /Görünüşlər/ });
+  await views.click();
+  await page.getByRole('textbox', { name: /Bu görünüşü saxla/ }).fill(`Şeirlərim ${RUN}`);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.cms-toast').last()).toContainText('görünüşü saxlanıldı');
+  await page.goto('/cms/material');
+  await views.click();
+  await page.getByRole('menuitemradio', { name: `Şeirlərim ${RUN}` }).click();
+  await expect(page).toHaveURL(/\?kind=poem&assignee=me$/);
+});

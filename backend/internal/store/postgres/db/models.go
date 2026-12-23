@@ -48,6 +48,14 @@ type AuditLog struct {
 	Diff       []byte
 }
 
+type CmsView struct {
+	ID        string
+	UserID    string
+	Name      string
+	Query     string
+	CreatedAt time.Time
+}
+
 type FeaturedSlot struct {
 	Name           string
 	AshiqIds       []string

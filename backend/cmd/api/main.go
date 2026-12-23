@@ -278,6 +278,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	})
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
+	svc.SetViews(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
 }
