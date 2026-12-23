@@ -52,6 +52,15 @@ test('no request to YouTube before the click, the player after it', async ({ pag
   await page.goto('/hava/goycegulu');
   await page.getByRole('tab', { name: /^İfa variantları/ }).click();
   await page.getByRole('heading', { name: goycegulu[0].title, exact: true }).getByRole('link').click();
+  await expect(page).toHaveURL(/\/media\//);
+  // The header the server sends with this very page (EM 23.12), not the one
+  // of the page the SPA was opened on.
+  const csp = (await page.reload())?.headers()['content-security-policy'] ?? '';
+  const directive = (name: string) => csp.split('; ').find((d) => d.startsWith(`${name} `)) ?? '';
+  expect(page.url()).toMatch(/\/media\/.+-yt-[0-9a-f]{8}$/);
+  expect(directive('frame-src').split(' ')).toContain('https://www.youtube-nocookie.com');
+  expect(directive('img-src')).not.toBe('');
+  expect(csp).not.toContain('ytimg');
   const poster = page.locator('.yt-poster');
   await expect(poster).toBeVisible();
   await page.waitForLoadState('networkidle');
