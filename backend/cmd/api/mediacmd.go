@@ -19,6 +19,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
@@ -31,6 +32,11 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 	// Demo media (Commons + «Nümunə» samples) are development data only.
 	if args[0] == "demo" && !seed.SampleAllowed(cfg.Env) {
 		return fmt.Errorf("media demo: demo media are not loaded when APP_ENV=%s", cfg.Env)
+	}
+	if args[0] == "research" {
+		if err := needFFmpeg(); err != nil {
+			return err
+		}
 	}
 	if cfg.DatabaseURL == "" {
 		return errors.New("media: DATABASE_URL is not set")
@@ -257,8 +263,7 @@ func downloadOnce(ctx context.Context, url, path string) (time.Duration, error) 
 	if err != nil {
 		return 0, err
 	}
-	// Wikimedia User-Agent policy: name the tool and how to reach its owner.
-	req.Header.Set("User-Agent", "GoycePortal/1.0 (Göyçə Aşıq Məktəbi heritage portal; +https://github.com/Ganjali717/aze-saz)")
+	req.Header.Set("User-Agent", media.WikimediaUserAgent)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return 0, err

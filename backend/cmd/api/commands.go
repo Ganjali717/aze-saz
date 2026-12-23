@@ -53,7 +53,8 @@ const usage = `usage:
                       queue a file for the media pipeline as a media item
   api media demo      queue the demo media (Commons files + generated «Nümunə» samples; dev only)
   api media research  mirror the licensed research pictures into the public bucket and queue the
-                      Commons recordings as drafts (development and staging; idempotent)
+                      Commons recordings as drafts (development and staging; idempotent; needs ffmpeg:
+                      run it in media-worker); exit 1 when anything failed
   api media worker [--drain]
                       transcode queued media, one job at a time (serve does it unless MEDIA_WORKER=off);
                       --drain exits when the queue is empty`

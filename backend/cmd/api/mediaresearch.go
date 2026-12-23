@@ -4,11 +4,15 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -16,11 +20,12 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 )
 
-// ResearchImagePrefix is where research pictures live in the public bucket.
+// researchImagePrefix is where research pictures live in the public bucket.
 const researchImagePrefix = "research/images/"
 
 // researchImageKey is the object key of a mirrored picture: derived from
@@ -31,17 +36,182 @@ func researchImageKey(source string) string {
 }
 
 // commonsHost: research pictures and recordings come from Wikimedia
-// Commons only; any other address is refused.
+// Commons only (originals on upload., renderings on thumb.); any other
+// address is refused.
 func commonsHost(raw string) bool {
 	u, err := url.Parse(raw)
-	return err == nil && u.Scheme == "https" && u.Host == "upload.wikimedia.org"
+	return err == nil && u.Scheme == "https" && (u.Host == "upload.wikimedia.org" || u.Host == "thumb.wikimedia.org")
+}
+
+// needFFmpeg fails early in a container without ffmpeg: the api image has
+// none, the pictures are re-encoded in the media worker.
+func needFFmpeg() error {
+	for _, bin := range []string{"ffmpeg", "ffprobe"} {
+		if _, err := exec.LookPath(bin); err != nil {
+			return fmt.Errorf("media research: %s is not installed in this container; run the command in media-worker "+
+				"(docker compose exec media-worker api media research)", bin)
+		}
+	}
+	return nil
+}
+
+// Why a picture or recording was left out on purpose.
+const (
+	skipNotOpen    = "not_open_or_no_licence"
+	skipNotCommons = "address_not_wikimedia"
+	skipMissing    = "not_on_commons"
+	skipNoRender   = "svg_without_png"
+	skipEditor     = "changed_by_editor"
+)
+
+// mirrorReport counts what a run did. Skipped is on purpose, Failed is not:
+// only Failed makes the command exit with an error.
+type mirrorReport struct {
+	Mirrored, Already, Failed int
+	Skipped                   map[string]int
+}
+
+func (r *mirrorReport) skip(why string) {
+	if r.Skipped == nil {
+		r.Skipped = map[string]int{}
+	}
+	r.Skipped[why]++
+}
+
+// reasons is "reason=n, reason=n" in a stable order.
+func (r *mirrorReport) reasons() string {
+	var out []string
+	for _, k := range slices.Sorted(maps.Keys(r.Skipped)) {
+		out = append(out, fmt.Sprintf("%s=%d", k, r.Skipped[k]))
+	}
+	return strings.Join(out, ", ")
+}
+
+// imageMirror copies research pictures into the public bucket. The fields
+// are functions so that tests need neither network nor database.
+type imageMirror struct {
+	base   string // MEDIA_PUBLIC_BASE with a final slash
+	bucket string
+	store  storage.Store
+	work   string
+	pause  time.Duration // between downloads: politeness towards Wikimedia
+	logger *slog.Logger
+	// editable is false for a picture the editors changed or deleted.
+	editable func(context.Context, domain.Image) (bool, error)
+	lookup   func(context.Context, []string) (map[string]media.CommonsImage, error)
+	fetch    func(ctx context.Context, url, path string) error
+	save     func(context.Context, domain.Image) error
+}
+
+// run mirrors every picture it may. One picture's error is logged and
+// counted, the others go on.
+func (m *imageMirror) run(ctx context.Context, images []domain.Image) mirrorReport {
+	var rep mirrorReport
+	fail := func(im domain.Image, err error) {
+		rep.Failed++
+		m.logger.Error("research image failed", "image", im.ID, "file", im.File, "err", err)
+	}
+	skip := func(im domain.Image, why string) {
+		rep.skip(why)
+		m.logger.Warn("research image skipped", "image", im.ID, "file", im.File, "reason", why)
+	}
+	var todo []domain.Image
+	for _, im := range images {
+		if strings.HasPrefix(im.URL, m.base) {
+			rep.Already++
+			continue
+		}
+		if im.Rights != domain.RightsOpen || len(im.Licenses) == 0 {
+			skip(im, skipNotOpen)
+			continue
+		}
+		if !commonsHost(im.URL) {
+			skip(im, skipNotCommons)
+			continue
+		}
+		ok, err := m.editable(ctx, im)
+		if err != nil {
+			fail(im, err)
+			continue
+		}
+		if !ok {
+			skip(im, skipEditor)
+			continue
+		}
+		// Copied by an earlier run that could not save the address.
+		key := researchImageKey(im.URL)
+		if _, err := m.store.Head(ctx, m.bucket, key); err == nil {
+			if err := m.saveAddress(ctx, im, key); err != nil {
+				fail(im, err)
+				continue
+			}
+			rep.Already++
+			continue
+		}
+		todo = append(todo, im)
+	}
+	for batch := range slices.Chunk(todo, 50) {
+		names := make([]string, len(batch))
+		for i, im := range batch {
+			names[i] = im.File
+		}
+		found, err := m.lookup(ctx, names)
+		if err != nil {
+			for _, im := range batch {
+				fail(im, err)
+			}
+			continue
+		}
+		for _, im := range batch {
+			info, ok := found[im.File]
+			if !ok {
+				skip(im, skipMissing)
+				continue
+			}
+			src, err := info.Source()
+			if err != nil {
+				skip(im, skipNoRender)
+				continue
+			}
+			if !commonsHost(src) {
+				fail(im, errors.New("the Commons API named a host that is not allowed"))
+				continue
+			}
+			select {
+			case <-ctx.Done():
+				fail(im, ctx.Err())
+				continue
+			case <-time.After(m.pause):
+			}
+			key := researchImageKey(im.URL)
+			if err := m.copy(ctx, src, key); err != nil {
+				fail(im, err)
+				continue
+			}
+			if err := m.saveAddress(ctx, im, key); err != nil {
+				fail(im, err)
+				continue
+			}
+			rep.Mirrored++
+		}
+	}
+	return rep
+}
+
+func (m *imageMirror) saveAddress(ctx context.Context, im domain.Image, key string) error {
+	im.URL = m.base + key
+	if err := m.save(ctx, im); err != nil {
+		return fmt.Errorf("save address: %w", err)
+	}
+	return nil
 }
 
 // mediaResearch puts the research media into the object store (EM 22.12,
 // staging): the licensed research pictures are mirrored into the public
 // bucket instead of being hotlinked from Commons, and the Commons
 // recordings go through the media pipeline as drafts. Development and
-// staging only; idempotent.
+// staging only; idempotent. One error does not stop the run; the command
+// fails at the end when anything failed (EM 23.12).
 func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logger *slog.Logger) error {
 	if cfg.Env == config.EnvProduction {
 		return fmt.Errorf("media research: not run when APP_ENV=%s", cfg.Env)
@@ -60,49 +230,30 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 	if err != nil {
 		return err
 	}
-	var mirrored, already, refused int
-	var changed []domain.Image
-	base := strings.TrimRight(cfg.MediaPublicBase, "/") + "/"
-	for _, im := range page.Items {
-		if strings.HasPrefix(im.URL, base) {
-			already++
-			continue
-		}
-		if im.Rights != domain.RightsOpen || len(im.Licenses) == 0 || !commonsHost(im.URL) {
-			refused++
-			logger.Warn("research image not mirrored (not open, no licence or not Commons)", "image", im.ID)
-			continue
-		}
-		time.Sleep(time.Second) // politeness towards Wikimedia: one file a second
-		key := researchImageKey(im.URL)
-		if _, err := ms.store.Head(ctx, ms.pipeline.Buckets.Public, key); err != nil {
-			if err := mirrorImage(ctx, ms, im.URL, key, work); err != nil {
-				refused++
-				logger.Warn("research image not mirrored", "image", im.ID, "err", err)
-				continue
-			}
-			mirrored++
-		} else {
-			already++
-		}
-		im.URL = base + key
-		changed = append(changed, im)
-	}
-	if len(changed) > 0 {
-		d := store.Dataset{Images: changed}
-		if _, err := research.KeepEditorChanges(ctx, &d, postgres.Lookup{Pool: ms.content.Pool()}); err != nil {
+	look := postgres.Lookup{Pool: ms.content.Pool()}
+	mirror := &imageMirror{
+		base: strings.TrimRight(cfg.MediaPublicBase, "/") + "/", bucket: ms.pipeline.Buckets.Public,
+		store: ms.store, work: work, pause: time.Second, logger: logger,
+		editable: func(ctx context.Context, im domain.Image) (bool, error) {
+			d := store.Dataset{Images: []domain.Image{im}}
+			_, err := research.KeepEditorChanges(ctx, &d, look)
+			return len(d.Images) == 1, err
+		},
+		lookup: media.NewCommons().Images,
+		fetch:  download,
+		save: func(ctx context.Context, im domain.Image) error {
+			_, err := postgres.Import(ctx, ms.content.Pool(), store.Dataset{Images: []domain.Image{im}})
 			return err
-		}
-		if _, err := postgres.Import(ctx, ms.content.Pool(), d); err != nil {
-			return fmt.Errorf("media research: save images: %w", err)
-		}
+		},
 	}
+	pics := mirror.run(ctx, page.Items)
 
 	// 2. Commons recordings: drafts, queued for the media worker.
-	queued, skipped := 0, 0
+	queued, present, failed := 0, 0, 0
 	for _, c := range commonsFiles {
 		id := "media-" + c.Slug
 		if ms.hasMedia(ctx, id) {
+			present++
 			continue
 		}
 		d := store.Dataset{Media: []domain.MediaAsset{{
@@ -111,38 +262,49 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 			License: opt(c.License), LicenseURL: opt(c.LicenseURL), Author: opt(c.Author), SourceURL: opt(c.Page),
 		}}}
 		// An editor's edit or deletion wins (EM 22.12).
-		if _, err := research.KeepEditorChanges(ctx, &d, postgres.Lookup{Pool: ms.content.Pool()}); err != nil {
-			return err
+		if _, err := research.KeepEditorChanges(ctx, &d, look); err != nil {
+			logger.Error("Commons recording failed", "slug", c.Slug, "err", err)
+			failed++
+			continue
 		}
 		if len(d.Media) == 0 {
+			present++
 			continue
 		}
 		path := filepath.Join(work, c.Slug+filepath.Ext(strings.SplitN(c.URL, "?", 2)[0]))
 		if err := download(ctx, c.URL, path); err != nil {
-			logger.Warn("Commons recording not downloaded, skipped", "slug", c.Slug, "err", err)
-			skipped++
+			logger.Error("Commons recording not downloaded", "slug", c.Slug, "err", err)
+			failed++
 			continue
 		}
 		if err := ingest(ctx, ms, d.Media[0], path, nil); err != nil {
-			logger.Warn("Commons recording failed", "slug", c.Slug, "err", err)
-			skipped++
+			logger.Error("Commons recording failed", "slug", c.Slug, "err", err)
+			failed++
 			continue
 		}
 		queued++
 	}
-	logger.Info("research media in the object store", "images_total", len(page.Items), "images_mirrored", mirrored,
-		"images_already", already, "images_refused", refused, "recordings_queued", queued, "recordings_skipped", skipped)
+	skipped := 0
+	for _, n := range pics.Skipped {
+		skipped += n
+	}
+	logger.Info("research media in the object store", "images_total", len(page.Items), "mirrored", pics.Mirrored,
+		"already", pics.Already, "skipped", skipped, "skipped_reasons", pics.reasons(), "failed", pics.Failed,
+		"recordings_queued", queued, "recordings_already", present, "recordings_failed", failed)
+	if n := pics.Failed + failed; n > 0 {
+		return fmt.Errorf("media research: %d failed, see the log; run it again to retry only those", n)
+	}
 	return nil
 }
 
-// mirrorImage downloads a Commons picture, checks that it is an allowed
+// copy downloads a Commons picture, checks that it is an allowed
 // image, re-encodes it as WebP (EXIF dropped, at most 1280 px wide) and puts
 // it into the public bucket.
-func mirrorImage(ctx context.Context, ms *mediaStack, source, key, work string) error {
-	in := filepath.Join(work, "in")
-	out := filepath.Join(work, "out.webp")
+func (m *imageMirror) copy(ctx context.Context, source, key string) error {
+	in := filepath.Join(m.work, "in")
+	out := filepath.Join(m.work, "out.webp")
 	defer func() { _ = os.Remove(in); _ = os.Remove(out) }()
-	if err := download(ctx, source, in); err != nil {
+	if err := m.fetch(ctx, source, in); err != nil {
 		return err
 	}
 	typ, _, err := media.Detect(in)
@@ -164,7 +326,7 @@ func mirrorImage(ctx context.Context, ms *mediaStack, source, key, work string) 
 	if err != nil {
 		return err
 	}
-	return ms.store.Put(ctx, ms.pipeline.Buckets.Public, key, f, st.Size(), "image/webp")
+	return m.store.Put(ctx, m.bucket, key, f, st.Size(), "image/webp")
 }
 
 // hasMedia: the item has files or a job waiting, so it is not queued again.

@@ -354,8 +354,8 @@ type PageList struct {
 }
 
 // Image is a licensed picture hosted on Wikimedia (Commons or Wikipedia).
-// Only the reference is stored; the portal hotlinks URL (upload.wikimedia.org)
-// and always shows author, licence and source page with it.
+// URL is the Wikimedia address or, after "api media research", our copy in the
+// public bucket; the portal always shows author, licence and source page with it.
 type Image struct {
 	Editorial
 	ID       string   `json:"id"`
