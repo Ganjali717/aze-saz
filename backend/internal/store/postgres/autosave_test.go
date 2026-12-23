@@ -161,7 +161,9 @@ func TestRichTextRoundTrip(t *testing.T) {
 	if err != nil || strings.Contains(string(raw), "bold") {
 		t.Errorf("the list carries the document: %v", err)
 	}
-	for text, want := range map[string]string{"Qalın": cms.RowSame, "Yeni": cms.RowUpdate} {
+	// In this order: the second row changes what the first one compares with.
+	for _, tc := range [][2]string{{"Qalın", cms.RowSame}, {"Yeni", cms.RowUpdate}} {
+		text, want := tc[0], tc[1]
 		rep, err := svc.ImportCSV(ctx, p, []byte("kind;id;slug;body\nnews;"+doc.ID+";rich;"+text+"\n"), text == "Yeni", 0, 10)
 		if err != nil || len(rep.Rows) != 1 || rep.Rows[0].Status != want {
 			t.Fatalf("import of %q: %v %+v", text, err, rep.Rows)
