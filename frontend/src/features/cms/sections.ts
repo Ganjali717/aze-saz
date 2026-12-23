@@ -1,16 +1,80 @@
 import type { MessageKey } from '../../i18n/az';
+import type { Role } from './api';
 
-// CMS sidebar sections: path segment, icon, label. Also the sections the
-// Ctrl+K search offers.
-export const SECTIONS: readonly (readonly [string, string, MessageKey])[] = [
-  ['panel', '◈', 'cms.nav.dashboard'],
-  ['material', '▤', 'cms.nav.material'],
-  ['moderasiya', '⚑', 'cms.nav.moderation'],
-  ['media', '▶', 'cms.nav.media'],
-  ['istifadeci', '☺', 'cms.nav.users'],
-  ['audit', '⧗', 'cms.nav.audit'],
-  ['seo', '⌕', 'cms.nav.seo'],
-  ['menyu', '☰', 'cms.nav.menus'],
-  ['zibil', '♻', 'cms.nav.trash'],
-  ['ayarlar', '⚙', 'cms.nav.settings'],
+export type IconName = 'board' | 'items' | 'media' | 'site' | 'inbox' | 'team' | 'settings' | 'search' | 'menu';
+
+export interface Section {
+  /** Path segment after /cms/. */
+  id: string;
+  label: MessageKey;
+}
+
+/** One entry of the navigation rail (mockup V2Lovhe / A02–A18). Screens that
+ * the mockups open from inside a section are its tabs. */
+export interface NavEntry extends Section {
+  icon: IconName;
+  tabs?: readonly Section[];
+  /** Other paths that belong to the entry (the editor). */
+  also?: readonly string[];
+  /** Shown to these roles only; the server checks every request anyway. */
+  roles?: readonly Role[];
+}
+
+const PUBLISHERS: readonly Role[] = ['super_admin', 'science_editor'];
+
+export const NAV: readonly NavEntry[] = [
+  { id: 'panel', icon: 'board', label: 'cms.rail.board' },
+  {
+    id: 'material',
+    icon: 'items',
+    label: 'cms.nav.material',
+    also: ['yeni'],
+    tabs: [
+      { id: 'material', label: 'cms.nav.material' },
+      { id: 'zibil', label: 'cms.nav.trash' },
+    ],
+  },
+  { id: 'media', icon: 'media', label: 'cms.rail.media' },
+  {
+    id: 'menyu',
+    icon: 'site',
+    label: 'cms.rail.site',
+    roles: PUBLISHERS,
+    tabs: [
+      { id: 'menyu', label: 'cms.nav.menus' },
+      { id: 'seo', label: 'cms.nav.seo' },
+    ],
+  },
+  { id: 'moderasiya', icon: 'inbox', label: 'cms.rail.inbox', roles: ['super_admin', 'science_editor', 'content_editor'] },
+  { id: 'istifadeci', icon: 'team', label: 'cms.rail.team', roles: ['super_admin'] },
+  {
+    id: 'ayarlar',
+    icon: 'settings',
+    label: 'cms.nav.settings',
+    roles: PUBLISHERS,
+    tabs: [
+      { id: 'ayarlar', label: 'cms.nav.settings' },
+      { id: 'audit', label: 'cms.nav.audit' },
+    ],
+  },
 ];
+
+/** What a role sees. A tab the role may not open is left out as well. */
+export function navFor(role: Role): NavEntry[] {
+  const allowed = (id: string) => {
+    if (id === 'zibil' || id === 'seo' || id === 'audit') return PUBLISHERS.includes(role);
+    if (id === 'menyu') return role === 'super_admin';
+    return true;
+  };
+  return NAV.filter((e) => !e.roles || e.roles.includes(role)).map((e) => {
+    const tabs = e.tabs?.filter((x) => allowed(x.id));
+    // The entry leads to the first screen the role may open.
+    return tabs ? { ...e, id: tabs[0]?.id ?? e.id, tabs } : e;
+  });
+}
+
+/** Every screen, flat: the command palette and the page titles. */
+export const flat = (nav: readonly NavEntry[]): Section[] => nav.flatMap((e) => e.tabs ?? [e]);
+
+export const entryOf = (nav: readonly NavEntry[], segment: string): NavEntry | undefined =>
+  nav.find((e) => e.id === segment || e.also?.includes(segment) || e.tabs?.some((x) => x.id === segment));

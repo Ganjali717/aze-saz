@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type AuditEntry, type Principal, type Workflow } from './api';
+import { CmsIcon } from './CmsIcon';
+import { greeting, today, when } from './hello';
+import { canEdit, canPublish } from './model';
 import { useActionLabel, useLabel } from './msg';
 
-interface Dash {
+export interface Dash {
   dashboard: {
     workflow: Partial<Record<Workflow, number>>;
     byKind: Record<string, Partial<Record<Workflow, number>>>;
@@ -20,14 +23,65 @@ interface Dash {
 
 const FLOW: Workflow[] = ['draft', 'in_edit', 'in_review', 'approved', 'published', 'archived'];
 
-// «Panel»: what is waiting for whom, at a glance.
-export function DashboardPage({ user }: { user: Principal }) {
+// «Lövhə»: the greeting and the command bar of mockup V2Lovhe, then what is
+// waiting for whom. The board with its stages replaces the counters in C8.
+export function DashboardPage({ user, onSearch }: { user: Principal; onSearch: () => void }) {
+  const { t } = useI18n();
+  const now = new Date();
+  return (
+    <>
+      <div className="cms-hello">
+        <p>{today(now)}</p>
+        <h1 className="cms-title">{t(greeting(now.getHours()))}</h1>
+      </div>
+      <Counters user={user} onSearch={onSearch} />
+    </>
+  );
+}
+
+function CommandBar({ user, waiting, onSearch }: { user: Principal; waiting: number; onSearch: () => void }) {
+  const { t } = useI18n();
+  return (
+    <section className="cms-command" aria-label={t('cms.command.label')}>
+      <button type="button" className="cms-command-box" aria-keyshortcuts="Control+K" onClick={onSearch}>
+        <CmsIcon name="search" size={20} />
+        <span>{t('cms.command.placeholder')}</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <div className="cms-command-row">
+        {canEdit(user.role, 'ashiq') && <Link to={`${paths.cms()}/yeni/ashiq`}>+ {t('cms.command.ashiq')}</Link>}
+        {canEdit(user.role, 'poem') && <Link to={`${paths.cms()}/yeni/poem`}>+ {t('cms.command.poem')}</Link>}
+        <Link to={`${paths.cms()}/yeni/media`}>
+          <span aria-hidden="true">⬆</span> {t('cms.command.media')}
+        </Link>
+        {user.role === 'super_admin' && (
+          <Link to={`${paths.cms()}/ayarlar`}>
+            <span aria-hidden="true">✎</span> {t('cms.command.home')}
+          </Link>
+        )}
+        {waiting > 0 && (
+          <Link className="gold" to={`${paths.cms()}/material?workflow=in_review`}>
+            {t('cms.command.waiting').replace('{n}', String(waiting))} <span aria-hidden="true">→</span>
+          </Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function Counters({ user, onSearch }: { user: Principal; onSearch: () => void }) {
   const { t } = useI18n();
   const lbl = useLabel();
   const act = useActionLabel();
   const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
-  if (q.isError) return <p className="note pom" role="alert">{q.error.message}</p>;
-  if (!q.data) return <p role="status">{t('page.loading')}</p>;
+  if (q.isError || !q.data) {
+    return (
+      <>
+        <CommandBar user={user} waiting={0} onSearch={onSearch} />
+        {q.isError ? <p className="note pom" role="alert">{q.error.message}</p> : <p role="status">{t('page.loading')}</p>}
+      </>
+    );
+  }
   const d = q.data.dashboard;
   const kinds = Object.keys(d.byKind).sort();
   const tile = (label: string, n: number | null | undefined, to: string) =>
@@ -40,6 +94,7 @@ export function DashboardPage({ user }: { user: Principal }) {
   const waiting = (d.workflow.in_review ?? 0) + (d.workflow.approved ?? 0);
   return (
     <div className="cms-dash">
+      <CommandBar user={user} waiting={canPublish(user.role) ? (d.workflow.in_review ?? 0) : 0} onSearch={onSearch} />
       <section className="panel">
         <h2>{t('cms.dash.title')}</h2>
         <div className="cms-tiles">
@@ -106,7 +161,7 @@ export function DashboardPage({ user }: { user: Principal }) {
           <ul className="cms-recent">
             {d.recentAudit.map((e) => (
               <li key={e.id}>
-                {new Date(e.at).toLocaleString('az')} · {e.actor} · {act(e.action)}
+                {when(e.at)} · {e.actor} · {act(e.action)}
                 {e.entityId && <code> {e.entityId}</code>}
               </li>
             ))}

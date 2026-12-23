@@ -5,6 +5,9 @@ import { routes } from '../../app/routes';
 import { az } from '../../i18n/az';
 import { mockApi } from '../../test/mockApi';
 import { renderWithApp } from '../../test/render';
+import type { Role } from './api';
+import { greeting, initials, today, when } from './hello';
+import { flat, navFor } from './sections';
 
 function App() {
   return useRoutes(routes);
@@ -23,10 +26,10 @@ describe('CMS shell', () => {
   it('renders only the CMS frame on /cms/*: no public header, topbar, mega menu or footer', async () => {
     mockApi({ '/cms/session': session, '/cms/dashboard': dashboard, '/site': { maintenance: { on: false }, extra: {} } });
     const { container } = renderWithApp(<App />, { route: '/cms/panel' });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Panel' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: /xeyir$/ })).toBeTruthy();
     expect(container.querySelector('.topbar, .site-header, .mega, footer, .footer')).toBeNull();
-    expect(screen.getByText('Redaksiya')).toBeTruthy();
-    const toSite = screen.getByRole('link', { name: /Sayta keç/ });
+    expect(screen.getByRole('link', { name: 'Redaksiya' }).getAttribute('href')).toBe('/cms/panel');
+    const toSite = screen.getByRole('link', { name: /Sayta keç/, hidden: true });
     expect(toSite.getAttribute('target')).toBe('_blank');
     expect(toSite.getAttribute('rel')).toContain('noopener');
     // Counters lead to the filtered list; zero is a muted dash.
@@ -37,7 +40,7 @@ describe('CMS shell', () => {
   it('opens the CMS search with Ctrl+K and finds sections', async () => {
     mockApi({ '/cms/session': session, '/cms/dashboard': dashboard, '/cms/items': { items: [], nextCursor: null } });
     renderWithApp(<App />, { route: '/cms/panel' });
-    await screen.findByRole('heading', { level: 1, name: 'Panel' });
+    await screen.findByRole('heading', { level: 1, name: /xeyir$/ });
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
     const box = await screen.findByRole('combobox', { hidden: true }).catch(() => screen.getByPlaceholderText(az['cms.search.placeholder']));
     fireEvent.change(box, { target: { value: 'zibil' } });
@@ -45,9 +48,28 @@ describe('CMS shell', () => {
   });
 });
 
+describe('CMS navigation', () => {
+  const ids = (role: Role) => flat(navFor(role)).map((x) => x.id);
+  // The same rights as the server's matrix (backend internal/cms/roles.go).
+  it('offers each role only the screens the server lets it open', () => {
+    expect(ids('super_admin')).toEqual(['panel', 'material', 'zibil', 'media', 'menyu', 'seo', 'moderasiya', 'istifadeci', 'ayarlar', 'audit']);
+    expect(ids('science_editor')).toEqual(['panel', 'material', 'zibil', 'media', 'seo', 'moderasiya', 'ayarlar', 'audit']);
+    expect(ids('content_editor')).toEqual(['panel', 'material', 'media', 'moderasiya']);
+    expect(ids('media_archivist')).toEqual(['panel', 'material', 'media']);
+    expect(navFor('science_editor').find((e) => e.icon === 'site')?.id).toBe('seo');
+  });
+
+  it('greets by the time of day and writes the date in Azerbaijani', () => {
+    expect([4, 5, 11, 12, 17, 18].map(greeting)).toEqual(['cms.hello.evening', 'cms.hello.morning', 'cms.hello.morning', 'cms.hello.day', 'cms.hello.day', 'cms.hello.evening']);
+    expect(today(new Date(2026, 11, 23))).toBe('Çərşənbə, 23 dekabr');
+    expect(when(new Date(2026, 0, 5, 9, 7).toISOString())).toBe('05.01.2026, 09:07');
+    expect([initials('ganjali.imanov@x.az'), initials('redaktor@x.az')]).toEqual(['GI', 'RE']);
+  });
+});
+
 // EM: every CMS label in the az locale is Azerbaijani. Allowed: names of
 // products and standards, and words Azerbaijani shares with English.
-const ALLOWED = /\b(Media (fayl|arxiv)\p{L}*|SEO|CMS|CLI|JSON|HLS|MIME|PDF|URL|TOTP|2FA|Open Graph|Google Authenticator|Aegis|Audio|Video|Status|Id|sitemap\.xml|jpg|png|webp|GB|MB|api|user|create|email|role|slug)\b/gu;
+const ALLOWED = /^Media$|\b(Media (fayl|arxiv)\p{L}*|SEO|CMS|CLI|JSON|HLS|MIME|PDF|URL|TOTP|2FA|Open Graph|Google Authenticator|Aegis|Audio|Video|Status|Id|sitemap\.xml|jpg|png|webp|GB|MB|api|user|create|email|role|slug)\b/gu;
 const ENGLISH = /\b(the|and|of|with|image|images|media|file|files|draft|review|published|save|delete|edit|title|settings|search|upload|preview|version|trash|restore|redirect|login|password|admin|editor|kind|menu|footer|header|topbar|banner|link|page|home|cancel|close|open|yes|no|super|dashboard|item|items|new|back|user|users|type|workflow|sitemap)\b/i;
 
 describe('CMS az locale', () => {

@@ -5,7 +5,7 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemSummary } from './api';
 import { useLabel } from './msg';
-import { SECTIONS } from './sections';
+import { flat, type NavEntry } from './sections';
 
 interface Hit {
   key: string;
@@ -15,7 +15,7 @@ interface Hit {
 }
 
 // Ctrl+K: one box for the CMS sections and the materials (title search).
-export function CmsSearch({ onClose }: { onClose: () => void }) {
+export function CmsSearch({ nav, onClose }: { nav: readonly NavEntry[]; onClose: () => void }) {
   const { t } = useI18n();
   const lbl = useLabel();
   const navigate = useNavigate();
@@ -39,7 +39,7 @@ export function CmsSearch({ onClose }: { onClose: () => void }) {
     enabled: deb.length >= 2,
   });
   const needle = q.trim().toLocaleLowerCase('az');
-  const sections: Hit[] = SECTIONS.filter(([, , label]) => t(label).toLocaleLowerCase('az').includes(needle)).map(([id, , label]) => ({
+  const sections: Hit[] = flat(nav).filter(({ label }) => t(label).toLocaleLowerCase('az').includes(needle)).map(({ id, label }) => ({
     key: `s:${id}`,
     to: `${paths.cms()}/${id}`,
     label: t(label),

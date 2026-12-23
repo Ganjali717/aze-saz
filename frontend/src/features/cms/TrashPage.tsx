@@ -7,6 +7,7 @@ import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
+import { when } from './hello';
 
 interface TrashEntry {
   kind: string;
@@ -73,7 +74,7 @@ export function TrashPage({ user }: { user: Principal }) {
                     <b>{e.title}</b>
                   </td>
                   <td>{lbl(`cms.kind.${e.kind}`, e.kind)}</td>
-                  <td>{new Date(e.deletedAt).toLocaleString('az')}</td>
+                  <td>{when(e.deletedAt)}</td>
                   <td>{e.actorEmail}</td>
                   <td className="cms-row-actions">
                     <button

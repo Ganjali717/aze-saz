@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemDoc } from './api';
 import { DiffView } from './AuditPage';
 import { useActionLabel } from './msg';
+import { when } from './hello';
 
 export interface Version {
   n: number;
@@ -61,7 +62,7 @@ export function Versions({
                 setOpen(open === v.n ? null : v.n);
               }}
             >
-              <b>№{v.n}</b> · {new Date(v.savedAt).toLocaleString('az')} · {label(v.action)}
+              <b>№{v.n}</b> · {when(v.savedAt)} · {label(v.action)}
               {v.actorEmail && <span className="muted"> · {v.actorEmail}</span>}
               {i === 0 && <span className="tag"> {t('cms.versions.current')}</span>}
             </button>

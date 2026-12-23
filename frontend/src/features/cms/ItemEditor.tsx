@@ -15,6 +15,7 @@ import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, RELATION_TYPES, canEdit, new
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
+import { when } from './hello';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -455,7 +456,7 @@ function History({ kind, id, user }: { kind: string; id: string; user: Principal
         {(q.data?.items ?? []).map((e) => (
           <details key={e.id}>
             <summary>
-              {new Date(e.at).toLocaleString('az')} · {e.actor} · {act(e.action)}
+              {when(e.at)} · {e.actor} · {act(e.action)}
             </summary>
             <DiffView diff={e.diff} />
           </details>
