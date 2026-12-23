@@ -30,12 +30,20 @@ describe('CMS', () => {
   });
 
   it('asks for e-mail, password and the authenticator code without a session', async () => {
-    mockApi({ '/cms/session': { status: 401 } });
+    const calls = mockApi({ '/cms/session': { status: 401 } });
     renderWithApp(cmsRoutes, { route: '/cms/login' });
     expect(await screen.findByRole('heading', { name: 'Redaktor girişi' })).toBeTruthy();
     expect(screen.getByLabelText('E-poçt')).toBeTruthy();
     expect(screen.getByLabelText('Parol').getAttribute('type')).toBe('password');
-    expect(screen.getByLabelText<HTMLInputElement>('Autentifikator kodu (6 rəqəm)').required).toBe(true);
+    // The code comes second; nothing is sent before it.
+    fireEvent.change(screen.getByLabelText('E-poçt'), { target: { value: 'a@test.az' } });
+    fireEvent.change(screen.getByLabelText('Parol'), { target: { value: crypto.randomUUID() } });
+    fireEvent.click(screen.getByRole('button', { name: 'Davam et' }));
+    expect(await screen.findByRole('heading', { name: 'Təsdiq kodu' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: 'Autentifikator kodu (6 rəqəm)' })).getAllByRole('textbox')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Daxil ol' }));
+    expect(screen.getByRole('alert').textContent).toBe('Kodun 6 rəqəmini də yazın.');
+    expect(calls).not.toContain('/cms/login');
   });
 
   it('shows the desk with workflow chips; a content editor cannot publish', async () => {

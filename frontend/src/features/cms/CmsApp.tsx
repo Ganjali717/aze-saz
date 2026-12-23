@@ -50,11 +50,7 @@ export function CmsApp() {
       );
     }
     if (pathname !== paths.cmsLogin()) return <Navigate to={paths.cmsLogin()} replace />;
-    return (
-      <div className="cms-solo">
-        <LoginPage />
-      </div>
-    );
+    return <LoginPage />;
   }
   if (pathname === paths.cmsLogin()) return <Navigate to={paths.cms()} replace />;
   return <Shell user={session.data} />;
