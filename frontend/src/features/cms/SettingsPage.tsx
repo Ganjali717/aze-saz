@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Featured, type Principal } from './api';
 import { canPublish } from './model';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
 
 // «Ayarlar»: the home page selection (featured ashiqs, havas, hava of the
 // week). Order is the order of the lists; ↑/↓ move an entry.
@@ -26,14 +28,15 @@ function FeaturedForm({ initial, editable }: { initial: Featured; editable: bool
   const qc = useQueryClient();
   const [f, setF] = useState<Featured>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const toast = useToast();
   const save = async () => {
     setMsg(null);
     try {
       await cms('PUT', '/cms/featured', f);
       await qc.invalidateQueries({ queryKey: cmsKeys.featured });
-      setMsg({ ok: true, text: t('cms.saved') });
+      toast({ text: t('cms.saved') });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+      setMsg({ ok: false, text: errorText(e, t) });
     }
   };
   return (

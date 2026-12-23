@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { ApiError } from '../../api/client';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal } from './api';
 import { when } from './hello';
+import { errorText } from './errors';
 
 interface Redirect {
   id: number;
@@ -42,7 +42,7 @@ export function SeoPage({ user }: { user: Principal }) {
     enabled: allowed,
   });
   const fail = (err: unknown) => {
-    setMsg({ ok: false, text: err instanceof ApiError ? err.message : String(err) });
+    setMsg({ ok: false, text: errorText(err, t) });
   };
   const add = useMutation({
     mutationFn: () => cms<Redirect>('POST', '/cms/redirects', { from, to, note: note || null }),

@@ -192,6 +192,7 @@ Contract: `docs/api/openapi.yaml` (tags `cms`, `forms`); plan and role matrix: `
 
 - `POST /cms/login`, `POST /cms/logout`, `GET /cms/session` — session cookie (HttpOnly, SameSite=Strict) and CSRF token.
 - `GET /cms/items`, `POST /cms/items/{kind}`, `GET|PUT|DELETE /cms/items/{kind}/{id}`, `POST …/workflow`, `PUT …/relations`.
+- `GET /cms/search?q=&limit=` — command palette (Ctrl K): any workflow state, Azerbaijani letters and case ignored, every word must match, an exact title first; at most 20 items. `q` of `GET /cms/items` is folded the same way.
 - `GET|PUT /cms/featured`, `GET /cms/audit`, `GET /cms/users`, `PUT /cms/users/{id}`, `GET /cms/submissions`, `PUT /cms/submissions/{id}`.
 - Public: `POST /submissions`, `POST /contact` (Turnstile, honeypot, rate limit, consent).
 

@@ -103,3 +103,46 @@ for (const kind of KINDS) {
     }
   });
 }
+
+// C1 part 3 against the real server: palette, «Geri al», errors in words.
+test('Ctrl K finds the material without Azerbaijani letters', async () => {
+  await page.goto('/cms/panel');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox').fill('SINAQ poem 2');
+  await expect(dialog.getByRole('option').first()).toContainText('Sınaq poem 2');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/cms\/material\/poem\//);
+  await expect(page.locator('.cms-editor h2').first()).toHaveText('Sınaq poem 2');
+});
+
+test('a stage and a deletion are taken back with «Geri al»', async () => {
+  const toast = page.locator('.cms-toast').last().getByRole('paragraph');
+  const undo = page.getByRole('button', { name: 'Geri al' }).last();
+  const move = page.locator('.cms-moves').getByRole('button', { name: '→ Redaktədə' });
+  await move.click();
+  await expect(toast).toHaveText('«Sınaq poem 2» Redaktədə mərhələsinə keçdi');
+  await expect(move).toHaveCount(0);
+  await undo.click();
+  await expect(toast).toHaveText('«Sınaq poem 2» Qaralama mərhələsinə keçdi');
+  await expect(move).toBeVisible();
+
+  const address = page.url();
+  page.once('dialog', (d) => void d.accept());
+  await page.locator('.cms-danger').click();
+  await expect(toast).toHaveText('«Sınaq poem 2» zibil qutusuna atıldı');
+  await expect(page).toHaveURL(/\/cms\/material$/);
+  await undo.click();
+  await expect(toast).toHaveText('Bərpa olundu: Sınaq poem 2');
+  await page.goto(address);
+  await expect(move).toBeVisible();
+});
+
+test('a taken slug is refused in Azerbaijani', async () => {
+  await page.goto('/cms/yeni/news');
+  await page.getByLabel('Ünvan adı (slug)', { exact: true }).fill(`${RUN}-news`);
+  await page.getByLabel('Başlıq', { exact: true }).fill('Təkrar');
+  await page.getByRole('button', { name: 'Qaralama yarat' }).click();
+  await expect(page.locator('.cms-editor [role=alert]')).toHaveText('Bu id və ya ünvan adı (slug) artıq istifadə olunur.');
+});

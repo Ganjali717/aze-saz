@@ -5,6 +5,7 @@ import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal, type Role, type UserInfo } from './api';
 import { ROLES } from './model';
 import { when } from './hello';
+import { errorText } from './errors';
 
 // «İstifadəçilər və rollar» (super_admin). New editors are created with the
 // CLI (`api user create`), which shows the TOTP key once.
@@ -21,14 +22,14 @@ export function UsersPage({ user }: { user: Principal }) {
       await cms('PUT', `/cms/users/${u.id}`, { role, active });
       await qc.invalidateQueries({ queryKey: cmsKeys.users });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errorText(e, t));
     }
   };
   return (
     <div className="panel">
       <QueryError error={q.error} />
       <h2>{t('cms.users.title')}</h2>
-      {err && <p className="note pom">{err}</p>}
+      {err && <p className="note pom" role="alert">{err}</p>}
       <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.users.title')}>
         <table className="t">
           <thead>

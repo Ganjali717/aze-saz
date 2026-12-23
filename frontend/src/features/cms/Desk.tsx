@@ -1,13 +1,16 @@
-import { useInfiniteQuery, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { useLabel } from './msg';
-import { cms, cmsKeys, type ItemDoc, type ItemSummary, type Principal, type Workflow } from './api';
+import { cms, cmsKeys, type ItemSummary, type Principal, type Workflow } from './api';
 import { Flow } from './Flow';
 import { FLOW, KINDS, canEdit, canPublish } from './model';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
+import { useMove } from './useMove';
 
 const FORWARD: Partial<Record<Workflow, Workflow>> = { draft: 'in_edit', in_edit: 'in_review', in_review: 'approved', approved: 'published' };
 const BACK: Partial<Record<Workflow, Workflow>> = { in_edit: 'draft', in_review: 'draft', approved: 'draft', published: 'archived', archived: 'draft' };
@@ -16,7 +19,6 @@ const BACK: Partial<Record<Workflow, Workflow>> = { in_edit: 'draft', in_review:
 export function Desk({ user }: { user: Principal }) {
   const { t } = useI18n();
   const lbl = useLabel();
-  const qc = useQueryClient();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const kind = params.get('kind') ?? '';
@@ -54,13 +56,14 @@ export function Desk({ user }: { user: Principal }) {
   });
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
 
+  const toast = useToast();
+  const moveItem = useMove();
   const move = async (it: ItemSummary, to: Workflow) => {
     setError('');
     try {
-      await cms<ItemDoc>('POST', `/cms/items/${it.kind}/${encodeURIComponent(it.id)}/workflow`, { to });
-      await qc.invalidateQueries({ queryKey: ['cms', 'items'] });
+      toast(await moveItem(it.kind, it.id, it.title || it.slug, it.workflow, to));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e, t));
     }
   };
 

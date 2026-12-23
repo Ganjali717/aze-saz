@@ -213,6 +213,13 @@ git fetch origin && git tag demo-1 50208ab && git tag demo-2 15a45a2 && git tag 
 
 Ещё: [первый шаг](screens/cms-v2/c1-giris-parol-1440.webp), [768](screens/cms-v2/c1-giris-768.webp).
 
+Ctrl K и сообщения (на макете нарисовано только само сообщение, окна поиска нет):
+
+| | 1440 | 390 |
+|---|---|---|
+| Ctrl K | ![1440](screens/cms-v2/c1-palitra-1440.webp) | ![390](screens/cms-v2/c1-palitra-390.webp) |
+| Сообщение с «Geri al» | ![1440](screens/cms-v2/c1-bildiris-1440.webp) | ![390](screens/cms-v2/c1-bildiris-390.webp) |
+
 **YouTube (23.12).** Обложки теперь лежат у нас: до клика страница не обращается к YouTube. Для карточек, созданных раньше, один раз запустите на staging `api media research` в `media-worker`; до этого виден нейтральный постер.
 
 **Следующее (EM 23.12):**

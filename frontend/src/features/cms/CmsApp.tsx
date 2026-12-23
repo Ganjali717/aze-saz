@@ -22,6 +22,7 @@ import { NAV, entryOf, flat, navFor } from './sections';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
+import { ToastProvider } from './Toasts';
 
 // The editors' back office: its own frame (mockup V2Lovhe) — the navigation
 // rail and the page. No public header, topbar, mega menu or footer: /cms/* is
@@ -53,7 +54,11 @@ export function CmsApp() {
     return <LoginPage />;
   }
   if (pathname === paths.cmsLogin()) return <Navigate to={paths.cms()} replace />;
-  return <Shell user={session.data} />;
+  return (
+    <ToastProvider>
+      <Shell user={session.data} />
+    </ToastProvider>
+  );
 }
 
 function Shell({ user }: { user: Principal }) {
@@ -141,7 +146,7 @@ function Shell({ user }: { user: Principal }) {
           </Routes>
         </div>
       </main>
-      {searching > 0 && <CmsSearch key={searching} nav={nav} onClose={() => { setSearching((n) => (n === searching ? 0 : n)); }} />}
+      {searching > 0 && <CmsSearch key={searching} nav={nav} role={user.role} onClose={() => { setSearching((n) => (n === searching ? 0 : n)); }} />}
     </div>
   );
 }

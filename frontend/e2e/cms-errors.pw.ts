@@ -13,7 +13,8 @@ for (const s of sections) {
       await route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'internal server error' } } });
     });
     await page.goto(`/cms/${s}`);
-    await expect(page.locator('.cms-content [role=alert]').first()).toContainText('internal server error', { timeout: 5000 });
+    await expect(page.locator('.cms-content [role=alert]').first()).toContainText('Serverdə xəta baş verdi. Bir az sonra yenidən cəhd edin.', { timeout: 5000 });
+    await expect(page.locator('body')).not.toContainText('internal server error');
     await expect(page.locator('.cms-content')).not.toContainText('Yüklənir');
   });
 }

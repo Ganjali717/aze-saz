@@ -3,7 +3,6 @@ import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel, useLabel } from './msg';
@@ -16,6 +15,9 @@ import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
 import { when } from './hello';
+import { errorText } from './errors';
+import { useToast } from './toastContext';
+import { useMove } from './useMove';
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
 // rights, editor note with the imported research notes), relations and
@@ -43,7 +45,7 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
     staleTime: 0,
   });
   if (doc.isPending) return <p role="status">{t('page.loading')}</p>;
-  if (doc.isError) return <p className="note pom" role="alert">{doc.error.message}</p>;
+  if (doc.isError) return <p className="note pom" role="alert">{errorText(doc.error, t)}</p>;
   return (
     <Form
       key={doc.data.id + doc.data.updatedAt}
@@ -86,7 +88,7 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
   // One request at a time (audit A-004): a double click sent two saves.
   const busyRef = useRef(false);
   const [busy, setBusy] = useState(false);
-  const run = async (fn: () => Promise<ItemDoc | undefined>, ok: string) => {
+  const run = async (fn: () => Promise<ItemDoc | undefined>, ok?: string) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -94,10 +96,10 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
     try {
       const saved = await fn();
       setDirty(false);
-      setMsg({ ok: true, text: ok });
+      if (ok) toast({ text: ok });
       if (saved) await onSaved(saved);
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof ApiError ? e.message : String(e) });
+      setMsg({ ok: false, text: errorText(e, t) });
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -118,16 +120,31 @@ function Form({ doc, user, create, onSaved }: { doc: ItemDoc; user: Principal; c
       return saved;
     }, t('cms.saved'));
 
+  const toast = useToast();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const moveItem = useMove();
   const move = (to: Workflow) =>
-    run(() => cms<ItemDoc>('POST', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/workflow`, { to }), t('cms.moved'));
+    run(async () => {
+      toast(await moveItem(doc.kind, doc.id, titleOf(fields, doc.id), doc.workflow, to));
+      return undefined;
+    });
 
   const remove = () => {
     if (!window.confirm(t('cms.confirmDelete'))) return;
     void run(async () => {
       await cms('DELETE', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}`);
-      window.location.assign(`${paths.cms()}/material`);
+      toast({
+        text: t('cms.deletedItem').replace('{title}', titleOf(fields, doc.id)),
+        undo: async () => {
+          await cms('POST', `/cms/trash/${doc.kind}/${encodeURIComponent(doc.id)}/restore`);
+          await qc.invalidateQueries({ queryKey: ['cms'] });
+          return `${t('cms.trash.restored')} ${titleOf(fields, doc.id)}`;
+        },
+      });
+      void navigate(`${paths.cms()}/material`);
       return undefined;
-    }, t('cms.deleted'));
+    });
   };
 
   const enumField = ENUM_FIELDS[doc.kind as Kind];

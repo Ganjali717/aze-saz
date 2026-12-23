@@ -76,7 +76,7 @@ describe('CMS az locale', () => {
   const cmsKeys = Object.entries(az).filter(([k]) => k.startsWith('cms.'));
 
   it('has no English strings', () => {
-    const bad = cmsKeys.filter(([, v]) => ENGLISH.test(v.replace(ALLOWED, ''))).map(([k, v]) => `${k}: ${v}`);
+    const bad = cmsKeys.filter(([, v]) => ENGLISH.test(v.replace(/\{\w+\}/g, '').replace(ALLOWED, ''))).map(([k, v]) => `${k}: ${v}`);
     expect(bad).toEqual([]);
   });
 
