@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["https://goycheashig.az", "https://staging.goycheashig.az"],
+        "methods": ["PUT"],
+        "headers": ["content-type", "content-md5"]
+      },
+      "exposeHeaders": ["ETag"],
+      "maxAgeSeconds": 3600
+    }
+  ]
+}

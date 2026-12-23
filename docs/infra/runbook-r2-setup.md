@@ -103,3 +103,18 @@ Endpoint S3 — `https://<CF_ACCOUNT_ID>.r2.cloudflarestorage.com` — не се
 5. Итог:
    - **расход не портала** — к этому проекту не относится, Ganjali разбирается в своём проекте;
    - **расход портала** (`goyce-*`, `goycheashig.az`) — написать EM: продукт, сумма, бакет или Worker, с какой даты. Ориентир по бюджету — PLAN §6 (R2 до ≈ 12 ₼/год). Резкий рост операций R2 — смотреть `runbook-media-quota.md` (возможно, включён presign-режим или идёт атака).
+
+## Карантин для загрузки частями (C5, EM 23.12) — применить, когда влит PR Developer
+
+Браузер отправляет части по 50 MB прямо в R2 по подписанным ссылкам (S3 multipart), минуя Cloudflare с его пределом 100 MB и api. Для этого бакетам карантина нужны два правила и больше ничего:
+- **жизненный цикл:** `AbortIncompleteMultipartUpload` через 1 день — брошенные загрузки не копят место;
+- **CORS** (`infra/cloudflare/r2/quarantine-cors.json`): origins `https://goycheashig.az`, `https://staging.goycheashig.az`; метод `PUT`; заголовки `content-type`, `content-md5`; `ExposeHeaders: ETag` (без него браузер не соберёт `CompleteMultipartUpload`); MaxAge 3600.
+
+Применяет Ganjali на своём компьютере, из корня репозитория. Скрипт работает только с бакетами `goyce-*` и заменяет CORS целиком:
+```bash
+cd infra/cloudflare/worker && npm ci && npx wrangler login && cd ../../..
+infra/cloudflare/r2/apply-quarantine.sh --dry-run <бакеты карантина>
+infra/cloudflare/r2/apply-quarantine.sh <бакеты карантина>
+```
+Имена бакетов берутся из PR Developer (предложение Infra: отдельные `goyce-quarantine` и `goyce-quarantine-staging`, чтобы `PUT` из браузера не открывался для `goyce-masters`). Новый бакет — EEUR, без jurisdiction, r2.dev выключен; Object-токены окружений дополняются этим бакетом, и только им.
+CSP: адрес R2 (`https://<account-id>.r2.cloudflarestorage.com`; подпись path-style, `UsePathStyle: true`) добавляется **только** в `connect-src` — в `backend/internal/web/csp.go`, в том же PR Developer. В Caddy ничего не меняется: там только запасная CSP.
