@@ -4,7 +4,7 @@ Source: Design canvas "Göyçə Aşıq Məktəbi — sayt redizaynı", single pa
 only reference for the public site redesign. Site work is paused until the CMS phases are done;
 do not start it without an EM prompt.
 
-Motif: **buta + rhombus**. The eight-pointed star is removed everywhere (owner decision) — never use it.
+Motif: **buta + rhombus**. The eight-pointed star is removed from all page design (owner decision). Exception: the favicon «Səkkizguşə» stays as is.
 
 | File | Screen |
 |---|---|
