@@ -90,6 +90,15 @@ jobs:
             echo "::error::gofmt needed:"; echo "$unformatted"; exit 1
           fi
       - run: go vet ./...
+      - name: probe BtbN ffmpeg releases (temporary)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api 'repos/BtbN/FFmpeg-Builds/releases?per_page=100' --paginate --jq '.[]|.tag_name+" "+.published_at' | tee /tmp/rel.txt | head -5
+          echo "count: $(wc -l < /tmp/rel.txt)"; tail -3 /tmp/rel.txt
+          tag=$(head -1 /tmp/rel.txt | cut -d' ' -f1)
+          gh api "repos/BtbN/FFmpeg-Builds/releases/tags/$tag" --jq '.assets[]|.name' | grep -E 'linux64-gpl' | head -20
+          curl -fsSL "https://github.com/BtbN/FFmpeg-Builds/releases/download/$tag/checksums.sha256" | grep -E 'linux64-gpl' | head -20
       - name: ffmpeg for the media pipeline tests
         # The mirror took 21 min once (audit): no man-db trigger, at most
         # 5 min per try, one retry.
