@@ -84,6 +84,11 @@ ok "gate refuses a shell command"       grep -q "only 'deploy" <<<"$out"
 out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 'deploy nothex a b' 2>&1 || true)
 ok "gate passes deploy, script validates" grep -q "git sha must be 40 hex" <<<"$out"
 
+echo "== ClamAV helper (85-clamav)"
+ok "scan dirs for the worker (65532, 770)" test "$(stat -c '%u %a' /srv/goyce-scan/staging/in)" = "65532 770"
+ok "helper and units installed"         test -x /usr/local/sbin/goyce-clamscan -a -f /etc/systemd/system/goyce-clamscan@.path -a -f /etc/systemd/system/goyce-freshclam.timer
+ok "pinned ClamAV image"                grep -q '^CLAMAV_IMAGE=clamav/clamav-debian:.*@sha256:' /etc/goyce/clamav.env
+
 echo "== versions"
 # shellcheck source=/dev/null
 . /etc/os-release; echo "  $PRETTY_NAME"

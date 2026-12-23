@@ -1,0 +1,73 @@
+#!/bin/bash
+# Host ClamAV helper of the media worker (scan-dir contract,
+# backend/internal/media/scandir.go; DECISIONS «ClamAV scan-dir»; PLAN §7.1).
+#   goyce-clamscan <prod|staging>     (systemd goyce-clamscan@<env>.service)
+# For every complete file in /srv/goyce-scan/<env>/in/{32 hex} it runs ONE
+# one-off clamscan container (all pending files in one run), then writes
+# out/{id}.json = {"status":"clean"|"infected"|"error","signature":"…"} and
+# removes in/{id}. One scan at a time on the host (flock across environments).
+# The container: no network, read-only, all caps dropped except reading files,
+# memory 1.5 GB (EM 22.12). No signature database → "error" (fail-closed).
+# Managed by infra/server/modules/85-clamav.sh.
+set -euo pipefail
+ENV=${1:?environment}
+[[ "$ENV" == prod || "$ENV" == staging ]] || { echo "bad environment" >&2; exit 2; }
+DIR=/srv/goyce-scan/$ENV
+DB=/var/lib/goyce-clamav
+IMAGE=${CLAMAV_IMAGE:?}
+WORKER_UID=65532
+log() { printf '[goyce-clamscan %s] %s\n' "$ENV" "$*"; }
+
+exec 9>/run/lock/goyce-clamscan.lock
+flock 9
+
+answer() { # answer <id> <status> [signature]
+  local tmp="$DIR/out/.$1.json.part"
+  jq -cn --arg s "$2" --arg g "${3:-}" '{status:$s} + (if $g != "" then {signature:$g} else {} end)' > "$tmp"
+  chown "$WORKER_UID:$WORKER_UID" "$tmp"; chmod 640 "$tmp"
+  mv "$tmp" "$DIR/out/$1.json"
+  rm -f "$DIR/in/$1"
+}
+
+# Leftovers of a crashed worker would keep the path unit firing.
+find "$DIR/in" -maxdepth 1 -name '.*.part' -mmin +30 -delete
+
+# Wait a little for files still being written (in/.{id}.part → in/{id}).
+for _ in $(seq 1 30); do
+  mapfile -t ids < <(find "$DIR/in" -maxdepth 1 -type f -regextype posix-extended -regex '.*/[0-9a-f]{32}' -printf '%f\n')
+  (( ${#ids[@]} )) && break
+  [[ -z "$(find "$DIR/in" -maxdepth 1 -name '.*.part' -print -quit)" ]] && exit 0
+  sleep 2
+done
+(( ${#ids[@]} )) || exit 0
+
+if ! compgen -G "$DB/main.c[vl]d" >/dev/null || ! compgen -G "$DB/daily.c[vl]d" >/dev/null; then
+  log "no signature database in $DB yet (goyce-freshclam) — ${#ids[@]} file(s) answered error"
+  for id in "${ids[@]}"; do answer "$id" error; done
+  exit 0
+fi
+
+args=()
+for id in "${ids[@]}"; do args+=("/scan/$id"); done
+set +e
+out=$(docker run --rm --network none --memory 1536m --memory-swap 2g --cpus 1 \
+  --read-only --tmpfs /tmp:size=256m --cap-drop ALL --cap-add DAC_READ_SEARCH \
+  --security-opt no-new-privileges --user 0:0 --pids-limit 50 \
+  -v "$DB:/var/lib/clamav:ro,z" -v "$DIR/in:/scan:ro,z" \
+  --entrypoint clamscan "$IMAGE" --no-summary --stdout --database=/var/lib/clamav \
+  --tempdir=/tmp --max-filesize=512M --max-scansize=512M --alert-exceeds-max=yes \
+  "${args[@]}" 2>&1)
+rc=$?
+set -e
+log "scanned ${#ids[@]} file(s), clamscan exit $rc"
+
+for id in "${ids[@]}"; do
+  line=$(grep -m1 "^/scan/$id: " <<<"$out" || true)
+  res=${line#"/scan/$id: "}
+  case "$res" in
+    OK) answer "$id" clean ;;
+    Heuristics.Limits.Exceeded*" FOUND") log "$id: too large to scan — error"; answer "$id" error ;;
+    *" FOUND") sig=${res% FOUND}; log "$id: INFECTED $sig"; answer "$id" infected "$sig" ;;
+    *) log "$id: no verdict (${res:-no line}) — error"; answer "$id" error ;;
+  esac
+done

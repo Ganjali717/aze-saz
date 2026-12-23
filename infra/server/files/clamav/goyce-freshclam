@@ -1,0 +1,14 @@
+#!/bin/bash
+# Updates the ClamAV signature database of the host helper (daily timer).
+# One-off container, network only for the update, writes /var/lib/goyce-clamav.
+# Never at the same time as a scan (same lock as goyce-clamscan).
+# Managed by infra/server/modules/85-clamav.sh.
+set -euo pipefail
+IMAGE=${CLAMAV_IMAGE:?}
+exec 9>/run/lock/goyce-clamscan.lock
+flock 9
+docker run --rm --memory 512m --read-only --tmpfs /tmp:size=64m \
+  --cap-drop ALL --security-opt no-new-privileges --user 1000:1000 \
+  -v /var/lib/goyce-clamav:/var/lib/clamav:z \
+  --entrypoint freshclam "$IMAGE" --stdout --datadir=/var/lib/clamav --foreground \
+  --log=/dev/null --no-warnings

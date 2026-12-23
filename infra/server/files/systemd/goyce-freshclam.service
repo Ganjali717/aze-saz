@@ -1,0 +1,11 @@
+# Managed by infra/server/modules/85-clamav.sh
+[Unit]
+Description=ClamAV signature update (one-off container)
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/goyce/clamav.env
+ExecStart=/usr/local/sbin/goyce-freshclam
+TimeoutStartSec=20min

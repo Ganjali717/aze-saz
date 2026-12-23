@@ -158,3 +158,17 @@ ssh goyce-prod 'sudo cat /etc/goyce/prod/people-db.env'       # prod: ganjali_ro
 - вкладка **General**: Host `localhost`, Port `15433` (staging) или `15432` (prod), Authentication **User & Password**, User `ganjali_rw` / `ganjali_ro`, Password — из файла выше, Database `goyce`.
 - **Test Connection** → OK. Для prod в Options поставьте **Read-only** — роль и так только читает, так видно сразу.
 - Без DataGrip то же самое: `ssh -N -L 15433:127.0.0.1:15433 goyce-prod`, затем `localhost:15433`.
+
+## 6. ClamAV (host helper, scan-dir)
+
+Воркер не сканирует сам: он кладёт файл в `/srv/goyce-scan/<env>/in/{id}` и ждёт `out/{id}.json` (контракт — `backend/internal/media/scandir.go`). На хосте:
+- `goyce-clamscan@<env>.path` срабатывает, когда в `in/` что-то есть → `goyce-clamscan <env>`: **один** одноразовый контейнер `clamscan` на все ожидающие файлы (без сети, read-only, память 1,5 GB), ответы `clean` / `infected` / `error`. Одновременно идёт не больше одного скана на весь сервер (общий lock с freshclam).
+- `goyce-freshclam.timer` — сигнатуры раз в сутки (03:40 UTC) в `/var/lib/goyce-clamav`. Нет сигнатур → ответ `error` (fail-closed: файл ждёт в карантине со статусом «Yoxlanılır», повтор через 10 минут).
+- Большие файлы (> 512 MB) не сканируются целиком → `error`. ClamAV нужен только файлам без перекодирования (PDF, документы); видео и аудио идут через ffmpeg.
+
+| Задача | Команда |
+|---|---|
+| Состояние | `ssh goyce-prod 'systemctl list-timers goyce-freshclam.timer --no-pager; systemctl status goyce-clamscan@staging.path --no-pager \| head -3; ls /var/lib/goyce-clamav'` |
+| Журнал сканов | `ssh goyce-prod 'sudo journalctl -u "goyce-clamscan@*" --since -1d --no-pager \| tail -20'` |
+| Обновить сигнатуры сейчас | `ssh goyce-prod 'sudo systemctl start goyce-freshclam.service'` |
+| Проверка EICAR | тестовая строка EICAR в `in/` → `out/…json` = `{"status":"infected","signature":"Eicar-Test-Signature"}` |

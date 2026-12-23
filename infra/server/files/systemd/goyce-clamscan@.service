@@ -1,0 +1,11 @@
+# Managed by infra/server/modules/85-clamav.sh
+[Unit]
+Description=ClamAV scan of pending %i media files (one-off container)
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/goyce/clamav.env
+ExecStart=/usr/local/sbin/goyce-clamscan %i
+TimeoutStartSec=10min
