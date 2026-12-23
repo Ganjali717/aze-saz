@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 )
 
 func envConfig(t *testing.T, env string) config.Config {
@@ -44,5 +46,36 @@ var discardLog = slog.New(slog.NewTextHandler(io.Discard, nil))
 func TestSamplePurgeRefusedInProduction(t *testing.T) {
 	if err := samplePurge(context.Background(), envConfig(t, "production"), discardLog); err == nil || !strings.Contains(err.Error(), "not run when APP_ENV=production") {
 		t.Fatal(err)
+	}
+}
+
+// TestNoBuiltInDataOutsideDevelopment: staging and production never serve
+// the built-in sample data; without a database they do not start.
+func TestNoBuiltInDataOutsideDevelopment(t *testing.T) {
+	for _, env := range []string{"staging", "production"} {
+		cfg := envConfig(t, env)
+		if _, _, _, err := openStore(context.Background(), cfg, discardLog); err == nil || !strings.Contains(err.Error(), "is required when APP_ENV="+env) {
+			t.Errorf("%s: %v", env, err)
+		}
+	}
+	st, _, _, err := openStore(context.Background(), envConfig(t, "development"), discardLog)
+	if err != nil || st == nil {
+		t.Fatalf("development: %v", err)
+	}
+}
+
+func TestServedSamples(t *testing.T) {
+	// The development store is the built-in sample data: it serves samples.
+	st, _, _, err := openStore(context.Background(), envConfig(t, "development"), discardLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := servedSamples(context.Background(), st)
+	if err != nil || len(got) == 0 {
+		t.Fatalf("%v %v", got, err)
+	}
+	empty, _ := servedSamples(context.Background(), memory.New(store.Dataset{}))
+	if len(empty) != 0 {
+		t.Fatalf("empty store: %v", empty)
 	}
 }

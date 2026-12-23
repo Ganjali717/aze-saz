@@ -224,12 +224,24 @@ func openStore(ctx context.Context, cfg config.Config, logger *slog.Logger) (sto
 		if preview {
 			st = store.WithPreview(st)
 		}
-		logger.Info("content store", "kind", "postgres", "draft_preview", preview)
+		// Which database and how many «Nümunə» items: one line that tells
+		// whether the API reads the database the tools write (EM 23.12).
+		var dbName string
+		_ = pool.QueryRow(ctx, "SELECT current_database()").Scan(&dbName)
+		samples, _ := postgres.CountSamples(ctx, pool)
+		logger.Info("content store", "kind", "postgres", "database", dbName, "sample_items", samples, "draft_preview", preview)
+		if samples > 0 && cfg.Env != config.EnvDevelopment {
+			logger.Warn("sample items in the database outside development: run api sample purge", "count", samples)
+		}
 		return st, pool, pool.Close, nil
 	}
-	if !seed.Enabled(cfg.Env) {
-		logger.Warn("no content store configured: serving an empty catalog", "env", cfg.Env)
+	// Built-in sample data only in development (EM 23.12): staging and
+	// production serve the database or do not start.
+	if cfg.Env == config.EnvTest {
 		return memory.New(store.Dataset{}), nil, func() {}, nil
+	}
+	if cfg.Env != config.EnvDevelopment {
+		return nil, nil, nil, fmt.Errorf("content store: DATABASE_URL (or DB_HOST and DB_APP_PASSWORD) is required when APP_ENV=%s", cfg.Env)
 	}
 	d, err := seed.Load()
 	if err != nil {

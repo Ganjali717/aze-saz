@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/research"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
@@ -309,9 +310,91 @@ func sampleCheck(ctx context.Context, cfg config.Config, logger *slog.Logger) er
 	if err != nil {
 		return err
 	}
-	logger.Info("sample items", "count", n, "env", string(cfg.Env))
-	if n > 0 && cfg.Env != config.EnvDevelopment {
-		return fmt.Errorf("sample check: %d «Nümunə» items exist with APP_ENV=%s (run api sample purge)", n, cfg.Env)
+	var dbName string
+	_ = pool.QueryRow(ctx, "SELECT current_database()").Scan(&dbName)
+	logger.Info("sample items", "count", n, "database", dbName, "env", string(cfg.Env))
+	// What the API serves: the store opened exactly as `api serve` opens it
+	// (same environment, same code path), every public list read.
+	st, _, closeStore, err := openStore(ctx, cfg, logger)
+	if err != nil {
+		return err
+	}
+	defer closeStore()
+	served, err := servedSamples(ctx, st)
+	if err != nil {
+		return fmt.Errorf("sample check: %w", err)
+	}
+	logger.Info("sample items served by the API", "count", len(served), "items", strings.Join(served, ","))
+	if len(served) > 0 && cfg.Env != config.EnvDevelopment {
+		return fmt.Errorf("sample check: the API serves %d «Nümunə» items with APP_ENV=%s", len(served), cfg.Env)
 	}
 	return nil
+}
+
+// servedSamples returns kind/id of every isSample item the store serves to
+// the public (drafts included where the API previews them).
+func servedSamples(ctx context.Context, st store.Store) ([]string, error) {
+	var out []string
+	var err error
+	scan := func(kind string, items []domain.Editorial, ids []string) {
+		for i, e := range items {
+			if e.IsSample {
+				out = append(out, kind+"/"+ids[i])
+			}
+		}
+	}
+	list := func(kind string, n int, get func(int) (domain.Editorial, string)) {
+		eds, ids := make([]domain.Editorial, n), make([]string, n)
+		for i := 0; i < n; i++ {
+			eds[i], ids[i] = get(i)
+		}
+		scan(kind, eds, ids)
+	}
+	q := store.Query{}
+	if p, e := st.Ashiqs().List(ctx, q); e == nil {
+		list("ashiq", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Havas().List(ctx, q); e == nil {
+		list("hava", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Poems().List(ctx, q); e == nil {
+		list("poem", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Media().List(ctx, q); e == nil {
+		list("media", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Publications().List(ctx, q); e == nil {
+		list("publication", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Instruments().List(ctx, q); e == nil {
+		list("instrument", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.News().List(ctx, q); e == nil {
+		list("news", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Pages().List(ctx, q); e == nil {
+		list("page", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	if p, e := st.Places().List(ctx, q); e == nil {
+		list("place", len(p.Items), func(i int) (domain.Editorial, string) { return p.Items[i].Editorial, p.Items[i].ID })
+	} else {
+		err = e
+	}
+	return out, err
 }
