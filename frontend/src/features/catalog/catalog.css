@@ -67,6 +67,9 @@
   align-items: center;
   margin-top: var(--sp-22);
 }
+/* One height here and in the first paint from the server (#first). */
+.crumbs,
+.phead .eyebrow { line-height: 1.5; }
 .crumbs ol {
   display: flex;
   flex-wrap: wrap;
@@ -1825,10 +1828,17 @@ a.pill {
   .search-form button { padding: 0 var(--sp-14); }
   .not-found { padding-block: var(--sp-60); }
 }
-/* The whole way back is read on a phone too, over two lines if need be; each
-   line is 44 px high, so the lines do not share their targets. */
+/* One line on a phone, as the server draws it: a second one would push the
+   page down while it loads. In a longer way back the home page is left to the
+   bar at the bottom, and the current step, which the title right below says
+   again, is the one that gets shorter. */
 @media (max-width: 767px) {
-  .crumbs ol { align-items: center; row-gap: 0; margin-block: calc(-1 * var(--tap)) calc(var(--sp-20) - var(--tap)); }
+  .crumbs ol { flex-wrap: nowrap; align-items: center; margin-block: calc(-1 * var(--tap)) calc(var(--sp-20) - var(--tap)); }
+  .crumbs li { display: flex; flex: 0 1 auto; align-items: center; }
+  .crumbs li:first-child:nth-last-child(n + 3) { display: none; }
+  .crumbs li:first-child:nth-last-child(n + 3) + li::before { content: none; }
+  .crumbs li:last-child { flex-shrink: 1000; min-width: 0; }
+  .crumbs li > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
 @media (max-width: 359px) {
