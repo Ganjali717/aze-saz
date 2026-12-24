@@ -49,6 +49,14 @@ type SiteSettings struct {
 	Banner      Banner      `json:"banner"`
 	Maintenance Maintenance `json:"maintenance"`
 	Saz         Saz         `json:"saz"`
+	Lineage     LineageShow `json:"lineage"`
+}
+
+// LineageShow says which links of the lineage the site shows.
+type LineageShow struct {
+	// HideUnproven leaves out links that are not confirmed by a source;
+	// otherwise they are drawn dashed.
+	HideUnproven bool `json:"hideUnproven"`
 }
 
 // Saz is how the three courses of the playable 3D saz are tuned.
@@ -327,6 +335,7 @@ type PublicSite struct {
 	Banner      *Banner     `json:"banner"`
 	Maintenance Maintenance `json:"maintenance"`
 	Saz         Saz         `json:"saz"`
+	Lineage     LineageShow `json:"-"` // for /lineage
 	// Extra holds the other public settings documents (menu, footer,
 	// topbar, home, texts) as stored.
 	Extra map[string]json.RawMessage `json:"extra"`
@@ -372,7 +381,7 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 		if v.Saz.Tunings == nil {
 			v.Saz = defaultSaz()
 		}
-		doc := PublicSite{Saz: v.Saz, General: v.General, Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
+		doc := PublicSite{Saz: v.Saz, Lineage: v.Lineage, General: v.General, Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 		if v.Banner.Active {
 			b := v.Banner
 			doc.Banner = &b

@@ -61,7 +61,7 @@ var blockTypes = map[string]struct{ takes, needs []string }{
 	"home-search": {}, "home-quick": {}, "home-week": {}, "home-verse": {},
 	"home-tunes": {[]string{"eyebrow", "heading"}, nil},
 	"saz":        {}, "submit": {},
-	"lineage":  {[]string{"eyebrow", "heading"}, nil},
+	"lineage":  {[]string{"eyebrow", "heading", "items"}, nil}, // items: the ashiq in the middle
 	"map":      {[]string{"eyebrow", "heading", "text"}, nil},
 	"hero":     {[]string{"eyebrow", "heading", "text", "media", "buttons"}, []string{"heading"}},
 	"text":     {[]string{"heading", "rich"}, []string{"rich"}},
@@ -212,6 +212,9 @@ func (s *Service) checkBlock(ctx context.Context, f string, b *Block, final bool
 	kind, many := b.Kind, 24
 	if b.Type == "home-hero" {
 		kind, many = domain.KindHava, 1
+	}
+	if b.Type == "lineage" {
+		kind, many = domain.KindAshiq, 1
 	}
 	if err := add(kind, b.Items, many, "items"); err != nil {
 		return nil, err
