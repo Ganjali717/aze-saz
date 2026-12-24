@@ -87,7 +87,7 @@ func relationOf(r db.RelationsRow) domain.Relation {
 		ID: r.ID, Type: domain.RelationType(r.Type),
 		From:     domain.Ref{Kind: domain.Kind(r.FromKind), ID: r.FromID},
 		To:       domain.Ref{Kind: domain.Kind(r.ToKind), ID: r.ToID},
-		SourceID: r.SourceID, Status: domain.SourceStatus(r.Status), Note: r.Note,
+		SourceID: r.SourceID, Status: domain.SourceStatus(r.Status), Note: r.Note, Page: r.Page, Years: r.Years,
 	}
 }
 

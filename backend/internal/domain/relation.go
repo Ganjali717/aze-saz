@@ -5,7 +5,8 @@ type RelationType string
 
 const (
 	RelTeacherOf   RelationType = "teacher_of"   // ashiq → ashiq
-	RelFamilyOf    RelationType = "family_of"    // ashiq → ashiq
+	RelFamilyOf    RelationType = "family_of"    // ashiq → ashiq: father → son
+	RelPeerOf      RelationType = "peer_of"      // ashiq — ashiq: sang together, met in a deyişmə
 	RelCreated     RelationType = "created"      // ashiq → hava
 	RelPerformed   RelationType = "performed"    // ashiq → hava
 	RelAttributed  RelationType = "attributed"   // ashiq → hava
@@ -27,6 +28,7 @@ var AshiqHavaTypes = []RelationType{RelCreated, RelPerformed, RelAttributed}
 var relationShapes = map[RelationType][]struct{ From, To Kind }{
 	RelTeacherOf:   {{KindAshiq, KindAshiq}},
 	RelFamilyOf:    {{KindAshiq, KindAshiq}},
+	RelPeerOf:      {{KindAshiq, KindAshiq}},
 	RelCreated:     {{KindAshiq, KindHava}},
 	RelPerformed:   {{KindAshiq, KindHava}},
 	RelAttributed:  {{KindAshiq, KindHava}},
@@ -50,6 +52,8 @@ type Relation struct {
 	SourceID *string      `json:"sourceId"`
 	Status   SourceStatus `json:"status"`
 	Note     *string      `json:"note"`
+	Page     *string      `json:"page,omitempty"`  // where in the source
+	Years    *string      `json:"years,omitempty"` // when, as the source says
 }
 
 // Valid reports whether the relation connects kinds its type allows.

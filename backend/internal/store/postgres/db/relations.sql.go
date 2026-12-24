@@ -70,7 +70,7 @@ func (q *Queries) InsertTaxonomyIfMissing(ctx context.Context, arg InsertTaxonom
 }
 
 const relations = `-- name: Relations :many
-SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note
+SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years
 FROM relations
 WHERE ($1::text = '' OR (from_kind = $1 AND from_id = $2::text))
   AND ($3::text = '' OR (to_kind = $3 AND to_id = $4::text))
@@ -96,6 +96,8 @@ type RelationsRow struct {
 	SourceID *string
 	Status   string
 	Note     *string
+	Page     *string
+	Years    *string
 }
 
 // Empty from/to kind and an empty type list match anything.
@@ -124,6 +126,8 @@ func (q *Queries) Relations(ctx context.Context, arg RelationsParams) ([]Relatio
 			&i.SourceID,
 			&i.Status,
 			&i.Note,
+			&i.Page,
+			&i.Years,
 		); err != nil {
 			return nil, err
 		}
@@ -197,12 +201,12 @@ func (q *Queries) UpsertFeatured(ctx context.Context, arg UpsertFeaturedParams) 
 }
 
 const upsertRelation = `-- name: UpsertRelation :exec
-INSERT INTO relations (id, type, from_kind, from_id, to_kind, to_id, source_id, status, note)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO relations (id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO UPDATE SET
     type = EXCLUDED.type, from_kind = EXCLUDED.from_kind, from_id = EXCLUDED.from_id,
     to_kind = EXCLUDED.to_kind, to_id = EXCLUDED.to_id, source_id = EXCLUDED.source_id,
-    status = EXCLUDED.status, note = EXCLUDED.note
+    status = EXCLUDED.status, note = EXCLUDED.note, page = EXCLUDED.page, years = EXCLUDED.years
 `
 
 type UpsertRelationParams struct {
@@ -215,6 +219,8 @@ type UpsertRelationParams struct {
 	SourceID *string
 	Status   string
 	Note     *string
+	Page     *string
+	Years    *string
 }
 
 func (q *Queries) UpsertRelation(ctx context.Context, arg UpsertRelationParams) error {
@@ -228,6 +234,8 @@ func (q *Queries) UpsertRelation(ctx context.Context, arg UpsertRelationParams) 
 		arg.SourceID,
 		arg.Status,
 		arg.Note,
+		arg.Page,
+		arg.Years,
 	)
 	return err
 }

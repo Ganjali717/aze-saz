@@ -610,7 +610,7 @@ func (c *CMS) SetRelations(ctx context.Context, from domain.Ref, rels []domain.R
 		for _, r := range rels {
 			if err := q.UpsertRelation(ctx, db.UpsertRelationParams{
 				ID: r.ID, Type: string(r.Type), FromKind: string(r.From.Kind), FromID: r.From.ID,
-				ToKind: string(r.To.Kind), ToID: r.To.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note,
+				ToKind: string(r.To.Kind), ToID: r.To.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note, Page: r.Page, Years: r.Years,
 			}); err != nil {
 				return conflict(fmt.Errorf("relation %s: %w", r.ID, err))
 			}
@@ -646,7 +646,7 @@ func (c *CMS) SetIncoming(ctx context.Context, to domain.Ref, rels []domain.Rela
 			}
 			if err := q.UpsertRelation(ctx, db.UpsertRelationParams{
 				ID: r.ID, Type: string(r.Type), FromKind: string(r.From.Kind), FromID: r.From.ID,
-				ToKind: string(to.Kind), ToID: to.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note,
+				ToKind: string(to.Kind), ToID: to.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note, Page: r.Page, Years: r.Years,
 			}); err != nil {
 				return conflict(fmt.Errorf("relation %s: %w", r.ID, err))
 			}

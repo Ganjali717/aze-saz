@@ -2459,6 +2459,209 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/lineage:
+    get:
+      operationId: cmsLineage
+      summary: The builder of the lineage. Ashiqs, live links with the drafts over them, suggestions, warnings, versions.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/links:
+    post:
+      operationId: cmsSaveLink
+      summary: Keep a link as a draft; a source is required.
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, from, to, sourceId, status]
+              properties:
+                id:
+                  description: The link, draft or suggestion it replaces.
+                  type: string
+                type:
+                  type: string
+                  enum: [teacher_of, family_of, peer_of]
+                from:
+                  type: string
+                to:
+                  type: string
+                sourceId:
+                  type: string
+                page:
+                  type: string
+                  nullable: true
+                status:
+                  type: string
+                  enum: [confirmed, checking]
+                note:
+                  type: string
+                  nullable: true
+                years:
+                  type: string
+                  nullable: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/links/{id}:
+    delete:
+      operationId: cmsDropLink
+      summary: Undo a draft, reject a suggestion, or mark a live link for removal.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/pins:
+    put:
+      operationId: cmsSetPins
+      summary: Rows of ashiqs fixed on the canvas, by id; the whole set.
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [pins]
+              properties:
+                pins:
+                  type: object
+                  additionalProperties:
+                    type: number
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/scan:
+    post:
+      operationId: cmsScanLineage
+      summary: Read the biographies for links; what is found waits as suggestions.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/publish:
+    post:
+      operationId: cmsPublishLineage
+      summary: Bring all drafts to the site; refused with a ring, a link twice or a link without a source.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/lineage/versions/{n}/restore:
+    post:
+      operationId: cmsRestoreLineage
+      summary: Drafts that bring the tree back to a published version.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: n
+        in: path
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/board:
     get:
       operationId: cmsBoard
@@ -4422,7 +4625,16 @@ components:
                 enum:
                 - teacher_of
                 - family_of
+                - peer_of
               status: *id007
+              page:
+                description: Where in the source.
+                type: string
+                nullable: true
+              years:
+                description: When, as the source says.
+                type: string
+                nullable: true
               source:
                 description: What the link rests on; null when there is no public source.
                 nullable: true
@@ -4446,9 +4658,17 @@ components:
             - type
             - status
             - source
+            - page
+            - years
+        pins:
+          description: Rows the editors have fixed in the whole tree, by slug.
+          type: object
+          additionalProperties:
+            type: number
       required:
       - nodes
       - edges
+      - pins
     LinkedAshiq:
       allOf:
       - $ref: '#/components/schemas/AshiqRef'
@@ -4459,6 +4679,7 @@ components:
             enum:
             - teacher_of
             - family_of
+            - peer_of
             - created
             - performed
             - attributed

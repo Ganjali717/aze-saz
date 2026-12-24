@@ -211,6 +211,36 @@ type Lesson struct {
 	Steps    []string
 }
 
+type LineageDraft struct {
+	ID         string
+	State      string
+	RelationID *string
+	Type       string
+	FromID     string
+	ToID       string
+	SourceID   *string
+	Page       *string
+	Status     string
+	Note       *string
+	Years      *string
+	Snippet    string
+	ActorEmail string
+	UpdatedAt  time.Time
+}
+
+type LineagePin struct {
+	AshiqID string
+	Live    bool
+	Row     float64
+}
+
+type LineageVersion struct {
+	N           int32
+	State       []byte
+	ActorEmail  string
+	PublishedAt time.Time
+}
+
 type LoginThrottle struct {
 	IpKey        string
 	Failures     int32
@@ -370,6 +400,8 @@ type Relation struct {
 	SourceID *string
 	Status   string
 	Note     *string
+	Page     *string
+	Years    *string
 }
 
 type Session struct {

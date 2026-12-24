@@ -190,6 +190,8 @@ type ArchiveDetail struct {
 type Lineage struct {
 	Nodes []AshiqCard   `json:"nodes"`
 	Edges []LineageEdge `json:"edges"`
+	// Pins are the rows the editors have fixed in the whole tree, by slug.
+	Pins map[string]float64 `json:"pins"`
 }
 
 // LineageEdge links two ashiqs by slug; oral edges are drawn dashed.
@@ -200,6 +202,8 @@ type LineageEdge struct {
 	Status domain.SourceStatus `json:"status"`
 	// Source is what the link rests on, when it is public.
 	Source *LineageSource `json:"source"`
+	Page   *string        `json:"page"`
+	Years  *string        `json:"years"`
 }
 
 // LineageSource names a source the way a reader can find it.
