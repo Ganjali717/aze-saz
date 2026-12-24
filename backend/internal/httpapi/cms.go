@@ -15,6 +15,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
 )
 
 // Session cookie names: the __Host- prefix needs Secure, so plain-http
@@ -52,6 +53,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/search", handler: (*api).cmsSearch},
 	{Method: "POST", Pattern: "/cms/items/{kind}", handler: (*api).cmsCreate},
 	{Method: "GET", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsItem},
+	{Method: "GET", Pattern: "/cms/items/{kind}/{id}/preview", handler: (*api).cmsPreview},
 	{Method: "PUT", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsSave},
 	{Method: "DELETE", Pattern: "/cms/items/{kind}/{id}", handler: (*api).cmsDelete},
 	{Method: "POST", Pattern: "/cms/items/{kind}/{id}/workflow", handler: (*api).cmsWorkflow},
@@ -449,6 +451,29 @@ func (a *api) cmsItem(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 		return
 	}
 	writeJSON(w, http.StatusOK, doc)
+}
+
+// cmsPreview is the data of the item's public page, drafts included, for the
+// live preview in the editor. Nothing of it leaves the CMS session.
+func (a *api) cmsPreview(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	doc, err := a.cms.Get(r.Context(), p, domain.Kind(r.PathValue("kind")), r.PathValue("id"))
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	var f struct {
+		Slug string `json:"slug"`
+	}
+	_ = json.Unmarshal(doc.Fields, &f) // stored fields are valid JSON
+	view, err := a.catalog.Preview(r.Context(), doc.Kind, f.Slug)
+	if errors.Is(err, service.ErrNotFound) {
+		err = cms.ErrNotFound
+	}
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, view)
 }
 
 // saveBody is what the editor sends in one save. seo absent (or null) keeps

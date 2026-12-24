@@ -210,6 +210,7 @@ Every CMS route except the sign-in answers 401 without a session; mutating route
 
 ## M3 extended — versions and trash
 
+- `GET /cms/items/{kind}/{id}/preview` — the item as its public page gets it, in any state, for the editor's live preview (any CMS role). Linked items that are not public stay out. The URL works only with a CMS session.
 - `GET /cms/items/{kind}/{id}/versions` — every saved state (create, save, workflow, relations, restore), newest first. The first change of an item that existed before history adds its previous state as `baseline`.
 - `GET …/versions/{n}` — version n and its difference to the current item; `POST …/versions/{n}/restore` — saves its fields and editorial envelope as a new version; workflow and relations stay (`edit` right for the kind).
 - `DELETE /cms/items/{kind}/{id}` now moves a draft or archived item to the trash with every relation touching it (`trash`: super_admin, science_editor).
