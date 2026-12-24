@@ -11,6 +11,8 @@ import { arrange, type Box, type Label } from './labels';
 import { isPlaced, names, type Placed } from './onMap';
 import type { View } from './view';
 import './map.css';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, Maximize } from '../../components/ui/icons';
 
 const LAKE = { lat: 40.31, lon: 45.4 };
 const LAKE_ID = '~lake';
@@ -219,7 +221,7 @@ export function GoyceMap({ found, onChoose, only, focus, listed = false }: Props
             <button type="button" aria-label={t('map.in')} onClick={() => view.current?.zoom(1)}>+</button>
             <button type="button" aria-label={t('map.out')} onClick={() => view.current?.zoom(-1)}>−</button>
             <button type="button" aria-label={t('map.whole')} onClick={() => view.current?.show(null)}>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+              <Icon of={Maximize} />
             </button>
           </div>
         )}
@@ -231,7 +233,7 @@ export function GoyceMap({ found, onChoose, only, focus, listed = false }: Props
         <p className="goyce-map-card" data-over role="status">
           <b>{names(now).main}</b>
           <span>{[names(now).today && t('map.today').replace('{name}', names(now).today ?? ''), count(now)].filter(Boolean).join(' · ')}</span>
-          <Link to={paths.place(now.slug)}>{t('map.page')} →</Link>
+          <Link to={paths.place(now.slug)}>{t('map.page')}<Icon of={ArrowRight} size={16} side="after" /></Link>
         </p>
       )}
     </div>

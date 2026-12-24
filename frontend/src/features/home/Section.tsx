@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 // A home block: eyebrow, heading, "all" link and content.
 export function Section({
@@ -27,7 +29,7 @@ export function Section({
           </div>
           {more && (
             <Link className="link" to={more.to}>
-              {more.label} →
+              {more.label}<Icon of={ArrowRight} size={16} side="after" />
             </Link>
           )}
         </div>

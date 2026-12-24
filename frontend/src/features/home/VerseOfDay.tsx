@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import type { Verse } from '../../api/types';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, RefreshCw } from '../../components/ui/icons';
 
 /** «Günün misrası»: the beginning of a poem, another one every day (the
  * server chooses); «Başqa misra» goes on. */
@@ -26,11 +28,11 @@ export function VerseOfDay({ verses, id = 'home-misra', title, start = 0 }: { ve
         <p>
           <Link className="link" to={paths.poem(v.slug)}>
             {v.author ? `${v.author.displayName} — ` : ''}
-            {t('block.line.poem')} →
+            {t('block.line.poem')}<Icon of={ArrowRight} size={16} side="after" />
           </Link>
           {verses.length > 1 && (
             <button type="button" className="link line-day-next" onClick={() => { setN(n + 1); }}>
-              ↻ {t('block.line.next')}
+              <Icon of={RefreshCw} size={16} side="before" />{t('block.line.next')}
             </button>
           )}
         </p>

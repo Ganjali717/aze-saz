@@ -9,6 +9,8 @@ import { FLOW } from './model';
 import { useLabel } from './msg';
 import type { OtherLang } from './TranslationEditor';
 import { SaveStatus } from './SaveState';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowLeft, ArrowRight, Trash2 } from '../../components/ui/icons';
 
 /** The bar over the editor (mockup V2Redaktor): where we are, how much is
  * ready, whether it is saved, and the next stage. */
@@ -38,7 +40,7 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
   return (
     <header className="cms-editor-head">
       <p className="crumbs">
-        <Link to={`${paths.cms()}/material`}>← {t('cms.nav.material')}</Link> / {lbl(`cms.kind.${doc.kind}`, doc.kind)} / <b>{create ? t('cms.newItem') : title}</b>
+        <Link to={`${paths.cms()}/material`}><Icon of={ArrowLeft} size={16} side="before" />{t('cms.nav.material')}</Link> / {lbl(`cms.kind.${doc.kind}`, doc.kind)} / <b>{create ? t('cms.newItem') : title}</b>
       </p>
       {!create && doc.readiness && (
         <p className="cms-ready">
@@ -70,7 +72,7 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
         {(rest.length > 0 || mayDelete) && !create && (
           <Menu label={t('cms.head.more')}>
             <Choices
-              options={[...rest.map((s) => ({ value: s, label: `→ ${t(`cms.wf.${s}`)}` })), ...(mayDelete ? [{ value: 'delete', label: t('cms.delete') }] : [])]}
+              options={[...rest.map((s) => ({ value: s, label: t(`cms.wf.${s}`), icon: ArrowRight })), ...(mayDelete ? [{ value: 'delete', label: t('cms.delete'), icon: Trash2 }] : [])]}
               onChoose={(v) => { if (off) return; if (v === 'delete') onDelete(); else onMove(v as Workflow); }}
             />
           </Menu>
@@ -82,7 +84,7 @@ export function EditorHead({ doc, title, state, create, editable, busy, mayDelet
         )}
         {next && (
           <button type="button" className="cms-btn next" disabled={off} onClick={() => { onMove(next); }}>
-            {t(`cms.next.${next as 'in_edit' | 'in_review' | 'approved' | 'published'}`)} →
+            {t(`cms.next.${next as 'in_edit' | 'in_review' | 'approved' | 'published'}`)}<Icon of={ArrowRight} size={16} side="after" />
           </button>
         )}
       </div>

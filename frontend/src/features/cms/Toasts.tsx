@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useI18n } from '../../i18n/context';
 import { errorText } from './errors';
 import { ToastContext, type ToastInput } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { Check, TriangleAlert, X } from '../../components/ui/icons';
 
 interface Toast extends ToastInput {
   id: number;
@@ -64,7 +66,7 @@ function ToastCard({ toast, onClose, onUndo }: { toast: Toast; onClose: (id: num
       onFocus={() => { setHeld(true); }}
       onBlur={() => { setHeld(false); }}
     >
-      <span aria-hidden="true">{error ? '!' : '✓'}</span>
+      <Icon of={error ? TriangleAlert : Check} />
       <p>{toast.text}</p>
       {undo && (
         <button type="button" className="cms-toast-undo" onClick={onUndo}>
@@ -72,7 +74,7 @@ function ToastCard({ toast, onClose, onUndo }: { toast: Toast; onClose: (id: num
         </button>
       )}
       <button type="button" className="cms-toast-x" aria-label={t('cms.toast.close')} onClick={() => { onClose(id); }}>
-        ×
+        <Icon of={X} />
       </button>
     </div>
   );

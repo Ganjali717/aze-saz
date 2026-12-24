@@ -74,7 +74,7 @@ describe('HavaPage', () => {
     expect(screen.getByText('Səsyazma hələ əlavə olunmayıb.')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Material təqdim et' }).getAttribute('href')).toBe('/haqqinda/teqdim');
     expect(screen.queryByRole('button', { name: 'Dinlə' })).toBeNull();
-    expect(screen.getByRole('link', { name: '← Dübeyt' }).getAttribute('href')).toBe('/hava/dubeyt');
+    expect(screen.getByRole('link', { name: 'Dübeyt' }).getAttribute('href')).toBe('/hava/dubeyt');
   });
 
   it('an old link with ?tab=not leads to the sheets', async () => {

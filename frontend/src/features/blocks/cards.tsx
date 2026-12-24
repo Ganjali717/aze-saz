@@ -13,11 +13,13 @@ import { PublicationCard } from '../library/PublicationCard';
 import { MediaCard } from '../media/MediaCard';
 import { NewsCard } from '../news/NewsCard';
 import { PoemCard } from '../poems/PoemCard';
+import { Icon } from '../../components/ui/Icon';
+import { MapPin } from '../../components/ui/icons';
 
 function PlaceCard({ place, tone }: { place: Place; tone: ArtTone }) {
   const { t } = useI18n();
   return (
-    <Card to={paths.place(place.slug)} glyph="◆" tone={tone} tags={[place.historicalName ?? '', place.modernName ?? '']} status={place.sourceStatus} isSample={place.isSample} isDraft={place.isDraft} title={place.name} titleLevel="h4" action={t('card.read')} />
+    <Card to={paths.place(place.slug)} glyph={<Icon of={MapPin} />} tone={tone} tags={[place.historicalName ?? '', place.modernName ?? '']} status={place.sourceStatus} isSample={place.isSample} isDraft={place.isDraft} title={place.name} titleLevel="h4" action={t('card.read')} />
   );
 }
 

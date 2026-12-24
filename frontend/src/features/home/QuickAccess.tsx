@@ -1,15 +1,18 @@
+import type { ComponentProps } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../../components/ui/Icon';
+import { BookOpen, GraduationCap, Music, Play, ScrollText, Users } from '../../components/ui/icons';
 
-const tiles: { icon: string; label: MessageKey; unit: MessageKey; count: string; to: string }[] = [
-  { icon: 'Ə', label: 'nav.ashiqs', unit: 'home.quick.profiles', count: 'ashiqs', to: paths.ashiqs() },
-  { icon: '♪', label: 'nav.havas', unit: 'home.quick.havas', count: 'havas', to: paths.havas() },
-  { icon: '§', label: 'nav.library', unit: 'home.quick.records', count: 'publications', to: paths.library() },
-  { icon: '❦', label: 'nav.poems', unit: 'home.quick.texts', count: 'poems', to: paths.poems() },
-  { icon: '▶', label: 'nav.archive.media', unit: 'home.quick.materials', count: 'media', to: paths.media() },
-  { icon: '✦', label: 'nav.lessons', unit: 'home.quick.lessons', count: 'lessons', to: paths.lessons() },
+const tiles: { icon: ComponentProps<typeof Icon>['of']; label: MessageKey; unit: MessageKey; count: string; to: string }[] = [
+  { icon: Users, label: 'nav.ashiqs', unit: 'home.quick.profiles', count: 'ashiqs', to: paths.ashiqs() },
+  { icon: Music, label: 'nav.havas', unit: 'home.quick.havas', count: 'havas', to: paths.havas() },
+  { icon: BookOpen, label: 'nav.library', unit: 'home.quick.records', count: 'publications', to: paths.library() },
+  { icon: ScrollText, label: 'nav.poems', unit: 'home.quick.texts', count: 'poems', to: paths.poems() },
+  { icon: Play, label: 'nav.archive.media', unit: 'home.quick.materials', count: 'media', to: paths.media() },
+  { icon: GraduationCap, label: 'nav.lessons', unit: 'home.quick.lessons', count: 'lessons', to: paths.lessons() },
 ];
 
 // «İrsin qatları»: one tile per section with the published count from /home.
@@ -30,7 +33,7 @@ export function QuickAccess({ counts }: { counts: Record<string, number> | undef
             <li key={q.count}>
               <Link className="q" to={q.to}>
                 <span className="q-ic" aria-hidden="true">
-                  {q.icon}
+                  <Icon of={q.icon} size={24} />
                 </span>
                 <b>{t(q.label)}</b>
                 <small>{counts ? tn(counts[q.count] ?? 0, q.unit) : ' '}</small>

@@ -45,7 +45,7 @@ for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: width < 768 ? 844 : 800 });
     await stub(page);
     await page.goto('/cms/material/ashiq/numune-1');
-    await page.getByRole('button', { name: 'Redaktəyə götür →' }).click();
+    await page.getByRole('button', { name: 'Redaktəyə götür' }).click();
     const toast = page.locator('.cms-toast');
     await expect(toast.getByRole('paragraph')).toHaveText('«Aşıq Nümunə» Redaktədə mərhələsinə keçdi');
     await axe(page);
@@ -94,7 +94,7 @@ test('«Geri al» moves the material back; the message leaves by itself', async 
   await page.clock.install();
   const posts = await stub(page);
   await page.goto('/cms/material/ashiq/numune-1');
-  await page.getByRole('button', { name: 'Redaktəyə götür →' }).click();
+  await page.getByRole('button', { name: 'Redaktəyə götür' }).click();
   await page.getByRole('button', { name: 'Geri al' }).click();
   const toast = page.locator('.cms-toast');
   await expect(toast).toHaveCount(1);
@@ -112,7 +112,7 @@ test('«Geri al» moves the material back; the message leaves by itself', async 
 test('a refused move says why, in Azerbaijani', async ({ page }) => {
   await stub(page, { fail: true });
   await page.goto('/cms/material/ashiq/numune-1');
-  await page.getByRole('button', { name: 'Redaktəyə götür →' }).click();
+  await page.getByRole('button', { name: 'Redaktəyə götür' }).click();
   await expect(page.getByRole('alert')).toHaveText('Dərc etmək üçün doldurun: Mətn, Mənbələr.');
   await expect(page.locator('.cms-toast')).toHaveCount(0);
 });

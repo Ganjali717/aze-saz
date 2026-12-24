@@ -6,6 +6,8 @@ import { HeaderSearch } from '../../features/search/HeaderSearch';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { NavTo, SubLink } from './SubLink';
+import { Icon } from '../ui/Icon';
+import { ArrowRight, X } from '../ui/icons';
 
 // Full-screen menu below 1240px. Escape closes it; focus moves to the close
 // button on open and back to the burger on close (handled by Header).
@@ -52,7 +54,7 @@ export function MobileNav({
       <div className="mnav-head">
         <b>{t('header.menu')}</b>
         <button ref={closeRef} type="button" className="icon-btn" aria-label={t('header.menuClose')} onClick={onClose}>
-          ✕
+          <Icon of={X} />
         </button>
       </div>
       <HeaderSearch idPrefix="ms" onSubmitted={onClose} />
@@ -63,7 +65,7 @@ export function MobileNav({
         <details key={s.id} open={s.id === active}>
           <summary aria-current={s.id === active ? 'true' : undefined}>{s.text ?? t(s.label)}</summary>
           <NavTo className="sub-link sub-link--all" to={s.to} onClick={onClose}>
-            {s.text ?? t(s.label)} →
+            {s.text ?? t(s.label)}<Icon of={ArrowRight} size={16} side="after" />
           </NavTo>
           {s.links.map((l) => (
             <SubLink key={l.to} link={l} onNavigate={onClose} />

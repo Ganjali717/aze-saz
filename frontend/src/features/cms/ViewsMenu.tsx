@@ -4,6 +4,8 @@ import { cms, cmsKeys } from './api';
 import { errorText } from './errors';
 import { Choices, Menu, MenuInput } from './Menu';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { Star, X } from '../../components/ui/icons';
 
 interface View {
   id: string;
@@ -53,7 +55,7 @@ export function ViewsMenu({ query, onOpen }: { query: string; onOpen: (query: st
   };
   return (
     <Menu
-      label={`★ ${t('cms.views.title')}`}
+      label={<><Icon of={Star} size={16} />{t('cms.views.title')}</>}
       extra={<MenuInput label={query ? t('cms.views.save') : t('cms.views.saveFirst')} disabled={!query} maxLength={60} onEnter={(name) => void save(name)} />}
     >
       <Choices options={ready} value={query} onChoose={onOpen} />
@@ -62,7 +64,7 @@ export function ViewsMenu({ query, onOpen }: { query: string; onOpen: (query: st
         <div key={v.id} className="cms-menu-row" role="none">
           <Choices options={[{ value: v.query, label: v.name }]} value={query} onChoose={onOpen} />
           <button type="button" role="menuitem" tabIndex={-1} aria-label={t('cms.views.remove').replace('{name}', v.name)} onClick={() => void remove(v)}>
-            ×
+            <Icon of={X} />
           </button>
         </div>
       ))}

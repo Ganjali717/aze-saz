@@ -6,6 +6,8 @@ import { Card } from '../../components/ui/Card';
 import { ErrorBlock } from '../../components/ui/ErrorBlock';
 import { toneAt } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, Music } from '../../components/ui/icons';
 
 // «Mədəni mühit»: the havas tied to Göyçə, as cards — saz tuning, verse
 // form and the linked ashiq — with a link to the full catalogue.
@@ -17,7 +19,7 @@ export function GoyceHavas() {
       <div className="sec-row">
         <h3 id="goyce-havas">{t('goyce.havasTitle')}</h3>
         <Link className="link" to={paths.havas()}>
-          {t('goyce.toCatalog')}
+          {t('goyce.toCatalog')}<Icon of={ArrowRight} size={16} side="after" />
         </Link>
       </div>
       {q.isPending ? (
@@ -36,7 +38,7 @@ export function GoyceHavas() {
             <Card
               key={h.id}
               to={paths.hava(h.slug)}
-              glyph="♪"
+              glyph={<Icon of={Music} />}
               tone={toneAt(i)}
               tags={[h.tuning ?? t('hava.tuningUnknown'), h.poemForm ?? t('hava.poemFormUnknown')]}
               status={h.sourceStatus}

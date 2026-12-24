@@ -1,6 +1,6 @@
 import { NodeViewWrapper, ReactNodeViewRenderer, EditorContent, useEditor, useEditorState, type Editor, type NodeViewProps } from '@tiptap/react';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import type { RichNode } from '../../../api/types';
 import type { MessageKey } from '../../../i18n/az';
 import { useI18n } from '../../../i18n/context';
@@ -9,6 +9,8 @@ import { cms, cmsKeys, type ItemDoc } from '../api';
 import { ItemPicker } from '../ItemPicker';
 import { docOf, plainOf, words } from './plain';
 import { extensions, Footnote, Media, safeLink } from './schema';
+import { Icon } from '../../../components/ui/Icon';
+import { Image, Link, Play, Redo2, Undo2 } from '../../../components/ui/icons';
 
 type Ask = 'image' | 'media' | 'footnote' | 'link' | null;
 
@@ -46,7 +48,7 @@ function MediaView({ node, updateAttributes, deleteNode, selected, editor }: Nod
   const { title, gone } = useTitle('media', id);
   return (
     <NodeViewWrapper as="figure" className={`cms-rich-media${selected ? ' on' : ''}`} data-drag-handle="">
-      <b>▦ {title}</b> {gone && <span className="cms-save bad">{t('cms.rich.gone')}</span>}
+      <b><Icon of={Image} size={16} side="before" />{title}</b> {gone && <span className="cms-save bad">{t('cms.rich.gone')}</span>}
       <div className="cms-rich-media-row">
         <label>
           {t('cms.f.caption')}
@@ -86,7 +88,7 @@ const FootnoteNode = Footnote.extend({ addNodeView: () => ReactNodeViewRenderer(
 
 interface Block {
   key: string;
-  icon: string;
+  icon: ReactNode;
   run: (e: Editor, ask: (a: Ask) => void) => void;
 }
 
@@ -97,8 +99,8 @@ const BLOCKS: Block[] = [
   { key: 'bullets', icon: '•', run: (e) => e.chain().focus().toggleBulletList().run() },
   { key: 'numbers', icon: '1.', run: (e) => e.chain().focus().toggleOrderedList().run() },
   { key: 'quote', icon: '“', run: (e) => e.chain().focus().toggleBlockquote().run() },
-  { key: 'image', icon: '▦', run: (_, ask) => { ask('image'); } },
-  { key: 'media', icon: '▶', run: (_, ask) => { ask('media'); } },
+  { key: 'image', icon: <Icon of={Image} />, run: (_, ask) => { ask('image'); } },
+  { key: 'media', icon: <Icon of={Play} />, run: (_, ask) => { ask('media'); } },
   { key: 'footnote', icon: '¹', run: (_, ask) => { ask('footnote'); } },
 ];
 
@@ -170,8 +172,10 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
       undo: e.can().undo(), redo: e.can().redo(), count: words(plainOf(e.getJSON() as RichNode)), href: String(e.getAttributes('link').href ?? ''),
     }),
   });
-  const tool = (key: string, icon: string, run: () => void, pressed?: boolean, off = false) => (
-    <button key={key} type="button" data-icon={icon} title={t(name(key))} aria-label={t(name(key))} aria-pressed={pressed} disabled={disabled || off} onMouseDown={(e) => { e.preventDefault(); }} onClick={run} />
+  const tool = (key: string, icon: string | ComponentProps<typeof Icon>['of'], run: () => void, pressed?: boolean, off = false) => (
+    <button key={key} type="button" data-icon={typeof icon === 'string' ? icon : undefined} title={t(name(key))} aria-label={t(name(key))} aria-pressed={pressed} disabled={disabled || off} onMouseDown={(e) => { e.preventDefault(); }} onClick={run}>
+      {typeof icon !== 'string' && <Icon of={icon} size={16} />}
+    </button>
   );
   const chain = () => editor.chain().focus();
 
@@ -181,18 +185,18 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
       <div className="cms-rich-bar" role="toolbar" aria-label={`${label}: ${t('cms.rich.tools')}`}>
         {tool('bold', 'B', () => chain().toggleBold().run(), on.bold)}
         {tool('italic', 'İ', () => chain().toggleItalic().run(), on.italic)}
-        {tool('link', '🔗\ufe0e', () => { setAsk('link'); }, on.link)}
+        {tool('link', Link, () => { setAsk('link'); }, on.link)}
         {tool('h2', 'H2', () => chain().toggleHeading({ level: 2 }).run(), on.h2)}
         {tool('h3', 'H3', () => chain().toggleHeading({ level: 3 }).run(), on.h3)}
         {tool('bullets', '•', () => chain().toggleBulletList().run(), on.bullets)}
         {tool('numbers', '1.', () => chain().toggleOrderedList().run(), on.numbers)}
         {tool('quote', '“', () => chain().toggleBlockquote().run(), on.quote)}
         {tool('stanza', '¶', () => chain().toggleNode('stanza', 'paragraph').run(), on.stanza)}
-        {tool('image', '▦', () => { setAsk('image'); })}
-        {tool('media', '▶\ufe0e', () => { setAsk('media'); })}
+        {tool('image', Image, () => { setAsk('image'); })}
+        {tool('media', Play, () => { setAsk('media'); })}
         {tool('footnote', '¹', () => { setAsk('footnote'); }, undefined, on.stanza)}
-        {tool('undo', '↶', () => chain().undo().run(), undefined, !on.undo)}
-        {tool('redo', '↷', () => chain().redo().run(), undefined, !on.redo)}
+        {tool('undo', Undo2, () => chain().undo().run(), undefined, !on.undo)}
+        {tool('redo', Redo2, () => chain().redo().run(), undefined, !on.redo)}
       </div>
       <div className="cms-rich-box">
         <EditorContent editor={editor} />

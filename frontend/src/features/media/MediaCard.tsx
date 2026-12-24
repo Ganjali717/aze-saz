@@ -7,6 +7,8 @@ import type { ArtTone } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { formatDuration } from '../../lib/format';
 import { useLabels } from '../../lib/labels';
+import { Icon } from '../../components/ui/Icon';
+import { Play } from '../../components/ui/icons';
 
 // A recording of mockup S09: a wide tile with the play mark and its kind,
 // the title and who takes part under it. No picture from YouTube is asked
@@ -23,7 +25,7 @@ export function MediaCard({ media, tone }: { media: MediaCardData; tone: ArtTone
         {img && <img src={img.url} alt="" loading="lazy" />}
         {media.kind !== 'image' && (
           <span className="play">
-            <svg width="16" height="16" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+            <Icon of={Play} size={16} solid />
           </span>
         )}
       </div>

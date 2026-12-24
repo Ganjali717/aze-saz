@@ -15,6 +15,8 @@ import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { thumbURL } from './thumb';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, FileText, Play } from '../../components/ui/icons';
 
 const TONE: Record<string, string> = { yeni: 'gold', baxilir: '', cavab: 'ok', qebul: 'ok', redd: 'bad' };
 const DRAFTS = ['ashiq', 'hava', 'poem', 'publication', 'archive', 'news', 'media'] as const;
@@ -125,7 +127,7 @@ function Entry({ s }: { s: Submission }) {
         <ul className="cms-entry-files" aria-label={t('cms.inbox.files')}>
           {s.files.map((f) => (
             <li key={f.mediaId}>
-              {f.kind === 'image' && f.status === 'ready' ? <img src={thumbURL(f.mediaId, 320)} alt="" width={48} height={48} loading="lazy" /> : <span aria-hidden="true">{f.kind === 'audio' || f.kind === 'video' ? '▶' : '▤'}</span>}
+              {f.kind === 'image' && f.status === 'ready' ? <img src={thumbURL(f.mediaId, 320)} alt="" width={48} height={48} loading="lazy" /> : <span aria-hidden="true"><Icon of={f.kind === 'audio' || f.kind === 'video' ? Play : FileText} /></span>}
               <span>
                 <Link to={`${paths.cms()}/material/media/${encodeURIComponent(f.mediaId)}`}>{f.name}</Link>
                 <span className={`cms-tag ${FILE_TONE[f.status] ?? 'gold'}`}>
@@ -139,7 +141,7 @@ function Entry({ s }: { s: Submission }) {
       {error && <p className="cms-site-msg" role="alert">{error}</p>}
       <div className="cms-entry-acts">
         {s.draftId ? (
-          <Link className="cms-btn dark" to={`${paths.cms()}/material/${s.draftKind ?? ''}/${encodeURIComponent(s.draftId)}`}>{t('cms.inbox.openDraft')} →</Link>
+          <Link className="cms-btn dark" to={`${paths.cms()}/material/${s.draftKind ?? ''}/${encodeURIComponent(s.draftId)}`}>{t('cms.inbox.openDraft')}<Icon of={ArrowRight} size={16} side="after" /></Link>
         ) : (
           <Menu primary label={t('cms.inbox.draft')}>
             <Choices options={DRAFTS.map((k) => ({ value: k, label: t(`cms.kind.${k}`) }))} onChoose={(k) => void draft(k)} />

@@ -3,6 +3,8 @@ import { useI18n } from '../../i18n/context';
 import type { Readiness } from './api';
 import { goTo } from './goTo';
 import { useFieldLabel } from './msg';
+import { Icon } from '../../components/ui/Icon';
+import { Check, Square } from '../../components/ui/icons';
 
 /** What is still to do (mockup V2Redaktor): required fields block the
  * publishing, recommended ones only count in the percentage. */
@@ -13,14 +15,14 @@ export function Checklist({ readiness: r }: { readiness: Readiness }) {
   const chip = (name: string, must: boolean) => (
     <li key={name}>
       <button type="button" className={must ? 'must' : undefined} onClick={() => { goTo(name); }}>
-        <span aria-hidden="true">☐ </span>
+        <Icon of={Square} size={16} side="before" />
         {field(name)}
       </button>
     </li>
   );
   return (
     <section className="cms-check" aria-label={t('cms.check.title')}>
-      {r.missingRequired.length === 0 ? <p className="ok">✓ {t('cms.check.ready')}</p> : <p>{t('cms.check.required')}</p>}
+      {r.missingRequired.length === 0 ? <p className="ok"><Icon of={Check} size={16} side="before" />{t('cms.check.ready')}</p> : <p>{t('cms.check.required')}</p>}
       <ul>
         {r.missingRequired.map((n) => chip(n, true))}
         {all && r.missingRecommended.map((n) => chip(n, false))}

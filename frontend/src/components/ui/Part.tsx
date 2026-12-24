@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Icon } from './Icon';
+import { ArrowRight } from './icons';
 
 /** A part of a detail page with its heading (mockups S02–S16). */
 export function Part({ id, title, more, children }: { id: string; title: string; more?: { to: string; label: string }; children: ReactNode }) {
@@ -9,7 +11,7 @@ export function Part({ id, title, more, children }: { id: string; title: string;
         <h2 id={`${id}-t`}>{title}</h2>
         {more && (
           <Link className="link" to={more.to}>
-            {more.label} →
+            {more.label}<Icon of={ArrowRight} size={16} side="after" />
           </Link>
         )}
       </div>

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import type { MediaCard, RichNode, RichView, Source } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import './rich.css';
+import { Icon } from '../ui/Icon';
+import { CornerUpLeft } from '../ui/icons';
 
 const RichMedia = lazy(() => import('./RichMedia').then((m) => ({ default: m.RichMedia })));
 
@@ -105,7 +107,7 @@ export function RichDoc({ id, doc, sources, cards }: { id: string; doc: RichNode
                 {n.source && (n.source.url ? <a href={n.source.url} target="_blank" rel="noopener noreferrer">{n.source.title}</a> : n.source.title)}
                 {n.source && n.text && '. '}
                 {n.text}{' '}
-                <a href={`#${id}-ref-${String(i + 1)}`} aria-label={t('rich.back')}>↩</a>
+                <a href={`#${id}-ref-${String(i + 1)}`} aria-label={t('rich.back')}><Icon of={CornerUpLeft} size={16} /></a>
               </li>
             ))}
           </ol>

@@ -8,6 +8,8 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { Highlight } from '../search/Highlight';
 import { hitPath } from '../search/hitPath';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, Search } from '../../components/ui/icons';
 
 // Quick-search words come from real data (hava of the week, reference
 // labels from /meta), never from invented names.
@@ -51,10 +53,7 @@ export function HomeSearch({ hava }: { hava: HavaCard | null | undefined }) {
     <div className="wrap gsearch">
       <form className="gsearch-box" role="search" onSubmit={submit}>
         <label>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="M20 20l-4.2-4.2" />
-          </svg>
+          <Icon of={Search} size={24} />
           <span className="sr-only">{t('search.label')}</span>
           <input type="search" autoComplete="off" enterKeyHint="search" placeholder={t('search.placeholderLong')} value={text} onChange={(e) => { setText(e.target.value); }} />
           <button type="submit">{t('search.submit')}</button>
@@ -78,7 +77,7 @@ export function HomeSearch({ hava }: { hava: HavaCard | null | undefined }) {
             <ul className={on ? undefined : 'gsearch-words'}>
               {on ? (
                 <>
-                  <li><Link className="go" to={paths.search({ q })}>{t('home.search.all').replace('{n}', String(res.data?.total ?? 0))} →</Link></li>
+                  <li><Link className="go" to={paths.search({ q })}>{t('home.search.all').replace('{n}', String(res.data?.total ?? 0))}<Icon of={ArrowRight} size={16} side="after" /></Link></li>
                   <li><Link className="go" to={paths.search({ q, type: 'sheir' })}>{t('home.search.poems')}</Link></li>
                 </>
               ) : (

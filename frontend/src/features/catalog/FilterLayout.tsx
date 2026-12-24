@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/context';
 import { FilterContext, type FilterChip } from './filterContext';
+import { Icon } from '../../components/ui/Icon';
+import { SlidersHorizontal, X } from '../../components/ui/icons';
 
 // Filters + results. The filters are in a drawer opened by «Filtrlər (N)»
 // with «Sıfırla» and «Tətbiq et» (the mockups have no column of filters);
@@ -89,10 +91,10 @@ export function FilterLayout({
         >
           <div className="filter-head">
             <h2 id={titleId} className="filter-title">
-              {t('list.filters')}
+              <Icon of={SlidersHorizontal} size={16} />{t('list.filters')}
             </h2>
             <button type="button" className="icon-btn" aria-label={t('list.close')} onClick={close}>
-              ✕
+              <Icon of={X} />
             </button>
           </div>
           {facets}
@@ -124,7 +126,7 @@ export function FilterLayout({
             {chips.map(([id, c]) => (
               <li key={id}>
                 <button type="button" className="chip on" onClick={c.clear} aria-label={`${c.title}: ${c.label} — ${t('list.remove')}`}>
-                  {c.label} <span aria-hidden="true">✕</span>
+                  {c.label}<Icon of={X} size={16} side="after" />
                 </button>
               </li>
             ))}

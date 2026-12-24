@@ -96,7 +96,10 @@
 .pform-check input:checked::before {
   border-color: var(--pom);
   background: var(--pom);
-  content: '✓';
+  background-image: linear-gradient(45deg, transparent 44%, var(--on) 44% 56%, transparent 56%), linear-gradient(-45deg, transparent 44%, var(--on) 44% 56%, transparent 56%);
+  background-repeat: no-repeat;
+  background-position: 7px 4px, 3px 8px;
+  background-size: 10px 10px, 6px 6px;
 }
 .pform-check input:focus-visible { outline: none; }
 .pform-check input:focus-visible::before {

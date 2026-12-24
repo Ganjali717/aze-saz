@@ -1,13 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type ComponentProps } from 'react';
 import { PageHead, type Crumb } from '../../components/ui/PageHead';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
 import { FilterLayout } from './FilterLayout';
 import { SearchField } from './SearchField';
+import { Icon } from '../../components/ui/Icon';
 
 export interface ViewOption {
   id: string | undefined;
   label: string;
+  icon?: ComponentProps<typeof Icon>['of'];
 }
 
 /** Words of the dark head; `noun` follows the number of records. */
@@ -115,7 +117,7 @@ export function ViewSwitch({ options, current, onChange, children }: { options: 
     <div className="view-switch" role="group" aria-label={t('list.view')}>
       {options.map((o) => (
         <button key={o.id ?? 'default'} type="button" aria-pressed={o.id === current} className={o.id === current ? 'chip on' : 'chip'} onClick={() => { onChange(o.id); }}>
-          {o.label}
+          {o.icon && <Icon of={o.icon} size={16} />}{o.label}
         </button>
       ))}
       {children}

@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/context';
 import { fits, sizeText, typeOf } from './fileDropRules';
 import './FileDrop.css';
+import { Icon } from './Icon';
+import { FileText, Image, Music, Upload, Video, X } from './icons';
 
 export type FileStatus = 'uploading' | 'checking' | 'ready' | 'error';
 
@@ -105,9 +107,7 @@ export function FileDrop({ accept, types, maxSize, multiple = false, disabled = 
             }}
           />
           <span className="filedrop-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 16V5M7 10l5-5 5 5M5 19h14" />
-            </svg>
+            <Icon of={Upload} />
           </span>
           <span className="filedrop-text">
             <b id={`${id}-text`}>{t(over ? 'file.release' : multiple ? 'file.dropMany' : 'file.drop')}</b>
@@ -145,21 +145,14 @@ export function FileDrop({ accept, types, maxSize, multiple = false, disabled = 
   );
 }
 
-const ICONS = {
-  audio: 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
-  video: 'M4 6h11v12H4zM15 10l5-3v10l-5-3z',
-  image: 'M4 5h16v14H4zM20 16l-5-5-8 8M9 9.5h.01',
-  doc: 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
-};
+const ICONS = { audio: Music, video: Video, image: Image, doc: FileText };
 
 function Chip({ file, onRemove }: { file: FileEntry; onRemove?: () => void }) {
   const { t } = useI18n();
   const { status, progress = 0 } = file;
   return (
     <li className={status === 'error' ? 'filedrop-chip bad' : 'filedrop-chip'}>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
-        <path d={ICONS[typeOf(file)]} />
-      </svg>
+      <Icon of={ICONS[typeOf(file)]} />
       <span className="filedrop-name" title={file.name}>
         {file.href ? <Link to={file.href}>{file.name}</Link> : file.name}
       </span>
@@ -171,7 +164,7 @@ function Chip({ file, onRemove }: { file: FileEntry; onRemove?: () => void }) {
       )}
       {onRemove && (
         <button type="button" aria-label={t('file.remove').replace('{name}', file.name)} onClick={onRemove}>
-          ✕
+          <Icon of={X} />
         </button>
       )}
       {status === 'uploading' && <progress max={100} value={progress} aria-label={file.name} />}

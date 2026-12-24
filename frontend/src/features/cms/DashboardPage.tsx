@@ -7,6 +7,8 @@ import { Board, Online } from './Board';
 import { CmsIcon } from './CmsIcon';
 import { ago, greeting, personName, today } from './hello';
 import { canEdit, canPublish } from './model';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, Pencil, Upload } from '../../components/ui/icons';
 
 export interface Dash {
   dashboard: {
@@ -89,7 +91,7 @@ function CommandBar({ user, waiting, onSearch }: { user: Principal; waiting: num
   return (
     <section className="cms-command" aria-label={t('cms.command.label')}>
       <button type="button" className="cms-command-box" aria-keyshortcuts="Control+K" onClick={onSearch}>
-        <CmsIcon name="search" size={20} />
+        <CmsIcon name="search" />
         <span>{t('cms.command.placeholder')}</span>
         <kbd>Ctrl K</kbd>
       </button>
@@ -97,16 +99,16 @@ function CommandBar({ user, waiting, onSearch }: { user: Principal; waiting: num
         {canEdit(user.role, 'ashiq') && <Link to={`${paths.cms()}/yeni/ashiq`}>+ {t('cms.command.ashiq')}</Link>}
         {canEdit(user.role, 'poem') && <Link to={`${paths.cms()}/yeni/poem`}>+ {t('cms.command.poem')}</Link>}
         <Link to={`${paths.cms()}/yeni/media`}>
-          <span aria-hidden="true">⬆</span> {t('cms.command.media')}
+          <Icon of={Upload} size={16} side="before" />{t('cms.command.media')}
         </Link>
         {user.role === 'super_admin' && (
           <Link to={`${paths.cms()}/ana-sehife`}>
-            <span aria-hidden="true">✎</span> {t('cms.command.home')}
+            <Icon of={Pencil} size={16} side="before" />{t('cms.command.home')}
           </Link>
         )}
         {waiting > 0 && (
           <Link className="gold" to={`${paths.cms()}/material?workflow=in_review`}>
-            {t('cms.command.waiting').replace('{n}', String(waiting))} <span aria-hidden="true">→</span>
+            {t('cms.command.waiting').replace('{n}', String(waiting))}<Icon of={ArrowRight} size={16} side="after" />
           </Link>
         )}
       </div>

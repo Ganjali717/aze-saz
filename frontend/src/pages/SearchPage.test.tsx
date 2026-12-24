@@ -31,7 +31,7 @@ describe('SearchPage', () => {
     const link = within(poems).getByRole('link', { name: /Qoşma/ });
     expect(link.getAttribute('href')).toBe('/seir/qosma-1');
     expect(link.querySelector('mark')?.textContent).toBe('Qoşma');
-    expect(within(poems).getByRole('link', { name: 'Hamısına bax (6) →' }).getAttribute('href')).toBe('/axtaris?q=qosma&type=sheir');
+    expect(within(poems).getByRole('link', { name: 'Hamısına bax (6)' }).getAttribute('href')).toBe('/axtaris?q=qosma&type=sheir');
     // media is shown in «Hamısı» but cannot be a filter (API enum)
     expect(screen.getByRole('region', { name: /Media/ })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Media/ })).toBeNull();

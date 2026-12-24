@@ -14,6 +14,8 @@ import { L10nInput, LangSwitch, type FormLang } from './L10nInput';
 import { SiteHead } from './SiteHead';
 import { Sortable } from './Sortable';
 import { sitePath, useSiteDoc } from './useSiteDoc';
+import { Icon } from '../../../components/ui/Icon';
+import { ArrowUpRight, Ellipsis, TriangleAlert } from '../../../components/ui/icons';
 
 const PagePreview = lazy(() => import('./PagePreview').then((m) => ({ default: m.PagePreview })));
 
@@ -74,7 +76,7 @@ function Builder({ name, at, title, own, builtin }: { name: string; at: string; 
       <SiteHead state={s} title={heading} note={at} count={countChanges(cleanPage(s.value), cleanPage(s.live))} own={own} blocked={blocked} preview={preview} onPreview={() => { setPreview(!preview); }}>
         {s.doc?.published && (
           <a className="cms-btn" href={at} target="_blank" rel="noopener">
-            {t('cms.preview.open')} ↗
+            {t('cms.preview.open')}<Icon of={ArrowUpRight} size={16} side="after" />
           </a>
         )}
       </SiteHead>
@@ -86,14 +88,14 @@ function Builder({ name, at, title, own, builtin }: { name: string; at: string; 
               <div className={`cms-block${b.id === picked ? ' on' : ''}${b.hidden ? ' off' : ''}`}>
                 <button type="button" className="cms-block-name" aria-pressed={b.id === picked} onClick={() => { setPicked(b.id); }}>
                   <b>{label(b)}</b>
-                  <small>{b.hidden ? t('cms.block.isHidden') : missing(b).length > 0 ? `⚠ ${t('cms.block.fill')}` : (b.heading ?? b.text)?.az ?? t(`cms.block.d.${b.type}`)}</small>
+                  <small>{b.hidden ? t('cms.block.isHidden') : missing(b).length > 0 ? <><Icon of={TriangleAlert} size={16} side="before" />{t('cms.block.fill')}</> : (b.heading ?? b.text)?.az ?? t(`cms.block.d.${b.type}`)}</small>
                 </button>
                 <label className="chk">
                   <input type="checkbox" checked={!b.hidden} onChange={(e) => { put({ ...b, hidden: !e.target.checked }); }} />
                   {t('cms.block.visible')}
                 </label>
                 {b.type !== 'main' && (
-                  <Menu label={<span aria-label={`${t('cms.head.more')}: ${label(b)}`}>⋯</span>}>
+                  <Menu label={<span aria-label={`${t('cms.head.more')}: ${label(b)}`}><Icon of={Ellipsis} /></span>}>
                     <Choices
                       options={[...(BLOCKS[b.type].once ? [] : [{ value: 'copy', label: t('cms.block.copy') }]), { value: 'remove', label: t('cms.remove') }]}
                       onChoose={(v) => { if (v === 'copy') copy(b); else remove(b); }}

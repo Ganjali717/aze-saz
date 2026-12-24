@@ -4,6 +4,8 @@ import { useMeta } from '../../api/meta';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { headerCategories } from './categories';
+import { Icon } from '../../components/ui/Icon';
+import { Search } from '../../components/ui/icons';
 
 // Search box: free text + category. Submits to the search page
 // (/axtaris?q=…&type=…), which runs GET /search in M2.6. `big` is the
@@ -72,10 +74,7 @@ export function HeaderSearch({
         </button>
       ) : (
       <button type="submit" className="hsearch-go" aria-label={t('search.submit')}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="M20 20l-4-4" />
-        </svg>
+        <Icon of={Search} />
       </button>
       )}
     </form>

@@ -8,19 +8,21 @@ import { errorText } from './errors';
 import { personName } from './hello';
 import { usePartLabel } from './msg';
 import { plainOf } from './rich/plain';
+import { Icon } from '../../components/ui/Icon';
+import { Check } from '../../components/ui/icons';
 
 /** «✓ Yadda saxlanıldı» of mockup V2Redaktor, and what else can happen. */
 export function SaveStatus({ state, published }: { state: DraftState; published: boolean }) {
   const { t } = useI18n();
   let kind = 'ok';
-  let text = `✓ ${t('cms.save.done')}`;
+  let text = t('cms.save.done');
   if (state.clash) [kind, text] = ['bad', t('cms.save.clash')];
   else if (state.status === 'saving') [kind, text] = ['wait', t('cms.save.saving')];
   else if (state.error?.auto) [kind, text] = ['bad', `${t('cms.save.failed')} ${errorText(state.error.err, t)}`];
   else if (state.dirty) [kind, text] = ['wait', t(published ? 'cms.save.published' : 'cms.save.dirty')];
   return (
     <p className={`cms-save ${kind}`} role="status">
-      {text}
+      {kind === 'ok' && <Icon of={Check} size={16} side="before" />}{text}
     </p>
   );
 }

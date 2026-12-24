@@ -6,6 +6,8 @@ import { errorText } from './errors';
 import { num } from './hello';
 import { Choices, Menu } from './Menu';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { Check, Download } from '../../components/ui/icons';
 
 export type ExportList = 'material' | 'zibil' | 'media' | 'muraciet' | 'komanda' | 'tercume' | 'yonlendirme' | 'audit';
 const FORMATS = ['csv', 'csv;', 'xlsx', 'pdf'] as const;
@@ -55,14 +57,15 @@ export function ExportMenu({ list, filter = '', total, only = [], more = [] }: {
     setBusy(false);
   };
   if (busy) return <button type="button" className="cms-btn" disabled aria-live="polite">{t('cms.export.busy')}</button>;
-  if (!total && more.length === 0) return <button type="button" className="cms-btn" disabled>⬇ {t('cms.export')}</button>;
+  if (!total && more.length === 0) return <button type="button" className="cms-btn" disabled><Icon of={Download} size={16} side="before" />{t('cms.export')}</button>;
   return (
-    <Menu label={`⬇ ${t('cms.export')}`}>
+    <Menu label={<><Icon of={Download} size={16} />{t('cms.export')}</>}>
       {only.length > 0 && (
         <div role="group" aria-label={t('cms.export.what')} className="cms-menu-part">
           {[false, true].map((x) => (
             <button key={String(x)} type="button" role="menuitemradio" aria-checked={all === x} tabIndex={-1} onClick={() => { setAll(x); }}>
               {x ? t('cms.export.all').replace('{n}', num(total ?? 0)) : t('cms.export.only').replace('{n}', num(only.length))}
+              {all === x && <Icon of={Check} size={16} side="after" />}
             </button>
           ))}
         </div>

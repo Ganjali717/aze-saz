@@ -12,6 +12,8 @@ import { ExportMenu } from './ExportMenu';
 import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { Check, Ellipsis } from '../../components/ui/icons';
 
 interface Invite {
   id: string;
@@ -155,7 +157,7 @@ export function UsersPage({ user }: { user: Principal }) {
                 <td>{u.lastLoginAt ? <time dateTime={u.lastLoginAt} title={when(u.lastLoginAt)}>{ago(u.lastLoginAt, new Date()).text}</time> : '—'}</td>
                 <td>
                   {u.id !== user.id && (
-                    <Menu label={<span aria-label={`${t('cms.head.more')}: ${name(u)}`}>⋯</span>}>
+                    <Menu label={<span aria-label={`${t('cms.head.more')}: ${name(u)}`}><Icon of={Ellipsis} /></span>}>
                       <Choices
                         options={[
                           ...(u.active ? [{ value: 'totp', label: t('cms.team.resetTotp') }, { value: 'password', label: t('cms.team.resetPassword') }] : []),
@@ -186,7 +188,7 @@ export function UsersPage({ user }: { user: Principal }) {
                   <td><span className={old ? 'cms-tag bad' : 'cms-tag gold'}>{t(old ? 'cms.team.expired' : 'cms.team.invited')}</span></td>
                   <td>—</td>
                   <td>
-                    <Menu label={<span aria-label={`${t('cms.head.more')}: ${name(i)}`}>⋯</span>}>
+                    <Menu label={<span aria-label={`${t('cms.head.more')}: ${name(i)}`}><Icon of={Ellipsis} /></span>}>
                       <Choices
                         options={[{ value: 'again', label: t('cms.team.newLink') }, { value: 'drop', label: t('cms.team.drop') }]}
                         onChoose={(v) => {
@@ -219,7 +221,7 @@ export function UsersPage({ user }: { user: Principal }) {
                 {ROLES.map((r) => {
                   const has = c.has as readonly string[];
                   if (r === 'media_archivist' && has.includes('media')) return <td key={r}>{t('cms.team.can.media')}</td>;
-                  return <td key={r}>{has.includes(r) ? <span role="img" aria-label={t('cms.yes')}>✓</span> : <span role="img" aria-label={t('cms.team.no')}>—</span>}</td>;
+                  return <td key={r}>{has.includes(r) ? <Icon of={Check} label={t('cms.yes')} /> : <span role="img" aria-label={t('cms.team.no')}>—</span>}</td>;
                 })}
               </tr>
             ))}

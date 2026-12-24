@@ -17,6 +17,8 @@ import { QueryError } from './QueryError';
 import { useToast } from './toastContext';
 import { useTitles } from './useTitles';
 import type { Version } from './Versions';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, RotateCcw } from '../../components/ui/icons';
 
 const GROUPS = ['text', 'publish', 'media', 'team', 'site'] as const;
 const DAYS = { today: 0, week: 7, month: 30 } as const;
@@ -139,8 +141,8 @@ function Details({ e, item, title }: { e: AuditEntry; item: boolean; title?: str
       {error && <p className="cms-site-msg" role="alert">{error}</p>}
       {item && title !== undefined && (
         <p>
-          <Link className="cms-btn" to={`${paths.cms()}/material/${kind}/${encodeURIComponent(id)}`}>{t('cms.audit.open')} →</Link>{' '}
-          {then && !newest && !asking && <button type="button" className="cms-btn" onClick={() => { setAsking(true); }}>↺ {t('cms.audit.restore')}</button>}
+          <Link className="cms-btn" to={`${paths.cms()}/material/${kind}/${encodeURIComponent(id)}`}>{t('cms.audit.open')}<Icon of={ArrowRight} size={16} side="after" /></Link>{' '}
+          {then && !newest && !asking && <button type="button" className="cms-btn" onClick={() => { setAsking(true); }}><Icon of={RotateCcw} size={16} side="before" />{t('cms.audit.restore')}</button>}
           {newest && <span className="muted">{t('cms.audit.current')}</span>}
         </p>
       )}

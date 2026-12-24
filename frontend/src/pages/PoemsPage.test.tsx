@@ -77,7 +77,7 @@ describe('PoemPage', () => {
     expect(size()).toBe('2.125rem');
     expect((larger as HTMLButtonElement).disabled).toBe(true);
     await user.click(screen.getByRole('button', { name: 'Mətni kopyala' }));
-    expect(await screen.findByText('✓ Kopyalandı')).toBeTruthy();
+    expect(await screen.findByText('Kopyalandı')).toBeTruthy();
     expect(await navigator.clipboard.readText()).toBe('Şeir A\n\nBirinci misra\n\nNümunə aşıq 1');
   });
 

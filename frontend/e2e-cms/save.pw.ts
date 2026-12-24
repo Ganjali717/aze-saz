@@ -117,7 +117,7 @@ test('Ctrl K finds the material without Azerbaijani letters', async () => {
 test('a stage and a deletion are taken back with «Geri al»', async () => {
   const toast = page.locator('.cms-toast').last().getByRole('paragraph');
   const undo = page.getByRole('button', { name: 'Geri al' }).last();
-  const move = page.getByRole('button', { name: 'Redaktəyə götür →' });
+  const move = page.getByRole('button', { name: 'Redaktəyə götür' });
   await move.click();
   await expect(toast).toHaveText('«Sınaq poem 2» Redaktədə mərhələsinə keçdi');
   await expect(move).toHaveCount(0);
@@ -150,7 +150,7 @@ test('a date nobody knows is marked «naməlum» and a real one takes the mark a
   const mark = page.getByRole('checkbox', { name: 'Tarix: Naməlum' });
   const save = async () => {
     await page.getByRole('button', { name: 'Yadda saxla' }).click();
-    await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+    await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
     await page.reload();
   };
   await mark.check();
@@ -168,7 +168,7 @@ test('autosave: typed text is there after a reload, without a button', async () 
   await page.goto(`/cms/material/news/news-${RUN}-news`);
   const lead = page.getByRole('textbox', { name: 'Giriş mətni', exact: true });
   await lead.fill('Avtomatik');
-  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
   await page.reload();
   await expect(lead).toHaveValue('Avtomatik');
   // Leaving at once saves too, and the request outlives the page.
@@ -197,7 +197,7 @@ test('formatted text: saved, checked by the server, there after a reload', async
   await page.keyboard.type('Birinci misra');
   await page.keyboard.press('Enter');
   await page.keyboard.type('İkinci misra');
-  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
   await page.reload();
   await expect(text.locator('strong')).toHaveText('qalın');
   await expect(text.locator('.rich-stanza br')).toHaveCount(1);
@@ -216,10 +216,10 @@ test('two windows: another field is merged, the same field asks', async () => {
   await other.goto(address);
   await lead(other).fill('Digər pəncərədən');
   await save(other);
-  await expect(other.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(other.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
   await title(page).fill('Birinci');
   await save(page);
-  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
   await expect(lead(page)).toHaveValue('Digər pəncərədən');
   await expect(page.locator('.cms-clash')).toHaveCount(0);
 
@@ -234,13 +234,13 @@ test('two windows: another field is merged, the same field asks', async () => {
   await expect(title(page)).toHaveValue('Birinci'); // nothing overwritten yet
   await clash.getByRole('button', { name: 'Üstünə yaz' }).click();
   await expect(clash).toHaveCount(0);
-  await expect(other.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(other.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
   await page.reload();
   await expect(title(page)).toHaveValue('İkinci');
   await other.close();
   await title(page).fill('Sınaq news 2'); // the tests below look for it
   await save(page);
-  await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+  await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
 });
 
 // C2: the list against the real server.
@@ -393,7 +393,7 @@ test('comments, the hour of publishing and the words that changed', async () => 
   await form.getByLabel('Kateqoriya').selectOption('elmi-tedbirler');
   await pick(form.getByRole('group', { name: 'Mənbələr' }), 'Sınaq source');
   await form.locator('[data-field=rights] select').selectOption('open');
-  for (const step of ['Redaktəyə götür →', 'Yoxlamaya göndər →', 'Təsdiqlə →']) await page.getByRole('button', { name: step }).click();
+  for (const step of ['Redaktəyə götür', 'Yoxlamaya göndər', 'Təsdiqlə']) await page.getByRole('button', { name: step }).click();
   const plan = page.getByRole('region', { name: 'Dərc vaxtı' });
   await plan.getByRole('button', { name: 'Vaxta görə dərc et' }).click();
   await expect(plan).toContainText('avtomatik dərc olunacaq');

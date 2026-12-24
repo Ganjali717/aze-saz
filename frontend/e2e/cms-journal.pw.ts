@@ -17,7 +17,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: /^fərqi gör: «Aşıq Nümunə»/ }).click();
     await expect(page.locator('del').first()).toHaveText(/beş/);
     // Not the newest state: it can be brought back.
-    await page.getByRole('button', { name: '↺ Bu versiyaya qaytar' }).click();
+    await page.getByRole('button', { name: 'Bu versiyaya qaytar' }).click();
     const sent = page.waitForRequest((r) => r.url().endsWith('/items/ashiq/ashiq-1/versions/2/restore'));
     await page.getByRole('button', { name: 'Bəli' }).click();
     await sent;

@@ -7,6 +7,8 @@ import { useLabel } from '../msg';
 import { RefChips } from '../RefChips';
 import { BLOCKS, LIST_KINDS, TINTABLE, missing, type BlockField } from './blockModel';
 import { L10nInput, LangSwitch, type FormLang } from './L10nInput';
+import { Icon } from '../../../components/ui/Icon';
+import { X } from '../../../components/ui/icons';
 
 const RichEditor = lazy(() => import('../rich/RichEditor'));
 
@@ -131,7 +133,7 @@ export function Buttons({ label, value, lang, max, onChange }: { label: string; 
             {t('cms.menus.to')} {String(i + 1)}
             <input value={l.to} maxLength={300} placeholder="/havalar · https://…" onChange={(e) => { put(i, { to: e.target.value }); }} />
           </label>
-          <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${l.label.az || String(i + 1)}`} onClick={() => { onChange(value.filter((_, j) => j !== i)); }}>✕</button>
+          <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${l.label.az || String(i + 1)}`} onClick={() => { onChange(value.filter((_, j) => j !== i)); }}><Icon of={X} /></button>
         </div>
       ))}
       {value.length < max && (
@@ -157,7 +159,7 @@ function Lines({ label, value, onChange }: { label: string; value: { text: strin
             <textarea rows={2} maxLength={300} value={l.text} onChange={(e) => { put(i, { text: e.target.value }); }} />
           </label>
           <RefChips label={t('cms.block.linePoem')} kind="poem" one ids={l.poemId ? [l.poemId] : []} onChange={(ids) => { put(i, { poemId: ids[0] ?? '' }); }} />
-          <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${t('cms.block.line')} ${String(i + 1)}`} onClick={() => { onChange(value.filter((_, j) => j !== i)); }}>✕</button>
+          <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${t('cms.block.line')} ${String(i + 1)}`} onClick={() => { onChange(value.filter((_, j) => j !== i)); }}><Icon of={X} /></button>
         </div>
       ))}
       {value.length < 100 && (

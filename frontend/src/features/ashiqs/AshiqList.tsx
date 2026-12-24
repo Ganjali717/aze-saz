@@ -13,6 +13,8 @@ import { ListBody } from '../catalog/ListBody';
 import { quickOf } from '../catalog/quick';
 import { useListParams } from '../catalog/useListParams';
 import { AshiqCard } from './AshiqCard';
+import { Icon } from '../../components/ui/Icon';
+import { GitFork, Hourglass, LayoutGrid } from '../../components/ui/icons';
 
 const KEYS = ['q', 'role', 'period', 'place', 'genre', 'letter', 'view'] as const;
 
@@ -70,9 +72,9 @@ export function AshiqList() {
       onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
       search={{ value: filters.q, placeholder: t('ashiqs.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
       views={
-        <ViewSwitch options={[{ id: undefined, label: t('ashiqs.viewAlphabet') }, { id: 'period', label: t('ashiqs.viewPeriod') }]} current={view} onChange={(v) => { set('view', v); }}>
+        <ViewSwitch options={[{ id: undefined, label: t('ashiqs.viewAlphabet'), icon: LayoutGrid }, { id: 'period', label: t('ashiqs.viewPeriod'), icon: Hourglass }]} current={view} onChange={(v) => { set('view', v); }}>
           <Link className="chip" to={paths.lineage()}>
-            {t('ashiqs.viewLineage')}
+            <Icon of={GitFork} size={16} />{t('ashiqs.viewLineage')}
           </Link>
         </ViewSwitch>
       }

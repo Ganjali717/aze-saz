@@ -26,6 +26,8 @@ const sources: Record<string, string> = {
 const corpus = Object.values(sources).join('\n');
 const inventory = inventoryFile.strings.map((s) => s.text);
 const listed = exceptions as Exception[];
+// The arrows and signs of the prototype are icons now (EM 24.12): the words count.
+const words = (t: string) => t.replace(/^[^\p{L}\p{N}«„"(]+ (?=\p{L})| [→↗↓]$/gu, '');
 
 describe('UI texts match prototype v2', () => {
   it('reads the seed and the label dictionary', () => {
@@ -35,7 +37,7 @@ describe('UI texts match prototype v2', () => {
 
   it('every prototype string is in the sources or listed as an exception', () => {
     const excepted = new Set(listed.map((e) => e.text));
-    expect(inventory.filter((t) => !corpus.includes(t) && !excepted.has(t))).toEqual([]);
+    expect(inventory.filter((t) => !corpus.includes(t) && !corpus.includes(words(t)) && !excepted.has(t))).toEqual([]);
   });
 
   it('every exception has a known reason and names a prototype string', () => {

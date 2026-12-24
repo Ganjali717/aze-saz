@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { YouTubeRef } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import './youtube.css';
+import { Icon } from '../../components/ui/Icon';
+import { Play } from '../../components/ui/icons';
 
 // "Lite" YouTube player (EM 2026-12-22): a poster and a play button in the
 // site's style; the youtube-nocookie iframe loads only after the click, so
@@ -27,7 +29,7 @@ export function YouTubePlayer({ title, video, poster, audio = false }: { title: 
         ) : (
           <button type="button" className={`yt-poster${poster ? '' : ' art-night'}`} onClick={() => { setOn(true); }} aria-label={t('yt.play').replace('{title}', title)}>
             {poster && <img src={poster} alt="" width="480" height="360" loading="lazy" decoding="async" />}
-            <span className="yt-btn" aria-hidden="true">▶</span>
+            <span className="yt-btn"><Icon of={Play} size={24} solid /></span>
           </button>
         )}
       </div>

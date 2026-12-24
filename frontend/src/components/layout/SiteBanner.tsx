@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useSite } from '../../api/site';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../ui/Icon';
+import { ArrowRight } from '../ui/icons';
 
 // The announcement strip editors switch on in the CMS («Ayarlar»).
 export function SiteBanner() {
@@ -15,10 +17,10 @@ export function SiteBanner() {
         {b.link &&
           (external ? (
             <a href={b.link} rel="noopener" target="_blank">
-              {t('banner.more')} →
+              {t('banner.more')}<Icon of={ArrowRight} size={16} side="after" />
             </a>
           ) : (
-            <Link to={b.link}>{t('banner.more')} →</Link>
+            <Link to={b.link}>{t('banner.more')}<Icon of={ArrowRight} size={16} side="after" /></Link>
           ))}
       </div>
     </div>

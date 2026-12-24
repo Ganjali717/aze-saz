@@ -7,6 +7,8 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { RadioContext } from './context';
 import './radio.css';
+import { Icon } from '../../components/ui/Icon';
+import { Pause, Play, SkipForward, X } from '../../components/ui/icons';
 
 // «Göyçə radiosu»: the recordings of the archive one after another, in a
 // random order, while the visitor reads. Nothing is loaded or played before
@@ -71,7 +73,7 @@ export function RadioProvider({ children }: { children: ReactNode }) {
       {on && track && (
         <section className="radio" aria-label={t('radio.title')}>
           <button type="button" className="radio-btn" aria-label={t(playing ? 'player.pause' : 'player.play')} onClick={toggle}>
-            <span aria-hidden="true">{playing ? '❚❚' : '▶'}</span>
+            <Icon of={playing ? Pause : Play} solid />
           </button>
           <div>
             <small>{failed >= list.length ? t('player.error') : t('radio.now')}</small>
@@ -79,11 +81,11 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           </div>
           {list.length > 1 && (
             <button type="button" className="radio-x" aria-label={t('radio.next')} onClick={next}>
-              <span aria-hidden="true">⏭&#xfe0e;</span>
+              <Icon of={SkipForward} />
             </button>
           )}
           <button type="button" className="radio-x" aria-label={t('radio.close')} onClick={stop}>
-            <span aria-hidden="true">✕</span>
+            <Icon of={X} />
           </button>
         </section>
       )}

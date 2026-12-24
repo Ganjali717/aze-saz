@@ -34,7 +34,7 @@ describe('site settings on the public site', () => {
     renderWithApp(app, { route: '/' });
     const region = await screen.findByRole('region', { name: 'Elan' });
     expect(region.textContent).toContain('Yeni səsyazmalar');
-    expect(screen.getByRole('link', { name: 'Ətraflı →' }).getAttribute('href')).toBe('/media');
+    expect(screen.getByRole('link', { name: 'Ətraflı' }).getAttribute('href')).toBe('/media');
   });
 
   it('closes public pages in maintenance mode but not the CMS', async () => {

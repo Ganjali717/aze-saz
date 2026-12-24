@@ -6,6 +6,8 @@ import type { Principal } from './api';
 import { CmsIcon } from './CmsIcon';
 import { initials, personName } from './hello';
 import type { NavEntry } from './sections';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowUpRight } from '../../components/ui/icons';
 
 const PHONE_ITEMS = 4; // the rest is behind «Menyu»
 
@@ -163,7 +165,7 @@ function UserPanel({ user, onLogout }: { user: Principal; onLogout: () => void }
       <small>{t(`cms.role.${user.role}`)}</small>
       <Link to={`${paths.cms()}/profil`}>{t('cms.me.title')}</Link>
       <a href={paths.home()} target="_blank" rel="noopener">
-        {t('cms.toSite')} <span aria-hidden="true">↗</span>
+        {t('cms.toSite')}<Icon of={ArrowUpRight} size={16} side="after" />
         <span className="sr-only"> {t('cms.newTab')}</span>
       </a>
       <button type="button" className="cms-btn" onClick={onLogout}>

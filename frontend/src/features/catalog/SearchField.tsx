@@ -1,5 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../../components/ui/Icon';
+import { Search } from '../../components/ui/icons';
 
 // Free-text filter for a list. Writes to the URL 300 ms after typing stops.
 export function SearchField({ value, placeholder, onChange }: { value: string | undefined; placeholder: string; onChange: (v: string | undefined) => void }) {
@@ -31,10 +33,7 @@ export function SearchField({ value, placeholder, onChange }: { value: string | 
       <label htmlFor={id} className="sr-only">
         {t('list.search')}
       </label>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="M20 20l-4.2-4.2" />
-      </svg>
+      <Icon of={Search} />
       <input
         id={id}
         type="search"

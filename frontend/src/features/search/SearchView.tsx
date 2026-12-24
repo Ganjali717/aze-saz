@@ -11,6 +11,8 @@ import { SearchForm } from './SearchForm';
 import { headerCategoryValues } from './categories';
 import { Highlight } from './Highlight';
 import { hitPath } from './hitPath';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 // Categories the API can filter by (`type`); media and ders only appear in
 // «Hamısı» (docs/api/openapi.yaml /search).
@@ -122,7 +124,7 @@ export function SearchView() {
               <Hits items={g.items} query={q} kind={label(g.category)} />
               {!type && FILTERABLE.includes(g.category) && g.total > g.items.length && (
                 <Link className="link hit-more" to={paths.search({ q, type: g.category })}>
-                  {t('search.showAll')} ({g.total}) →
+                  {t('search.showAll')} ({g.total})<Icon of={ArrowRight} size={16} side="after" />
                 </Link>
               )}
             </section>

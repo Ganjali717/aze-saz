@@ -5,10 +5,13 @@ import { useI18n } from '../../i18n/context';
 import { DraftBadge, SampleBadge, StatusBadge } from './Badges';
 import { useHeadingLevel } from './headingLevel';
 import type { ArtTone } from './tone';
+import { Icon } from './Icon';
+import { ArrowRight } from './icons';
 
 export interface CardProps {
   to: string;
-  glyph: string;
+  /** A letter or an icon of ./icons. */
+  glyph: ReactNode;
   tone: ArtTone;
   // Card standard (EM, M2): up to two descriptive tags (an unknown one is
   // left out), then the source
@@ -64,7 +67,7 @@ export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false,
             <span>{foot}</span>
             {action && (
               <span className="link" aria-hidden="true">
-                {action}
+                {action}<Icon of={ArrowRight} size={16} />
               </span>
             )}
           </div>

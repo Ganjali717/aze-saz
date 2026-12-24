@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/context';
 import { PLAIN, setVision } from './vision';
 import { VisionForm } from './VisionForm';
+import { Icon } from '../../components/ui/Icon';
+import { Contrast, X } from '../../components/ui/icons';
 
 /** The half-filled circle of the header and the panel under it. Alt+A opens
  * and closes it anywhere. The page stays in view: every choice shows at once. */
@@ -38,11 +40,9 @@ export function VisionButton() {
   }, [open]);
   return (
     <div className="vis">
-      <button ref={button} type="button" className="icon-btn" title={`${t('vis.title')} (Alt+A)`} aria-label={t('vis.button')} aria-expanded={open} aria-haspopup="dialog" aria-keyshortcuts="Alt+A" onClick={() => { setOpen(!open); }}>
-        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
-          <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
-        </svg>
+      <button ref={button} type="button" className="icon-btn named" title={`${t('vis.title')} (Alt+A)`} aria-label={t('vis.button')} aria-expanded={open} aria-haspopup="dialog" aria-keyshortcuts="Alt+A" onClick={() => { setOpen(!open); }}>
+        <Icon of={Contrast} />
+        <span>{t('vis.short')}</span>
       </button>
       {open && (
         <div ref={panel} className="vis-panel" role="dialog" aria-labelledby="vis-t" tabIndex={-1}>
@@ -52,7 +52,7 @@ export function VisionButton() {
               <p>{t('vis.kept')}</p>
             </div>
             <button type="button" className="icon-btn" aria-label={t('vis.close')} onClick={() => { setOpen(false); }}>
-              ✕
+              <Icon of={X} />
             </button>
           </div>
           <VisionForm />

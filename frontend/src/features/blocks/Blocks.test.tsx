@@ -32,7 +32,7 @@ describe('Blocks', () => {
     expect(screen.getByText('Birinci abzas')).toBeTruthy();
     expect(screen.getByText('«Söz hikmətdir»')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Yeni kitab' }).getAttribute('href')).toBe('/xeberler/xeber');
-    expect(screen.getByRole('link', { name: 'Sayt ↗' }).getAttribute('rel')).toContain('noopener');
+    expect(screen.getByRole('link', { name: 'Sayt' }).getAttribute('rel')).toContain('noopener');
     // The gallery's media are gone: no empty heading stays.
     expect(screen.queryByText('Boş qalereya')).toBeNull();
   });

@@ -1,4 +1,6 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type ComponentProps } from 'react';
+import { Icon } from '../../components/ui/Icon';
+import { Check, ChevronDown } from '../../components/ui/icons';
 
 const CloseMenu = createContext<() => void>(() => undefined);
 
@@ -52,7 +54,7 @@ export function Menu({ label, active = false, primary = false, extra, children }
       }}
     >
       <button ref={button} type="button" className={`cms-btn${primary ? ' primary' : ''}${active ? ' on' : ''}`} aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(!open); }}>
-        {label} <span aria-hidden="true">▾</span>
+        {label} <Icon of={ChevronDown} size={16} />
       </button>
       {open && (
         <div ref={list} className={right ? 'cms-menu-list right' : 'cms-menu-list'} onKeyDown={onKey}>
@@ -69,6 +71,7 @@ export function Menu({ label, active = false, primary = false, extra, children }
 export interface Choice {
   value: string;
   label: string;
+  icon?: ComponentProps<typeof Icon>['of'];
   /** Checked, in a list of several (`multiple`). */
   on?: boolean;
 }
@@ -79,7 +82,8 @@ export function Choices({ options, value, multiple = false, onChoose }: { option
   const close = useContext(CloseMenu);
   return options.map((o) => (
     <button key={o.value} type="button" role={multiple ? 'menuitemcheckbox' : value === undefined ? 'menuitem' : 'menuitemradio'} aria-checked={multiple ? o.on === true : value === undefined ? undefined : o.value === value} tabIndex={-1} onClick={() => { close(); onChoose(o.value); }}>
-      {o.label}
+      {o.icon && <Icon of={o.icon} size={16} side="before" />}{o.label}
+      {(multiple ? o.on : value !== undefined && o.value === value) && <Icon of={Check} size={16} side="after" />}
     </button>
   ));
 }

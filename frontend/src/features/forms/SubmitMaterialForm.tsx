@@ -7,6 +7,8 @@ import { Choice, FormError, Honeypot } from './fields';
 import { Turnstile } from './Turnstile';
 import { field, useSubmit } from './useSubmit';
 import './forms.css';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 const ACCEPT = 'audio/*,video/mp4,video/webm,image/jpeg,image/png,image/webp,application/pdf,.mp3,.m4a,.wav,.flac,.ogg,.opus,.mp4,.webm,.jpg,.jpeg,.png,.webp,.pdf';
 const MAX_FILES = 5;
@@ -122,7 +124,7 @@ export function SubmitMaterialForm() {
         <label className="pform-check">
           <input type="checkbox" name="rights" required /> <span>{t('form.rights')}</span>
         </label>
-        <button className="btn">{t('form.next')} →</button>
+        <button className="btn">{t('form.next')}<Icon of={ArrowRight} size={16} side="after" /></button>
       </form>
 
       {step === 1 && draft && (
@@ -163,7 +165,7 @@ export function SubmitMaterialForm() {
           <FormError text={s.error} />
           <div className="pform-actions">
             <button className="btn" disabled={s.busy || !s.ready}>
-              {t('form.send')}
+              {t('form.send')}<Icon of={ArrowRight} size={16} side="after" />
             </button>
             <button type="button" className="btn light" disabled={s.busy} onClick={() => { go(null); }}>
               {t('form.back')}

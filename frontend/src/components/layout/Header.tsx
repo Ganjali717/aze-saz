@@ -16,6 +16,8 @@ import { MainNav } from './MainNav';
 import { MobileNav } from './MobileNav';
 import { StringsBand } from './StringsBand';
 import { TabBar } from './TabBar';
+import { Icon } from '../ui/Icon';
+import { Menu, Search } from '../ui/icons';
 
 // «/» opens the search unless the user is typing somewhere.
 function typing(target: EventTarget | null): boolean {
@@ -78,7 +80,7 @@ export function Header() {
           <button
             ref={searchRef}
             type="button"
-            className="icon-btn hdr-search"
+            className="icon-btn named hdr-search"
             title={t('search.title')}
             aria-label={t('search.title')}
             aria-haspopup="dialog"
@@ -87,10 +89,8 @@ export function Header() {
               setSearchOpen(true);
             }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path d="M20 20l-4-4" />
-            </svg>
+            <Icon of={Search} />
+            <span>{t('search.name')}</span>
           </button>
           <RadioButton />
           <VisionButton />
@@ -98,7 +98,7 @@ export function Header() {
           <button
             ref={burgerRef}
             type="button"
-            className="icon-btn burger"
+            className="icon-btn named burger"
             title={t('header.menu')}
             aria-label={t('header.menuOpen')}
             aria-expanded={menuOpen}
@@ -107,9 +107,8 @@ export function Header() {
               setOpenedAt(pathname);
             }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
+            <Icon of={Menu} />
+            <span>{t('header.menu')}</span>
           </button>
         </div>
       </div>

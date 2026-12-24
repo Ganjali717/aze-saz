@@ -9,6 +9,8 @@ import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { GoyceMap } from './GoyceMap';
 import { countPerPlace, isPlaced, matches, names } from './onMap';
+import { Icon } from '../../components/ui/Icon';
+import { Search } from '../../components/ui/icons';
 
 /** The map with the list of villages beside it (mockup S13). The list has
  * every place, the map only those whose position is known. */
@@ -43,10 +45,7 @@ export function VillageMap() {
           <label htmlFor={id} className="sr-only">
             {t('goyce.villageName')}
           </label>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="6.5" />
-            <path d="M20 20l-4.2-4.2" />
-          </svg>
+          <Icon of={Search} />
           <input id={id} type="search" autoComplete="off" placeholder={t('goyce.villageName')} value={text} onChange={(e) => { setText(e.target.value); }} />
         </div>
         {people && people.length > 0 && (

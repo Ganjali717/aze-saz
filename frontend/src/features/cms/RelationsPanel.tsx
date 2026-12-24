@@ -7,6 +7,8 @@ import { ItemPicker } from './ItemPicker';
 import { NEEDS_SOURCE, sidesOf, type RelationSide } from './model';
 import { useLabel } from './msg';
 import { useTitles } from './useTitles';
+import { Icon } from '../../components/ui/Icon';
+import { X } from '../../components/ui/icons';
 
 const SHOWN = 40;
 
@@ -75,7 +77,7 @@ function Side({ side, self, all, disabled, onChange }: { side: RelationSide; sel
               {needs && <small className={r.sourceId ? undefined : 'bad'}>{r.sourceId ? (title('source', r.sourceId) ?? r.sourceId) : t('cms.side.noSource')}</small>}
               {!disabled && (
                 <button type="button" aria-label={`${t('cms.remove')}: ${text}`} onClick={() => { onChange(all.filter((x) => x !== r)); }}>
-                  ✕
+                  <Icon of={X} />
                 </button>
               )}
             </li>

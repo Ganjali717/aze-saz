@@ -8,6 +8,8 @@ import { ModelSwitch, PartPicture, PartTabs } from '../saz3d/PartTabs';
 import { useModel } from '../saz3d/useModel';
 import { DRESS, DRESS_MARKS, DRESS_SAZ, DRESS_SAZ_MARKS } from './pieces';
 import '../home/home.css';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 /** «Aşıq geyimi»: the dress of the ashiq, piece by piece, alone or with the
  * saz in hand (the models of the owner, 24.12). Only names are given: what is
@@ -66,8 +68,8 @@ export function Dress() {
           <p className="eyebrow eyebrow--gold">{t('home.saz.part')} {at + 1} / {parts.length}</p>
           <h3>{current.name}</h3>
           <div className="actions">
-            {current.key === 'saz' && <Link className="btn gold sm" to={paths.instrument('saz')}>{t('dress.aboutSaz')} →</Link>}
-            <button type="button" className="btn ghost sm" onClick={() => { select((at + 1) % parts.length); }}>{t('home.saz.next')} →</button>
+            {current.key === 'saz' && <Link className="btn gold sm" to={paths.instrument('saz')}>{t('dress.aboutSaz')}<Icon of={ArrowRight} size={16} side="after" /></Link>}
+            <button type="button" className="btn ghost sm" onClick={() => { select((at + 1) % parts.length); }}>{t('home.saz.next')}<Icon of={ArrowRight} size={16} side="after" /></button>
           </div>
           <p className="part-note">{t('dress.note')}</p>
         </div>
