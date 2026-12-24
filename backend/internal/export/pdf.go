@@ -150,9 +150,13 @@ func writePDF(t Table) ([]byte, error) {
 	d := &doc{GoPdf: &gopdf.GoPdf{}}
 	d.Start(gopdf.Config{PageSize: gopdf.Rect{W: pageW, H: pageH}})
 	d.SetInfo(gopdf.PdfInfo{Title: clean(t.Title), Author: clean(t.By), Creator: clean(t.Brand), Producer: clean(t.Brand), CreationDate: t.At})
-	for name, data := range map[string][]byte{"inter": regular, "interbold": bold} {
+	// In one order: the same list gives the same file.
+	for _, f := range []struct {
+		name string
+		data []byte
+	}{{"inter", regular}, {"interbold", bold}} {
 		opt := gopdf.TtfOption{OnGlyphNotFoundSubstitute: func(rune) rune { return '?' }}
-		if err := d.AddTTFFontDataWithOption(name, data, opt); err != nil {
+		if err := d.AddTTFFontDataWithOption(f.name, f.data, opt); err != nil {
 			return nil, err
 		}
 	}
