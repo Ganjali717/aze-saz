@@ -83,7 +83,7 @@ function HeroBlock({ b, media, first }: { b: Block; media?: MediaCard; first: bo
   const H = first ? 'h1' : 'h2';
   const img = media?.files?.images?.reduce((a, x) => (x.width > a.width ? x : a));
   return (
-    <section className="hero dots block-hero">
+    <section className="hero strung block-hero">
       <div className={img ? 'wrap hero-in' : 'wrap hero-in hero-in--one'}>
         <div>
           {b.eyebrow && <p className="eyebrow eyebrow--gold">{text(b.eyebrow)}</p>}

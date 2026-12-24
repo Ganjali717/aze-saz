@@ -14,6 +14,7 @@ import { BrandLink } from './BrandLink';
 import { LangSwitch } from './LangSwitch';
 import { MainNav } from './MainNav';
 import { MobileNav } from './MobileNav';
+import { StringsBand } from './StringsBand';
 import { TabBar } from './TabBar';
 
 // «/» opens the search unless the user is typing somewhere.
@@ -23,7 +24,7 @@ function typing(target: EventTarget | null): boolean {
 }
 
 // The «Naxış» header of the mockups: brand · navigation · search, radio,
-// vision mode, language; under it the band of buta and rhombus. Dark on the
+// vision mode, language; under it the strings of a saz. Dark on the
 // home page. Below 1240px the navigation is in the menu; a phone has the bar
 // at the bottom.
 export function Header() {
@@ -112,7 +113,7 @@ export function Header() {
           </button>
         </div>
       </div>
-      <div className="band" aria-hidden="true" />
+      <StringsBand />
       <MobileNav nav={nav} active={active} open={menuOpen} onClose={closeMenu} />
       <SearchOverlay open={searchOpen} onClose={closeSearch} />
       {createPortal(<TabBar active={pathname === paths.home() ? 'home' : active} menuOpen={menuOpen} onSearch={() => { setSearchOpen(true); }} onMenu={() => { setOpenedAt(pathname); }} />, document.body)}

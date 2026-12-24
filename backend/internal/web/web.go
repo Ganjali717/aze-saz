@@ -334,9 +334,9 @@ func (s *site) withFirst(f *First, built Built, lang string) string {
 	if f.Lead != "" {
 		lead = `<p class="phead-lead">` + html.EscapeString(f.Lead) + `</p>`
 	}
-	top := `<div class="phead dots"><div class="wrap"><p class="crumbs">&nbsp;</p><p class="eyebrow">&nbsp;</p><h1>` + heading + `</h1>` + lead + `</div></div>`
+	top := `<div class="phead strung"><div class="wrap"><p class="crumbs">&nbsp;</p><p class="eyebrow">&nbsp;</p><h1>` + heading + `</h1>` + lead + `</div></div>`
 	if f.Hero {
-		top = `<div class="hero dots"><div class="wrap hero-in"><div><h1>` + heading + `</h1></div></div></div>`
+		top = `<div class="hero strung"><div class="wrap hero-in"><div><h1>` + heading + `</h1></div></div></div>`
 	}
 	return strings.Replace(s.after, rootTag, `<div id="first" aria-hidden="true">`+top+`</div>`+rootTag, 1)
 }

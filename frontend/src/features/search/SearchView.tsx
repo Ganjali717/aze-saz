@@ -70,7 +70,7 @@ export function SearchView() {
 
   return (
     <>
-      <div className="phead phead--search dots">
+      <div className="phead phead--search strung">
         <div className="wrap">
           <h1 className="sr-only">{t('search.pageTitle')}</h1>
           <SearchForm value={q} placeholder={t('search.placeholderLong')} onSearch={(v) => { go({ q: v, type }); }} />

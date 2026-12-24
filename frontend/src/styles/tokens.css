@@ -48,10 +48,14 @@
   --parch: #f1eee8;
   --parch2: #e6e1d8;
   --line: #ddd8cd;
+  --menu-line: #e6dccb;
   --pom: #8f2d2a;
   --pom2: #a9403a;
   --gold: #b88a3e;
+  /* The strings (EM 24.12): the string, its faint edge, the frets. */
   --sp-gold: var(--gold);
+  --sp-gold-soft: #c9a868;
+  --sp-wood: #6b4e1c;
   --gold2: #d9b36a;
   --night: #16211f;
   --teal: #24403b;
@@ -80,7 +84,7 @@
   --wrap: 1280px;
   --pad: 32px;
   --hdr-h: 76px;
-  --head-h: calc(var(--hdr-h) + 18px); /* with the band under it */
+  --head-h: calc(var(--hdr-h) + 22px); /* with the strings under it */
   --shadow-pop: 0 24px 50px -20px var(--shade);
   /* Breakpoints (CSS variables cannot be used in @media; keep in sync):
      1240 — desktop nav collapses to the burger menu

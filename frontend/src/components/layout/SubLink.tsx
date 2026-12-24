@@ -1,20 +1,30 @@
-import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { useId, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { NavLink } from '../../features/nav/navModel';
 import { NavLabel } from './NavLabel';
 
-// A mega-menu / mobile-menu entry.
-export function SubLink({ link, onNavigate }: { link: NavLink; onNavigate?: () => void }) {
+// An entry of a section's menu, on the desktop with a line about it.
+export function SubLink({ link, hint, onNavigate }: { link: NavLink; hint?: string; onNavigate?: () => void }) {
+  const id = useId();
+  const words = hint ? (
+    <>
+      <b><NavLabel label={link.label} /></b>
+      <small id={id} aria-hidden="true">{hint}</small>
+    </>
+  ) : (
+    <NavLabel label={link.label} />
+  );
+  const about = hint ? id : undefined;
   if (link.to.startsWith('https://')) {
     return (
-      <a className="sub-link" href={link.to} rel="noopener" target="_blank" onClick={onNavigate}>
-        <NavLabel label={link.label} />
+      <a className="sub-link" href={link.to} rel="noopener" target="_blank" aria-describedby={about} onClick={onNavigate}>
+        {words}
       </a>
     );
   }
   return (
-    <Link className="sub-link" to={link.to} onClick={onNavigate}>
-      <NavLabel label={link.label} />
+    <Link className="sub-link" to={link.to} aria-describedby={about} onClick={onNavigate}>
+      {words}
     </Link>
   );
 }
