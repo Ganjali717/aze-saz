@@ -47,7 +47,7 @@
 .pform-two > label {
   display: grid;
   gap: var(--sp-6);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 .pform :is(input:not([type='checkbox'], [type='radio']), textarea) {
@@ -121,7 +121,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 .choice label:has(input:checked) {
   border-color: var(--gold);

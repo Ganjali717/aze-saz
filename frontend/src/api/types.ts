@@ -328,7 +328,7 @@ export interface NewsDetail extends News, RichView {
 
 export interface PlaceDetail extends Place {
   children: PlaceRef[];
-  ashiqs: AshiqRef[];
+  ashiqs: AshiqCard[];
   sources: Source[];
 }
 

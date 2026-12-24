@@ -9,7 +9,8 @@ import { CopyButton } from '../components/ui/CopyButton';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { PeopleRefs } from '../components/ui/PeopleRefs';
-import { Part, SideCard } from '../components/ui/Part';
+import { FactsCard } from '../components/ui/Facts';
+import { Part } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
 import { BookCover } from '../features/library/PublicationRow';
@@ -60,20 +61,16 @@ export function PublicationPage() {
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
               <BookCover pub={p} tone="teal" />
-              <SideCard title={t('library.biblio')}>
-              <dl className="kv">
-                <dt>{t('library.type')}</dt>
-                <dd>{taxonomy('pub_type', p.type)}</dd>
-                <dt>{t('library.authors')}</dt>
-                <dd>{p.authors.join(', ') || t('library.authorsUnknown')}</dd>
-                <dt>{t('library.year')}</dt>
-                <dd>{p.year ?? t('profile.yearsUnknown')}</dd>
-                <dt>{t('library.field')}</dt>
-                <dd>{p.field ?? '—'}</dd>
-                <dt>{t('library.rights')}</dt>
-                <dd>{option('rights', p.rights)}</dd>
-              </dl>
-              </SideCard>
+              <FactsCard
+                title={t('library.biblio')}
+                facts={[
+                  [t('library.type'), taxonomy('pub_type', p.type)],
+                  [t('library.authors'), p.authors.join(', ')],
+                  [t('library.year'), p.year],
+                  [t('library.field'), p.field],
+                  [t('library.rights'), option('rights', p.rights)],
+                ]}
+              />
             </aside>
           </div>
         </article>

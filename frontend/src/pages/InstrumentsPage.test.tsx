@@ -30,7 +30,7 @@ describe('InstrumentsPage', () => {
     mockApi({ '/instruments': page([saz]) });
     renderWithApp(<InstrumentsPage />);
     const card = (await screen.findAllByRole('article'))[0] as HTMLElement;
-    expect(within(card).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Ənənə məlum deyil', 'Quruluş məlum deyil', 'Mənbə yoxlanılır', 'Nümunə']);
+    expect(within(card).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Mənbə yoxlanılır', 'Nümunə']);
   });
 
   it('shows empty and error states', async () => {
@@ -54,11 +54,12 @@ describe('InstrumentPage', () => {
     </Routes>
   );
 
-  it('shows parts and unknown facts', async () => {
+  it('shows parts, and leaves out facts that are not known', async () => {
     mockApi({ '/instruments/saz': saz });
     renderWithApp(ui, { route: '/ashiq-aletleri/saz' });
     expect(await screen.findByText('Sazın boyun hissəsi.')).toBeTruthy();
-    expect(screen.getAllByText('Məlum deyil')).toHaveLength(3);
+    expect(screen.queryByText('Məlum deyil')).toBeNull();
+    expect(screen.queryByText('Simlərin sayı')).toBeNull();
   });
 
   it('shows 404 for an unknown instrument', async () => {

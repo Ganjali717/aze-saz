@@ -7,6 +7,7 @@ import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { CopyButton } from '../../components/ui/CopyButton';
 import { LinkCard } from '../../components/ui/LinkCard';
 import { PageHead } from '../../components/ui/PageHead';
+import { FactsCard } from '../../components/ui/Facts';
 import { Part, SideCard } from '../../components/ui/Part';
 import { Tabs } from '../../components/ui/Tabs';
 import { useSubList } from '../catalog/api';
@@ -131,22 +132,16 @@ export function PoemView({ poem }: { poem: Poem }) {
           )}
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
-          <SideCard title={t('poem.lyric')}>
-          <dl className="kv">
-            <dt>{t('poems.author')}</dt>
-            <dd>{poem.author ? <Link to={paths.ashiq(poem.author.slug)}>{poem.author.displayName}</Link> : t('poems.authorUnknown')}</dd>
-            <dt>{t('ashiqs.genre')}</dt>
-            <dd>
-              <Link to={paths.poems({ genre: poem.genre })}>{taxonomy('poem_genre', poem.genre)}</Link>
-            </dd>
-            <dt>{t('poems.topic')}</dt>
-            <dd>{poem.topic ? <Link to={paths.poems({ topic: poem.topic })}>{poem.topic}</Link> : t('poems.topicUnknown')}</dd>
-            <dt>{t('poems.hava')}</dt>
-            <dd>{poem.hava ? <Link to={paths.hava(poem.hava.slug)}>{poem.hava.name}</Link> : '—'}</dd>
-            <dt>{t('poem.kind')}</dt>
-            <dd>{poem.isEpic ? t('poem.epic') : t('poem.lyric')}</dd>
-          </dl>
-          </SideCard>
+          <FactsCard
+            title={t('poem.lyric')}
+            facts={[
+              [t('poems.author'), poem.author && <Link to={paths.ashiq(poem.author.slug)}>{poem.author.displayName}</Link>],
+              [t('ashiqs.genre'), <Link key="genre" to={paths.poems({ genre: poem.genre })}>{taxonomy('poem_genre', poem.genre)}</Link>],
+              [t('poems.topic'), poem.topic && <Link to={paths.poems({ topic: poem.topic })}>{poem.topic}</Link>],
+              [t('poems.hava'), poem.hava && <Link to={paths.hava(poem.hava.slug)}>{poem.hava.name}</Link>],
+              [t('poem.kind'), poem.isEpic ? t('poem.epic') : t('poem.lyric')],
+            ]}
+          />
           {poem.author && <Others author={poem.author.slug} slug={poem.slug} />}
         </aside>
       </div>

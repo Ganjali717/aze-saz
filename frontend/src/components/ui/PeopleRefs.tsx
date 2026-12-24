@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import type { AshiqRef } from '../../api/types';
 import { paths } from '../../app/paths';
+import { CardGrid } from './CardGrid';
 import { CardMarks } from './CardMarks';
 import { Medallion } from './Medallion';
 import { toneAt } from './tone';
@@ -8,7 +9,7 @@ import { toneAt } from './tone';
 /** Ashiqs a record names, as medallions. The reference has no portrait. */
 export function PeopleRefs({ items }: { items: AshiqRef[] }) {
   return (
-    <div className="people">
+    <CardGrid>
       {items.map((a, i) => (
         <article key={a.slug} className="person">
           <Medallion letter={a.glyph} tone={toneAt(i)} sizes="200px" bare />
@@ -20,6 +21,6 @@ export function PeopleRefs({ items }: { items: AshiqRef[] }) {
           <CardMarks of={a} />
         </article>
       ))}
-    </div>
+    </CardGrid>
   );
 }

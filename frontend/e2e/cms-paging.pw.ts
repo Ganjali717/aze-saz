@@ -31,7 +31,8 @@ for (const l of lists) {
     await nav.getByRole('button', { name: 'Səhifə 3', exact: true }).click();
     await expect(at).toHaveText('101–120 / 120');
     await expect(page).toHaveURL(/page=3&size=50/);
-    expect(asked.at(-1)?.get('page')).toBe('3');
+    // The line under the table follows the address at once; the request comes a moment later.
+    await expect.poll(() => asked.at(-1)?.get('page')).toBe('3');
     await expect(nav.getByRole('button', { name: 'Növbəti səhifə' })).toBeDisabled();
     await axe(page);
     await page.reload();

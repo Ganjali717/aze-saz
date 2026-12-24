@@ -7,7 +7,6 @@ import { PageHead } from '../../components/ui/PageHead';
 import type { MediaCard } from '../../api/types';
 import { HeaderPlayer } from '../player/MediaPlayer';
 import { useSubList } from '../catalog/api';
-import { SideCard } from '../../components/ui/Part';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
 import { useOldTab } from '../../lib/useOldTab';
@@ -67,9 +66,7 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
             <HavaParts hava={hava} />
           </div>
           <aside className="prof-side" aria-label={t('profile.facts')}>
-            <SideCard title={t('hava.tab.passport')}>
-              <HavaFacts hava={hava} />
-            </SideCard>
+            <HavaFacts hava={hava} title={t('hava.tab.passport')} />
             <p className="side-note">
               {t('hava.another')} <Link to={paths.about('teqdim')}>{t('hava.send')}</Link>
             </p>

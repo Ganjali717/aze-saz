@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { queries } from '../api/queries';
 import type { Instrument } from '../api/types';
 import { PageHead } from '../components/ui/PageHead';
-import { SideCard } from '../components/ui/Part';
 import { toneAt } from '../components/ui/tone';
 import { useCatalog } from '../features/catalog/api';
 import { ListBody } from '../features/catalog/ListBody';
@@ -17,7 +16,7 @@ const NO_FILTERS = {};
 
 /** The saz and the other instruments (mockup S12). */
 export function InstrumentsPage() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const list = useCatalog<Instrument>('/instruments', NO_FILTERS);
   const saz = useQuery(queries.instrument('saz')).data;
   return (
@@ -28,34 +27,29 @@ export function InstrumentsPage() {
       <div className="saz-top">
         <SazAnatomy model />
       </div>
-      <div className="wrap profile-body prof">
-        <section className="prof-main" aria-labelledby="instruments-all">
+      {saz && <InstrumentFacts of={saz} />}
+      <section className="wrap all-things" aria-labelledby="instruments-all">
+        <div className="part-head">
           <h2 id="instruments-all">{t('instruments.all')}</h2>
-          <ListBody
-            loading={list.isPending}
-            error={list.isError}
-            onRetry={() => void list.refetch()}
-            empty={list.isSuccess && list.items.length === 0}
-            hasMore={list.hasNextPage}
-            loadingMore={list.isFetchingNextPage}
-            onMore={() => void list.fetchNextPage()}
-            skeletons={3}
-          >
-            <div className="grid g3">
-              {list.items.map((ins, i) => (
-                <InstrumentCard key={ins.id} instrument={ins} tone={toneAt(i)} />
-              ))}
-            </div>
-          </ListBody>
-        </section>
-        {saz && (
-          <aside className="prof-side" aria-label={t('profile.facts')}>
-            <SideCard title={saz.name}>
-              <InstrumentFacts of={saz} />
-            </SideCard>
-          </aside>
-        )}
-      </div>
+          {list.total > 0 && <span className="muted">{tn(list.total, 'instruments.count')}</span>}
+        </div>
+        <ListBody
+          loading={list.isPending}
+          error={list.isError}
+          onRetry={() => void list.refetch()}
+          empty={list.isSuccess && list.items.length === 0}
+          hasMore={list.hasNextPage}
+          loadingMore={list.isFetchingNextPage}
+          onMore={() => void list.fetchNextPage()}
+          skeletons={3}
+        >
+          <div className="grid g3 keep">
+            {list.items.map((ins, i) => (
+              <InstrumentCard key={ins.id} instrument={ins} tone={toneAt(i)} />
+            ))}
+          </div>
+        </ListBody>
+      </section>
     </div>
   );
 }

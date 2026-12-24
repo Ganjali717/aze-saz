@@ -10,7 +10,8 @@ export interface CardProps {
   to: string;
   glyph: string;
   tone: ArtTone;
-  // Card standard (EM, M2): exactly two descriptive tags, then the source
+  // Card standard (EM, M2): up to two descriptive tags (an unknown one is
+  // left out), then the source
   // status; plus «Nümunə» for sample records.
   tags: [string, string];
   status: SourceStatus;
@@ -36,8 +37,7 @@ export function Card({ to, glyph, tone, tags, status, isSample, isDraft = false,
       </div>
       <div className="card-body">
         <ul className="card-meta">
-          <li>{tags[0]}</li>
-          <li>{tags[1]}</li>
+          {tags.filter(Boolean).map((x) => <li key={x}>{x}</li>)}
           <li>
             <StatusBadge status={status} />
           </li>

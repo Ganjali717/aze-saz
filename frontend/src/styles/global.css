@@ -78,7 +78,7 @@ p {
   padding-inline: var(--sp-28);
 }
 .eyebrow {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -96,7 +96,7 @@ p {
   background: var(--pom);
   color: var(--on);
   font-weight: 700;
-  font-size: 0.8438rem;
+  font-size: 0.9375rem;
   transition: 0.18s;
   white-space: nowrap;
 }
@@ -121,7 +121,7 @@ p {
 
 .not-found,
 .stub {
-  padding: var(--sp-100) 0;
+  padding-block: var(--sp-100);
   text-align: center;
 }
 .sr-only {
@@ -140,7 +140,7 @@ p {
   left: 12px;
   top: -160px;
   z-index: 200;
-  padding: var(--sp-10) var(--sp-16);
+  padding: var(--sp-12) var(--sp-16);
   border-radius: 999px;
   background: var(--night);
   color: var(--gold2);
@@ -181,5 +181,5 @@ p {
   left: 0;
   z-index: 1;
 }
-#first .crumbs { display: block; margin: 0 0 var(--sp-20); font-size: 0.875rem; }
+#first .crumbs { display: block; margin: 0 0 var(--sp-20); font-size: 0.9375rem; }
 #first .eyebrow { margin: 0; }

@@ -7,17 +7,13 @@ import { useI18n } from '../../i18n/context';
 // Tags: tradition · strings/frets · source status.
 export function InstrumentCard({ instrument, tone }: { instrument: Instrument; tone: ArtTone }) {
   const { t, tn } = useI18n();
-  const part = (n: number | null, key: 'instruments.strings' | 'instruments.frets') => (n === null ? `? ${t(key).split('|').pop() ?? ''}` : tn(n, key));
-  const build =
-    instrument.strings === null && instrument.frets === null
-      ? t('instruments.buildUnknown')
-      : `${part(instrument.strings, 'instruments.strings')} · ${part(instrument.frets, 'instruments.frets')}`;
+  const build = [instrument.strings !== null && tn(instrument.strings, 'instruments.strings'), instrument.frets !== null && tn(instrument.frets, 'instruments.frets')].filter((x) => x !== false);
   return (
     <Card
       to={paths.instrument(instrument.slug)}
       glyph={instrument.name.charAt(0)}
       tone={tone}
-      tags={[instrument.tradition ?? t('instruments.traditionUnknown'), build]}
+      tags={[instrument.tradition ?? '', build.join(' · ')]}
       status={instrument.sourceStatus}
       isSample={instrument.isSample}
       isDraft={instrument.isDraft}

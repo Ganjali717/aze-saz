@@ -50,14 +50,15 @@ describe("AshiqPage", () => {
     vi.unstubAllGlobals();
   });
 
-  it("shows facts, teacher → student links and unknowns as unknown", async () => {
+  it("shows facts, teacher → student links and leaves out what is not known", async () => {
     mockApi({ "/ashiqs/numune-asiq-2": detail });
     renderWithApp(ui, { route: "/ashiq/numune-asiq-2" });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
       "Nümunə aşıq 2",
     );
     const facts = screen.getByRole("complementary", { name: "Qısa məlumat" });
-    expect(within(facts).getByText("Məlum deyil")).toBeTruthy(); // life years are null
+    // Life years are null: the line is left out (EM 24.12).
+    expect(within(facts).queryByText("Məlum deyil")).toBeNull();
     expect(
       within(facts)
         .getByRole("link", { name: /Nümunə aşıq 1$/ })

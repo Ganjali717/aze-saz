@@ -488,7 +488,7 @@ jobs:
   # production build against the API with the in-memory sample seed.
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 28 # with the layout of every page at five list lengths
     needs: changes
     if: needs.changes.outputs.code == 'true'
     permissions:

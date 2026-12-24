@@ -1,4 +1,6 @@
 import { Medallion } from '../../components/ui/Medallion';
+import { commas } from '../../components/ui/commas';
+import { FactsCard } from '../../components/ui/Facts';
 import { Part, SideCard } from '../../components/ui/Part';
 import { PictureCredit } from '../../components/ui/Picture';
 import { Fragment } from 'react';
@@ -121,55 +123,31 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
           <AshiqParts ashiq={ashiq} />
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
-          <SideCard title={t('hava.tab.passport')}>
-          <dl className="kv">
-            <dt>{t('ashiqs.role')}</dt>
-            <dd>{option('ashiqRoles', ashiq.role)}</dd>
-            <dt>{t('ashiqs.period')}</dt>
-            <dd>{ashiq.period ?? t('meta.periodUnknown')}</dd>
-            <dt>{t('profile.years')}</dt>
-            <dd>{lifeYears(ashiq) || t('profile.yearsUnknown')}</dd>
-            <dt>{t('ashiqs.place')}</dt>
-            <dd>
-              {ashiq.places.length === 0
-                ? t('meta.placeUnknown')
-                : ashiq.places.map((p, i) => (
-                    <Fragment key={p.slug}>
-                      {i > 0 && ', '}
-                      <Link to={paths.place(p.slug)}>{p.name}</Link>
-                    </Fragment>
-                  ))}
-            </dd>
-            {ashiq.altNames.length > 0 && (
-              <>
-                <dt>{t('profile.altNames')}</dt>
-                <dd>{ashiq.altNames.join(', ')}</dd>
-              </>
-            )}
-            <dt>{t('ashiqs.genre')}</dt>
-            <dd>{ashiq.genres.length ? ashiq.genres.map((g) => taxonomy('poem_genre', g)).join(', ') : '—'}</dd>
-            <dt>{t('nav.ashiqs.instruments')}</dt>
-            <dd>
-              {ashiq.instruments.length === 0
-                ? '—'
-                : ashiq.instruments.map((ins, i) => (
-                    <Fragment key={ins.slug}>
-                      {i > 0 && ', '}
-                      <Link to={paths.instrument(ins.slug)}>{ins.title}</Link>
-                    </Fragment>
-                  ))}
-            </dd>
-          </dl>
-          </SideCard>
-          <SideCard title={t('profile.teachers')}>
-            <LinkedAshiqs items={ashiq.teachers} empty={t('profile.noData')} />
-          </SideCard>
-          <SideCard title={t('profile.students')}>
-            <LinkedAshiqs items={ashiq.students} empty={t('profile.noData')} />
-            <Link className="link" to={paths.lineage()}>
-              {t('nav.ashiqs.lineage')} →
-            </Link>
-          </SideCard>
+          <FactsCard
+            title={t('hava.tab.passport')}
+            facts={[
+              [t('ashiqs.role'), option('ashiqRoles', ashiq.role)],
+              [t('ashiqs.period'), ashiq.period],
+              [t('profile.years'), lifeYears(ashiq)],
+              [t('ashiqs.place'), commas(ashiq.places.map((p) => ({ key: p.slug, node: <Link to={paths.place(p.slug)}>{p.name}</Link> })))],
+              [t('profile.altNames'), ashiq.altNames.join(', ')],
+              [t('ashiqs.genre'), ashiq.genres.map((g) => taxonomy('poem_genre', g)).join(', ')],
+              [t('nav.ashiqs.instruments'), commas(ashiq.instruments.map((ins) => ({ key: ins.slug, node: <Link to={paths.instrument(ins.slug)}>{ins.title}</Link> })))],
+            ]}
+          />
+          {ashiq.teachers.length > 0 && (
+            <SideCard title={t('profile.teachers')}>
+              <LinkedAshiqs items={ashiq.teachers} empty={t('profile.noData')} />
+            </SideCard>
+          )}
+          {ashiq.students.length > 0 && (
+            <SideCard title={t('profile.students')}>
+              <LinkedAshiqs items={ashiq.students} empty={t('profile.noData')} />
+              <Link className="link" to={paths.lineage()}>
+                {t('nav.ashiqs.lineage')} →
+              </Link>
+            </SideCard>
+          )}
           {ashiq.family.length > 0 && (
             <SideCard title={t('profile.family')}>
               <LinkedAshiqs items={ashiq.family} empty={t('profile.noData')} />

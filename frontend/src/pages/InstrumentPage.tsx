@@ -5,7 +5,6 @@ import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { ErrorBlock } from '../components/ui/ErrorBlock';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
-import { SideCard } from '../components/ui/Part';
 import { InstrumentFacts } from '../features/instruments/InstrumentFacts';
 import { useInstrument } from '../features/instruments/api';
 import type { Instrument } from '../api/types';
@@ -43,24 +42,11 @@ export function InstrumentPage() {
           <SazAnatomy model />
         </div>
       )}
-      {ins.slug === 'saz' ? (
+      <InstrumentFacts of={ins} />
+      {(ins.slug !== 'saz' || ins.image) && (
         <div className="wrap profile-body">
           <PagePicture of={ins.image} />
-          <SideCard title={ins.name}>
-            <InstrumentFacts of={ins} />
-          </SideCard>
-        </div>
-      ) : (
-        <div className="wrap profile-body prof">
-          <div className="prof-main">
-                <PagePicture of={ins.image} />
-            <Parts of={ins} />
-          </div>
-          <aside className="prof-side" aria-label={t('profile.facts')}>
-            <SideCard title={ins.name}>
-              <InstrumentFacts of={ins} />
-            </SideCard>
-          </aside>
+          {ins.slug !== 'saz' && <Parts of={ins} />}
         </div>
       )}
     </div>

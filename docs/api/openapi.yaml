@@ -4896,7 +4896,7 @@ components:
           ashiqs:
             type: array
             items:
-              $ref: '#/components/schemas/AshiqRef'
+              $ref: '#/components/schemas/AshiqCard'
           sources:
             type: array
             items:
