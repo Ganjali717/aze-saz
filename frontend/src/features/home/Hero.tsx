@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { HavaCard } from '../../api/types';
+import { firstHeroLead } from '../../app/firstPaint';
 import { paths } from '../../app/paths';
 import { Emphasis } from '../../components/ui/Emphasis';
 import { useI18n } from '../../i18n/context';
@@ -28,6 +29,8 @@ export function Hero({
   const n = (k: string) => counts?.[k] ?? 0;
   const parts = [['ashiqs', 'home.lead.ashiqs'], ['havas', 'home.lead.havas'], ['poems', 'home.lead.poems']] as const;
   const counted = parts.filter(([k]) => n(k) > 0).map(([k, key]) => tn(n(k), key)).join(', ');
+  // Until the counts have come, the line of the server that has them already.
+  const known = !counts && lang === 'az' ? firstHeroLead() : '';
   const doors = [
     { to: paths.havas(), name: t('home.door.listen'), text: t('home.door.listen.d'), icon: <Icon of={Headphones} size={24} /> },
     { to: paths.poems(), name: t('home.door.read'), text: t('home.door.read.d'), icon: <Icon of={BookOpen} size={24} /> },
@@ -40,7 +43,7 @@ export function Hero({
           <h1>
             <Emphasis text={title || t('home.hero.title')} />
           </h1>
-          <p className="lead">{lead || `${t('home.hero.lead')}${counted ? `: ${counted}` : ''}. ${t('home.hero.ask')}`}</p>
+          <p className="lead">{lead || known || `${t('home.hero.lead')}${counted ? `: ${counted}` : ''}. ${t('home.hero.ask')}`}</p>
           {buttons.length > 0 ? (
             <div className="actions">
               {buttons.map((b, i) => (

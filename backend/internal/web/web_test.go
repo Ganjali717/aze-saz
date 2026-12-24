@@ -275,7 +275,7 @@ func TestFirstPaint(t *testing.T) {
 		return func(context.Context, map[string]string) (Head, bool) { return Head{Title: "x", First: f}, true }
 	}
 	s, err := New(dist(t), "https://example.az", []Route{
-		{Pattern: "/", Module: "src/pages/HomePage.tsx", Head: first(&First{Page: "home", Hero: true, Heading: "Hər havanın *bir* <b>hekayəsi</b>"})},
+		{Pattern: "/", Module: "src/pages/HomePage.tsx", Head: first(&First{Page: "home", Hero: true, Heading: "Hər havanın *bir* <b>hekayəsi</b>", Lead: "9 aşıq & 1 hava"})},
 		{Pattern: "/ashiqlar", Head: first(&First{Page: "ashiqs", Heading: "Aşıqlar", Lead: "Ada & kəndə görə"})},
 		{Pattern: "/cms", Head: first(nil)},
 	})
@@ -289,7 +289,7 @@ func TestFirstPaint(t *testing.T) {
 		s.ServeHTTP(w, r)
 		return w.Body.String()
 	}
-	if b := get("/", Built{}); !strings.Contains(b, `<h1>Hər havanın <em>bir</em> &lt;b&gt;hekayəsi&lt;/b&gt;</h1></div></div></div></div><div id="root"></div>`) {
+	if b := get("/", Built{}); !strings.Contains(b, `<h1>Hər havanın <em>bir</em> &lt;b&gt;hekayəsi&lt;/b&gt;</h1><p class="lead">9 aşıq &amp; 1 hava</p></div></div></div></div><div id="root"></div>`) {
 		t.Errorf("home: %s", b)
 	}
 	if b := get("/ashiqlar", Built{}); !strings.Contains(b, `<h1>Aşıqlar</h1><p class="phead-lead">Ada &amp; kəndə görə</p>`) {

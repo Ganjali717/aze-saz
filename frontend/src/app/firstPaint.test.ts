@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { dropFirstPaint } from './firstPaint';
+import { dropFirstPaint, firstHeroLead } from './firstPaint';
 
 const start = () => {
   document.body.innerHTML = '<div id="first"><h1>Aşıqlar</h1></div><div id="root"></div>';
@@ -27,6 +27,15 @@ describe('the first paint of the server', () => {
     dropFirstPaint(start());
     vi.advanceTimersByTime(5000);
     expect(first()).toBeNull();
+  });
+  it('keeps the line with the counts for the page', () => {
+    const home = () => {
+      const root = start();
+      document.getElementById('first')?.insertAdjacentHTML('beforeend', '<div class="hero"><p class="lead">İki əsrlik yaddaş: 9 aşıq.</p></div>');
+      return root;
+    };
+    dropFirstPaint(home());
+    expect(firstHeroLead()).toBe('İki əsrlik yaddaş: 9 aşıq.');
   });
   it('goes at once in another language', () => {
     dropFirstPaint(start(), true);
