@@ -48,6 +48,57 @@ type SiteSettings struct {
 	Socials     []Social    `json:"socials"`
 	Banner      Banner      `json:"banner"`
 	Maintenance Maintenance `json:"maintenance"`
+	Saz         Saz         `json:"saz"`
+}
+
+// Saz is how the three courses of the playable 3D saz are tuned.
+type Saz struct {
+	// Base is the pitch of the open first course, a MIDI number.
+	Base    int         `json:"base"`
+	Tunings []SazTuning `json:"tunings"`
+}
+
+// SazTuning: Steps are semitones from the first course to each of the three.
+type SazTuning struct {
+	Name      string `json:"name"`
+	Steps     [3]int `json:"steps"`
+	Confirmed bool   `json:"confirmed"` // by the editorial board
+}
+
+// defaultSaz gives the model something to sound with. The names are of the
+// brief (EM 24.12); nobody has given the intervals, so they are placeholders
+// and stand unconfirmed until an editor sets them.
+func defaultSaz() Saz {
+	return Saz{Base: 57, Tunings: []SazTuning{
+		{Name: "Ayaq", Steps: [3]int{0, -5, -7}}, {Name: "Dübeyt", Steps: [3]int{0, -7, -5}}, {Name: "Misri", Steps: [3]int{0, -5, -12}},
+	}}
+}
+
+func (z *Saz) normalize() error {
+	if z.Base == 0 && len(z.Tunings) == 0 {
+		*z = defaultSaz()
+	}
+	if z.Base < 40 || z.Base > 76 {
+		return ValidationError{"saz.base: from 40 to 76"}
+	}
+	if len(z.Tunings) < 1 || len(z.Tunings) > 12 {
+		return ValidationError{"saz.tunings: from 1 to 12"}
+	}
+	seen := map[string]bool{}
+	for i := range z.Tunings {
+		t := &z.Tunings[i]
+		t.Name = strings.TrimSpace(t.Name)
+		if t.Name == "" || !plain(t.Name, 40) || seen[t.Name] {
+			return ValidationError{fmt.Sprintf("saz.tunings[%d]: a name of its own, up to 40 characters", i)}
+		}
+		seen[t.Name] = true
+		for _, n := range t.Steps {
+			if n < -24 || n > 24 {
+				return ValidationError{fmt.Sprintf("saz.tunings[%d]: steps from -24 to 24", i)}
+			}
+		}
+	}
+	return nil
 }
 
 // General are short texts of the frame; empty keeps the built-in ones. The
@@ -170,7 +221,7 @@ func (v *SiteSettings) normalize() error {
 	if m := v.Maintenance.Message; m != nil && !plain(*m, 300) {
 		return ValidationError{"maintenance.message: up to 300 characters, no < >"}
 	}
-	return nil
+	return v.Saz.normalize()
 }
 
 func (s *Service) settingsOK() error {
@@ -238,6 +289,9 @@ func (s *Service) SiteSettings(ctx context.Context, p Principal) (SiteSettings, 
 	}
 	v := SiteSettings{Socials: []Social{}, Banner: Banner{Level: "info"}}
 	st, err := s.readSetting(ctx, "site", &v)
+	if v.Saz.Tunings == nil {
+		v.Saz = defaultSaz()
+	}
 	return v, st, err
 }
 
@@ -272,6 +326,7 @@ type PublicSite struct {
 	Socials     []Social    `json:"socials"`
 	Banner      *Banner     `json:"banner"`
 	Maintenance Maintenance `json:"maintenance"`
+	Saz         Saz         `json:"saz"`
 	// Extra holds the other public settings documents (menu, footer,
 	// topbar, home, texts) as stored.
 	Extra map[string]json.RawMessage `json:"extra"`
@@ -301,7 +356,7 @@ var publicKeys = []string{"menu", "footer", "topbar", "home", "texts"}
 // Public returns the public site document; it is cached for 30 seconds and
 // refreshed after every settings change. Without settings it is empty.
 func (s *Service) Public(ctx context.Context) (PublicSite, error) {
-	empty := PublicSite{Socials: []Social{}, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
+	empty := PublicSite{Saz: defaultSaz(), Socials: []Social{}, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 	if s == nil || s.settings == nil {
 		return empty, nil
 	}
@@ -314,7 +369,10 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 		if _, err := s.readSetting(ctx, "site", &v); err != nil {
 			return empty, err
 		}
-		doc := PublicSite{General: v.General, Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
+		if v.Saz.Tunings == nil {
+			v.Saz = defaultSaz()
+		}
+		doc := PublicSite{Saz: v.Saz, General: v.General, Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 		if v.Banner.Active {
 			b := v.Banner
 			doc.Banner = &b

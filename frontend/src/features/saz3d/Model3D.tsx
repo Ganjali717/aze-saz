@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Model } from './model';
 import type { Setup } from './parts';
+import type { Course } from './sound';
 import { openStage, type Stage } from './stage';
 
 /** Standing still: asked of the system or of the vision mode of the site. */
@@ -18,18 +19,21 @@ export interface Model3DProps<K extends string> {
   asked: number;
   onSelect: (i: number) => void;
   onFail: () => void;
+  /** The stage once it is open, and null when it closes. */
+  onStage?: (stage: Stage<K> | null) => void;
+  onPluck?: (course: Course, fret: number | null) => void;
 }
 
 /** A 3D model in place of its picture: the saz, the dress of the ashiq. This
  * file and three.js load only after «3D-də bax». */
-export function Model3D<K extends string>({ model, setup, label, parts, selected, asked, onSelect, onFail }: Model3DProps<K>) {
+export function Model3D<K extends string>({ model, setup, label, parts, selected, asked, onSelect, onFail, onStage, onPluck }: Model3DProps<K>) {
   const isPart = (key: string): key is K => (setup.parts as readonly string[]).includes(key);
   const canvas = useRef<HTMLCanvasElement>(null);
   const marks = useRef<Partial<Record<K, HTMLButtonElement | null>>>({});
   const stage = useRef<Stage<K> | null>(null);
   const seen = useRef(asked);
-  const act = useRef({ parts, onSelect, onFail });
-  useEffect(() => { act.current = { parts, onSelect, onFail }; });
+  const act = useRef({ parts, onSelect, onFail, onStage, onPluck });
+  useEffect(() => { act.current = { parts, onSelect, onFail, onStage, onPluck }; });
 
   const key = parts[selected]?.key ?? '';
 
@@ -60,12 +64,15 @@ export function Model3D<K extends string>({ model, setup, label, parts, selected
             }
           }
         },
+        onPluck: act.current.onPluck ? (course, fret) => { act.current.onPluck?.(course, fret); } : undefined,
         onLost: () => { act.current.onFail(); },
       });
+      act.current.onStage?.(stage.current);
     } catch {
       act.current.onFail();
     }
     return () => {
+      act.current.onStage?.(null);
       stage.current?.dispose();
       stage.current = null;
     };
