@@ -75,6 +75,8 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
   const warnings = d.warnings.filter((w) => w.kind !== 'alone');
   const bad = warnings.filter((w) => w.bad);
 
+  const current = useRef(form);
+  useEffect(() => { current.current = form; });
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
   const act = useMutation({
     mutationFn: ({ method, path, body }: { method: 'POST' | 'PUT' | 'DELETE'; path: string; body?: object; done?: (r: unknown) => string }) => cms<unknown>(method, `/cms/lineage${path}`, body),
@@ -85,11 +87,14 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
     onError: (e) => { toast({ text: errorText(e, t), error: true }); },
   });
   const save = useMutation({
-    mutationFn: (f: LinkForm) => cms('POST', '/cms/lineage/links', { id: f.id, type: f.type, from: f.from, to: f.to, sourceId: f.sourceId, page: f.page || null, status: f.status, note: f.note || null, years: f.years || null }),
-    onSuccess: async (_r, f) => {
+    mutationFn: ({ f }: { f: LinkForm; of: LinkForm | null }) => cms('POST', '/cms/lineage/links', { id: f.id, type: f.type, from: f.from, to: f.to, sourceId: f.sourceId, page: f.page || null, status: f.status, note: f.note || null, years: f.years || null }),
+    onSuccess: async (_r, { f, of }) => {
       await refresh();
-      setForm(null);
-      setSelected(by.get(f.to)?.slug ?? '');
+      // A slow answer must not close the form that was opened meanwhile.
+      if (current.current === of) {
+        setForm(null);
+        setSelected(by.get(f.to)?.slug ?? '');
+      }
       toast({ text: t('cms.tree.saved') });
     },
   });
@@ -249,7 +254,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
 
         <div className="cms-tree-side">
           {form ? (
-            <LinkEditor key={asked} start={form} name={name} busy={save.isPending} error={save.error ? errorText(save.error, t) : ''} onSave={(f) => { save.mutate(f); }} onClose={() => { setForm(null); }} />
+            <LinkEditor key={asked} start={form} name={name} busy={save.isPending} error={save.error ? errorText(save.error, t) : ''} onSave={(f) => { save.mutate({ f, of: form }); }} onClose={() => { setForm(null); }} />
           ) : me ? (
             <section className="cms-side-card" aria-label={me.displayName}>
               <h2>{me.displayName}</h2>

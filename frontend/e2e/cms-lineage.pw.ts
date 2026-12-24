@@ -69,6 +69,21 @@ test('by the mouse: one onto another makes a link, onto an empty place fixes the
   await expect(page.getByRole('treeitem')).toHaveCount(4);
 });
 
+test('a slow answer does not close the form opened meanwhile', async ({ page }) => {
+  await open(page, 1440);
+  let answer = () => {};
+  const held = new Promise<void>((ok) => { answer = ok; });
+  await page.route('**/cms/lineage/links', async (r) => { await held; await r.fulfill({ json: { id: 'd9' } }); });
+  await page.getByRole('region', { name: /^Təkliflər/ }).getByRole('button', { name: 'Bax və qəbul et' }).click();
+  await page.getByRole('button', { name: 'Qəbul et', exact: true }).click();
+  await page.getByRole('button', { name: '+ Əlaqə əlavə et' }).click();
+  const form = page.getByRole('form', { name: 'Əlaqə əlavə et' });
+  await form.getByLabel('Səhifə').fill('s. 5');
+  answer();
+  await expect(page.getByText('Qaralama saxlanıldı')).toBeVisible();
+  await expect(form.getByLabel('Səhifə')).toHaveValue('s. 5');
+});
+
 test('by the keyboard alone: choose, add a pupil, move, publish', async ({ page }) => {
   await open(page, 1440);
   const one = page.getByRole('treeitem', { name: /Nümunə aşıq 1\b/ });
@@ -94,9 +109,12 @@ test('by the keyboard alone: choose, add a pupil, move, publish', async ({ page 
   await page.getByRole('button', { name: 'Aşağı' }).press('Enter');
   expect(Object.keys(((await put).postDataJSON() as { pins: object }).pins)).toEqual(['ashiq-2']);
 
+  // Off while the row before it is being saved.
+  await expect(page.getByRole('button', { name: /^Dərc et/ })).toBeEnabled();
   await page.getByRole('button', { name: /^Dərc et/ }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Bəli, dərc et' })).toBeFocused();
   const publish = sent(page, 'POST', '/publish');
-  await page.keyboard.press('Enter'); // «Bəli, dərc et» has the focus
+  await page.keyboard.press('Enter');
   await publish;
   await expect(page.getByText('Şəcərə dərc olundu')).toBeVisible();
 });
