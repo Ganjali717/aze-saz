@@ -51,6 +51,10 @@ Kartı sürükləyib növbəti mərhələyə atın. Səhv etdinizsə, **Geri al*
 - Tarix bilinmirsə, **Naməlum** işarəsini qoyun. Uydurma tarix yazmayın.
 - Materialı sonra dərc etmək üçün onu təsdiqləyin və **Vaxta görə dərc et** seçin.
 
+### Siyahını fayl kimi yükləmək
+
+Hər siyahının yuxarısında **İxrac** düyməsi var: CSV, Excel və ya PDF seçin. Faylda ekranda gördüyünüz sətirlər olur: süzgəc, axtarış və sıra saxlanılır, bütün səhifələr daxildir. Bir neçə sətir seçmisinizsə, yalnız onları yükləyə bilərsiniz.
+
 ## 4. Hər növ üçün nə lazımdır
 
 Dərc üçün hamısına **Hüquq** seçilməlidir. Mənbə və Səhifədən başqa hamısına ən azı bir **Mənbə** də lazımdır.

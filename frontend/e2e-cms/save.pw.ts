@@ -320,15 +320,15 @@ test('a saved view opens the same filter', async () => {
 
 test('CSV: export, change a cell, import', async () => {
   await page.goto('/cms/material?kind=glossary&q=sinaq');
-  await page.getByRole('button', { name: '⬇ CSV' }).click();
+  await page.getByRole('button', { name: /İxrac/ }).click();
   const saved = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: /^İxrac et/ }).click();
+  await page.getByRole('menuitem', { name: 'İdxal üçün CSV (bütün sahələr)' }).click();
   const text = readFileSync(await (await saved).path(), 'utf8');
   expect(text).toContain('Sınaq glossary 2');
   const id = /glossary;([^;]+);/.exec(text)?.[1] ?? '';
   const file = `kind;id;slug;term;definition\r\nglossary;${id};;;CSV-dən gələn tərif\r\nglossary;;${RUN}-csv;Sınaq CSV;Yeni tərif\r\nglossary;;Pis Slug;X;\r\n`;
-  await page.getByRole('button', { name: '⬇ CSV' }).click();
-  await page.getByRole('menuitem', { name: 'İdxal et…' }).click();
+  await page.getByRole('button', { name: /İxrac/ }).click();
+  await page.getByRole('menuitem', { name: 'CSV-dən idxal et…' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('input[type=file]').setInputFiles({ name: 'a.csv', mimeType: 'text/csv', buffer: Buffer.from(file) });
   await expect(dialog.getByRole('row').nth(1)).toContainText('Dəyişəcək Tərif');

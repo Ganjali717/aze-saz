@@ -5,6 +5,7 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemDoc, type Principal, type Submission } from './api';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 import { ago, when } from './hello';
 import { Choices, Menu } from './Menu';
 import { SUBMISSION_STATUSES } from './model';
@@ -53,6 +54,7 @@ export function Inbox({ user }: { user: Principal }) {
           <h1 className="cms-title">{t('cms.inbox.title')}</h1>
         </div>
         <div className="cms-moves">
+          <ExportMenu list="muraciet" total={q.data?.total} filter={url.filter} />
           {filter(t('cms.inbox.form'), form, [{ value: 'material', label: t('cms.inbox.material') }, { value: 'contact', label: t('top.contact') }], (v) => { url.set({ form: v }); })}
           {filter(t('cms.filter.workflow'), status, SUBMISSION_STATUSES.map((s) => ({ value: s, label: lbl(`cms.inbox.${s}`, s) })), (v) => { url.set({ status: v }); })}
         </div>

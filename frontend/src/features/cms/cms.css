@@ -1437,6 +1437,11 @@ table.diff th[scope='row'] {
 .cms-menu-list [aria-checked='true']::after {
   content: ' ✓';
 }
+.cms-menu-part {
+  margin-bottom: var(--sp-6);
+  padding-bottom: var(--sp-6);
+  border-bottom: 1px solid var(--cms-line);
+}
 .cms-list {
   border: 1px solid var(--cms-line);
   border-radius: 18px;

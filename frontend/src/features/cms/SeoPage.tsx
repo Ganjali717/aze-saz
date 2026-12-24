@@ -8,6 +8,7 @@ import { cms, cmsKeys, type Principal } from './api';
 import { ago, num, personName, when } from './hello';
 import { useToast } from './toastContext';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 
 interface Redirect {
   id: number;
@@ -105,6 +106,7 @@ export function SeoPage({ user }: { user: Principal }) {
       <div className="cms-site-head">
         <h1 className="cms-title">{t('cms.nav.seo')}</h1>
         <div className="cms-moves">
+          <ExportMenu list="yonlendirme" total={list.data?.total} />
           <a className="cms-btn" href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml ↗</a>
           <button type="button" className="cms-btn" disabled={rebuild.isPending} onClick={() => { rebuild.mutate(); }}>{t('cms.seo.rebuild')}</button>
         </div>

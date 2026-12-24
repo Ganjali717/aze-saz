@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -44,6 +45,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
 	{Method: "POST", Pattern: "/cms/bulk", handler: (*api).cmsBulk},
 	{Method: "GET", Pattern: "/cms/export", handler: (*api).cmsExport},
+	{Method: "POST", Pattern: "/cms/exports", handler: (*api).cmsExportList},
 	{Method: "POST", Pattern: "/cms/import", handler: (*api).cmsImport},
 	{Method: "GET", Pattern: "/cms/views", handler: (*api).cmsViews},
 	{Method: "POST", Pattern: "/cms/views", handler: (*api).cmsAddView},
@@ -139,6 +141,8 @@ var DefaultLoginLimit = RateLimit{PerMinute: 10, Burst: 10}
 func (a *api) registerCMS() {
 	loginLimiter := newLimiter(a.opts.Logger, a.opts.LoginLimit, a.opts.TrustedProxy)
 	a.clientIP = loginLimiter.clientIP
+	a.exportLimiter = newLimiter(a.opts.Logger, a.opts.ExportLimit, a.opts.TrustedProxy)
+	a.exporting = make(chan struct{}, 2)
 	for _, rt := range CMSRoutes {
 		rt := rt
 		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { a.cmsServe(rt, w, r) })
@@ -383,6 +387,50 @@ func (a *api) cmsBulk(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 		return
 	}
 	writeJSON(w, http.StatusOK, res)
+}
+
+// DefaultExportLimit is per user: a file reads a whole list.
+var DefaultExportLimit = RateLimit{PerMinute: 6, Burst: 10}
+
+// exportTime is enough for the longest list on a slow connection.
+const exportTime = 5 * time.Minute
+
+// cmsExportList: a list of the office as CSV, Excel or PDF, as its page shows
+// it. Two at a time: a file of many rows is made in memory.
+func (a *api) cmsExportList(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in cms.ExportRequest
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if ok, wait := a.exportLimiter.allow(p.UserID); !ok {
+		w.Header().Set("Retry-After", strconv.Itoa(int(wait.Seconds())+1))
+		writeError(w, http.StatusTooManyRequests, "rate_limited", "too many exports, try again later")
+		return
+	}
+	if err := http.NewResponseController(w).SetWriteDeadline(time.Now().Add(exportTime)); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		a.cmsFail(w, r, err)
+		return
+	}
+	select {
+	case a.exporting <- struct{}{}:
+		defer func() { <-a.exporting }()
+	case <-r.Context().Done():
+		return
+	}
+	f, err := a.cms.Export(r.Context(), p, in)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	h := w.Header()
+	h.Set("Content-Type", f.Mime)
+	h.Set("Content-Length", strconv.Itoa(len(f.Data)))
+	h.Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": f.Name}))
+	h.Set("Cache-Control", "no-store")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("X-Rows", strconv.Itoa(f.Rows))
+	_, _ = w.Write(f.Data)
 }
 
 // cmsExport: the list under the current filter as a CSV file; template=1

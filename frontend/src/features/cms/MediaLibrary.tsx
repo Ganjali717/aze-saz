@@ -6,6 +6,7 @@ import { FileDrop } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemDoc, type Principal, type Workflow } from './api';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 import { num } from './hello';
 import { MediaFilePanel } from './MediaFilePanel';
 import { useLabel } from './msg';
@@ -141,8 +142,10 @@ export function MediaLibrary({ user }: { user: Principal }) {
           <p>{t('cms.lib.count').replace('{n}', num(total))}</p>
           <h1 className="cms-title">{t('cms.lib.title')}</h1>
         </div>
+        <div className="cms-moves">
+          <ExportMenu list="media" total={q.data?.total} filter={url.filter} only={choice.all ? [] : [...chosen].map((id) => `media/${id}`)} />
         {may && (
-          <div className="cms-moves">
+          <>
             <Link className="cms-btn" to={`${paths.cms()}/yeni/media`}>
               <span aria-hidden="true">▶ </span>
               {t('cms.lib.youtube')}
@@ -151,8 +154,9 @@ export function MediaLibrary({ user }: { user: Principal }) {
               <span aria-hidden="true">⬆ </span>
               {t('cms.lib.upload')}
             </button>
-          </div>
+          </>
         )}
+        </div>
       </div>
       {may && (
         <section ref={zone} aria-label={t('cms.lib.upload')} className="cms-lib-drop">

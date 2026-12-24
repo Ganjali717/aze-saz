@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type AuditEntry, type EditorsInfo, type ItemDoc, type Principal } from './api';
 import { DiffView } from './DiffView';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 import { personName, when } from './hello';
 import { grouped } from './journal';
 import { Choices, Menu } from './Menu';
@@ -31,7 +32,6 @@ export function AuditPage({ user }: { user: Principal }) {
   const { actor, group, days } = url.values;
   const top = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const [error, setError] = useState('');
   const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000, enabled: allowed });
   const since = () => {
     if (!(days in DAYS)) return '';
@@ -51,21 +51,6 @@ export function AuditPage({ user }: { user: Principal }) {
   const isItem = (e: AuditEntry) => Boolean(e.entityKind && e.entityId && !NOT_ITEMS.includes(e.entityKind));
   const title = useTitles(items.filter(isItem).map((e) => `${e.entityKind ?? ''}:${e.entityId ?? ''}`));
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
-  // The file holds everything under the filter, not the page only.
-  const exportJSON = async () => {
-    const all: AuditEntry[] = [];
-    for (let n = 1, pages = 1; n <= Math.min(pages, 100); n++) {
-      const part = await ask(n, 100);
-      pages = Math.ceil(part.total / 100);
-      all.push(...part.items);
-    }
-    const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = 'audit.json';
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
   const filter = (label: string, value: string, options: { value: string; label: string }[], set: (v: string) => void) => (
     <Menu label={value ? `${label}: ${options.find((x) => x.value === value)?.label ?? value}` : label} active={value !== ''}>
       <Choices value={value} options={[{ value: '', label: t('cms.filter.all') }, ...options]} onChoose={set} />
@@ -84,7 +69,7 @@ export function AuditPage({ user }: { user: Principal }) {
           <p>{t('cms.audit.note')}</p>
           <h1 className="cms-title">{t('cms.nav.audit')}</h1>
         </div>
-        <button type="button" className="cms-btn" onClick={() => { setError(''); exportJSON().catch((e: unknown) => { setError(errorText(e, t)); }); }} disabled={items.length === 0}>⬇ {t('cms.export')}</button>
+        <ExportMenu list="audit" total={q.data?.total} filter={new URLSearchParams({ actor, group, since: since() }).toString()} />
       </div>
       <div className="cms-moves cms-audit-filters">
         {filter(t('cms.team.person'), actor, (people.data?.editors ?? []).map((p) => ({ value: p.email, label: personName(p.email) })), (v) => { url.set({ actor: v }); })}
@@ -92,7 +77,6 @@ export function AuditPage({ user }: { user: Principal }) {
         {filter(t('cms.audit.date'), days, (Object.keys(DAYS) as (keyof typeof DAYS)[]).map((d) => ({ value: d, label: t(`cms.audit.d.${d}`) })), (v) => { url.set({ days: v }); })}
       </div>
       <QueryError error={q.error} />
-      {error && <p className="cms-site-msg" role="alert">{error}</p>}
       <ul ref={top} tabIndex={-1} aria-label={t('cms.nav.audit')} aria-busy={q.isPending || q.isPlaceholderData} className="cms-journal">
         {q.isPending && Array.from({ length: 10 }, (_, i) => <li key={i} aria-hidden="true" className="wait"><span className="skeleton" /></li>)}
         {grouped(items).map((e) => {

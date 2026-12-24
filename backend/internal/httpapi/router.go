@@ -37,6 +37,8 @@ type Options struct {
 	Turnstile  Turnstile
 	LoginLimit RateLimit
 	FormLimit  RateLimit
+	// ExportLimit is per user (files of the office lists).
+	ExportLimit RateLimit
 	// Media is nil without object storage (S3_ENDPOINT): no uploads.
 	Media *MediaOptions
 	// Web serves the built SPA for every path outside /api (WEB_DIR, M4).
@@ -134,13 +136,15 @@ var probeMethods = []string{
 const fallbackPattern = "/"
 
 type api struct {
-	mux      *http.ServeMux
-	opts     Options
-	catalog  *service.Catalog
-	cms      *cms.Service
-	clientIP func(*http.Request) string
-	sitemaps sitemapCache
-	micros   []*microCache // public caches, emptied after every CMS change
+	mux           *http.ServeMux
+	opts          Options
+	catalog       *service.Catalog
+	cms           *cms.Service
+	clientIP      func(*http.Request) string
+	exportLimiter *limiter
+	exporting     chan struct{} // files being made now
+	sitemaps      sitemapCache
+	micros        []*microCache // public caches, emptied after every CMS change
 }
 
 // contentChanged empties every public cache after a CMS change: the site
@@ -164,6 +168,9 @@ func New(opts Options) http.Handler {
 	}
 	if opts.FormLimit == (RateLimit{}) {
 		opts.FormLimit = DefaultFormLimit
+	}
+	if opts.ExportLimit == (RateLimit{}) {
+		opts.ExportLimit = DefaultExportLimit
 	}
 	a := &api{mux: http.NewServeMux(), opts: opts, catalog: opts.Catalog, cms: opts.CMS}
 	searchLimiter := newLimiter(opts.Logger, opts.SearchLimit, opts.TrustedProxy)

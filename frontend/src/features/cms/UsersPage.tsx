@@ -8,6 +8,7 @@ import { ago, personName, when } from './hello';
 import { Choices, Menu } from './Menu';
 import { ROLES } from './model';
 import { Pagination, SkeletonRows } from './Pagination';
+import { ExportMenu } from './ExportMenu';
 import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { useToast } from './toastContext';
@@ -82,9 +83,12 @@ export function UsersPage({ user }: { user: Principal }) {
           <p>{q.data ? t('cms.team.count').replace('{n}', String(q.data.total)) : ' '}</p>
           <h1 className="cms-title">{t('cms.rail.team')}</h1>
         </div>
-        <button type="button" className="cms-btn primary" aria-expanded={inviting} onClick={() => { setInviting(!inviting); setLink(null); }}>
-          + {t('cms.team.invite')}
-        </button>
+        <div className="cms-moves">
+          <ExportMenu list="komanda" total={q.data?.total} />
+          <button type="button" className="cms-btn primary" aria-expanded={inviting} onClick={() => { setInviting(!inviting); setLink(null); }}>
+            + {t('cms.team.invite')}
+          </button>
+        </div>
         {err && <p className="cms-site-msg" role="alert">{err}</p>}
         {asked && (
           <p className="cms-site-msg" role="alert">

@@ -77,6 +77,8 @@ const RULES: readonly Rule[] = [
   [/^([\w.]+): true or false/, 'cms.err.bool', field],
   [/^([\w.]+): this type has no/, 'cms.err.noField', field],
   [/^unknown editor/, 'cms.err.editor'],
+  [/^too many rows for a pdf/, 'cms.export.manyPdf'],
+  [/^too many rows/, 'cms.export.many'],
   [/^theme contrast: (.*)$/, 'cms.err.contrast', (m) => ({ list: at(m, 1) })],
   [/^(theme: |color: |unknown font|unknown block)/, 'cms.err.theme'],
   [/^this link does not work/, 'cms.err.link'],
