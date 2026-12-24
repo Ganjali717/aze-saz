@@ -135,6 +135,28 @@ func TestHomeUsesManualSelection(t *testing.T) {
 	}
 }
 
+// A publication names the ashiqs it is about, the published ones only.
+func TestPublicationAshiqs(t *testing.T) {
+	c := fixture(t, func(d *store.Dataset) {
+		p := domain.Publication{ID: "p-about", Slug: "p-about", Title: "Kitab", SortKey: "k"}
+		p.Workflow, p.Rights, p.SourceStatus = domain.WfPublished, domain.RightsOpen, domain.SrcConfirmed
+		d.Publications = append(d.Publications, p)
+		for i, a := range d.Ashiqs {
+			d.Relations = append(d.Relations, domain.Relation{ID: "about-" + a.ID, Type: domain.RelAbout, Status: domain.SrcConfirmed,
+				From: domain.Ref{Kind: domain.KindPublication, ID: "p-about"}, To: domain.Ref{Kind: domain.KindAshiq, ID: d.Ashiqs[i].ID}})
+		}
+	})
+	got := must[PublicationDetail](t)(c.Publication(ctx, "p-about"))
+	if len(got.Ashiqs) == 0 || len(got.Ashiqs) >= len(got.About) {
+		t.Fatalf("%d ashiqs of %d", len(got.Ashiqs), len(got.About))
+	}
+	for _, a := range got.Ashiqs {
+		if a.Slug == "asiq-qaralama" || a.DisplayName == "" {
+			t.Errorf("ashiq %+v", a)
+		}
+	}
+}
+
 // «Günün misrası»: the first two lines of open, published poems, the same
 // all day and another poem first tomorrow.
 func TestVerses(t *testing.T) {

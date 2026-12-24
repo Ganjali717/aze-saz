@@ -1,31 +1,30 @@
-import { Picture, PictureCredit } from '../../components/ui/Picture';
+import { Medallion } from '../../components/ui/Medallion';
+import { Part, SideCard } from '../../components/ui/Part';
+import { PictureCredit } from '../../components/ui/Picture';
 import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
-import type { AshiqDetail } from '../../api/types';
+import type { AshiqDetail, Poem } from '../../api/types';
 import { paths } from '../../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { LinkedAshiqs } from '../../components/ui/LinkedAshiqs';
 import { PageHead } from '../../components/ui/PageHead';
-import { Tabs, type TabDef } from '../../components/ui/Tabs';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
 import { useLabels } from '../../lib/labels';
-import { useTabParam } from '../../lib/useTabParam';
-import { AshiqTabContent, type AshiqTab } from './AshiqTabs';
+import { useOldTab } from '../../lib/useOldTab';
+import { useSubList } from '../catalog/api';
+import { firstLines } from '../poems/firstLine';
+import { AshiqParts } from './AshiqParts';
+import { timeline } from './timeline';
 
-const TAB_IDS: AshiqTab[] = ['bio', 'havalar', 'seirler', 'media', 'nesrler', 'menbeler'];
+/** «1821–1926», «1821–?»; nothing when neither is known. */
+const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === null ? '' : `${String(a.birthYear ?? '?')}–${a.deathYear === null ? '' : String(a.deathYear)}`);
 
-function years(a: AshiqDetail, unknown: string): string {
-  if (a.birthYear === null && a.deathYear === null) return unknown;
-  return `${a.birthYear ?? '?'} – ${a.deathYear ?? '?'}`;
-}
-
-// Ashiq profile: tabs in the main column, facts and relations in a column
-// that is sticky on desktop (EM, M2 notes).
+// The page of an ashiq (mockup S02): portrait and a quote over the head, the
+// line of life, then the parts, and the facts in the right column.
 export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
   const { t } = useI18n();
   const { option, taxonomy } = useLabels();
-  const [tab, selectTab] = useTabParam(TAB_IDS);
   const c = ashiq.counts;
   // schema.org Person with known facts only (no invented dates or places).
   const jsonLd = {
@@ -40,18 +39,14 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
     jobTitle: option('ashiqRoles', ashiq.role),
     url: absoluteUrl(paths.ashiq(ashiq.slug)),
   };
-  const tabs: TabDef[] = [
-    { id: 'bio', label: t('profile.tab.bio') },
-    { id: 'havalar', label: t('nav.havas'), count: c.havas },
-    { id: 'seirler', label: t('nav.poems'), count: c.poems },
-    { id: 'media', label: t('profile.tab.media'), count: c.media },
-    { id: 'nesrler', label: t('profile.tab.publications'), count: c.publications },
-    { id: 'menbeler', label: t('profile.tab.sources'), count: c.sources },
-  ];
+  const poems = useSubList<Poem>(`/ashiqs/${encodeURIComponent(ashiq.slug)}/poems`, c.poems > 0);
+  const quoted = poems.data?.items.find((p) => p.rights === 'open' && firstLines(p).length === 2);
+  const steps = timeline(ashiq);
+  useOldTab(true);
 
   return (
     <article className="profile">
-      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={option('ashiqRoles', ashiq.role)}
+      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={[option('ashiqRoles', ashiq.role), ashiq.period].filter(Boolean).join(' · ')}
         title={ashiq.displayName}
         head={{
           type: 'profile',
@@ -64,41 +59,76 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
           <RightsBadge rights={ashiq.rights} />
           <Marks of={ashiq} />
         </div>
-        {ashiq.altNames.length > 0 && (
-          <p className="phead-lead">
-            {t('profile.altNames')}: {ashiq.altNames.join(', ')}
-          </p>
+        <p className="phead-lead">{[lifeYears(ashiq), ashiq.places.map((p) => p.name).join(', ')].filter(Boolean).join(' · ')}</p>
+        {(c.poems > 0 || c.havas > 0) && (
+          <div className="phead-actions">
+            {c.poems > 0 && (
+              <a className="btn" href="#seirler">
+                {t('profile.readPoems').replace('{n}', String(c.poems))}
+              </a>
+            )}
+            {c.havas > 0 && (
+              <a className="btn ghost" href="#havalar">
+                {t('profile.hearHavas')}
+              </a>
+            )}
+          </div>
         )}
       </PageHead>
-      <div className="wrap prof">
+      <div className="wrap profile-body">
+        <div className="profile-top">
+          <figure>
+            <Medallion image={ashiq.image} letter={ashiq.glyph} tone="gold" sizes="(max-width: 860px) 60vw, 280px" eager />
+            {ashiq.image && <PictureCredit of={ashiq.image} />}
+          </figure>
+          {quoted && (
+            <blockquote>
+              <i className="buta" aria-hidden="true" />
+              <p>
+                «{firstLines(quoted)[0]}
+                <br />
+                {firstLines(quoted)[1]}»
+              </p>
+              <footer>
+                — {ashiq.displayName}, <Link to={paths.poem(quoted.slug)}>«{quoted.title}»</Link>
+              </footer>
+            </blockquote>
+          )}
+        </div>
+        {steps.length > 0 && (
+          <Part id="heyat" title={t('profile.life')}>
+            <ol className="life">
+              {steps.map((s) => (
+                <li key={s.kind}>
+                  <i className="buta" aria-hidden="true" />
+                  <b>{s.year ?? '—'}</b>
+                  <span>
+                    {t(`profile.life.${s.kind}`)}
+                    {s.names.map((n, i) => (
+                      <Fragment key={n.slug}>
+                        {i === 0 ? ' ' : ', '}
+                        <Link to={paths.ashiq(n.slug)}>{n.name}</Link>
+                      </Fragment>
+                    ))}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </Part>
+        )}
+        <div className="prof">
         <div className="prof-main">
-          <Tabs
-            tabs={tabs}
-            selected={tab}
-            label={t('profile.tabsLabel')}
-            onSelect={selectTab}
-          >
-            <AshiqTabContent tab={tab} ashiq={ashiq} />
-          </Tabs>
+          <AshiqParts ashiq={ashiq} />
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
-          {ashiq.image ? (
-            <figure>
-              <Picture of={ashiq.image} sizes="(max-width: 860px) 100vw, 320px" className="portrait-frame" eager />
-              <PictureCredit of={ashiq.image} />
-            </figure>
-          ) : (
-            <div className="portrait art-teal dots" aria-hidden="true">
-              <span className="glyph">{ashiq.glyph}</span>
-            </div>
-          )}
+          <SideCard title={t('hava.tab.passport')}>
           <dl className="kv">
             <dt>{t('ashiqs.role')}</dt>
             <dd>{option('ashiqRoles', ashiq.role)}</dd>
             <dt>{t('ashiqs.period')}</dt>
             <dd>{ashiq.period ?? t('meta.periodUnknown')}</dd>
             <dt>{t('profile.years')}</dt>
-            <dd>{years(ashiq, t('profile.yearsUnknown'))}</dd>
+            <dd>{lifeYears(ashiq) || t('profile.yearsUnknown')}</dd>
             <dt>{t('ashiqs.place')}</dt>
             <dd>
               {ashiq.places.length === 0
@@ -110,6 +140,12 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
                     </Fragment>
                   ))}
             </dd>
+            {ashiq.altNames.length > 0 && (
+              <>
+                <dt>{t('profile.altNames')}</dt>
+                <dd>{ashiq.altNames.join(', ')}</dd>
+              </>
+            )}
             <dt>{t('ashiqs.genre')}</dt>
             <dd>{ashiq.genres.length ? ashiq.genres.map((g) => taxonomy('poem_genre', g)).join(', ') : '—'}</dd>
             <dt>{t('nav.ashiqs.instruments')}</dt>
@@ -124,24 +160,26 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
                   ))}
             </dd>
           </dl>
-          <div className="side-block">
-            <h2>{t('profile.teachers')}</h2>
+          </SideCard>
+          <SideCard title={t('profile.teachers')}>
             <LinkedAshiqs items={ashiq.teachers} empty={t('profile.noData')} />
-          </div>
-          <div className="side-block">
-            <h2>{t('profile.students')}</h2>
+          </SideCard>
+          <SideCard title={t('profile.students')}>
             <LinkedAshiqs items={ashiq.students} empty={t('profile.noData')} />
-          </div>
+            <Link className="link" to={paths.lineage()}>
+              {t('nav.ashiqs.lineage')} →
+            </Link>
+          </SideCard>
           {ashiq.family.length > 0 && (
-            <div className="side-block">
-              <h2>{t('profile.family')}</h2>
+            <SideCard title={t('profile.family')}>
               <LinkedAshiqs items={ashiq.family} empty={t('profile.noData')} />
-            </div>
+            </SideCard>
           )}
-          <Link className="link" to={paths.lineage()}>
-            {t('nav.ashiqs.lineage')} →
-          </Link>
+          <p className="side-note">
+            {t('profile.mistake')} <Link to={paths.about('elaqe')}>{t('profile.write')}</Link>
+          </p>
         </aside>
+        </div>
       </div>
     </article>
   );

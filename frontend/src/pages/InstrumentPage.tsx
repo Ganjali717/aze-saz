@@ -5,6 +5,7 @@ import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { ErrorBlock } from '../components/ui/ErrorBlock';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
+import { SideCard } from '../components/ui/Part';
 import { useInstrument } from '../features/instruments/api';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
@@ -33,7 +34,7 @@ export function InstrumentPage() {
           <Marks of={ins} />
         </div>
       </PageHead>
-      <div className="wrap prof">
+      <div className="wrap profile-body prof">
         <div className="prof-main">
               <PagePicture of={ins.image} />
           <h2>{t('instruments.parts')}</h2>
@@ -51,6 +52,7 @@ export function InstrumentPage() {
           )}
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
+          <SideCard title={ins.name}>
           <dl className="kv">
             <dt>{t('instruments.tradition')}</dt>
             <dd>{ins.tradition ?? unknown}</dd>
@@ -61,6 +63,7 @@ export function InstrumentPage() {
             <dt>{t('profile.altNames')}</dt>
             <dd>{ins.altNames.length ? ins.altNames.join(', ') : '—'}</dd>
           </dl>
+          </SideCard>
         </aside>
       </div>
     </div>

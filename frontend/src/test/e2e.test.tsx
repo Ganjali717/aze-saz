@@ -52,10 +52,9 @@ describe('critical paths', () => {
     const featured = await screen.findByRole('region', { name: 'Söz ustaddan şəyirdə belə keçib' });
     await userEvent.click(await within(featured).findByRole('link', { name: /Nümunə aşıq 1/ }));
     expect((await screen.findByRole('heading', { level: 1, name: 'Nümunə aşıq 1' })).textContent).toBe('Nümunə aşıq 1');
-    await userEvent.click(screen.getByRole('tab', { name: /Havalar/ }));
     await userEvent.click(await screen.findByRole('link', { name: 'Göyçə gülü' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Pasport' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(screen.getByRole('complementary', { name: 'Qısa məlumat' })).getByRole('heading', { name: 'Pasport' })).toBeTruthy();
   });
 
   // jsdom is 1024 px wide, so the desktop nav is hidden: go via the menu.

@@ -6,6 +6,8 @@ import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
+import { LinkCard } from '../components/ui/LinkCard';
+import { Part, SideCard } from '../components/ui/Part';
 import { PlayerStub } from '../components/ui/PlayerStub';
 import { AudioPlayer } from '../features/player/AudioPlayer';
 import { VideoPlayer } from '../features/player/VideoPlayer';
@@ -44,14 +46,26 @@ export function MediaPage() {
               </div>
             )}
           </PageHead>
-          <div className="wrap prof">
+          <div className="wrap profile-body prof">
             <div className="prof-main">
               {m.files?.video && <VideoPlayer title={m.title} video={m.files.video} />}
               {m.youtube && <YouTubePlayer title={m.title} video={m.youtube} poster={m.files?.youtubePoster} audio={m.kind === 'audio'} />}
-              <h2>{t('media.transcript')}</h2>
-              {m.transcript ? <div className="prose">{m.transcript}</div> : <Pending>{t('media.transcriptPending')}</Pending>}
+              {(m.transcript || (m.kind !== 'image' && m.kind !== 'document')) && (
+                <Part id="metn" title={t('media.transcript')}>
+                  {m.transcript ? <div className="prose">{m.transcript}</div> : <Pending>{t('media.transcriptPending')}</Pending>}
+                </Part>
+              )}
+              {m.havas.length + m.ashiqs.length > 0 && (
+                <Part id="elaqeli" title={t('media.related')}>
+                  <div className="grid g3">
+                    {m.havas.map((h) => <LinkCard key={h.slug} kind={t('hava.one')} title={h.name} to={paths.hava(h.slug)} />)}
+                    {m.ashiqs.map((a) => <LinkCard key={a.slug} kind={t('ashiq.one')} title={a.displayName} to={paths.ashiq(a.slug)} />)}
+                  </div>
+                </Part>
+              )}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
+              <SideCard title={t('media.facts')}>
               <dl className="kv">
                 <dt>{t('library.type')}</dt>
                 <dd>{taxonomy('media_type', m.type)}</dd>
@@ -106,6 +120,7 @@ export function MediaPage() {
                   </>
                 )}
               </dl>
+              </SideCard>
             </aside>
           </div>
         </article>

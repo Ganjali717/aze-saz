@@ -28,7 +28,7 @@ export function HavaOfWeek({ hava }: { hava: HavaCard }) {
           {t('home.how.passport')} →
         </Link>
         {hava.features.includes('notation') && (
-          <Link className="btn ghost" to={`${paths.hava(hava.slug)}?tab=not`}>
+          <Link className="btn ghost" to={`${paths.hava(hava.slug)}#not`}>
             {t('nav.havas.notations')}
           </Link>
         )}

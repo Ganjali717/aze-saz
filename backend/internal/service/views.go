@@ -130,6 +130,7 @@ type PoemCard struct {
 type PublicationDetail struct {
 	domain.Publication
 	About   []domain.Ref    `json:"about"`
+	Ashiqs  []AshiqRef      `json:"ashiqs"` // the published ones of About
 	Sources []domain.Source `json:"sources"`
 	RichView
 }

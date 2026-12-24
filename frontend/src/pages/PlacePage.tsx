@@ -5,7 +5,9 @@ import { queries } from '../api/queries';
 import { paths } from '../app/paths';
 import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
+import { PeopleRefs } from '../components/ui/PeopleRefs';
 import { PageHead } from '../components/ui/PageHead';
+import { Part, SideCard } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
@@ -36,7 +38,7 @@ export function PlacePage() {
                 .map((c) => ({ label: c.name, to: paths.place(c.slug) })),
               { label: p.name },
             ]}
-            eyebrow={t('place.selected')}
+            eyebrow={option('placeLevels', p.level)}
             title={p.name}
             head={{ description: describe(option('placeLevels', p.level), p.chain.slice(1).map((c) => c.name).join(', '), t('seo.ashiqSuffix')) }}
           >
@@ -45,30 +47,18 @@ export function PlacePage() {
               <Marks of={p} />
             </div>
           </PageHead>
-          <div className="wrap prof">
+          <div className="wrap profile-body prof">
             <div className="prof-main">
               <PagePicture of={p.image} />
-              <h2>{t('place.ashiqs')}</h2>
-              {p.ashiqs.length === 0 ? (
-                <p className="muted">{t('place.noAshiqs')}</p>
-              ) : (
-                <ul className="rows">
-                  {p.ashiqs.map((a) => (
-                    <li key={a.slug}>
-                      <Link to={paths.ashiq(a.slug)}>{a.displayName}</Link>
-                      <StatusBadge status={a.sourceStatus} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {p.ashiqs.length > 0 && (
-                <Link className="link list-more" to={paths.ashiqs({ place: p.slug })}>
-                  {t('place.filterList')}
-                </Link>
-              )}
+              <Part id="asiqlar" title={t('place.ashiqs')} more={p.ashiqs.length > 0 ? { to: paths.ashiqs({ place: p.slug }), label: t('place.filterList') } : undefined}>
+                {p.ashiqs.length === 0 ? (
+                  <p className="muted">{t('place.noAshiqs')}</p>
+                ) : (
+                  <PeopleRefs items={p.ashiqs} />
+                )}
+              </Part>
               {p.children.length > 0 && (
-                <>
-                  <h2 className="h-gap">{t('place.children')}</h2>
+                <Part id="yerler" title={t('place.children')}>
                   <ul className="rows">
                     {p.children.map((c) => (
                       <li key={c.slug}>
@@ -77,15 +67,17 @@ export function PlacePage() {
                       </li>
                     ))}
                   </ul>
-                </>
+                </Part>
               )}
-              <h2 className="h-gap">{t('profile.tab.sources')}</h2>
-              <SourcesInline items={p.sources} />
+              {p.sources.length > 0 && (
+                <Part id="menbeler" title={t('profile.tab.sources')}>
+                  <SourcesInline items={p.sources} />
+                </Part>
+              )}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
+              <SideCard title={option('placeLevels', p.level)}>
               <dl className="kv">
-                <dt>{t('place.level')}</dt>
-                <dd>{option('placeLevels', p.level)}</dd>
                 <dt>{t('place.names')}</dt>
                 <dd>
                   {p.historicalName ?? t('profile.yearsUnknown')} / {p.modernName ?? t('profile.yearsUnknown')}
@@ -110,9 +102,7 @@ export function PlacePage() {
                     : '—'}
                 </dd>
               </dl>
-              <div className="map-soon map-soon--small" role="status">
-                <span className="soon">{t('nav.soon')}</span> {t('nav.goyce.xerite')}
-              </div>
+              </SideCard>
             </aside>
           </div>
         </article>
