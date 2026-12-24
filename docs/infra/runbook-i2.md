@@ -115,7 +115,7 @@ gh variable set TURNSTILE_SITEKEY --repo Ganjali717/aze-saz --body '<site key>'
 ## 8. Staging по https
 `BASE_URL` (`infra/compose/env/staging.env`) и `STAGING_HOST` (`/etc/goyce/edge.env`) уже `https://staging.goycheashig.az` / `staging.goycheashig.az` — менять ничего не нужно. После шагов 3–7:
 - Actions → **последний** deploy-staging → Re-run: окружение подхватит `TURNSTILE_SECRET`;
-- в браузере `https://staging.goycheashig.az`: сначала basic auth staging (`sudo cat /etc/goyce/staging-basic-auth.txt` на сервере), затем сайт.
+- в браузере `https://staging.goycheashig.az`: сайт открыт без пароля (только `noindex`); CMS — через Cloudflare Access, вход и TOTP.
 - Удалите строку `127.0.0.1 staging.goycheashig.az` из `hosts`, если добавляли её для туннеля.
 
 ## 9. Первый деплой prod — только после проверки staging (раздел 10)

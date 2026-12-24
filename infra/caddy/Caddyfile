@@ -62,10 +62,9 @@
 
 	@staging host {$STAGING_HOST}
 	handle @staging {
+		# Open to everyone (Ganjali, 2026-12-24): editors review it. Search engines stay out;
+		# the CMS is behind Cloudflare Access + login + TOTP.
 		header X-Robots-Tag "noindex, nofollow"
-		basic_auth {
-			{$STAGING_USER} {$STAGING_PASS_HASH}
-		}
 		reverse_proxy api-staging:8080
 	}
 
@@ -73,7 +72,7 @@
 		respond 404
 	}
 
-	# Errors raised inside Caddy (401 from basic_auth, 502 when an api is down)
+	# Errors raised inside Caddy (502 when an api is down)
 	# skip the normal route, so they get the same headers here.
 	handle_errors {
 		import security_headers
