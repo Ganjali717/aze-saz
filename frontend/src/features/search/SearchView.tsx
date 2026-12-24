@@ -45,7 +45,7 @@ function Hits({ items, query, kind }: { items: SearchHit[]; query: string; kind:
 // /axtaris?q=…&type=… — one search over the 7 TZ categories plus media and
 // lessons, grouped, with per-category counts as facets.
 export function SearchView() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const meta = useMeta();
   const [search, setSearch] = useSearchParams();
   const q = (search.get('q') ?? '').trim();
@@ -74,7 +74,7 @@ export function SearchView() {
         <div className="wrap">
           <h1 className="sr-only">{t('search.pageTitle')}</h1>
           <SearchForm value={q} placeholder={t('search.placeholderLong')} onSearch={(v) => { go({ q: v, type }); }} />
-          <p role="status">{q.length >= 2 && result.isSuccess ? `${String(result.data.total)} ${t('search.results')} · «${q}»` : t('search.lead')}</p>
+          <p role="status">{q.length >= 2 && result.isSuccess ? `${tn(result.data.total, 'search.results')} · «${q}»` : t('search.lead')}</p>
         </div>
       </div>
       <div className="wrap catalog search-page">

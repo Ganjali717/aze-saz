@@ -6,6 +6,7 @@ import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-rou
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { I18nProvider } from '../../i18n/I18nProvider';
 import { cms, cmsKeys, setCsrf, type EditorsInfo, type Principal } from './api';
 import { AuditPage } from './AuditPage';
 import { MaterialsPage } from './MaterialsPage';
@@ -46,8 +47,9 @@ function BuilderAt({ user }: { user: Principal }) {
 // routed outside the site Layout.
 export function CmsApp() {
   // A link of the team works without a session, and with somebody's else.
-  if (useLocation().pathname === paths.cmsJoin()) return <Suspense fallback={null}><JoinPage /></Suspense>;
-  return <Office />;
+  const join = useLocation().pathname === paths.cmsJoin();
+  // The office speaks Azerbaijani whatever the visitor chose on the site.
+  return <I18nProvider>{join ? <Suspense fallback={null}><JoinPage /></Suspense> : <Office />}</I18nProvider>;
 }
 
 function Office() {

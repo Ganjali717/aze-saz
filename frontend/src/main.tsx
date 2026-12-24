@@ -2,6 +2,8 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { Providers } from './app/providers';
+import { chosenLang } from './i18n/chosen';
+import { isLoaded, loadLang } from './i18n/translate';
 import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/global.css';
@@ -13,10 +15,18 @@ if (!root) {
   throw new Error('#root element is missing from index.html');
 }
 
-createRoot(root).render(
-  <StrictMode>
-    <Providers>
-      <App />
-    </Providers>
-  </StrictMode>,
-);
+function start(el: HTMLElement) {
+  createRoot(el).render(
+    <StrictMode>
+      <Providers>
+        <App />
+      </Providers>
+    </StrictMode>,
+  );
+}
+
+// A visitor of the English or Russian site never sees Azerbaijani words
+// first; without them (offline) the site still opens.
+const lang = chosenLang();
+if (isLoaded(lang)) start(root);
+else loadLang(lang).then(() => { start(root); }, () => { start(root); });

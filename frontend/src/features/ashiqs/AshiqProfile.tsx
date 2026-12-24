@@ -23,7 +23,7 @@ const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === n
 // The page of an ashiq (mockup S02): portrait and a quote over the head, the
 // line of life, then the parts, and the facts in the right column.
 export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { option, taxonomy } = useLabels();
   const c = ashiq.counts;
   // schema.org Person with known facts only (no invented dates or places).
@@ -64,7 +64,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
           <div className="phead-actions">
             {c.poems > 0 && (
               <a className="btn" href="#seirler">
-                {t('profile.readPoems').replace('{n}', String(c.poems))}
+                {tn(c.poems, 'profile.readPoems')}
               </a>
             )}
             {c.havas > 0 && (

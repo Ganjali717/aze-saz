@@ -84,7 +84,7 @@ const numbers = [
 
 /** «Rəqəmlərlə»: what is published now, counted by the server. */
 function Numbers() {
-  const { t } = useI18n();
+  const { t, word } = useI18n();
   const counts = useQuery(queries.home()).data?.counts;
   const known = numbers.filter(([k]) => (counts?.[k] ?? 0) > 0);
   if (known.length === 0) return null;
@@ -94,7 +94,7 @@ function Numbers() {
       <ul className="about-numbers">
         {known.map(([k, unit]) => (
           <li key={k}>
-            <b>{counts?.[k]}</b> {t(unit)}
+            <b>{counts?.[k]}</b> {word(counts?.[k] ?? 0, unit)}
           </li>
         ))}
       </ul>

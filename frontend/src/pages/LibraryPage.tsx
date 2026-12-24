@@ -12,7 +12,7 @@ export function LibraryPage() {
   return (
     <div className="page">
       <SimpleCatalog<Publication>
-        head={{ crumbs: [{ label: t('library.title') }], eyebrow: t('library.eyebrow'), title: t('library.title'), lead: t('library.lead'), noun: t('noun.publications') }}
+        head={{ crumbs: [{ label: t('library.title') }], eyebrow: t('library.eyebrow'), title: t('library.title'), lead: t('library.lead'), noun: 'noun.publications' }}
         path="/publications"
         searchPlaceholder={t('library.searchPlaceholder')}
         facets={[

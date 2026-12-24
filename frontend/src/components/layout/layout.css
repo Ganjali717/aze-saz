@@ -47,6 +47,25 @@
 .site-header--night .lang button { color: var(--on3); }
 .site-header--night .lang button[aria-pressed='true'] { color: var(--gold2); }
 
+.lang-one {
+  display: none;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+  text-align-last: center;
+  appearance: none;
+}
+@media (max-width: 767px) {
+  .lang { display: none; }
+  .lang-one { display: block; }
+}
+
 /* ---------- Header ---------- */
 .site-header {
   position: sticky;

@@ -65,7 +65,7 @@ export function HavaList() {
 
   return (
     <CatalogShell
-      head={{ crumbs: [{ label: t('nav.havas') }], eyebrow: t('havas.eyebrow'), title: t('havas.title'), lead: t('havas.lead'), noun: t('home.lead.havas') }}
+      head={{ crumbs: [{ label: t('nav.havas') }], eyebrow: t('havas.eyebrow'), title: t('havas.title'), lead: t('havas.lead'), noun: 'home.lead.havas' }}
       total={list.isSuccess ? list.total : undefined}
       quick={[...quickOf('feature', list.facets.feature, (v) => option('havaFeatures', v), filters.feature, 3), ...quickOf('group', list.facets.group, (v) => v, filters.group, 3)]}
       values={values}

@@ -53,7 +53,7 @@ export function PoemList() {
 
   return (
     <CatalogShell
-      head={{ crumbs: [{ label: t('nav.poems') }], eyebrow: t('poems.eyebrow'), title: t('poems.title'), lead: t('poems.lead'), noun: t('home.lead.poems') }}
+      head={{ crumbs: [{ label: t('nav.poems') }], eyebrow: t('poems.eyebrow'), title: t('poems.title'), lead: t('poems.lead'), noun: 'home.lead.poems' }}
       total={list.isSuccess ? list.total : undefined}
       quick={quickOf('genre', list.facets.genre, (v) => taxonomy('poem_genre', v), filters.genre)}
       values={values}

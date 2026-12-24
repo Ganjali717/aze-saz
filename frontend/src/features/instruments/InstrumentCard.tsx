@@ -6,11 +6,12 @@ import { useI18n } from '../../i18n/context';
 
 // Tags: tradition · strings/frets · source status.
 export function InstrumentCard({ instrument, tone }: { instrument: Instrument; tone: ArtTone }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
+  const part = (n: number | null, key: 'instruments.strings' | 'instruments.frets') => (n === null ? `? ${t(key).split('|').pop() ?? ''}` : tn(n, key));
   const build =
     instrument.strings === null && instrument.frets === null
       ? t('instruments.buildUnknown')
-      : `${instrument.strings ?? '?'} ${t('instruments.strings')} · ${instrument.frets ?? '?'} ${t('instruments.frets')}`;
+      : `${part(instrument.strings, 'instruments.strings')} · ${part(instrument.frets, 'instruments.frets')}`;
   return (
     <Card
       to={paths.instrument(instrument.slug)}

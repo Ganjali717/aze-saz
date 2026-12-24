@@ -12,7 +12,7 @@ export function LessonsPage() {
   return (
     <div className="page">
       <SimpleCatalog<Lesson>
-        head={{ crumbs: [{ label: t('lessons.title') }], eyebrow: t('lessons.eyebrow'), title: t('lessons.title'), lead: t('lessons.lead'), noun: t('noun.lessons') }}
+        head={{ crumbs: [{ label: t('lessons.title') }], eyebrow: t('lessons.eyebrow'), title: t('lessons.title'), lead: t('lessons.lead'), noun: 'noun.lessons' }}
         path="/lessons"
         searchPlaceholder={t('lessons.searchPlaceholder')}
         facets={[{ key: 'category', title: t('lessons.category'), label: (v) => taxonomy('lesson_category', v) }]}

@@ -6,6 +6,12 @@ export interface I18nValue {
   lang: Lang;
   setLang: (lang: Lang) => void;
   t: (key: MessageKey) => string;
+  /** A number with its word: «5 ашугов». */
+  tn: (n: number, key: MessageKey) => string;
+  /** The word alone, in the form the number asks for. */
+  word: (n: number, key: MessageKey) => string;
+  /** The label of an API value in this language, if there is one. */
+  nameOf: (list: string, value: string) => string | undefined;
 }
 
 export const I18nContext = createContext<I18nValue | null>(null);

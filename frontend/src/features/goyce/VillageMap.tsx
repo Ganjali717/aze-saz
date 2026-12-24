@@ -13,7 +13,7 @@ import { matches } from './onMap';
 /** The map with the list of villages beside it (mockup S13). The list has
  * every place, the map only those whose position is known. */
 export function VillageMap() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { option } = useLabels();
   const id = useId();
   const places = useQuery(queries.places());
@@ -46,7 +46,7 @@ export function VillageMap() {
             {list.map((p) => (
               <li key={p.id}>
                 <Link to={paths.place(p.slug)}>{p.name}</Link>
-                <span>{count(p) > 0 ? `${String(count(p))} ${t('goyce.ashiqWord')}` : option('placeLevels', p.level)}</span>
+                <span>{count(p) > 0 ? tn(count(p), 'goyce.ashiqWord') : option('placeLevels', p.level)}</span>
               </li>
             ))}
           </ul>

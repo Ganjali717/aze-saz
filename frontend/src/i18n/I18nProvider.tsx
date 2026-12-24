@@ -1,17 +1,47 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nContext, type I18nValue } from './context';
-import { translate, type Lang } from './translate';
+import { counted, isLoaded, loadLang, nameOf, translate, wordFor, type Lang } from './translate';
 
-export function I18nProvider({ children, initial = 'az' }: { children: ReactNode; initial?: Lang }) {
-  const [lang, setLang] = useState<Lang>(initial);
+/** `onLang` runs when the visitor has chosen another language and its words
+ * are here, before they are shown. */
+export function I18nProvider({ children, initial = 'az', onLang }: { children: ReactNode; initial?: Lang; onLang?: (lang: Lang) => void }) {
+  const [lang, show] = useState<Lang>(isLoaded(initial) ? initial : 'az');
+
+  const setLang = useCallback(
+    (l: Lang) => {
+      loadLang(l).then(
+        () => {
+          onLang?.(l);
+          show(l);
+        },
+        () => undefined, // offline: the page stays in its language
+      );
+    },
+    [onLang],
+  );
+
+  // Only words that were not loaded before the first render.
+  useEffect(() => {
+    if (!isLoaded(initial)) loadLang(initial).then(() => { show(initial); }, () => undefined);
+  }, [initial]);
 
   useEffect(() => {
+    const before = document.documentElement.lang;
     document.documentElement.lang = lang;
+    // The office inside the site gives the language back.
+    return () => { document.documentElement.lang = before; };
   }, [lang]);
 
   const value = useMemo<I18nValue>(
-    () => ({ lang, setLang, t: (key) => translate(lang, key) }),
-    [lang],
+    () => ({
+      lang,
+      setLang,
+      t: (key) => translate(lang, key),
+      tn: (n, key) => counted(lang, n, key),
+      word: (n, key) => wordFor(lang, n, key),
+      nameOf: (list, v) => nameOf(lang, list, v),
+    }),
+    [lang, setLang],
   );
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;

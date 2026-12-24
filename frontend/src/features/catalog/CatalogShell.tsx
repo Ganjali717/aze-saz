@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PageHead, type Crumb } from '../../components/ui/PageHead';
+import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
 import { FilterLayout } from './FilterLayout';
 import { SearchField } from './SearchField';
@@ -15,7 +16,7 @@ export interface CatalogHead {
   eyebrow: string;
   title: string;
   lead: string;
-  noun?: string;
+  noun?: MessageKey;
 }
 
 /** A filter offered as a pill beside the search. */
@@ -57,7 +58,7 @@ export function CatalogShell({
   summary?: ReactNode;
   children: ReactNode;
 }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const isOn = (q: Quick) => values[q.key] === q.value;
   const none = !quick.some(isOn);
   const pick = (q: Quick | null) => {
@@ -69,7 +70,7 @@ export function CatalogShell({
     <>
       <PageHead
         crumbs={head.crumbs}
-        eyebrow={head.noun && total !== undefined && !active ? `${String(total)} ${head.noun}` : head.eyebrow}
+        eyebrow={head.noun && total !== undefined && !active ? tn(total, head.noun) : head.eyebrow}
         title={head.title}
         head={{ description: head.lead }}
       >
