@@ -7,7 +7,9 @@
 # out/{id}.json = {"status":"clean"|"infected"|"error","signature":"…"} and
 # removes in/{id}. One scan at a time on the host (flock across environments).
 # The container: no network, read-only, all caps dropped except reading files,
-# memory 1.5 GB (EM 22.12). No signature database → "error" (fail-closed).
+# memory 1.5 GB (EM 22.12). Files up to 512 MB are scanned whole (EM 23.12);
+# larger ones, and no signature database, → "error" (fail-closed). Archive
+# unpacking goes to $DIR/tmp on disk, not RAM, and is emptied after each run.
 # Managed by infra/server/modules/85-clamav.sh.
 set -euo pipefail
 ENV=${1:?environment}
@@ -51,14 +53,15 @@ args=()
 for id in "${ids[@]}"; do args+=("/scan/$id"); done
 set +e
 out=$(docker run --rm --network none --memory 1536m --memory-swap 2g --cpus 1 \
-  --read-only --tmpfs /tmp:size=256m --cap-drop ALL --cap-add DAC_READ_SEARCH \
+  --read-only --cap-drop ALL --cap-add DAC_READ_SEARCH \
   --security-opt no-new-privileges --user 0:0 --pids-limit 50 \
-  -v "$DB:/var/lib/clamav:ro,z" -v "$DIR/in:/scan:ro,z" \
+  -v "$DB:/var/lib/clamav:ro,z" -v "$DIR/in:/scan:ro,z" -v "$DIR/tmp:/tmp:z" \
   --entrypoint clamscan "$IMAGE" --no-summary --stdout --database=/var/lib/clamav \
   --tempdir=/tmp --max-filesize=512M --max-scansize=512M --alert-exceeds-max=yes \
   "${args[@]}" 2>&1)
 rc=$?
 set -e
+find "$DIR/tmp" -mindepth 1 -delete 2>/dev/null || true
 log "scanned ${#ids[@]} file(s), clamscan exit $rc"
 
 for id in "${ids[@]}"; do
