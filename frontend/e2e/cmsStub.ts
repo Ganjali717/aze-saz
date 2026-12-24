@@ -93,7 +93,7 @@ const answers: Record<string, unknown> = {
       { id: 'a', type: 'hero', heading: { az: 'Sazın *yaddaşı*' }, text: { az: 'Göyçə aşıqlarının irsi.' }, buttons: [{ label: { az: 'Havalar' }, to: '/havalar' }] },
       { id: 'b', type: 'quote', text: { az: 'Söz sazla yaşayır' } }, { id: 'c', type: 'gallery' }, { id: 'd', type: 'banner', hidden: true, text: { az: 'Elan' } },
     ] } }, versions: [{ n: 2, note: '', actorEmail: 'redaktor@example.az', publishedAt: at }, { n: 1, note: '', actorEmail: 'ramil.h@example.az', publishedAt: at }] },
-  featured: { ashiqIds: ['ashiq-1'], havaIds: [], havaOfWeek: null },
+  featured: { ashiqIds: ['ashiq-1'], havaIds: ['hava-1'], havaOfWeek: null },
   sitemap: { urls: 1123, builtAt: at, auto: 214 },
 };
 
