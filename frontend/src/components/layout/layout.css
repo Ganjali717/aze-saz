@@ -347,6 +347,8 @@
 .nav-item.open .mega {
   opacity: 1;
   visibility: visible;
+  /* Seen from the first moment, so that the keyboard can go in. */
+  transition: opacity 0.18s, transform 0.18s;
   transform: none;
 }
 .mega .sub-link {
