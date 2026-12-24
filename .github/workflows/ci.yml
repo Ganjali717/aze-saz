@@ -365,6 +365,10 @@ jobs:
         run: |
           "$RUNNER_TEMP/glyphs/bin/python" -I scripts/subset-fonts.py
           git diff --exit-code -- src/assets/fonts
+      - name: Data of the map (steps of the build, size and shape of the files)
+        run: |
+          "$RUNNER_TEMP/glyphs/bin/pip" install --quiet --require-hashes -r ../scripts/map/requirements.txt
+          "$RUNNER_TEMP/glyphs/bin/python" -I -m unittest discover -s ../scripts/map
       - run: npx vite build
       - name: Initial JS budget
         run: node scripts/check-bundle.mjs

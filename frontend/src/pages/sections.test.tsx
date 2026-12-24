@@ -1,6 +1,6 @@
 // M2.5 section pages: every list renders a fixture, an empty state and an
 // API error; every detail renders, and answers 404 for an unknown slug.
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
@@ -109,6 +109,11 @@ const place = (slug: string, name: string, level: Place['level'], parentId: stri
   chain: [],
 });
 
+// jsdom has no WebGL: the ground of the map is left out, its villages are not.
+vi.mock('../features/goyce/view', () => ({
+  openMap: () => Promise.resolve({ project: () => ({ x: 0, y: 0 }), zoom: vi.fn(), show: vi.fn(), recolour: vi.fn(), close: vi.fn() }),
+}));
+
 describe('GoycePage', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -199,16 +204,19 @@ describe('GoycePage', () => {
     });
     renderWithApp(ui, { route: '/goyce/xerite' });
     const list = await screen.findByRole('list', { name: 'Kəndlər' });
-    // Those with ashiqs first; one without a position is in the list only.
-    await waitFor(() => { expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ağkilsə', 'Daşkənd', 'Zod']); });
-    expect(within(screen.getByRole('list', { name: 'Xəritədəki kəndlər' })).queryByRole('button', { name: 'Zod' })).toBeNull();
+    // Those with ashiqs first; one without a position is in the list only, and says so.
+    await waitFor(() => { expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ağkilsə', 'Daşkənd', 'Zodxəritədə yeri qeyd olunmayıb']); });
+    expect(within(screen.getByRole('list', { name: 'Xəritədəki kəndlər' })).queryByText('Zod')).toBeNull();
+    // jsdom has no sizes, so no name finds room and all are hidden; map.pw.ts
+    // looks at what is seen.
+    const onMap = (name: string) => within(screen.getByRole('list', { name: 'Xəritədəki kəndlər' })).getByText(name).closest('button') as HTMLButtonElement;
     const search = screen.getByRole('searchbox', { name: 'Kənd adı…' });
     await userEvent.type(search, 'ayrk');
     expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Daşkənd']);
-    expect(screen.getByRole('button', { name: 'Daşkənd' }).getAttribute('aria-pressed')).toBe('true');
+    expect(onMap('Daşkənd').getAttribute('aria-pressed')).toBe('true');
     // A point on the map is chosen even while something is typed.
-    await userEvent.click(screen.getByRole('button', { name: 'Ağkilsə' }));
-    expect(screen.getByRole('button', { name: 'Ağkilsə' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(onMap('Ağkilsə'));
+    expect(onMap('Ağkilsə').getAttribute('aria-pressed')).toBe('true');
     await userEvent.type(search, 'yoxdur');
     expect(screen.getByText('Belə kənd tapılmadı.')).toBeTruthy();
   });

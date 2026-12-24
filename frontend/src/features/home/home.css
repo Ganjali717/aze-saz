@@ -388,7 +388,7 @@
   margin: var(--sp-6) 0 0;
   line-height: 1.05;
 }
-.map-split > div > p:not(.eyebrow) {
+.map-split > div:first-child > p:not(.eyebrow) {
   margin: var(--sp-14) 0 var(--sp-22);
   color: var(--ink2);
   font-size: 1.0625rem;

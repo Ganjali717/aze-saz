@@ -110,3 +110,9 @@ sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create --email <а
 | Что обязательно для публикации | `backend/internal/cms/completeness.go` |
 | Права ролей | `backend/internal/cms/roles.go` и тест матрицы |
 | Новая страница сайта | `frontend/src/app/routes.tsx` **и** `backend/cmd/api/web.go`: иначе она ответит 404 поисковику |
+
+## Карта Göyçə
+
+- Сёла берутся из базы (широта и долгота в редакторе места), остальное — готовые файлы в `assets/map/`.
+- Обновить озеро, дороги и рельеф: команда в начале `scripts/map/build.py`. Нужен доступ в интернет, сайту он не нужен.
+- Подпись «© OpenStreetMap contributors» убирать нельзя: этого требует лицензия ODbL.
