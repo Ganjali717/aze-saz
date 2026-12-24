@@ -1,43 +1,195 @@
-import type { AshiqCard, Lineage, SourceStatus } from '../../api/types';
+import type { AshiqCard, Lineage } from '../../api/types';
 
-export interface LineageNode {
-  ashiq: AshiqCard;
-  status: SourceStatus | null; // status of the edge from the teacher
-  children: LineageNode[];
+export type Edge = Lineage['edges'][number];
+
+/** Confirmed, and the reader can see by what. Everything else is dashed. */
+export const isProven = (e: Edge) => e.status === 'confirmed' && e.source !== null;
+
+export interface Kin {
+  bySlug: Map<string, AshiqCard>;
+  teachers: Map<string, Edge[]>;
+  pupils: Map<string, Edge[]>;
+  family: Map<string, Edge[]>;
 }
 
-// Builds teacher → student trees from `teacher_of` edges. Roots are ashiqs
-// who teach but have no recorded teacher. A cycle in bad data is cut.
-export function buildTrees(data: Lineage): LineageNode[] {
+/** The links by person. A link to nobody, to oneself or twice is dropped. */
+export function kinOf(data: Lineage): Kin {
   const bySlug = new Map(data.nodes.map((n) => [n.slug, n]));
-  const edges = data.edges.filter((e) => e.type === 'teacher_of');
-  const students = new Set(edges.map((e) => e.to));
-  const order = (a: string, b: string) => data.nodes.findIndex((n) => n.slug === a) - data.nodes.findIndex((n) => n.slug === b);
-
-  const grow = (slug: string, status: SourceStatus | null, seen: Set<string>): LineageNode | null => {
-    const ashiq = bySlug.get(slug);
-    if (!ashiq || seen.has(slug)) return null;
-    const next = new Set(seen).add(slug);
-    const children = edges
-      .filter((e) => e.from === slug)
-      .sort((a, b) => order(a.to, b.to))
-      .map((e) => grow(e.to, e.status, next))
-      .filter((n): n is LineageNode => n !== null);
-    return { ashiq, status, children };
-  };
-
-  const roots = [...new Set(edges.map((e) => e.from))].filter((s) => !students.has(s)).sort(order);
-  return roots.map((r) => grow(r, null, new Set())).filter((n): n is LineageNode => n !== null);
+  const kin: Kin = { bySlug, teachers: new Map(), pupils: new Map(), family: new Map() };
+  const add = (m: Map<string, Edge[]>, key: string, e: Edge) => { m.set(key, [...(m.get(key) ?? []), e]); };
+  const seen = new Set<string>();
+  for (const e of data.edges) {
+    const id = `${e.type} ${e.from} ${e.to}`;
+    if (e.from === e.to || !bySlug.has(e.from) || !bySlug.has(e.to) || seen.has(id)) continue;
+    seen.add(id);
+    if (e.type === 'teacher_of') {
+      add(kin.pupils, e.from, e);
+      add(kin.teachers, e.to, e);
+    } else {
+      add(kin.family, e.from, e);
+      add(kin.family, e.to, e);
+    }
+  }
+  return kin;
 }
 
-const size = (n: LineageNode): number => 1 + n.children.reduce((s, c) => s + size(c), 0);
+export interface Placed {
+  ashiq: AshiqCard;
+  /** The generation, from the left. */
+  col: number;
+  /** The place in the column; a half stands between two. */
+  row: number;
+}
+export interface Laid {
+  nodes: Placed[];
+  links: Edge[];
+  cols: string[]; // the centuries of each generation
+  rows: number;
+  /** Pupils of the people shown who did not fit. */
+  more: number;
+}
 
-/** The middle of the largest tree: a master, the pupil who taught most, and
- * the pupils of that one. */
-export function chainOf(data: Lineage): { top: LineageNode | null; middle: LineageNode; pupils: LineageNode[] } | null {
-  const root = buildTrees(data).sort((a, b) => size(b) - size(a))[0];
-  if (!root) return null;
-  const heir = [...root.children].sort((a, b) => b.children.length - a.children.length)[0];
-  if (heir && heir.children.length > 0) return { top: root, middle: heir, pupils: heir.children };
-  return { top: null, middle: root, pupils: root.children };
+const roman = (s: string) => {
+  const v: Record<string, number> = { I: 1, V: 5, X: 10 };
+  return s.split('').reduce((sum, c, i) => sum + (v[c] ?? 0) * ((v[s[i + 1] ?? ''] ?? 0) > (v[c] ?? 0) ? -1 : 1), 0);
+};
+const toRoman = (n: number) => 'X'.repeat(Math.floor(n / 10)) + (['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10] ?? '');
+const MODERN = 99;
+
+/** From the first to the last century of these people, «XIX–XX». */
+export function centuries(people: AshiqCard[], modern: string): string {
+  const all = people.flatMap((p) => {
+    const named = (p.period?.match(/\b[IVX]+\b/g) ?? []).map(roman);
+    if (named.length > 0) return named;
+    if (/müasir/i.test(p.period ?? '')) return [MODERN];
+    return [p.birthYear, p.deathYear].flatMap((y) => (y ? [Math.floor((y - 1) / 100) + 1] : []));
+  });
+  if (all.length === 0) return '';
+  const [lo, hi] = [Math.min(...all), Math.max(...all)];
+  const word = (n: number) => (n === MODERN ? modern : toRoman(n));
+  return lo === hi ? word(lo) : `${word(lo)}–${word(hi)}`;
+}
+
+/** People in columns, each beside the middle of their teachers and never
+ * over another; the links between neighbouring or further columns. */
+function place(kin: Kin, gens: string[][], modern: string, more: number): Laid {
+  const at = new Map<string, Placed>();
+  gens.forEach((slugs, col) => {
+    const wish = slugs.map((slug, i) => {
+      const rows = (kin.teachers.get(slug) ?? []).flatMap((e) => at.get(e.from)?.row ?? []);
+      return { slug, i, row: rows.length > 0 ? rows.reduce((a, b) => a + b, 0) / rows.length : i };
+    }).sort((a, b) => a.row - b.row || a.i - b.i);
+    // Those of one teacher spread around that teacher's row.
+    const placed: { slug: string; row: number }[] = [];
+    for (let i = 0; i < wish.length;) {
+      let j = i;
+      while (j < wish.length && wish[j]?.row === wish[i]?.row) j++;
+      const mid = wish[i]?.row ?? 0;
+      for (let k = i; k < j; k++) placed.push({ slug: wish[k]?.slug ?? '', row: mid + k - i - (j - i - 1) / 2 });
+      i = j;
+    }
+    for (let i = 1; i < placed.length; i++) {
+      const [a, b] = [placed[i - 1], placed[i]];
+      if (a && b && b.row < a.row + 1) b.row = a.row + 1;
+    }
+    for (const p of placed) {
+      const ashiq = kin.bySlug.get(p.slug);
+      if (ashiq) at.set(p.slug, { ashiq, col, row: p.row });
+    }
+  });
+  const nodes = [...at.values()];
+  const top = Math.min(...nodes.map((n) => n.row));
+  for (const n of nodes) n.row -= top;
+  const links = nodes.flatMap((n) => (kin.pupils.get(n.ashiq.slug) ?? []).filter((e) => (at.get(e.to)?.col ?? -1) > n.col));
+  return { nodes, links, cols: gens.map((g) => centuries(g.flatMap((s) => kin.bySlug.get(s) ?? []), modern)), rows: nodes.length > 0 ? Math.max(...nodes.map((n) => n.row)) + 1 : 0, more };
+}
+
+const count = (m: Map<string, Edge[]>, slug: string) => m.get(slug)?.length ?? 0;
+
+/** Who stands in the middle: the wished one if they have links, otherwise the
+ * person with the most pupils who also have pupils. */
+export function middleOf(kin: Kin, ...wished: (string | undefined)[]): string | null {
+  for (const s of wished) if (s && (count(kin.teachers, s) > 0 || count(kin.pupils, s) > 0)) return s;
+  const weight = (s: string) => (kin.pupils.get(s) ?? []).reduce((n, e) => n + 1 + 2 * count(kin.pupils, e.to), 0);
+  return [...kin.pupils.keys()].reduce<string | null>((best, s) => (best === null || weight(s) > weight(best) ? s : best), null);
+}
+
+/** Up to four generations around one ashiq: a teacher's before, two after, or
+ * more on the other side when one side is short. A cycle is cut: everybody
+ * stands once. */
+export function around(kin: Kin, slug: string, modern: string, { cols = 4, rows = 5 } = {}): Laid {
+  const seen = new Set([slug]);
+  const grow = (from: string[], next: Map<string, Edge[]>, side: 'from' | 'to') => {
+    const out: string[][] = [];
+    for (let last = from; out.length < cols - 1;) {
+      const step = last.flatMap((s) => (next.get(s) ?? []).map((e) => e[side])).filter((s) => !seen.has(s) && seen.add(s));
+      if (step.length === 0) break;
+      out.push(step);
+      last = step;
+    }
+    return out;
+  };
+  const down = grow([slug], kin.pupils, 'to');
+  const up = grow([slug], kin.teachers, 'from');
+  const after = Math.min(down.length, cols - 1 - Math.min(up.length, 1));
+  const before = Math.min(up.length, cols - 1 - after);
+  let more = 0;
+  let shown: string[] = [slug];
+  const cut = (gen: string[], next: Map<string, Edge[]>) => {
+    // Only the kin of those who are shown; the ones with pupils first.
+    const kept = gen.filter((s) => (next.get(s) ?? []).some((e) => shown.includes(e.from) || shown.includes(e.to)));
+    const order = [...kept].sort((a, b) => count(kin.pupils, b) - count(kin.pupils, a)).slice(0, rows);
+    if (next === kin.teachers) more += kept.length - order.length;
+    shown = kept.filter((s) => order.includes(s));
+    return shown;
+  };
+  const right = down.slice(0, after).map((g) => cut(g, kin.teachers));
+  shown = [slug];
+  const left = up.slice(0, before).map((g) => cut(g, kin.pupils)).reverse();
+  return place(kin, [...left, [slug], ...right].filter((g) => g.length > 0), modern, more);
+}
+
+/** Everybody with a teacher or a pupil; a generation is the longest way from
+ * somebody without a teacher. */
+export function whole(kin: Kin, modern: string): Laid {
+  const people = [...kin.bySlug.keys()].filter((s) => count(kin.teachers, s) > 0 || count(kin.pupils, s) > 0);
+  const depth = new Map<string, number>();
+  const of = (slug: string, way: Set<string>): number => {
+    const known = depth.get(slug);
+    if (known !== undefined) return known;
+    const before = (kin.teachers.get(slug) ?? []).filter((e) => !way.has(e.from)).map((e) => of(e.from, new Set(way).add(e.from)) + 1);
+    const d = Math.max(0, ...before);
+    if (way.size === 1) depth.set(slug, d); // whole only from its own start
+    return d;
+  };
+  const gens: string[][] = [];
+  for (const s of people) {
+    const d = of(s, new Set([s]));
+    (gens[d] ??= []).push(s);
+  }
+  return place(kin, gens.filter((g) => g.length > 0), modern, 0);
+}
+
+export interface Branch {
+  ashiq: AshiqCard;
+  link: Edge | null; // from the teacher above
+  pupils: Branch[];
+}
+
+/** The same people as a list with steps, for a narrow screen: everybody once,
+ * under the first of their teachers. */
+export function branches(laid: Laid): Branch[] {
+  const col = new Map(laid.nodes.map((n) => [n.ashiq.slug, n.col]));
+  const seen = new Set<string>();
+  const grow = (n: Placed, link: Edge | null): Branch => {
+    seen.add(n.ashiq.slug);
+    const pupils: Branch[] = [];
+    for (const e of laid.links.filter((l) => l.from === n.ashiq.slug)) {
+      const to = laid.nodes.find((x) => x.ashiq.slug === e.to);
+      if (to && !seen.has(e.to)) pupils.push(grow(to, e));
+    }
+    return { ashiq: n.ashiq, link, pupils };
+  };
+  const starts = laid.nodes.filter((n) => !laid.links.some((l) => l.to === n.ashiq.slug)).sort((a, b) => (col.get(a.ashiq.slug) ?? 0) - (col.get(b.ashiq.slug) ?? 0) || a.row - b.row);
+  return starts.filter((n) => !seen.has(n.ashiq.slug)).map((n) => grow(n, null));
 }

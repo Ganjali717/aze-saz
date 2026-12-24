@@ -21,6 +21,7 @@ interface SiteSettings {
   banner: SiteBanner;
   maintenance: { on: boolean; message: string | null };
   saz: SazSettings;
+  lineage: { hideUnproven: boolean };
 }
 interface Loaded {
   value: SiteSettings;
@@ -96,6 +97,14 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
                   </label>
                 </div>
                 <p className="muted">{t('cms.set.empty')}</p>
+              </section>
+              <section className="cms-side-card form cms-saz-one" aria-labelledby="a-secere">
+                <h2 id="a-secere">{t('cms.lineage.title')}</h2>
+                <label className="check">
+                  <input type="checkbox" checked={v.lineage.hideUnproven} onChange={(e) => { setV({ ...v, lineage: { hideUnproven: e.target.checked } }); }} />
+                  {t('cms.lineage.hide')}
+                </label>
+                <p className="muted">{t('cms.lineage.note')}</p>
               </section>
               <SazCard value={v.saz} onChange={(saz) => { setV({ ...v, saz }); }} />
               <section className="cms-side-card form" aria-labelledby="a-elaqe">

@@ -61,6 +61,8 @@ export function BlockForm({ block: b, title, onChange }: { block: Block; title: 
       case 'items':
         return b.type === 'home-hero' ? (
           <RefChips key={f} label={t('cms.block.nowPlaying')} kind="hava" one ids={b.items ?? []} onChange={(items) => { set({ items }); }} />
+        ) : b.type === 'lineage' ? (
+          <RefChips key={f} label={t('cms.block.middle')} kind="ashiq" one ids={b.items ?? []} onChange={(items) => { set({ items }); }} />
         ) : (
           <RefChips key={f} label={name(f)} kind={(b.kind ?? 'ashiq') as Kind} ids={b.items ?? []} onChange={(items) => { set({ items }); }} />
         );

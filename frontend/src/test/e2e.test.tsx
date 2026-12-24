@@ -43,14 +43,14 @@ describe('critical paths', () => {
     mockApi({
       ...base,
       '/home': homeData({}),
-      '/lineage': { nodes: [ashiqCard('numune-asiq-1', 'Nümunə aşıq 1'), ashiqCard('numune-asiq-2', 'Nümunə aşıq 2')], edges: [{ from: 'numune-asiq-1', to: 'numune-asiq-2', type: 'teacher_of', status: 'confirmed' }] },
+      '/lineage': { nodes: [ashiqCard('numune-asiq-1', 'Nümunə aşıq 1'), ashiqCard('numune-asiq-2', 'Nümunə aşıq 2')], edges: [{ from: 'numune-asiq-1', to: 'numune-asiq-2', type: 'teacher_of', status: 'confirmed', source: null }] },
       '/ashiqs/numune-asiq-1': ashiqDetail('numune-asiq-1', 'Nümunə aşıq 1', { counts: { poems: 0, havas: 1, media: 0, publications: 0, sources: 0, links: 0 } }),
       '/ashiqs/numune-asiq-1/havas': page([linkedHava('goyce-gulu', 'Göyçə gülü', 'attributed')]),
       '/havas/goyce-gulu': havaDetail('goyce-gulu', 'Göyçə gülü'),
     });
     start('/');
     const featured = await screen.findByRole('region', { name: 'Söz ustaddan şəyirdə belə keçib' });
-    await userEvent.click(await within(featured).findByRole('link', { name: /Nümunə aşıq 1/ }));
+    await userEvent.click(await within(within(featured).getByRole('region', { name: 'Nümunə aşıq 1' })).findByRole('link', { name: 'Aşığın səhifəsi' }));
     expect((await screen.findByRole('heading', { level: 1, name: 'Nümunə aşıq 1' })).textContent).toBe('Nümunə aşıq 1');
     await userEvent.click(await screen.findByRole('link', { name: 'Göyçə gülü' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();

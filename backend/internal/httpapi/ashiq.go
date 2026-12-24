@@ -2,7 +2,9 @@ package httpapi
 
 import (
 	"net/http"
+	"slices"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/service"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 )
 
@@ -69,5 +71,17 @@ func (a *api) lineage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	l, err := a.catalog.Lineage(r.Context())
-	writeItem(w, r, l, err)
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	site, err := a.cms.Public(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	if site.Lineage.HideUnproven {
+		l.Edges = slices.DeleteFunc(l.Edges, func(e service.LineageEdge) bool { return !e.Proven() })
+	}
+	writeItem(w, r, l, nil)
 }

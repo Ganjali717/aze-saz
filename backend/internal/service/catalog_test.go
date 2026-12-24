@@ -366,3 +366,32 @@ func TestDigerPublicationIsKitab(t *testing.T) {
 		t.Fatalf("məqalə: %d hits, want 0", r.Total)
 	}
 }
+
+// A link carries its source only when the source is public, and only a
+// confirmed link with one counts as proven.
+func TestLineageSources(t *testing.T) {
+	link := func(status domain.SourceStatus, source *string, workflow domain.Workflow) LineageEdge {
+		c := fixture(t, func(d *store.Dataset) {
+			d.Sources[0].Workflow = workflow
+			d.Relations[0].Status, d.Relations[0].SourceID = status, source
+		})
+		l := must[Lineage](t)(c.Lineage(ctx))
+		if len(l.Edges) != 1 {
+			t.Fatalf("%d edges", len(l.Edges))
+		}
+		return l.Edges[0]
+	}
+	src := "src-1"
+	if e := link(domain.SrcConfirmed, &src, domain.WfPublished); e.Source == nil || e.Source.Title != "Mənbə" || !e.Proven() {
+		t.Errorf("sourced: %+v", e)
+	}
+	if e := link(domain.SrcConfirmed, &src, domain.WfDraft); e.Source != nil || e.Proven() {
+		t.Errorf("a draft source got out: %+v", e.Source)
+	}
+	if e := link(domain.SrcConfirmed, nil, domain.WfPublished); e.Proven() {
+		t.Error("proven without a source")
+	}
+	if e := link(domain.SrcOral, &src, domain.WfPublished); e.Source == nil || e.Proven() {
+		t.Errorf("oral: %+v", e)
+	}
+}

@@ -16,7 +16,7 @@ export const BLOCKS: Record<BlockType, { fields: BlockField[]; needs: BlockField
   'home-tunes': { fields: ['eyebrow', 'heading'], needs: [], once: true },
   'home-verse': { fields: [], needs: [], once: true },
   saz: { fields: [], needs: [], once: true },
-  lineage: { fields: ['eyebrow', 'heading'], needs: [], once: true },
+  lineage: { fields: ['eyebrow', 'heading', 'items'], needs: [], once: true },
   map: { fields: ['eyebrow', 'heading', 'text'], needs: [], once: true },
   submit: { fields: [], needs: [], once: true },
   hero: { fields: ['eyebrow', 'heading', 'text', 'media', 'buttons'], needs: ['heading'] },

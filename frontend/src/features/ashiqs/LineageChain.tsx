@@ -1,45 +1,29 @@
-import { Link } from 'react-router-dom';
-import type { AshiqCard, Lineage } from '../../api/types';
-import { paths } from '../../app/paths';
+import { useMemo, useState } from 'react';
+import type { Lineage } from '../../api/types';
+import { FEATURED_ASHIQ } from '../../config/lineage';
 import { useI18n } from '../../i18n/context';
-import { chainOf } from './lineage';
+import { useMediaQuery } from '../../lib/useMediaQuery';
+import { around, kinOf, middleOf } from './lineage';
+import { LineageCard, LineageMap, LineageRows } from './LineageView';
 
-function Person({ a, main }: { a: AshiqCard; main?: boolean }) {
-  return (
-    <Link className={main ? 'chain-one main' : 'chain-one'} to={paths.ashiq(a.slug)}>
-      <span aria-hidden="true">{a.glyph}</span>
-      <span>
-        <b>{a.displayName}</b>
-        <small>{[a.period, a.places[0]?.name].filter(Boolean).join(' · ')}</small>
-      </span>
-    </Link>
-  );
-}
-
-const SHOWN = 4;
-
-/** «Söz ustaddan şəyirdə belə keçib» (mockup V2Home). */
-export function LineageChain({ data }: { data: Lineage }) {
+/** «Söz ustaddan şəyirdə belə keçib»: up to four generations around one
+ * ashiq, chosen in the builder of the home page (EM 24.12). */
+export function LineageChain({ data, ashiqId }: { data: Lineage; ashiqId?: string }) {
   const { t, tn } = useI18n();
-  const c = chainOf(data);
-  if (!c) return <p className="muted">{t('lineage.empty')}</p>;
+  const narrow = useMediaQuery('(max-width: 1023px)');
+  const kin = useMemo(() => kinOf(data), [data]);
+  const middle = middleOf(kin, data.nodes.find((n) => n.id === ashiqId)?.slug, FEATURED_ASHIQ);
+  const laid = useMemo(() => (middle ? around(kin, middle, t('lineage.modern'), narrow ? { rows: 4 } : {}) : null), [kin, middle, narrow, t]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  if (!laid || !middle) return <p className="muted">{t('lineage.empty')}</p>;
+  const selected = chosen ?? middle;
+  const card = kin.bySlug.get(selected);
+  const props = { laid, kin, selected, onSelect: setChosen, label: t('home.lineage.eyebrow') };
   return (
-    <div className="chain">
-      {c.top && <Person a={c.top.ashiq} />}
-      {c.top && <i aria-hidden="true" />}
-      <Person a={c.middle.ashiq} main />
-      <i className="fork" aria-hidden="true" />
-      <ul>
-        {c.pupils.slice(0, SHOWN).map((p) => (
-          <li key={p.ashiq.slug}>
-            <Link to={paths.ashiq(p.ashiq.slug)}>
-              <b>{p.ashiq.displayName}</b>
-              <small>{t('lineage.pupil')}</small>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      {c.pupils.length > SHOWN && <p>{tn(c.pupils.length - SHOWN, 'lineage.more')}</p>}
+    <div className="line">
+      {narrow ? <LineageRows {...props} /> : <LineageMap {...props} />}
+      {laid.more > 0 && <p className="muted">{tn(laid.more, 'lineage.more')}</p>}
+      {!narrow && card && <LineageCard a={card} kin={kin} />}
     </div>
   );
 }

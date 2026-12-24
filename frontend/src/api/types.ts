@@ -61,6 +61,8 @@ export interface AshiqCard extends Editorial {
   genres: string[];
   glyph: string;
   places: PlaceRef[]; // most specific first, up to the mahal
+  birthYear?: number | null;
+  deathYear?: number | null;
 }
 
 export interface HavaCard extends Editorial {
@@ -237,7 +239,13 @@ export interface Source extends Editorial {
 
 export interface Lineage {
   nodes: AshiqCard[];
-  edges: { from: string; to: string; type: 'teacher_of' | 'family_of'; status: SourceStatus }[];
+  edges: {
+    from: string;
+    to: string;
+    type: 'teacher_of' | 'family_of';
+    status: SourceStatus;
+    source: { title: string; citation: string | null; url: string | null } | null;
+  }[];
 }
 
 export interface Place extends Editorial {

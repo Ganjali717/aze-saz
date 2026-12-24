@@ -1,4 +1,5 @@
 import { ErrorBlock } from '../components/ui/ErrorBlock';
+import { HeadingLevelContext } from '../components/ui/headingLevel';
 import { PageHead } from '../components/ui/PageHead';
 import { paths } from '../app/paths';
 import { useLineage } from '../features/ashiqs/api';
@@ -17,7 +18,7 @@ export function LineagePage() {
       {q.isError ? (
         <ErrorBlock onRetry={() => void q.refetch()} />
       ) : (
-        <div className="wrap section-pad">{q.isPending ? <div className="sub-skeleton skeleton" aria-busy="true" /> : <LineageTree data={q.data} />}</div>
+        <div className="wrap section-pad">{q.isPending ? <div className="sub-skeleton skeleton" aria-busy="true" /> : <HeadingLevelContext.Provider value={2}><LineageTree data={q.data} /></HeadingLevelContext.Provider>}</div>
       )}
     </div>
   );

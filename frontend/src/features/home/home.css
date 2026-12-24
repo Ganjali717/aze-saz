@@ -293,90 +293,6 @@
 .tunes small { font-size: 0.9375rem; }
 
 /* ---------- Master and pupils ---------- */
-.chain {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: var(--sp-36) var(--sp-28);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--card);
-}
-.chain-one {
-  display: flex;
-  gap: var(--sp-14);
-  align-items: center;
-  padding: var(--sp-8) var(--sp-22) var(--sp-8) var(--sp-8);
-  border-radius: 999px;
-  background: var(--night);
-  color: var(--on);
-}
-.chain-one > span:first-child {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: var(--teal2);
-  color: var(--gold2);
-  font: 600 1.625rem var(--serif);
-}
-.chain-one.main {
-  background: var(--gold);
-  color: var(--night);
-}
-.chain-one.main > span:first-child {
-  width: 60px;
-  height: 60px;
-  background: var(--night);
-  font-size: 1.875rem;
-}
-.chain b {
-  display: block;
-  font: 600 1.5rem / 1.1 var(--serif);
-}
-.chain .main b { font-size: 1.75rem; }
-.chain small { font-size: 0.9375rem; }
-.chain > i {
-  width: 2px;
-  height: 28px;
-  background: var(--gold2);
-}
-.chain > i.fork {
-  width: 72%;
-  border: 2px solid var(--gold2);
-  border-bottom: 0;
-  border-radius: 14px 14px 0 0;
-  background: none;
-}
-.chain ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-12);
-  justify-content: center;
-  width: 86%;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  text-align: center;
-}
-.chain li { flex: 1 1 160px; }
-.chain li a {
-  display: block;
-  height: 100%;
-  padding: var(--sp-14) var(--sp-8);
-  border-radius: 16px;
-  background: var(--parch);
-}
-.chain li b { font-size: 1.25rem; }
-.chain li small { color: var(--muted); font-size: 0.8125rem; }
-.chain > p {
-  margin: var(--sp-14) 0 0;
-  color: var(--muted);
-  font-size: 0.9375rem;
-}
-
 /* ---------- Words and the map ---------- */
 .map-split {
   display: grid;
@@ -402,7 +318,6 @@
   .doors a:hover,
   .tunes a:hover { transform: translateY(-2px); }
   .gsearch-cols a:hover,
-  .chain a:hover b { text-decoration: underline; }
   .disc-in a:hover { background: var(--pom2); }
 }
 @media (max-width: 1023px) {
@@ -422,8 +337,6 @@
   .gsearch-box label { gap: var(--sp-8); padding-left: var(--sp-14); }
   .gsearch-box input { font-size: 1rem; }
   .gsearch-cols > * + * { border-top: 1px solid var(--line); border-left: 0; }
-  .chain { padding: var(--sp-22) var(--sp-12); }
-  .chain ul { width: 100%; }
 }
 @media (max-width: 370px) {
   .doors { grid-template-columns: minmax(0, 1fr); }
