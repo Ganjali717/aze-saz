@@ -2,7 +2,7 @@
 # Installed to /etc/cloudflared/config.yml by infra/server/modules/55-cloudflared.sh;
 # cloudflared runs on the host (RPM, systemd unit goyce-cloudflared), user cloudflared.
 # Credentials: /etc/cloudflared/credentials.json (600, cloudflared), from create-tunnel.sh.
-# The tunnel ID is taken from the credentials file; `run` needs no secret on the command line.
+# The tunnel ID line (tunnel: <id>) is added on the server by 55-cloudflared from the credentials file.
 credentials-file: /etc/cloudflared/credentials.json
 no-autoupdate: true
 loglevel: info                  # request URLs are logged only at debug
