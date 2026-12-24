@@ -43,7 +43,7 @@ const answers: Record<string, unknown> = {
   },
   translations: { items: [{ kind: 'news', id: 'news-numune', title: 'Nümunə xəbər', en: 'ready', ru: 'checking' }, { kind: 'poem', id: 'poem-1', title: 'Nümunə şeir', en: '', ru: '' }], counts: { total: 100, en: 62, ru: 41 } },
   'items/news/news-numune/translations': { fields: ['title', 'lead', 'body'], items: [{ lang: 'en', fields: { title: 'Sample news' }, rich: null, status: 'checking', stale: true, actorEmail: 'ramil.h@example.az', updatedAt: '2026-12-23T10:00:00Z' }] },
-  titles: { items: [{ kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə' }, { kind: 'ashiq', id: 'ashiq-2', title: 'Aşıq İkinci' }, { kind: 'media', id: 'media-1', title: 'Nümunə yazı' }, { kind: 'source', id: 'source-1', title: 'Nümunə kitab' }, { kind: 'source', id: 'src-1', title: 'Nümunə mənbə' }] },
+  titles: { items: [{ kind: 'hava', id: 'hava-1', title: 'Nümunə hava' }, { kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə' }, { kind: 'ashiq', id: 'ashiq-2', title: 'Aşıq İkinci' }, { kind: 'media', id: 'media-1', title: 'Nümunə yazı' }, { kind: 'source', id: 'source-1', title: 'Nümunə kitab' }, { kind: 'source', id: 'src-1', title: 'Nümunə mənbə' }] },
   library: {
     kinds: { image: 2, audio: 1, video: 2, document: 1 },
     folders: [{ id: 'f1', name: 'Tarixi fotolar', count: 1 }],
