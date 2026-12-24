@@ -85,6 +85,19 @@ func (r *Repo) Mentions(_ context.Context, userID string) ([]cms.Comment, error)
 	return out, nil
 }
 
+// OpenComments implements cms.Teamwork.
+func (r *Repo) OpenComments(_ context.Context, refs []domain.Ref) (map[domain.Ref]int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := map[domain.Ref]int{}
+	for _, c := range r.comments {
+		if c.ResolvedAt == nil && c.ParentID == nil && slices.Contains(refs, c.ref) {
+			out[c.ref]++
+		}
+	}
+	return out, nil
+}
+
 // Plan implements cms.Teamwork.
 func (r *Repo) Plan(_ context.Context, ref domain.Ref) (*cms.Plan, error) {
 	r.mu.Lock()

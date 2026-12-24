@@ -65,14 +65,14 @@ describe('CMS', () => {
     renderWithApp(cmsRoutes, { route: '/cms/material?workflow=in_review' });
     expect(await screen.findByRole('heading', { name: 'Materiallar' })).toBeTruthy();
     const rowA = (await screen.findByText('Aşıq a')).closest('tr') as HTMLElement;
-    expect(within(rowA).getByText('Elmi yoxlamada').className).toBe('cms-status in_review');
+    expect(within(rowA).getByText('Elmi yoxlama').className).toBe('cms-status in_review');
     expect(within(rowA).getByText('Siz')).toBeTruthy();
     expect(within(rowA).getByRole('img').getAttribute('aria-label')).toBe('70%. Dərc üçün lazımdır: Mənbələr. Tövsiyə olunur: Tərcümeyi-hal');
     expect(within(screen.getByText('Aşıq b').closest('tr') as HTMLElement).getByText('Nigar M.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hamısı 1\u00a0278' }).getAttribute('aria-pressed')).toBe('true');
     expect(calls).toContain('/cms/items?limit=100&workflow=in_review');
     // The filter menu shows and changes the choice.
-    fireEvent.click(screen.getByRole('button', { name: /^Status: Elmi yoxlamada/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Status: Elmi yoxlama/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Qaralama' }));
     await waitFor(() => { expect(calls).toContain('/cms/items?limit=100&workflow=draft'); });
     fireEvent.click(screen.getByRole('button', { name: 'Filtrləri təmizlə' }));
@@ -143,16 +143,18 @@ describe('CMS', () => {
     expect(await screen.findByText('121')).toBeTruthy();
     expect(calls).toContain('/cms/sitemap/rebuild');
   });
-  it('opens on the dashboard with counts for the role', async () => {
+  it('opens on the board, without buttons for what the role may not do', async () => {
+    const card = { kind: 'glossary', id: 'g1', slug: 'g1', title: 'Şah pərdə', workflow: 'in_review', updatedAt: '', stageAt: new Date(Date.now() - 4 * 86_400_000 - 1000).toISOString(), assignee: null, tags: [], filled: 100, missingRequired: [], missingRecommended: [], detail: {}, comments: 2, late: true, next: [] };
     mockApi({
       '/cms/session': session,
-      '/cms/dashboard': { dashboard: { workflow: { draft: 4, published: 9 }, byKind: { ashiq: { draft: 4, published: 9 } }, newInbox: 2, trash: null, redirects: null, recentAudit: [] } },
+      '/cms/dashboard': { dashboard: { workflow: { in_review: 1 }, byKind: {}, newInbox: 2, trash: null, redirects: null, recentAudit: [] } },
+      '/cms/board': { columns: [{ workflow: 'draft', total: 1163, items: [] }, { workflow: 'in_review', total: 1, items: [card] }], publishedWeek: 6, online: [] },
     });
     renderWithApp(cmsRoutes, { route: '/cms' });
-    expect(await screen.findByRole('heading', { name: 'Bu gün nə gözləyir' })).toBeTruthy();
-    const inbox = screen.getByRole('link', { name: /Yeni təqdimatlar/ });
-    expect(inbox.textContent).toContain('2');
-    expect(screen.queryByRole('link', { name: /Zibil qutusu/ })?.closest('.cms-tiles')).toBeFalsy();
+    const review = await screen.findByRole('region', { name: 'Elmi yoxlama' });
+    expect(within(review).getByText('4 gündür gözləyir · 2 şərh')).toBeTruthy();
+    expect(within(review).queryByRole('button')).toBeNull();
+    expect(within(screen.getByRole('region', { name: 'Qaralama' })).getByText(/^1\s163$/)).toBeTruthy();
   });
   it('edits the topbar links as a super admin', async () => {
     const adminS = { user: { ...session.user, role: 'super_admin' } };

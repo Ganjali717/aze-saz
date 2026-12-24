@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { editors } from './cmsRows';
+import { board, editors } from './cmsRows';
 
 // The CMS frame of mockup V2Lovhe (docs/design/cms-mockups): no public
 // header/topbar/footer, a 96px rail, a bottom bar on a phone, no text under
@@ -48,7 +48,7 @@ const items = {
 async function stub(page: Page) {
   await page.route('**/api/v1/cms/**', async (route) => {
     const p = new URL(route.request().url()).pathname;
-    const json = p.endsWith('/cms/session') ? session : p.endsWith('/cms/dashboard') ? dashboard : p.endsWith('/cms/items') ? items : p.endsWith('/cms/editors') ? editors : {};
+    const json = p.endsWith('/cms/session') ? session : p.endsWith('/cms/dashboard') ? dashboard : p.endsWith('/cms/board') ? board() : p.endsWith('/cms/items') ? items : p.endsWith('/cms/editors') ? editors : {};
     await route.fulfill({ json });
   });
 }

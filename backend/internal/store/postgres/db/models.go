@@ -131,6 +131,7 @@ type Item struct {
 	Rev           int64
 	Rich          []byte
 	Image         []byte
+	StageAt       time.Time
 }
 
 type ItemComment struct {

@@ -49,6 +49,16 @@ func (a *api) cmsDashboard(w http.ResponseWriter, r *http.Request, p cms.Princip
 	writeJSON(w, http.StatusOK, out)
 }
 
+func (a *api) cmsBoard(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	q := r.URL.Query()
+	b, err := a.cms.Board(r.Context(), p, q.Get("mine") == "1", q.Get("late") == "1")
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
+}
+
 // site answers GET /site: contacts, socials, the active banner,
 // maintenance mode and the other public settings documents.
 func (a *api) site(w http.ResponseWriter, r *http.Request) {

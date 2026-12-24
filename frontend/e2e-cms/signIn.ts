@@ -1,14 +1,18 @@
 import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 
 /** Signs in a demo user (api dev users). A TOTP code works once: one sign-in
- * per user within 30 seconds. */
-const lastStep = new Map<string, number>();
+ * per user within 30 seconds. The step is kept in a file: the next run of
+ * the script and a restarted worker are other processes. */
+const used = (email: string) => join(tmpdir(), `e2e-cms-step-${email.replace(/\W/g, '-')}`);
 export async function signIn(page: Page, email: string) {
   const step = () => Math.floor(Date.now() / 30_000);
-  while (lastStep.get(email) === step()) await page.waitForTimeout(500);
+  while (existsSync(used(email)) && Number(readFileSync(used(email), 'utf8')) === step()) await page.waitForTimeout(500);
   const out = execFileSync(process.env.E2E_API_BIN ?? 'api', ['dev', 'totp', '--email', email], { encoding: 'utf8' });
-  lastStep.set(email, step());
+  writeFileSync(used(email), String(step()));
   await page.goto('/cms/login');
   await page.locator('input[name=email]').fill(email);
   await page.locator('input[name=password]').fill(process.env.DEV_DEMO_PASSWORD ?? '');

@@ -282,6 +282,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/settings/site":                           cms.ActSettings,
 		"PUT /cms/settings/site":                           cms.ActSettings,
 		"GET /cms/dashboard":                               cms.ActRead,
+		"GET /cms/board":                                   cms.ActRead,
 		"GET /cms/settings/{key}":                          cms.ActSettings,
 		"PUT /cms/settings/{key}":                          cms.ActSettings,
 		"PUT /cms/items/{kind}/{id}/relations":             "edit",

@@ -226,6 +226,45 @@ func (q *Queries) Mentions(ctx context.Context, userID string) ([]MentionsRow, e
 	return items, nil
 }
 
+const openComments = `-- name: OpenComments :many
+SELECT kind, item_id, count(*)::int AS n FROM item_comments
+WHERE parent_id IS NULL AND resolved_at IS NULL
+  AND (kind, item_id) IN (SELECT unnest($1::text[]), unnest($2::text[]))
+GROUP BY kind, item_id
+`
+
+type OpenCommentsParams struct {
+	Kinds []string
+	Ids   []string
+}
+
+type OpenCommentsRow struct {
+	Kind   string
+	ItemID string
+	N      int32
+}
+
+// Open threads per item, for the cards of the board.
+func (q *Queries) OpenComments(ctx context.Context, arg OpenCommentsParams) ([]OpenCommentsRow, error) {
+	rows, err := q.db.Query(ctx, openComments, arg.Kinds, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OpenCommentsRow{}
+	for rows.Next() {
+		var i OpenCommentsRow
+		if err := rows.Scan(&i.Kind, &i.ItemID, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const plan = `-- name: Plan :one
 SELECT p.publish_at, p.user_id, u.email FROM item_plans p JOIN users u ON u.id = p.user_id
 WHERE p.kind = $1 AND p.id = $2
