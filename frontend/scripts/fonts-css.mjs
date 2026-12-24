@@ -13,7 +13,7 @@ const SUBSETS = ['latin', 'latin-ext', 'cyrillic'];
 
 const FAMILIES = [
   { pkg: 'cormorant-garamond', weights: [500, 600, 700], italic: [500] },
-  { pkg: 'inter', weights: [400, 500, 600, 700, 800], italic: [] },
+  { pkg: 'inter', weights: [400, 500, 600, 700], italic: [] },
 ];
 
 // Azerbaijani letters outside the latin subset. They come from the small

@@ -18,7 +18,7 @@
   align-items: center;
   gap: var(--sp-6);
   font-size: 0.8125rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--link);
   transition: gap 0.15s;
 }
@@ -47,7 +47,7 @@
   background: var(--parch2);
   color: var(--ink2);
   font-size: 0.6562rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;

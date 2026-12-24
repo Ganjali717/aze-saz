@@ -620,7 +620,7 @@
   background: var(--parch2);
   font-size: 0.6875rem;
   font-style: normal;
-  font-weight: 800;
+  font-weight: 700;
 }
 .part.on i {
   background: var(--pom);
@@ -651,7 +651,7 @@
   background: var(--pom);
   color: var(--on);
   font-size: 0.75rem;
-  font-weight: 800;
+  font-weight: 700;
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--pom) 20%, transparent);
   transform: translate(-50%, -50%);
   transition: 0.2s;

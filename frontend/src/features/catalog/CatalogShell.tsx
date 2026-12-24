@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { PageHead, type Crumb } from '../../components/ui/PageHead';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
@@ -41,6 +41,7 @@ export function CatalogShell({
   active,
   onReset,
   summary,
+  waiting = false,
   children,
 }: {
   head: CatalogHead;
@@ -56,9 +57,14 @@ export function CatalogShell({
   active: boolean;
   onReset: () => void;
   summary?: ReactNode;
+  /** The first answer has not come yet. */
+  waiting?: boolean;
   children: ReactNode;
 }) {
   const { t, tn } = useI18n();
+  // Once: a filter chosen later changes the list in its place.
+  const [started, setStarted] = useState(!waiting);
+  if (!waiting && !started) setStarted(true);
   const isOn = (q: Quick) => values[q.key] === q.value;
   const none = !quick.some(isOn);
   const pick = (q: Quick | null) => {
@@ -91,12 +97,14 @@ export function CatalogShell({
           )}
         </div>
       </PageHead>
-      <div className="wrap catalog">
+      {/* The filters in the head come with the first answer: what is under
+          them waits, or it would be pushed down. */}
+      {!started ? <div className="catalog-wait" /> : <div className="wrap catalog">
         {strip}
         <FilterLayout facets={facets} active={active} onReset={onReset} views={views} summary={summary ?? (total === undefined ? null : `${t('list.total')}: ${String(total)}`)}>
           {children}
         </FilterLayout>
-      </div>
+      </div>}
     </>
   );
 }

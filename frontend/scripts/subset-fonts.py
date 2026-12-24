@@ -17,7 +17,7 @@ from fontTools import subset
 # Keep in step with FAMILIES in scripts/fonts-css.mjs.
 FAMILIES = {
     "cormorant-garamond": [(500, "normal"), (600, "normal"), (700, "normal"), (500, "italic")],
-    "inter": [(400, "normal"), (500, "normal"), (600, "normal"), (700, "normal"), (800, "normal")],
+    "inter": [(400, "normal"), (500, "normal"), (600, "normal"), (700, "normal")],
 }
 AZ_EXT = [0x018F, 0x0259, 0x011E, 0x011F, 0x0130, 0x015E, 0x015F]
 
