@@ -29,7 +29,7 @@ var TranslatedFields = map[domain.Kind][]string{
 	domain.KindLesson:      {"title"},
 	domain.KindArchive:     {"title", "description"},
 	domain.KindPage:        {"title", "lead", "body"},
-	domain.KindInstrument:  {"name"},
+	domain.KindInstrument:  {"name", "summary", "description", "history"},
 	domain.KindGlossary:    {"term", "definition"},
 }
 

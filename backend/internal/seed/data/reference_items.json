@@ -1,0 +1,55 @@
+{
+  "sources": [
+    {
+      "id": "source-wiki-asiq-havalari",
+      "title": "«Aşıq havaları» — Azərbaycan dilində Vikipediya",
+      "type": "sayt",
+      "citation": "Aşıq havaları // Azərbaycan dilində Vikipediya, 8331583 nömrəli versiya.",
+      "url": "https://az.wikipedia.org/w/index.php?title=A%C5%9F%C4%B1q_havalar%C4%B1&oldid=8331583"
+    }
+  ],
+  "instruments": [
+    {
+      "id": "instrument-saz",
+      "slug": "saz",
+      "name": "Saz",
+      "summary": "Armudvari çanağı və uzun qolu olan simli alət.",
+      "description": "Saz armudvari çanaqdan, onun üstünü örtən nazik qapaqdan və uzun qoldan ibarətdir. Simlər qulaqlarla köklənir, qola bağlanan pərdələr səs sırasını müəyyənləşdirir, xərək isə simlərin titrəyişini qapağa ötürür.\n\nToy məclislərində aşıq havaları saz və balaban müşayiəti ilə ifa olunur.\n\nSazın kökləri: Şah pərdə kökü (Qaraçı kökü), Baş pərdə kökü (Dilqəmi kökü), Orta pərdə kökü (Ürfani kökü), Ayaq divani kökü və Bayatı (Atüstü Kərəmi).",
+      "sourceIds": [
+        "source-wiki-asiq-havalari"
+      ],
+      "parts": [
+        {
+          "key": "qulaq",
+          "name": "Qulaqlar",
+          "description": "Simləri kökləmək üçün taxta açarlar."
+        },
+        {
+          "key": "qol",
+          "name": "Qol",
+          "description": "Sazın uzun boyun hissəsi. İfaçı sol əli ilə qol üzərində simləri basaraq səsin yüksəkliyini dəyişir."
+        },
+        {
+          "key": "perde",
+          "name": "Pərdələr",
+          "description": "Qola bağlanan pərdələr səs sırasını müəyyənləşdirir. Pərdə düzümü lad və hava ifası ilə bağlıdır."
+        },
+        {
+          "key": "canaq",
+          "name": "Çanaq",
+          "description": "Armudvari gövdə — səsi gücləndirən rezonans qutusu. Adətən bir neçə taxta dilimdən yığılır."
+        },
+        {
+          "key": "qapaq",
+          "name": "Qapaq",
+          "description": "Çanağın üstünü örtən nazik taxta lövhə. Səsin tembri qapağın materialından çox asılıdır."
+        },
+        {
+          "key": "xerek",
+          "name": "Xərək",
+          "description": "Simləri qapaq üzərində saxlayan kiçik dayaq. Simlərin titrəyişini qapağa ötürür."
+        }
+      ]
+    }
+  ]
+}

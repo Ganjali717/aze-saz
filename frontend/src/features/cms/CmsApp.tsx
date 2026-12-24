@@ -26,6 +26,7 @@ import { CmsSearch } from './CmsSearch';
 import { NAV, entryOf, flat, navFor } from './sections';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePanel } from './usePanel';
+import { markEditor } from '../../lib/editorHere';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 import { ToastProvider } from './Toasts';
@@ -127,7 +128,9 @@ function Shell({ user }: { user: Principal }) {
       window.removeEventListener('keydown', onKey);
     };
   }, [search]);
+  useEffect(() => { markEditor(true); }, []);
   const logout = async () => {
+    markEditor(false);
     await cms('POST', '/cms/logout').catch(() => undefined);
     qc.removeQueries({ queryKey: ['cms'] });
     window.location.assign(paths.cmsLogin());

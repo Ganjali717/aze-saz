@@ -229,11 +229,14 @@ FROM items i JOIN instruments t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'instrument' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertInstrument :exec
-INSERT INTO instruments (id, name, alt_names, tradition, num_strings, num_frets, parts, images)
-VALUES (@id, @name, @alt_names, @tradition, @num_strings, @num_frets, @parts, @images)
+INSERT INTO instruments (id, name, alt_names, summary, description, history, tradition, num_strings, num_frets, parts, images)
+VALUES (@id, @name, @alt_names, @summary, @description, @history, @tradition, @num_strings, @num_frets, @parts, @images)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     alt_names = EXCLUDED.alt_names,
+    summary = EXCLUDED.summary,
+    description = EXCLUDED.description,
+    history = EXCLUDED.history,
     tradition = EXCLUDED.tradition,
     num_strings = EXCLUDED.num_strings,
     num_frets = EXCLUDED.num_frets,

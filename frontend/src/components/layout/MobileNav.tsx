@@ -5,7 +5,7 @@ import type { NavSection } from '../../features/nav/navModel';
 import { HeaderSearch } from '../../features/search/HeaderSearch';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { NavTo, SubLink } from './SubLink';
+import { NavTo, SubLinks } from './SubLink';
 import { Icon } from '../ui/Icon';
 import { ArrowRight, X } from '../ui/icons';
 
@@ -67,9 +67,7 @@ export function MobileNav({
           <NavTo className="sub-link sub-link--all" to={s.to} onClick={onClose}>
             {s.text ?? t(s.label)}<Icon of={ArrowRight} size={16} side="after" />
           </NavTo>
-          {s.links.map((l) => (
-            <SubLink key={l.to} link={l} onNavigate={onClose} />
-          ))}
+          <SubLinks links={s.links} onNavigate={onClose} />
         </details>
       ))}
       <div className="mnav-utility">

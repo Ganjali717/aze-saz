@@ -237,7 +237,15 @@ func referenceSync(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 	if err != nil {
 		return fmt.Errorf("reference sync: %w", err)
 	}
-	logger.Info("reference lists synced", "terms", len(terms), "added", added)
+	items, err := seed.Items()
+	if err != nil {
+		return fmt.Errorf("reference sync: %w", err)
+	}
+	records, err := postgres.SyncItems(ctx, pool, items)
+	if err != nil {
+		return fmt.Errorf("reference sync: %w", err)
+	}
+	logger.Info("reference lists synced", "terms", len(terms), "added", added, "records", records)
 	return nil
 }
 

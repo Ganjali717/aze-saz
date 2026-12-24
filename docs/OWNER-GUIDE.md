@@ -71,7 +71,7 @@ Dərc üçün hamısına **Hüquq** seçilməlidir. Mənbə və Səhifədən ba�
 | Dərs | Başlıq, addımlar | Kateqoriya, səviyyə |
 | Not yazısı | Başlıq, hava | Qeyd |
 | Arxiv | Başlıq | Tip, təsvir, tarix |
-| Alət | Ad | Hissələr, sim və pərdə sayı, şəkil |
+| Alət | Ad | Qısa məzmun (kartdakı sətir), təsvir, tarixi, hissələr, sim və pərdə sayı, şəkil |
 | Səhifə | Başlıq | Giriş, mətn |
 | Termin | Termin, tərif | — |
 | Mənbə | Başlıq | Növ, istinad |

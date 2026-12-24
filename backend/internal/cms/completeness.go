@@ -28,7 +28,7 @@ var rules = map[domain.Kind]rule{
 	domain.KindLesson:      {[]string{"title", "steps"}, []string{"category", "level"}},
 	domain.KindArchive:     {[]string{"title"}, []string{"type", "description", "date"}},
 	domain.KindPage:        {[]string{"title"}, []string{"lead", "body"}},
-	domain.KindInstrument:  {[]string{"name"}, []string{"tradition", "strings", "frets", "parts", "image"}},
+	domain.KindInstrument:  {[]string{"name"}, []string{"summary", "description", "history", "tradition", "strings", "frets", "parts", "image"}},
 	domain.KindGlossary:    {[]string{"term", "definition"}, nil},
 }
 

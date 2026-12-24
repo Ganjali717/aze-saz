@@ -160,11 +160,21 @@ export interface Instrument extends Editorial {
   slug: string;
   name: string;
   altNames: string[];
+  summary: string | null;
+  description: string | null;
+  history: string | null;
   tradition: string | null;
   strings: number | null;
   frets: number | null;
   parts: InstrumentPart[];
   images: string[];
+}
+
+export interface InstrumentDetail extends Instrument, RichView {
+  ashiqs: AshiqCard[];
+  havas: HavaCard[];
+  media: MediaCard[];
+  sources: Source[];
 }
 
 export interface FacetValue {

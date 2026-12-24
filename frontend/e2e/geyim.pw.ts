@@ -14,7 +14,7 @@ for (const width of [1440, 390]) {
     const files: string[] = [];
     page.on('request', (r) => files.push(r.url()));
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/ashiq-aletleri');
+    await page.goto('/ashiq-geyimi');
     await page.waitForLoadState('networkidle');
     const dress = page.getByRole('region', { name: 'Aşıq geyimi' });
     const card = dress.getByRole('tabpanel');

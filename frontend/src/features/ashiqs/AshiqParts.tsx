@@ -122,11 +122,15 @@ function Publications({ slug }: { slug: string }) {
 }
 
 export function SourcesList({ path }: { path: string }) {
-  const { t } = useI18n();
   const q = useSubList<Source>(path);
   const items = q.data?.items ?? [];
   if (!q.isSuccess || items.length === 0)
     return <SubState loading={q.isPending} error={q.isError} empty={q.isSuccess} retry={() => void q.refetch()} />;
+  return <Sources items={items} />;
+}
+
+export function Sources({ items }: { items: Source[] }) {
+  const { t } = useI18n();
   return (
     <ol className="sources">
       {items.map((s) => (

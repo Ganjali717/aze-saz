@@ -410,16 +410,20 @@ type InstrumentPart struct {
 // Instrument is an entry of the "Aşıq alətləri" catalogue.
 type Instrument struct {
 	Editorial
-	ID        string           `json:"id"`
-	Slug      string           `json:"slug"`
-	Name      string           `json:"name"`
-	SortKey   string           `json:"-"`
-	AltNames  []string         `json:"altNames"`
-	Tradition *string          `json:"tradition"`
-	Strings   *int             `json:"strings"`
-	Frets     *int             `json:"frets"`
-	Parts     []InstrumentPart `json:"parts"`
-	Images    []string         `json:"images"`
+	ID       string   `json:"id"`
+	Slug     string   `json:"slug"`
+	Name     string   `json:"name"`
+	SortKey  string   `json:"-"`
+	AltNames []string `json:"altNames"`
+	// Summary is the one line of its card.
+	Summary     *string          `json:"summary"`
+	Description *string          `json:"description"`
+	History     *string          `json:"history"`
+	Tradition   *string          `json:"tradition"`
+	Strings     *int             `json:"strings"`
+	Frets       *int             `json:"frets"`
+	Parts       []InstrumentPart `json:"parts"`
+	Images      []string         `json:"images"`
 }
 
 // Featured holds the editors' manual selection for the home page.

@@ -504,7 +504,7 @@
   display: grid;
   gap: var(--sp-8);
 }
-.part {
+.piece {
   display: flex;
   align-items: center;
   gap: var(--sp-12);
@@ -516,14 +516,14 @@
   text-align: left;
   transition: 0.15s;
 }
-.part.on {
+.piece.on {
   border-color: var(--gold);
   background: var(--gold-tint);
 }
-.part.on {
+.piece.on {
   box-shadow: inset 3px 0 0 var(--pom);
 }
-.part i {
+.piece i {
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -535,7 +535,7 @@
   font-style: normal;
   font-weight: 700;
 }
-.part.on i {
+.piece.on i {
   background: var(--pom);
   color: var(--on);
 }
@@ -614,7 +614,8 @@
   background: var(--night);
   color: var(--on2);
 }
-.part-info h3 {
+.part-info h3,
+.part-info .part-name {
   margin-top: var(--sp-8);
   font-size: 2.25rem;
   color: var(--on);
@@ -655,6 +656,7 @@
 /* «Aşıq geyimi» */
 .dress { padding-block: 0 var(--sp-80); }
 .dress .part-head { align-items: center; }
+.page > .dress { padding-top: var(--sp-40); }
 .dress-pose { display: flex; gap: var(--sp-8); }
 .dress-lead { max-width: 60ch; margin: 0 0 var(--sp-30); }
 .dress .part-info { min-height: 0; }
@@ -674,7 +676,7 @@
     background: var(--gold);
     color: var(--night);
   }
-  .part:hover {
+  .piece:hover {
     border-color: var(--gold);
     background: var(--gold-tint);
   }

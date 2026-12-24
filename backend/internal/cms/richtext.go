@@ -19,6 +19,7 @@ var RichFields = map[domain.Kind][]string{
 	domain.KindNews:        {"body"},
 	domain.KindArchive:     {"description"},
 	domain.KindPage:        {"body"},
+	domain.KindInstrument:  {"description"},
 }
 
 const (

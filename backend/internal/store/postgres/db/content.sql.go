@@ -305,7 +305,7 @@ func (q *Queries) GetImages(ctx context.Context, ids []string) ([]GetImagesRow, 
 }
 
 const getInstruments = `-- name: GetInstruments :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, i.image, i.stage_at, t.kind, t.id, t.name, t.alt_names, t.tradition, t.num_strings, t.num_frets, t.parts, t.images
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, i.image, i.stage_at, t.kind, t.id, t.name, t.alt_names, t.tradition, t.num_strings, t.num_frets, t.parts, t.images, t.summary, t.description, t.history
 FROM items i JOIN instruments t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'instrument' AND i.id = ANY($1::text[])
 `
@@ -351,6 +351,9 @@ func (q *Queries) GetInstruments(ctx context.Context, ids []string) ([]GetInstru
 			&i.Instrument.NumFrets,
 			&i.Instrument.Parts,
 			&i.Instrument.Images,
+			&i.Instrument.Summary,
+			&i.Instrument.Description,
+			&i.Instrument.History,
 		); err != nil {
 			return nil, err
 		}
@@ -1142,11 +1145,14 @@ func (q *Queries) UpsertImage(ctx context.Context, arg UpsertImageParams) error 
 }
 
 const upsertInstrument = `-- name: UpsertInstrument :exec
-INSERT INTO instruments (id, name, alt_names, tradition, num_strings, num_frets, parts, images)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO instruments (id, name, alt_names, summary, description, history, tradition, num_strings, num_frets, parts, images)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (id) DO UPDATE SET
     name = EXCLUDED.name,
     alt_names = EXCLUDED.alt_names,
+    summary = EXCLUDED.summary,
+    description = EXCLUDED.description,
+    history = EXCLUDED.history,
     tradition = EXCLUDED.tradition,
     num_strings = EXCLUDED.num_strings,
     num_frets = EXCLUDED.num_frets,
@@ -1155,14 +1161,17 @@ ON CONFLICT (id) DO UPDATE SET
 `
 
 type UpsertInstrumentParams struct {
-	ID         string
-	Name       string
-	AltNames   []string
-	Tradition  *string
-	NumStrings *int32
-	NumFrets   *int32
-	Parts      []byte
-	Images     []string
+	ID          string
+	Name        string
+	AltNames    []string
+	Summary     *string
+	Description *string
+	History     *string
+	Tradition   *string
+	NumStrings  *int32
+	NumFrets    *int32
+	Parts       []byte
+	Images      []string
 }
 
 func (q *Queries) UpsertInstrument(ctx context.Context, arg UpsertInstrumentParams) error {
@@ -1170,6 +1179,9 @@ func (q *Queries) UpsertInstrument(ctx context.Context, arg UpsertInstrumentPara
 		arg.ID,
 		arg.Name,
 		arg.AltNames,
+		arg.Summary,
+		arg.Description,
+		arg.History,
 		arg.Tradition,
 		arg.NumStrings,
 		arg.NumFrets,

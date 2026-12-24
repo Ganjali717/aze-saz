@@ -949,11 +949,51 @@ func (c *Catalog) Instruments(ctx context.Context, p ListParams) (List[domain.In
 	return page(ctx, c, sp, err, same[domain.Instrument])
 }
 
-// Instrument returns one instrument.
-func (c *Catalog) Instrument(ctx context.Context, slug string) (domain.Instrument, error) {
+// Instrument returns an instrument with the ashiqs who play it, the tunes and
+// the recordings played on it, and its sources.
+func (c *Catalog) Instrument(ctx context.Context, slug string) (InstrumentDetail, error) {
 	i, err := c.s.Instruments().BySlug(ctx, slug, pub)
 	if err != nil {
-		return i, mapErr(err)
+		return InstrumentDetail{}, mapErr(err)
 	}
-	return i, withPicture(ctx, c, &i)
+	if err := withPicture(ctx, c, &i); err != nil {
+		return InstrumentDetail{}, err
+	}
+	d := InstrumentDetail{Instrument: i}
+	if d.RichView, err = c.richView(ctx, i.Rich); err != nil {
+		return d, err
+	}
+	rels, err := c.relations(ctx, nil, ref(domain.KindInstrument, i.ID), domain.RelPlays, domain.RelPlayedOn)
+	if err != nil {
+		return d, err
+	}
+	from := map[domain.Kind][]string{}
+	for _, r := range rels {
+		from[r.From.Kind] = append(from[r.From.Kind], r.From.ID)
+	}
+	places, err := c.places(ctx)
+	if err != nil {
+		return d, err
+	}
+	ashiqs, err := c.s.Ashiqs().ByIDs(ctx, from[domain.KindAshiq], pub)
+	if err != nil {
+		return d, err
+	}
+	d.Ashiqs = cards(ashiqs, places)
+	havas, err := c.s.Havas().ByIDs(ctx, from[domain.KindHava], pub)
+	if err != nil {
+		return d, err
+	}
+	if d.Havas, err = c.havaCards(ctx, havas); err != nil {
+		return d, err
+	}
+	media, err := c.s.Media().ByIDs(ctx, from[domain.KindMedia], pub)
+	if err != nil {
+		return d, err
+	}
+	if d.Media, err = c.mediaCards(ctx, media); err != nil {
+		return d, err
+	}
+	d.Sources, err = c.sources(ctx, i.SourceIDs)
+	return d, err
 }

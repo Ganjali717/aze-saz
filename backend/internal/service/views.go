@@ -162,6 +162,16 @@ type PlaceDetail struct {
 	Sources  []domain.Source `json:"sources"`
 }
 
+// InstrumentDetail is the page of an instrument with what is tied to it.
+type InstrumentDetail struct {
+	domain.Instrument
+	Ashiqs  []AshiqCard     `json:"ashiqs"`
+	Havas   []HavaCard      `json:"havas"`
+	Media   []MediaCard     `json:"media"`
+	Sources []domain.Source `json:"sources"`
+	RichView
+}
+
 // Neighbours wraps an item with prev/next links.
 type Neighbours[T any] struct {
 	Item T         `json:"item"`

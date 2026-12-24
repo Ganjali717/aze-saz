@@ -1586,6 +1586,7 @@ a.pill {
 }
 .pill > span { margin-left: var(--sp-4); }
 .saz-top { padding-top: var(--sp-40); }
+.thing-parts { display: grid; gap: var(--sp-56); }
 .text-section {
   display: grid;
   gap: var(--sp-40);
