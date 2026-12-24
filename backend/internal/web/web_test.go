@@ -251,3 +251,41 @@ func TestReloadsNewBuild(t *testing.T) {
 		t.Fatal("broken build replaced the working one")
 	}
 }
+
+// The heading of the page is in the HTML itself: it is seen before the
+// scripts have come.
+func TestFirstPaint(t *testing.T) {
+	first := func(f *First) Resolver {
+		return func(context.Context, map[string]string) (Head, bool) { return Head{Title: "x", First: f}, true }
+	}
+	s, err := New(dist(t), "https://example.az", []Route{
+		{Pattern: "/", Module: "src/pages/HomePage.tsx", Head: first(&First{Page: "home", Hero: true, Heading: "Hər havanın *bir* <b>hekayəsi</b>"})},
+		{Pattern: "/ashiqlar", Head: first(&First{Page: "ashiqs", Heading: "Aşıqlar", Lead: "Ada & kəndə görə"})},
+		{Pattern: "/cms", Head: first(nil)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(path string, built Built) string {
+		r := httptest.NewRequest(http.MethodGet, path, nil)
+		r = r.WithContext(context.WithValue(r.Context(), themeKey{}, built))
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w.Body.String()
+	}
+	if b := get("/", Built{}); !strings.Contains(b, `<h1>Hər havanın <em>bir</em> &lt;b&gt;hekayəsi&lt;/b&gt;</h1></div></div></div></div><div id="root"></div>`) {
+		t.Errorf("home: %s", b)
+	}
+	if b := get("/ashiqlar", Built{}); !strings.Contains(b, `<h1>Aşıqlar</h1><p class="phead-lead">Ada &amp; kəndə görə</p>`) {
+		t.Errorf("list: %s", b)
+	}
+	for what, b := range map[string]string{
+		"a page built by the owner": get("/ashiqlar", Built{Pages: []string{"ashiqs"}}),
+		"another language":          get("/ashiqlar?lang=ru", Built{}),
+		"the office":                get("/cms", Built{}),
+	} {
+		if strings.Contains(b, `id="first"`) {
+			t.Errorf("%s must open by itself", what)
+		}
+	}
+}

@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 import { brand } from './src/config/brand.ts';
 import { az } from './src/i18n/az.ts';
+import { azCms } from './src/i18n/azCms.ts';
 import { appIcons } from './vite/icons.ts';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -24,23 +25,58 @@ function brandTitle(): Plugin {
 
 // Per-route head (M4): the Go server renders <title>, description, Open
 // Graph and preloads into index.html per route, including the hero image on
-// "/" only. It reads the section titles from head.json, written here from
-// az.ts, so the strings keep living in one place.
+// "/" only. It reads the titles and leads of the pages from head.json, written
+// here from az.ts, so the strings keep living in one place.
 function headTitles(): Plugin {
   const keys = {
+    home: 'home.hero.title',
+    'home.lead': 'home.meta',
     ashiqs: 'ashiqs.title',
+    'ashiqs.lead': 'ashiqs.lead',
     lineage: 'nav.ashiqs.lineage',
+    'lineage.lead': 'lineage.lead',
     havas: 'havas.title',
+    'havas.lead': 'havas.lead',
     notations: 'notations.title',
+    'notations.lead': 'notations.lead',
     poems: 'poems.title',
+    'poems.lead': 'poems.lead',
     library: 'library.title',
+    'library.lead': 'library.lead',
     media: 'media.title',
+    'media.lead': 'media.lead',
     archive: 'archive.title',
+    'archive.lead': 'archive.lead',
     lessons: 'lessons.title',
+    'lessons.lead': 'lessons.lead',
     news: 'news.title',
+    'news.lead': 'news.lead',
     goyce: 'goyce.title',
-    about: 'about.title',
-    instruments: 'nav.ashiqs.instruments',
+    'goyce.lead': 'goyce.lead',
+    'goyce/umumi': 'goyce.title',
+    'goyce/umumi.lead': 'goyce.lead',
+    'goyce/xerite': 'goyce.title',
+    'goyce/xerite.lead': 'goyce.lead',
+    'goyce/rayonlar': 'nav.goyce.rayonlar',
+    'goyce/rayonlar.lead': 'goyce.districtsLead',
+    'goyce/muhit': 'nav.goyce.muhit',
+    'goyce/muhit.lead': 'goyce.muhitLead',
+    'goyce/meclisler': 'nav.goyce.meclisler',
+    'goyce/meclisler.lead': 'goyce.meclisLead',
+    'goyce/fotolar': 'nav.goyce.fotolar',
+    'goyce/fotolar.lead': 'goyce.photosLead',
+    'about/missiya': 'nav.about.missiya',
+    'about/redaksiya': 'nav.about.redaksiya',
+    'about/terefdaslar': 'nav.about.terefdaslar',
+    'about/huquq': 'nav.about.huquq',
+    'about/teqdim': 'form.submit.title',
+    'about/teqdim.lead': 'form.submit.lead',
+    'about/elaqe': 'form.contact.title',
+    'about/elaqe.lead': 'form.contact.lead',
+    instruments: 'instruments.title',
+    'instruments.lead': 'instruments.lead',
+    vision: 'vis.pageTitle',
+    'vision.lead': 'vis.pageLead',
     search: 'search.pageTitle',
     cms: 'cms.title',
   } as const;
@@ -49,7 +85,8 @@ function headTitles(): Plugin {
     apply: 'build',
     generateBundle() {
       const titles: Record<string, string> = { description: brand.fullName };
-      for (const [k, key] of Object.entries(keys)) titles[k] = az[key];
+      for (const [k, key] of Object.entries(keys)) titles[k] = { ...az, ...azCms }[key];
+      titles['about/missiya'] = brand.name;
       this.emitFile({ type: 'asset', fileName: 'head.json', source: JSON.stringify(titles, null, 2) });
     },
   };

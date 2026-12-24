@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { az, type MessageKey } from '../../i18n/az';
+import { translate } from '../../i18n/translate';
+import type { MessageKey } from '../../i18n/az';
 import { commandsFor, matches } from './commands';
 
-const t = (k: MessageKey) => az[k];
+const t = (k: MessageKey) => translate('az', k);
 const find = (role: Parameters<typeof commandsFor>[0], q: string) =>
   commandsFor(role, t).filter((c) => matches(`${c.label} ${c.words}`, q)).map((c) => c.label);
 

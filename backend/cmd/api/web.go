@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -26,7 +27,17 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 	desc := titles["description"]
 	static := func(key string) web.Resolver {
 		return func(context.Context, map[string]string) (web.Head, bool) {
-			return web.Head{Title: titles[key], Description: desc}, true
+			lead := titles[key+".lead"]
+			return web.Head{Title: titles[key], Description: cmp.Or(lead, desc), First: &web.First{Page: key, Heading: titles[key], Lead: lead}}, true
+		}
+	}
+	// A part of a section has its own words, «goyce/muhit»; one without
+	// them is not a page.
+	part := func(section, param string) web.Resolver {
+		return func(_ context.Context, p map[string]string) (web.Head, bool) {
+			key := section + "/" + p[param]
+			lead := titles[key+".lead"]
+			return web.Head{Title: titles[key], Description: cmp.Or(lead, desc), First: &web.First{Page: section, Heading: titles[key], Lead: lead}}, titles[key] != ""
 		}
 	}
 	detail := func(get func(ctx context.Context, slug string) (string, string, error)) web.Resolver {
@@ -38,7 +49,7 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			if d == "" {
 				d = desc
 			}
-			return web.Head{Title: title, Description: d}, true
+			return web.Head{Title: title, Description: d, First: &web.First{Heading: title}}, true
 		}
 	}
 	join := func(parts ...string) string {
@@ -58,10 +69,11 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 	}
 	page := func(name string) string { return "src/pages/" + name + ".tsx" }
 	routes := []web.Route{
-		// The hero heading is the home LCP element: Cormorant 600 (Latin and
-		// the Azerbaijani letters ə, ğ…) and its italic 500 emphasis.
-		{Pattern: "/", Module: page("HomePage"), Head: static(""), Fonts: []string{
-			"cormorant-garamond-latin-600-normal", "cormorant-garamond-az-600-normal", "cormorant-garamond-latin-500-italic",
+		// The emphasis of the hero heading is in italics.
+		{Pattern: "/", Module: page("HomePage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
+			return web.Head{Description: cmp.Or(titles["home.lead"], desc), First: &web.First{Page: "home", Hero: true, Heading: titles["home"]}}, true
+		}, Fonts: []string{
+			"cormorant-garamond-latin-500-italic", "cormorant-garamond-az-500-italic",
 		}},
 		{Pattern: "/ashiqlar", Module: page("AshiqsPage"), Head: static("ashiqs")},
 		{Pattern: "/ashiqlar/ustad-sagird", Module: page("LineagePage"), Head: static("lineage")},
@@ -100,8 +112,9 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			a, err := c.ArchiveItem(ctx, s)
 			return a.Title, titles["archive"], err
 		})},
+		{Pattern: "/gorme-rejimi", Module: page("VisionPage"), Head: static("vision")},
 		{Pattern: "/goyce", Module: page("GoycePage"), Head: static("goyce")},
-		{Pattern: "/goyce/{section}", Module: page("GoycePage"), Head: static("goyce")},
+		{Pattern: "/goyce/{section}", Module: page("GoycePage"), Head: part("goyce", "section")},
 		{Pattern: "/yer/{slug}", Module: page("PlacePage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
 			p, err := c.Place(ctx, s)
 			return p.Name, titles["goyce"], err
@@ -116,8 +129,12 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			n, err := c.NewsItem(ctx, s)
 			return n.Title, n.Lead, err
 		})},
-		{Pattern: "/haqqinda/{page}", Module: page("AboutPage"), Head: static("about")},
-		{Pattern: "/sehife/{slug}", Module: page("BuilderPage"), Head: detail(own)},
+		{Pattern: "/haqqinda/{page}", Module: page("AboutPage"), Head: part("about", "page")},
+		{Pattern: "/sehife/{slug}", Module: page("BuilderPage"), Head: func(ctx context.Context, p map[string]string) (web.Head, bool) {
+			h, ok := detail(own)(ctx, p)
+			h.First = nil // it opens with the owner's own block
+			return h, ok
+		}},
 		{Pattern: "/axtaris", Module: page("SearchPage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
 			return web.Head{Title: titles["search"], NoIndex: true}, true
 		}},
@@ -129,6 +146,9 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 	// Editors' SEO overrides (CMS) win over the generated head of a detail
 	// page: title, description, Open Graph image, noindex.
 	for i, r := range routes {
+		// Every page opens with a heading in this face, Latin letters and the
+		// Azerbaijani ə, ğ… apart: it is what the visitor waits for.
+		routes[i].Fonts = append([]string{"cormorant-garamond-latin-500-normal", "cormorant-garamond-az-500-normal"}, r.Fonts...)
 		kind, ok := detailKind(r.Pattern)
 		if !ok {
 			continue
