@@ -5,6 +5,7 @@ import { PageHead } from '../components/ui/PageHead';
 import { toneAt } from '../components/ui/tone';
 import { useCatalog } from '../features/catalog/api';
 import { ListBody } from '../features/catalog/ListBody';
+import { Dress } from '../features/geyim/Dress';
 import { SazAnatomy } from '../features/home/SazAnatomy';
 import { InstrumentCard } from '../features/instruments/InstrumentCard';
 import { InstrumentFacts } from '../features/instruments/InstrumentFacts';
@@ -28,6 +29,7 @@ export function InstrumentsPage() {
         <SazAnatomy model />
       </div>
       {saz && <InstrumentFacts of={saz} />}
+      <Dress />
       <section className="wrap all-things" aria-labelledby="instruments-all">
         <div className="part-head">
           <h2 id="instruments-all">{t('instruments.all')}</h2>

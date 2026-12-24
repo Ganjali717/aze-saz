@@ -1,25 +1,23 @@
 import { Mesh, type Group, type MeshStandardMaterial } from 'three';
-import sazUrl from '@assets/saz.glb?url';
 import { readGlb } from './glb';
-import { partOf, type PartKey } from './parts';
 
-/** The file is in metres, 1.05 m tall; the camera counts in tenths. */
-const TALL = 10 / 1.05;
+/** The camera counts in tenths of the height of a model. */
+const TALL = 10;
 
-export interface Saz {
+export interface Model<K extends string> {
   group: Group;
   /** The materials of each part, its own, so that one can be lit alone. */
-  materials: Record<PartKey, MeshStandardMaterial[]>;
+  materials: Record<K, MeshStandardMaterial[]>;
   dispose: () => void;
 }
 
-/** The saz of the owner (assets/saz.glb, 24.12). */
-export async function loadSaz(): Promise<Saz> {
-  const res = await fetch(sazUrl);
-  if (!res.ok) throw new Error(`saz.glb: ${String(res.status)}`);
+/** Reads a model of ours. `metres`: how tall it is in the file. */
+export async function loadModel<K extends string>(url: string, metres: number, parts: readonly K[], partOf: (piece: string) => K | undefined): Promise<Model<K>> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${String(res.status)}`);
   const group = await readGlb(await res.arrayBuffer());
-  group.scale.setScalar(TALL);
-  const materials: Saz['materials'] = { qulaq: [], qol: [], perde: [], canaq: [], qapaq: [], xerek: [] };
+  group.scale.setScalar(TALL / metres);
+  const materials = Object.fromEntries(parts.map((k) => [k, [] as MeshStandardMaterial[]])) as Model<K>['materials'];
   const all: Mesh<Mesh['geometry'], MeshStandardMaterial>[] = [];
   group.traverse((o) => {
     if (!(o instanceof Mesh)) return;

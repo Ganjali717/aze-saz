@@ -1,13 +1,13 @@
-import { BufferAttribute, BufferGeometry, Color, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, type TypedArray } from 'three';
+import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, Group, InterleavedBuffer, InterleavedBufferAttribute, Mesh, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Texture, type TypedArray } from 'three';
 
-// Reads our own saz.glb and nothing more: glTF 2.0, triangles, quantized
+// Reads our own models (assets/*.glb) and nothing more: glTF 2.0, triangles, quantized
 // numbers, webp pictures. The loader of three.js is three times this whole
 // file and fetches its pictures from blob: addresses, which our CSP forbids.
 
 interface Json {
   nodes: { name?: string; mesh?: number; translation?: Three; rotation?: [number, number, number, number]; scale?: Three }[];
   meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[];
-  materials: { pbrMetallicRoughness: { metallicFactor?: number; roughnessFactor?: number; baseColorFactor?: number[]; baseColorTexture?: { index: number } } }[];
+  materials: { doubleSided?: boolean; pbrMetallicRoughness: { metallicFactor?: number; roughnessFactor?: number; baseColorFactor?: number[]; baseColorTexture?: { index: number } } }[];
   textures: { extensions: { EXT_texture_webp: { source: number } } }[];
   images: { bufferView: number; mimeType: string }[];
   accessors: { bufferView: number; byteOffset?: number; componentType: number; count: number; type: 'SCALAR' | 'VEC2' | 'VEC3'; normalized?: boolean }[];
@@ -60,13 +60,15 @@ export async function readGlb(file: ArrayBuffer): Promise<Group> {
     }),
   );
   const material = (i: number) => {
-    const p = get(json.materials, i).pbrMetallicRoughness;
+    const m = get(json.materials, i);
+    const p = m.pbrMetallicRoughness;
     const [r = 1, g = 1, b = 1] = p.baseColorFactor ?? [];
     return new MeshStandardMaterial({
       color: new Color(r, g, b),
       map: p.baseColorTexture ? get(textures, p.baseColorTexture.index) : null,
       metalness: p.metallicFactor ?? 1,
       roughness: p.roughnessFactor ?? 1,
+      side: m.doubleSided ? DoubleSide : FrontSide,
     });
   };
 
