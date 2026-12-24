@@ -28,7 +28,19 @@ if [[ "$(stat -c '%a %U' /etc/cloudflared 2>/dev/null)" != "750 cloudflared" ]];
   changed "/etc/cloudflared"
 fi
 cfg_changed=0
-install_file "$INFRA_DIR/../cloudflared/config.yml" /etc/cloudflared/config.yml 640 cloudflared:cloudflared && cfg_changed=1
+# `cloudflared tunnel run` needs the tunnel ID in the config (credentials-file alone is
+# not enough). The ID is not secret but stays out of git: take it from the credentials.
+cfg_src="$INFRA_DIR/../cloudflared/config.yml"
+if [[ -s /etc/cloudflared/credentials.json ]]; then
+  tid=$(jq -r '.TunnelID // empty' /etc/cloudflared/credentials.json)
+  [[ "$tid" =~ ^[0-9a-f-]{36}$ ]] || die "TunnelID missing or malformed in /etc/cloudflared/credentials.json"
+  cfg_tmp=$(mktemp)
+  { printf 'tunnel: %s\n' "$tid"; cat "$cfg_src"; } > "$cfg_tmp"
+  install_file "$cfg_tmp" /etc/cloudflared/config.yml 640 cloudflared:cloudflared && cfg_changed=1
+  rm -f "$cfg_tmp"
+else
+  install_file "$cfg_src" /etc/cloudflared/config.yml 640 cloudflared:cloudflared && cfg_changed=1
+fi
 unit_changed=0
 install_file "$INFRA_DIR/files/systemd/goyce-cloudflared.service" \
   /etc/systemd/system/goyce-cloudflared.service 644 && unit_changed=1

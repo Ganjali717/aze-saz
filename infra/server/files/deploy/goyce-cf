@@ -1,0 +1,32 @@
+#!/bin/bash
+# Cloudflare as code for goycheashig.az, run on the server by Ganjali (I2).
+#   sudo /usr/local/sbin/goyce-cf rules            # dry run of infra/cloudflare/rules
+#   sudo /usr/local/sbin/goyce-cf rules apply      # apply
+#   sudo /usr/local/sbin/goyce-cf tunnel           # one-time: tunnel + DNS CNAMEs
+# Zone token, account and zone id: /etc/goyce/cloudflare.env (600 root), set
+# with goyce-set-secret cloudflare CF_API_TOKEN / CF_ACCOUNT_ID / CF_ZONE_ID.
+# The tunnel needs an ACCOUNT permission (Cloudflare Tunnel: Edit), so it uses a
+# separate one-day token that is typed here (hidden) and never stored.
+# Managed by infra/server/modules/80-deploy.sh.
+set -euo pipefail
+[[ $EUID == 0 ]] || { echo "run with sudo" >&2; exit 2; }
+REPO=/opt/goyce/repo
+ENVF=/etc/goyce/cloudflare.env
+[[ -f "$ENVF" ]] || { echo "$ENVF missing — goyce-set-secret cloudflare CF_API_TOKEN (and CF_ACCOUNT_ID, CF_ZONE_ID)" >&2; exit 1; }
+get() { sed -n "s/^$1=//p" "$ENVF"; }
+CF_ACCOUNT_ID=$(get CF_ACCOUNT_ID); CF_ZONE_ID=$(get CF_ZONE_ID)
+[[ "$CF_ACCOUNT_ID" =~ ^[0-9a-f]{32}$ && "$CF_ZONE_ID" =~ ^[0-9a-f]{32}$ ]] || { echo "CF_ACCOUNT_ID / CF_ZONE_ID missing or malformed in $ENVF" >&2; exit 1; }
+export CF_ACCOUNT_ID CF_ZONE_ID DOMAIN=goycheashig.az
+case "${1:-}" in
+  rules)
+    CF_API_TOKEN=$(get CF_API_TOKEN); [[ -n "$CF_API_TOKEN" ]] || { echo "CF_API_TOKEN missing in $ENVF" >&2; exit 1; }
+    export CF_API_TOKEN
+    if [[ "${2:-}" == apply ]]; then APPLY=1 "$REPO/infra/cloudflare/rules/apply.sh"; else APPLY=0 "$REPO/infra/cloudflare/rules/apply.sh"; fi ;;
+  tunnel)
+    read -rsp "one-day tunnel token (goyce-cf-tunnel-bootstrap): " CF_API_TOKEN; echo
+    [[ -n "$CF_API_TOKEN" ]] || exit 1
+    export CF_API_TOKEN
+    "$REPO/infra/cloudflared/create-tunnel.sh"
+    echo "Now revoke the one-day token in Cloudflare → My Profile → API Tokens." ;;
+  *) echo "usage: goyce-cf rules [apply] | tunnel" >&2; exit 2 ;;
+esac

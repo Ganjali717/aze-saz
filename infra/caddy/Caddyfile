@@ -40,6 +40,16 @@
 	# Every answer of this site, including Caddy's own 404/502.
 	import security_headers
 
+	# Public submission form: body up to 90 MB (HANDOVER §6; Cloudflare stops
+	# anything over 100 MB anyway). Larger CMS files go to R2 in parts (C5).
+	@submissions {
+		method POST
+		path /api/v1/submissions /api/v1/submissions/*
+	}
+	request_body @submissions {
+		max_size 90MB
+	}
+
 	# Liveness of Caddy itself (container healthcheck), no upstream.
 	handle /__caddy_health {
 		respond "ok" 200

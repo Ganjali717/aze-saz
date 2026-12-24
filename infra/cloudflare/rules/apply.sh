@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Applies zone configuration as code: rulesets (custom WAF rules, rate limit,
-# cache rules, response headers, redirects), zone settings, Bot Fight Mode.
+# cache rules, response headers, redirects) and zone settings.
+# Bot Fight Mode is OFF by decision (DECISIONS 24.12) and only opt-in: BOT_FIGHT=1.
 #
 #   ./apply.sh                 # dry run: prints what would be sent (default)
 #   APPLY=1 ./apply.sh         # really apply
@@ -54,8 +55,14 @@ while IFS=$'\t' read -r id value; do
   cf PATCH "/zones/${CF_ZONE_ID:-ZONE}/settings/$id" "{\"value\": $value}"
 done < <(jq -r '.settings | to_entries[] | [.key, (.value | tojson)] | @tsv' zone-settings.json)
 
-# 3. Bot Fight Mode
-echo "== bot management"
-cf PUT "/zones/${CF_ZONE_ID:-ZONE}/bot_management" "$(jq -c '.bot_management' zone-settings.json)"
+# 3. Bot Fight Mode — off by decision (DECISIONS 24.12): WAF + rate limit + Turnstile
+# cover the site; on Free BFM cannot be skipped per path and injects JS (CSP).
+# The API also refuses it while «JavaScript detections» is off. Opt-in only.
+if [[ "${BOT_FIGHT:-0}" == 1 ]]; then
+  echo "== bot management (BOT_FIGHT=1)"
+  cf PUT "/zones/${CF_ZONE_ID:-ZONE}/bot_management" '{"fight_mode": true, "enable_js": true}'
+else
+  echo "== bot management: skipped (Bot Fight Mode stays off; BOT_FIGHT=1 to enable)"
+fi
 
 [[ $APPLY == 1 ]] && echo "applied" || echo $'\nDry run only. Set APPLY=1 to apply.'

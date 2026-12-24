@@ -11,7 +11,7 @@
 
 - Одна VPS **Hetzner Cloud CAX11** (Arm64 Ampere, 2 vCPU, 4 GB, 40 GB, Falkenstein `fsn1`, €5,99/мес), ОС **Rocky Linux 10** (решение Ganjali), SELinux Enforcing. Перед ней — **Hetzner Firewall**: входящие — только 22/tcp и ICMP на время настройки Tailscale, затем 22 закрывается.
 - **Снаружи на VPS не открыт ни один порт.** Веб-трафик идёт через **Cloudflare Tunnel**: `cloudflared` сам устанавливает исходящее соединение, поэтому IP origin не виден, а 80/443 закрыты. SSH доступен **только через Tailscale**. Порт 22 открыт лишь на время первичной настройки.
-- Cloudflare Free: WAF (Free Managed Ruleset), Bot Fight Mode, rate limit на формы и вход. `/cms` и `/api/v1/cms/*` закрыты **Cloudflare Access** (Zero Trust Free, allowlist e-mail редакторов).
+- Cloudflare Free: WAF (Free Managed Ruleset), rate limit на формы и вход (Bot Fight Mode выключен — DECISIONS 24.12). `/cms` и `/api/v1/cms/*` закрыты **Cloudflare Access** (Zero Trust Free, allowlist e-mail редакторов).
 - Деплой: образы в **публичном GHCR**, сервер делает `docker compose pull` **по digest**, который передаёт workflow через tailnet. **На сервере нет кредов GHCR.** Prod — Environment `production` с обязательным подтверждением Ganjali, только существующий тег `vX.Y.Z`.
 - **Медиа — в Cloudflare R2, бакет выбирается по правам** (решение EM):
   - `goyce-masters` — оригиналы, private, **никогда не отдаются**;
@@ -26,7 +26,7 @@
 
 ```mermaid
 flowchart LR
-  U[Браузер] -->|HTTPS| CF[Cloudflare Free<br/>DNS · CDN · TLS · WAF<br/>Bot Fight · rate limit]
+  U[Браузер] -->|HTTPS| CF[Cloudflare Free<br/>DNS · CDN · TLS · WAF<br/>rate limit · Turnstile]
   ED[Редактор] -->|HTTPS + вход Access| CFA[Cloudflare Access<br/>/cms, /api/v1/cms/*]
   CFA --> CF
   CF ==>|Tunnel, исходящее<br/>соединение с VPS| CFD
@@ -250,7 +250,7 @@ docs/infra/
 ### 8.2. I2 — Cloudflare Tunnel, WAF, Access (`infra/cloudflared/`, `infra/caddy/`)
 - **cloudflared** на хосте (systemd, 8.1), туннель locally managed: ingress из git (`infra/cloudflared/config.yml`), credentials — `/etc/cloudflared/credentials.json` (600). Ingress: `goycheashig.az`, `www`, `staging` → `http://127.0.0.1:8080`; остальное — `http_status:404`. TLS терминирует Cloudflare, до origin трафик идёт внутри туннеля. Origin-сертификаты и Authenticated Origin Pulls больше не нужны.
 - **Caddy** публикует `8080` только на `127.0.0.1` (снаружи закрыто firewalld и Hetzner Firewall). Маршрутизирует prod и staging по Host. Заголовки: HSTS (`max-age=31536000; includeSubDomains`, preload — позже, по решению EM), CSP (согласуется с Developer по `docs/SECURITY.md`), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `frame-ancestors 'none'`. Staging закрыт basic auth и `X-Robots-Tag: noindex`.
-- **Zone settings:** SSL Full (strict) на краю, Always Use HTTPS, Min TLS 1.2, TLS 1.3 вкл., HSTS, Bot Fight Mode вкл., Browser Integrity Check вкл.
+- **Zone settings:** SSL Full (strict) на краю, Always Use HTTPS, Min TLS 1.2, TLS 1.3 вкл., HSTS, Bot Fight Mode **выкл.** (DECISIONS 24.12), Browser Integrity Check вкл.
 - **Cache Rules** (порядок важен, первое совпадение с bypass выигрывает):
   1. **Bypass:** `/api/v1/cms/*`, `/api/v1/auth/*`, любые методы, кроме GET и HEAD, запросы с cookie сессии CMS.
   2. **Публичные GET `/api/v1/*`:** eligible for cache, **Edge TTL 60 с**, ключ кэша — URL с query string (без cookie). Origin отдаёт `Cache-Control: public, s-maxage=60, stale-while-revalidate=300` и `ETag` (запрос к Developer): Cloudflare отдаёт устаревший ответ, пока обновляет его в фоне. Browser TTL — по заголовку origin.
@@ -305,7 +305,7 @@ docs/infra/
 - **Лимиты Cloudflare:** скрипт по cron читает GraphQL Analytics (запросы Worker'а за сутки, операции R2) и шлёт алерт при 70 % дневного лимита Workers (7.3).
 - **Нагрузочный тест k6** перед запуском: `loadtest.yml` (ручной запуск), сценарии — главная, списки, карточки, поиск, плеер (токен + сегменты), **200 VU**, 10 минут.
   - Staging работает на той же VPS, что и prod: тест — **ночью**, с предупреждением, prod под наблюдением.
-  - **Bot Fight Mode на Free нельзя обойти правилом WAF**, поэтому на время теста (≈ 15 мин) BFM выключается вручную и включается сразу после (шаги в runbook). Для rate limit — исключение по секретному заголовку только для `staging`.
+  - Bot Fight Mode выключен (DECISIONS 24.12), тесту он не мешает. Для rate limit — исключение по секретному заголовку только для `staging`.
   - Критерии: p95 origin < 100 мс по логам Caddy, ошибки < 1 %, без OOM, медиа отдаются из кэша. Отдельно считаем, сколько запросов к Worker съел тест: на этот день меньше остаётся из 100 000.
 - **Аналитика:** Cloudflare Web Analytics (без cookie, 0 RAM).
 - **Runbook'и** (`runbook-incidents.md`): сайт лёг; диск полон; восстановление; ротация секретов; **взлом учётной записи** (Cloudflare, GitHub, Hetzner, Tailscale, редактор CMS); **дефейс**; **компрометация сервера — пересоздание с нуля** (новая VPS Hetzner с Rocky Linux 10 → `bootstrap.sh` → восстановление из B2 → ротация всех секретов → разбор); **утечка секрета** (по каждому секрету из раздела 5: где отозвать и как заменить).
@@ -343,7 +343,7 @@ docs/infra/
 | 10.5 | Деплой | **22.12:** публичный GHCR, `docker compose pull` по digest (вместо `docker save \| ssh`); секреты — в Environments; prod — dispatch с тега + **обязательное подтверждение Ganjali** (Environment `production`). Ротация ключа деплоя каждые 6 месяцев (напоминание Healthchecks); deploy-workflow — только `push` в `main` и dispatch с тега `v*`, проверка `github.ref` в job (8.3) |
 | 10.6 | ОС | **Rocky Linux 10** (решение Ganjali 22.12; раньше Debian 13): dnf, firewalld, SELinux Enforcing, dnf-automatic |
 | 10.7 | Резерв | ≈ 70 ₼ не расходуем |
-| 10.8 | Периметр | Hetzner Firewall + firewalld, Cloudflare Tunnel (80/443 закрыты), WAF Free, Bot Fight, rate limit, Access на CMS; SSH — **Tailscale (одобрено EM)**, пользователи `ganjali` (`wheel`) и `deploy` (без sudo, forced command) — одобрено (8.1) |
+| 10.8 | Периметр | Hetzner Firewall + firewalld, Cloudflare Tunnel (80/443 закрыты), WAF Free, rate limit, Turnstile (Bot Fight выкл.), Access на CMS; SSH — **Tailscale (одобрено EM)**, пользователи `ganjali` (`wheel`) и `deploy` (без sudo, forced command) — одобрено (8.1) |
 | 10.9 | Структура | Всё в `infra/` (раздел 2), workflow — `.github/workflows/deploy*.yml` |
 | 10.10 | Медиа | R2: `goyce-masters` (private), `goyce-public` (open → `cdn.*`, без Worker), `goyce-protected` (portal_only → Worker `media.*` с HMAC); restricted — ни в одном публичном бакете; отдельные бакеты для staging. FileStore выбирает бакет по rights; смена rights — перенос объекта + purge. VPS — БД, карантин, temp |
 | 10.11 | Кэш API | Публичные GET `/api/v1/*` — edge 60 с + stale-while-revalidate; bypass для CMS и auth; purge после деплоя prod токеном только на Cache Purge |
@@ -478,6 +478,7 @@ NS зоны (выданы Cloudflare 21.12.2026, прописаны у реги�
 ⚠️ Если DS уже стоит у регистратора: **никогда** не выключать DNSSEC в Cloudflare и не менять NS, пока DS не удалён у регистратора и не прошло 48 ч — иначе домен перестанет резолвиться.
 
 ### 13.6. Порядок I2 после Active
+Пошагово, с командами: **`runbook-i2.md`** (24.12). Токен `goyce-cf-config` по решению EM лежит на сервере (`/etc/goyce/cloudflare.env`, 600 root, `goyce-set-secret cloudflare`), правила применяет `goyce-cf rules apply` на сервере; срок 90 дней.
 1. `deploy-cloudflare-config.yml` — dry run → проверить вывод → apply.
 2. **Ganjali создаёт два пустых Worker'а** `goyce-media` и `goyce-media-staging` в дашборде (Workers → Create → Hello World) — токен Editor создавать их не может (13.9). Бакеты R2 уже созданы до Active (13.2, сделано 21.12.2026); после Active — custom domain `cdn.*`, R2-токены на сервер; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
 3. На сервере (I1 выполнен): `create-tunnel.sh` → compose с `cloudflared` и `caddy` (заглушка `/api/v1/health`).
