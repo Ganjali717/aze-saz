@@ -122,6 +122,7 @@ const RULES: readonly Rule[] = [
   [/^youtube: /, 'cms.err.yt'],
   [/^socials\[(\d+)\]: /, 'cms.err.social', (m) => ({ n: String(Number(at(m, 1)) + 1) })],
   [/^from: \/api/, 'cms.err.redirectOwn'],
+  [/^(invalid (page|filter)|either refs or a filter)/, 'cms.err.address'],
   [/^this redirect would make a loop/, 'cms.err.redirectLoop'],
   [/^tags: up to (\d+) characters/, 'cms.err.tags', count],
   [/^at most (\d+) /, 'cms.err.max', count],

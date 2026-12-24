@@ -30,7 +30,13 @@ ON CONFLICT (kind, id) DO UPDATE SET title = excluded.title, actor_email = exclu
     deleted_at = excluded.deleted_at, doc = excluded.doc;
 
 -- name: ListTrash :many
-SELECT kind, id, title, actor_email, deleted_at FROM trash ORDER BY deleted_at DESC LIMIT 500;
+SELECT kind, id, title, actor_email, deleted_at FROM trash ORDER BY deleted_at DESC, kind, id LIMIT @lim OFFSET @off;
+
+-- name: CountTrash :one
+SELECT count(*)::int FROM trash;
+
+-- name: OldTrash :many
+SELECT kind, id, title, actor_email, deleted_at FROM trash WHERE deleted_at <= @before ORDER BY deleted_at LIMIT 500;
 
 -- name: GetTrash :one
 SELECT kind, id, title, actor_email, deleted_at, doc FROM trash WHERE kind = @kind AND id = @id;

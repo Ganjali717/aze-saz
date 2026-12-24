@@ -78,6 +78,7 @@ type TranslationStore interface {
 	// when somebody saved meanwhile.
 	PutTranslation(ctx context.Context, ref domain.Ref, t Translation, base *time.Time) error
 	TranslationList(ctx context.Context, kinds []domain.Kind, state string, limit, offset int) ([]TranslationRow, error)
+	CountTranslations(ctx context.Context, kinds []domain.Kind, state string) (int, error)
 	TranslationCounts(ctx context.Context, kinds []domain.Kind) (TranslationCounts, error)
 }
 
@@ -208,12 +209,12 @@ func titleField(k domain.Kind) string { return TranslatedFields[k][0] }
 
 // TranslationPage is a page of the list with the counts.
 type TranslationPage struct {
-	Items  []TranslationRow  `json:"items"`
+	PageOf[TranslationRow]
 	Counts TranslationCounts `json:"counts"`
 }
 
 // ListTranslations lists what is translated and what is not.
-func (s *Service) ListTranslations(ctx context.Context, p Principal, kind domain.Kind, state string, offset int) (TranslationPage, error) {
+func (s *Service) ListTranslations(ctx context.Context, p Principal, kind domain.Kind, state string, pg Paging) (TranslationPage, error) {
 	if err := s.transOK(p); err != nil {
 		return TranslationPage{}, err
 	}
@@ -224,14 +225,19 @@ func (s *Service) ListTranslations(ctx context.Context, p Principal, kind domain
 		}
 		kinds = []domain.Kind{kind}
 	}
-	if !slices.Contains([]string{"", "none", TrChecking, TrReady}, state) || offset < 0 || offset > 1_000_000 {
+	if !slices.Contains([]string{"", "none", TrChecking, TrReady}, state) {
 		return TranslationPage{}, ValidationError{"invalid query"}
 	}
 	var out TranslationPage
-	var err error
-	if out.Items, err = s.trans.TranslationList(ctx, kinds, state, 50, offset); err != nil {
+	items, err := s.trans.TranslationList(ctx, kinds, state, pg.Size, pg.Offset())
+	if err != nil {
 		return TranslationPage{}, err
 	}
+	total, err := s.trans.CountTranslations(ctx, kinds, state)
+	if err != nil {
+		return TranslationPage{}, err
+	}
+	out.PageOf = pageOf(items, total, pg)
 	refs := make([]domain.Ref, len(out.Items))
 	for i, r := range out.Items {
 		refs[i] = domain.Ref{Kind: r.Kind, ID: r.ID}

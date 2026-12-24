@@ -27,6 +27,7 @@ interface Result {
   done: Done[];
   failed: (Ref & { title: string; code: string; message: string })[];
   undo: boolean;
+  rest?: Ref[];
 }
 
 export interface Failure extends Ref {
@@ -36,10 +37,23 @@ export interface Failure extends Ref {
 
 const CHUNK = 200; // backend cms.MaxBulk
 
-async function send(refs: readonly Ref[], action: BulkAction): Promise<Result> {
+/** What an action takes: chosen rows, or everything under a filter of the
+ * list (or of the media library), as in the query of its request. */
+export type Target = readonly Ref[] | { filter: string } | { library: string };
+
+// Not «'filter' in target»: an array has a filter too.
+const isList = (x: Target): x is readonly Ref[] => Array.isArray(x);
+
+export async function send(target: Target, action: BulkAction): Promise<Result> {
   const all: Result = { done: [], failed: [], undo: true };
-  for (let i = 0; i < refs.length; i += CHUNK) {
-    const r = await cms<Result>('POST', '/cms/bulk', { ...action, refs: refs.slice(i, i + CHUNK).map(({ kind, id }) => ({ kind, id })) });
+  let left: readonly Ref[] = isList(target) ? target : [];
+  // The server names the rest of a filter in its first answer: the set stays
+  // the same while the change itself takes items out of the filter.
+  let filter: object | undefined = isList(target) ? undefined : target;
+  while (filter || left.length > 0) {
+    const r = await cms<Result>('POST', '/cms/bulk', { ...action, ...(filter ?? { refs: left.slice(0, CHUNK).map(({ kind, id }) => ({ kind, id })) }) });
+    left = filter ? (r.rest ?? []) : left.slice(CHUNK);
+    filter = undefined;
     all.done.push(...r.done);
     all.failed.push(...r.failed);
     // A part where nothing changed has nothing to take back.
@@ -70,8 +84,8 @@ export function useBulk() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const toast = useToast();
-  return async (items: readonly ItemSummary[], action: BulkAction, text: (n: string) => string): Promise<Failure[]> => {
-    const res = await send(items, action);
+  return async (items: readonly ItemSummary[], action: BulkAction, text: (n: string) => string, filter?: string): Promise<Failure[]> => {
+    const res = await send(filter === undefined ? items : { filter }, action);
     // Not awaited: the choice is cleared at once, not after the list has come
     // again, when somebody may have chosen the next items already.
     void qc.invalidateQueries({ queryKey: ['cms'] });

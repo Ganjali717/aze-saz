@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
@@ -12,6 +12,9 @@ import { useLabel } from './msg';
 import { canEdit } from './model';
 import { thumbURL } from './thumb';
 import { useToast } from './toastContext';
+import { Pagination } from './Pagination';
+import { useListUrl, useSearchBox, type PageOf } from './paging';
+import { send } from './useBulk';
 import { UnfinishedUploads } from './UnfinishedUploads';
 import { MEDIA_ACCEPT, MEDIA_MAX } from './upload';
 import { useMediaDrop } from './useMediaDrop';
@@ -35,8 +38,7 @@ interface Folder {
   name: string;
   count: number;
 }
-interface Page {
-  items: Tile[];
+interface Page extends PageOf<Tile> {
   kinds: Partial<Record<MediaKind, number>>;
   folders: Folder[];
 }
@@ -52,26 +54,34 @@ export function MediaLibrary({ user }: { user: Principal }) {
   const lbl = useLabel();
   const qc = useQueryClient();
   const toast = useToast();
-  const [where, setWhere] = useState<{ kind?: MediaKind; folder?: string }>({});
-  const [text, setText] = useState('');
+  const url = useListUrl('media', ['kind', 'folder', 'q']);
+  const where = url.values;
+  const setWhere = (to: { kind?: MediaKind; folder?: string }) => { url.set({ kind: to.kind ?? '', folder: to.folder ?? '' }); };
+  const search = useSearchBox(where.q, (q) => { url.set({ q }); });
+  const top = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState('');
-  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  // Another filter or page starts anew; `all`: everything under the filter.
+  const [choice, setChoice] = useState<{ query: string; ids: ReadonlySet<string>; all?: boolean }>({ query: url.query, ids: new Set() });
+  if (choice.query !== url.query) setChoice({ query: url.query, ids: new Set() });
+  const chosen = choice.ids;
+  const setChosen = (ids: ReadonlySet<string>) => { setChoice({ query: url.query, ids }); };
   const [failed, setFailed] = useState('');
   const may = canEdit(user.role, 'media');
   const drop = useMediaDrop();
   const zone = useRef<HTMLElement>(null);
 
-  const q = useInfiniteQuery({
-    queryKey: [...cmsKeys.library, where, text],
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => cms<Page>('GET', `/cms/library?kind=${where.kind ?? ''}&folder=${where.folder ?? ''}&q=${encodeURIComponent(text)}&offset=${String(pageParam)}`),
-    getNextPageParam: (last, all) => (last.items.length === 60 ? all.length * 60 : undefined),
+  const q = useQuery({
+    queryKey: [...cmsKeys.library, url.query],
+    queryFn: () => cms<Page>('GET', `/cms/library?${url.query}`),
     placeholderData: keepPreviousData,
     // While files are checked or re-encoded.
-    refetchInterval: (x) => (x.state.data?.pages.some((p) => p.items.some(busy)) ? 4000 : false),
+    refetchInterval: (x) => (x.state.data?.items.some(busy) ? 4000 : false),
   });
-  const first = q.data?.pages[0];
-  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const first = q.data;
+  const items = first?.items ?? [];
+  const many = first?.total ?? 0;
+  const whole = items.length > 0 && items.every((x) => chosen.has(x.id));
+  const n = choice.all ? many : chosen.size;
   const total = KINDS.reduce((n, k) => n + (first?.kinds[k] ?? 0), 0);
   const refresh = () => qc.invalidateQueries({ queryKey: cmsKeys.library });
 
@@ -86,21 +96,20 @@ export function MediaLibrary({ user }: { user: Principal }) {
   };
   const move = (folderId: string | null) =>
     act(async () => {
-      await cms('POST', '/cms/library/move', { ids: [...chosen], folderId });
+      await cms('POST', '/cms/library/move', { ...(choice.all ? { filter: url.filter } : { ids: [...chosen] }), folderId });
       setChosen(new Set());
       toast({ text: t('cms.lib.moved') });
     });
   const trash = () =>
     act(async () => {
-      const refs = [...chosen].map((id) => ({ kind: 'media', id }));
-      const res = await cms<{ done: { id: string }[]; failed: { title: string; message: string }[] }>('POST', '/cms/bulk', { refs, action: 'trash' });
+      const res = await send(choice.all ? { library: url.filter } : [...chosen].map((id) => ({ kind: 'media', id })), { action: 'trash' });
       setChosen(new Set());
       setOpen('');
       toast({
         text: t('cms.lib.trashed').replace('{n}', String(res.done.length)),
         undo: res.done.length
           ? async () => {
-              await cms('POST', '/cms/bulk', { refs: res.done.map(({ id }) => ({ kind: 'media', id })), action: 'restore' });
+              await send(res.done, { action: 'restore' });
               await refresh();
               return t('cms.trash.restored');
             }
@@ -115,9 +124,9 @@ export function MediaLibrary({ user }: { user: Principal }) {
     if (x.status === '') return { cls: 'none', text: t('cms.lib.noFile') };
     return { cls: 'busy', text: lbl(`cms.job.${x.status}`, x.status) };
   };
-  const place = (label: string, n: number, to: typeof where, extra?: React.ReactNode) => (
+  const place = (label: string, n: number, to: { kind?: MediaKind; folder?: string }, extra?: React.ReactNode) => (
     <li key={label}>
-      <button type="button" aria-pressed={where.kind === to.kind && where.folder === to.folder} onClick={() => { setWhere(to); setChosen(new Set()); }}>
+      <button type="button" aria-pressed={where.kind === (to.kind ?? '') && where.folder === (to.folder ?? '')} onClick={() => { setWhere(to); }}>
         <span>{label}</span> <small>{num(n)}</small>
       </button>
       {extra}
@@ -177,11 +186,14 @@ export function MediaLibrary({ user }: { user: Principal }) {
         <div className="cms-lib-main">
           <label className="cms-lib-search">
             <span className="sr-only">{t('cms.lib.search')}</span>
-            <input type="search" placeholder={t('cms.lib.search')} value={text} maxLength={200} onChange={(e) => { setText(e.target.value); }} />
+            <input type="search" placeholder={t('cms.lib.search')} value={search.text} maxLength={200} onChange={(e) => { search.type(e.target.value); }} />
           </label>
           {chosen.size > 0 && (
-            <div className="cms-lib-bulk" role="toolbar" aria-label={t('cms.lib.chosen').replace('{n}', String(chosen.size))}>
-              <b>{t('cms.lib.chosen').replace('{n}', String(chosen.size))}</b>
+            <div className="cms-lib-bulk" role="toolbar" aria-label={t('cms.lib.chosen').replace('{n}', num(n))}>
+              <b role="status">{choice.all ? t('cms.bulk.allChosen').replace('{n}', num(n)) : t('cms.lib.chosen').replace('{n}', num(n))}</b>
+              {whole && !choice.all && many > items.length && (
+                <button type="button" className="linkish" onClick={() => { setChoice({ ...choice, all: true }); }}>{t('cms.bulk.everything').replace('{n}', num(many))}</button>
+              )}
               <select className="sel" aria-label={t('cms.lib.moveTo')} value="" onChange={(e) => void move(e.target.value === '-' ? null : e.target.value)}>
                 <option value="">{t('cms.lib.moveTo')}…</option>
                 {first?.folders.map((f) => (
@@ -199,7 +211,19 @@ export function MediaLibrary({ user }: { user: Principal }) {
               </button>
             </div>
           )}
-          <ul className="cms-tiles">
+          {may && items.length > 0 && (
+            <label className="cms-lib-page">
+              <input
+                type="checkbox"
+                checked={whole}
+                ref={(el) => { if (el) el.indeterminate = chosen.size > 0 && !whole; }}
+                onChange={() => { setChosen(new Set(whole ? [] : items.map((x) => x.id))); }}
+              />
+              {t('cms.bulk.all').replace('{n}', num(items.length))}
+            </label>
+          )}
+          <ul ref={top} tabIndex={-1} aria-label={t('cms.lib.title')} aria-busy={q.isPending || q.isPlaceholderData} className="cms-tiles">
+            {q.isPending && Array.from({ length: 8 }, (_, i) => <li key={i} aria-hidden="true" className="wait"><span className="skeleton" /></li>)}
             {items.map((x) => {
               const s = state(x);
               return (
@@ -229,12 +253,8 @@ export function MediaLibrary({ user }: { user: Principal }) {
               );
             })}
           </ul>
-          {q.isSuccess && items.length === 0 && <p className="muted" role="status">{t('cms.lib.empty')}</p>}
-          {q.hasNextPage && (
-            <button type="button" className="cms-btn" onClick={() => void q.fetchNextPage()}>
-              {t('cms.more')}
-            </button>
-          )}
+          <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
+          {q.data?.total === 0 && <p className="muted" role="status">{t('cms.lib.empty')}</p>}
         </div>
         {open && <FilePanel key={open} id={open} user={user} may={may} onSaved={() => void refresh()} onClose={() => { setOpen(''); }} />}
       </div>

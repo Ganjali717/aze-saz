@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { axe, board, dashboard, editors, row, session, shot } from './cmsRows';
 
 // «Materiallar» after mockup A03. The first rows are the ones of the mockup
-// (sample titles), then enough to prove that the page stays small.
+// (sample titles), then enough for 26 pages.
 const NOW = new Date('2026-12-23T12:00:00Z');
 const nigar = { id: 'u2', email: 'nigar.m@example.az' };
 const ramil = { id: 'u3', email: 'ramil.h@example.az' };
@@ -33,10 +33,14 @@ async function stub(page: Page, fail = false) {
     if (p !== '/cms/items') return route.fulfill({ json: {} });
     asked.push(url.search);
     if (fail) return route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'internal server error' } } });
-    if (url.searchParams.get('q') === 'yoxdur') return route.fulfill({ json: { items: [], nextCursor: null, counts: {} } });
-    const from = Number(url.searchParams.get('cursor') ?? 0);
-    const next = from + 100 < TOTAL ? String(from + 100) : null;
-    return route.fulfill({ json: { items: all.slice(from, from + 100), nextCursor: next, ...(from === 0 ? { counts } : {}) } });
+    if (url.searchParams.get('q') === 'yoxdur') return route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 50, counts: {} } });
+    const n = Number(url.searchParams.get('page'));
+    const size = Number(url.searchParams.get('pageSize'));
+    // Slow enough to see that the rows of the page before stay meanwhile.
+    if (n > 1) await new Promise((r) => { setTimeout(r, 150); });
+    const kind = url.searchParams.get('kind') as keyof typeof counts | null;
+    const total = kind ? counts[kind] : TOTAL;
+    return route.fulfill({ json: { items: all.slice((n - 1) * size, Math.min(n * size, total)), total, page: n, pageSize: size, counts } });
   });
   return asked;
 }
@@ -66,21 +70,88 @@ for (const width of [1440, 1024, 768, 390]) {
   });
 }
 
-test('1278 rows: every row is reachable and the page stays small', async ({ page }) => {
+const rows = (page: Page) => page.locator('.cms-list tbody tr');
+const firstRow = (page: Page) => rows(page).first().getByRole('link');
+
+for (const width of [1440, 390]) {
+  test(`pages at ${String(width)}px: page 3, its address, the size, a filter starts anew`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const asked = await stub(page);
+    await page.goto('/cms/material');
+    const nav = page.getByRole('navigation', { name: 'Səhifələmə' });
+    await expect(page.locator('.cms-paging p')).toHaveText('1–50 / 1\u00a0278');
+    await expect(rows(page)).toHaveCount(50);
+    expect(asked).toEqual(['?page=1&pageSize=50']);
+    if (width > 767) {
+      await expect(nav.locator('.n, .gap')).toHaveText(['1', '2', '3', '4', '5', '…', '26']);
+      await nav.getByRole('button', { name: 'Səhifə 3', exact: true }).click();
+    } else {
+      await expect(nav.locator('.short')).toHaveText('1 / 26');
+      await nav.getByRole('button', { name: 'Növbəti səhifə' }).click();
+      await expect(nav.locator('.short')).toHaveText('2 / 26');
+      await expect(page).toHaveURL(/page=2/);
+      await nav.getByRole('button', { name: 'Növbəti səhifə' }).click();
+    }
+    await expect(page).toHaveURL(/\?page=3&size=50$/);
+    await expect(page.locator('.cms-paging p')).toHaveText('101–150 / 1\u00a0278');
+    await expect(firstRow(page)).toHaveText('Nümunə nəşr 94');
+    await expect(rows(page).first()).toHaveAttribute('aria-rowindex', '102');
+    // Read from the top of the list, and the keyboard goes on from there.
+    const list = page.getByRole('region', { name: 'Materiallar' });
+    await expect(list).toBeFocused();
+    expect(Math.abs((await list.boundingBox())?.y ?? 999)).toBeLessThan(40);
+    for (const b of await nav.getByRole('button').all()) {
+      const box = await b.boundingBox();
+      if (box) expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(36);
+    }
+    await axe(page);
+    await page.locator('.cms-paging').scrollIntoViewIfNeeded();
+    await shot(page, `c10-sehife-${String(width)}`);
+
+    // The address is enough: a reload, another browser, Back.
+    await page.reload();
+    await expect(page.locator('.cms-paging p')).toHaveText('101–150 / 1\u00a0278');
+    if (width > 767) await expect(nav.getByRole('button', { name: 'Səhifə 3', exact: true })).toHaveAttribute('aria-current', 'page');
+
+    await page.getByRole('combobox', { name: 'Səhifədə' }).selectOption('25');
+    await expect(page).toHaveURL(/\?size=25$/);
+    await expect(rows(page)).toHaveCount(25);
+    // The size is kept for this list.
+    await page.goto('/cms/material');
+    await expect(page.locator('.cms-paging p')).toHaveText('1–25 / 1\u00a0278');
+
+    await nav.getByRole('button', { name: 'Növbəti səhifə' }).click();
+    await expect(page).toHaveURL(/page=2/);
+    await expect(firstRow(page)).toHaveText('Nümunə nəşr 19');
+    await page.getByRole('button', { name: /^Şeirlər/ }).click();
+    await expect(page).toHaveURL(/kind=poem/);
+    expect(page.url()).not.toContain('page=');
+    await expect(page.locator('.cms-paging p')).toHaveText('1–25 / 195');
+    await nav.getByRole('button', { name: 'Növbəti səhifə' }).click();
+    await expect(page.locator('.cms-paging p')).toHaveText('26–50 / 195');
+    await page.goBack();
+    await expect(page.locator('.cms-paging p')).toHaveText('1–25 / 195');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  });
+}
+
+test('the head of the table stays in sight', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page);
   await page.goto('/cms/material');
-  const last = page.getByRole('link', { name: `Nümunə nəşr ${String(TOTAL - 7)}`, exact: true });
-  let most = 0;
-  await expect(async () => {
-    await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); });
-    most = Math.max(most, await page.locator('*').count());
-    await expect(last).toBeVisible({ timeout: 200 });
-  }).toPass({ timeout: 20_000 });
-  expect(most).toBeLessThan(1500);
-  await expect(last.locator('xpath=ancestor::tr')).toHaveAttribute('aria-rowindex', String(TOTAL + 1));
-  await page.evaluate(() => { window.scrollTo(0, 0); });
-  await expect(page.getByRole('link', { name: 'Nümunə aşıq' })).toBeVisible();
+  await expect(rows(page)).toHaveCount(50);
+  await rows(page).nth(40).scrollIntoViewIfNeeded();
+  const y = (await page.getByRole('columnheader', { name: 'Material' }).boundingBox())?.y ?? -1;
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(y).toBeLessThan(10);
+});
+
+test('a page that is no longer there gives the last one', async ({ page }) => {
+  await stub(page);
+  await page.goto('/cms/material?kind=news&page=9&size=25');
+  await expect(page.locator('.cms-paging p')).toHaveText('1–5 / 5');
+  expect(page.url()).not.toContain('page=');
+  await expect(page.getByRole('navigation', { name: 'Səhifələmə' })).toHaveCount(0);
 });
 
 test('tabs, filters and search live in the address; Back returns', async ({ page }) => {
@@ -102,7 +173,7 @@ test('tabs, filters and search live in the address; Back returns', async ({ page
   await expect(status).toContainText('Status: Redaktədə');
   await page.getByRole('searchbox').fill('Göyçə');
   await expect(page).toHaveURL(/q=G/);
-  await expect.poll(() => decodeURIComponent(asked.at(-1) ?? '')).toBe('?limit=100&kind=poem&workflow=in_edit&q=Göyçə');
+  await expect.poll(() => decodeURIComponent(asked.at(-1) ?? '')).toBe('?page=1&pageSize=50&kind=poem&workflow=in_edit&q=Göyçə');
   await page.getByRole('button', { name: 'Filtrləri təmizlə' }).click();
   await expect(page).toHaveURL(/\?kind=poem$/);
   await expect(page.getByRole('searchbox')).toHaveValue('');

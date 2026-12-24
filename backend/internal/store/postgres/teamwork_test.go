@@ -154,7 +154,7 @@ func TestPlannedPublishing(t *testing.T) {
 	if n, err := svc.PublishDue(ctx); n != 0 || err != nil || state() != domain.WfApproved || planned() != nil {
 		t.Fatalf("%d %v %s", n, err, state())
 	}
-	log, err := repo.ListAudit(ctx, cms.AuditFilter{Kind: string(ref.Kind), ID: ref.ID}, 1)
+	log, err := repo.ListAudit(ctx, cms.AuditFilter{Kind: string(ref.Kind), ID: ref.ID}, cms.Paging{Page: 1, Size: 1})
 	if err != nil || log[0].Action != "plan_failed" {
 		t.Errorf("%v %+v", err, log)
 	}

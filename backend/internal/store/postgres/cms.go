@@ -228,9 +228,9 @@ func deref(s *string) string {
 	return *s
 }
 
-func (c *CMS) ListAudit(ctx context.Context, f cms.AuditFilter, limit int) ([]cms.AuditEntry, error) {
-	rows, err := c.q.ListAudit(ctx, db.ListAuditParams{EntityKind: f.Kind, EntityID: f.ID, BeforeID: f.BeforeID, Actor: f.Actor,
-		GroupName: f.Group, Patterns: append([]string{}, cms.AuditGroups[f.Group]...), Since: f.Since, Lim: int32(min(limit, 500))}) // #nosec G115 -- clamped
+func (c *CMS) ListAudit(ctx context.Context, f cms.AuditFilter, pg cms.Paging) ([]cms.AuditEntry, error) {
+	rows, err := c.q.ListAudit(ctx, db.ListAuditParams{EntityKind: f.Kind, EntityID: f.ID, Actor: f.Actor,
+		GroupName: f.Group, Patterns: append([]string{}, cms.AuditGroups[f.Group]...), Since: f.Since, Lim: int32(pg.Size), Off: int32(pg.Offset())}) // #nosec G115 -- bounded by cms.PagingOf
 	if err != nil {
 		return nil, err
 	}
@@ -245,6 +245,13 @@ func (c *CMS) ListAudit(ctx context.Context, f cms.AuditFilter, limit int) ([]cm
 	return out, nil
 }
 
+// CountAudit implements cms.Accounts.
+func (c *CMS) CountAudit(ctx context.Context, f cms.AuditFilter) (int, error) {
+	n, err := c.q.CountAudit(ctx, db.CountAuditParams{EntityKind: f.Kind, EntityID: f.ID, Actor: f.Actor,
+		GroupName: f.Group, Patterns: append([]string{}, cms.AuditGroups[f.Group]...), Since: f.Since})
+	return int(n), err
+}
+
 // ---------- Inbox ----------
 
 func (c *CMS) AddSubmission(ctx context.Context, s cms.Submission) (string, error) {
@@ -253,8 +260,14 @@ func (c *CMS) AddSubmission(ctx context.Context, s cms.Submission) (string, erro
 	return id, conflict(err)
 }
 
-func (c *CMS) Submissions(ctx context.Context, form, status string) ([]cms.Submission, error) {
-	rows, err := c.q.ListSubmissions(ctx, db.ListSubmissionsParams{Form: form, Status: status})
+// CountSubmissions implements cms.Inbox.
+func (c *CMS) CountSubmissions(ctx context.Context, form, status string) (int, error) {
+	n, err := c.q.CountSubmissions(ctx, db.CountSubmissionsParams{Form: form, Status: status})
+	return int(n), err
+}
+
+func (c *CMS) Submissions(ctx context.Context, form, status string, pg cms.Paging) ([]cms.Submission, error) {
+	rows, err := c.q.ListSubmissions(ctx, db.ListSubmissionsParams{Form: form, Status: status, Lim: int32(pg.Size), Off: int32(pg.Offset())}) // #nosec G115 -- bounded by cms.PagingOf
 	if err != nil {
 		return nil, err
 	}

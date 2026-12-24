@@ -441,37 +441,31 @@ func (s *Service) Dashboard(ctx context.Context, p Principal) (Dashboard, error)
 		}
 	}
 	if Can(p.Role, ActSubmissions) && s.inbox != nil {
-		n := 0
-		for _, form := range []string{"material", "contact"} {
-			subs, err := s.inbox.Submissions(ctx, form, "yeni")
-			if err != nil {
-				return Dashboard{}, err
-			}
-			n += len(subs)
+		n, err := s.inbox.CountSubmissions(ctx, "", "yeni")
+		if err != nil {
+			return Dashboard{}, err
 		}
 		d.NewInbox = &n
 	}
 	if Can(p.Role, ActTrash) && s.hist != nil {
-		t, err := s.hist.TrashList(ctx)
+		n, err := s.hist.CountTrash(ctx)
 		if err != nil {
 			return Dashboard{}, err
 		}
-		n := len(t)
 		d.Trash = &n
 	}
 	if Can(p.Role, ActSEO) && s.seo != nil {
-		r, err := s.seo.Redirects(ctx)
+		n, err := s.seo.CountRedirects(ctx)
 		if err != nil {
 			return Dashboard{}, err
 		}
-		n := len(r)
 		d.Redirects = &n
 	}
 	if CanEditKind(p.Role, domain.KindMedia) {
 		d.YouTubeBroken = s.youtubeBroken()
 	}
 	if Can(p.Role, ActAudit) {
-		a, err := s.acc.ListAudit(ctx, AuditFilter{}, 8)
+		a, err := s.acc.ListAudit(ctx, AuditFilter{}, Paging{Page: 1, Size: 8})
 		if err != nil {
 			return Dashboard{}, err
 		}

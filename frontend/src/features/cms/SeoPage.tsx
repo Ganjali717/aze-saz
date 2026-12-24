@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState, type FormEvent } from 'react';
 import { useI18n } from '../../i18n/context';
+import { Pagination, SkeletonRows } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal } from './api';
 import { ago, num, personName, when } from './hello';
@@ -34,9 +36,12 @@ export function SeoPage({ user }: { user: Principal }) {
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
   const [msg, setMsg] = useState('');
+  const url = useListUrl('yonlendirme', []);
+  const top = useRef<HTMLDivElement>(null);
   const list = useQuery({
-    queryKey: cmsKeys.redirects,
-    queryFn: () => cms<{ items: Redirect[] }>('GET', '/cms/redirects'),
+    queryKey: [...cmsKeys.redirects, url.query],
+    queryFn: () => cms<PageOf<Redirect>>('GET', `/cms/redirects?${url.query}`),
+    placeholderData: keepPreviousData,
     enabled: allowed,
   });
   const sitemap = useQuery({
@@ -108,10 +113,10 @@ export function SeoPage({ user }: { user: Principal }) {
       <ul className="cms-seo-cards">
         {card(t('cms.seo.map'), sitemap.data?.urls, sitemap.data ? `${t('cms.seo.updated')}: ${ago(sitemap.data.builtAt, new Date()).text}` : '', 'ok')}
         {card(t('cms.seo.auto'), sitemap.data?.auto, t('cms.seo.autoNote'), 'warn')}
-        {card(t('cms.seo.redirectsShort'), list.data ? items.length : undefined, t('cms.seo.bySlug'))}
+        {card(t('cms.seo.redirectsShort'), list.data?.total, t('cms.seo.bySlug'))}
       </ul>
-      {items.length > 0 && (
-        <div className="cms-side-card cms-team" tabIndex={0} role="region" aria-label={t('cms.seo.redirects')}>
+      {(items.length > 0 || list.isPending) && (
+        <div ref={top} aria-busy={list.isPending || list.isPlaceholderData} className="cms-side-card cms-team cms-sticky" tabIndex={0} role="region" aria-label={t('cms.seo.redirects')}>
           <table>
             <thead>
               <tr>
@@ -123,6 +128,7 @@ export function SeoPage({ user }: { user: Principal }) {
               </tr>
             </thead>
             <tbody>
+              {list.isPending && <SkeletonRows cols={5} rows={4} />}
               {items.map((r) => (
                 <tr key={r.id}>
                   <td><code>{r.from}</code></td>
@@ -138,6 +144,7 @@ export function SeoPage({ user }: { user: Principal }) {
           </table>
         </div>
       )}
+      <Pagination page={url.page} size={url.size} total={list.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={list.isSuccess && !list.isPlaceholderData} />
       <form className="cms-side-card form cms-seo-form" onSubmit={submit}>
         <h2>{t('cms.seo.new')}</h2>
         <div className="cms-two">

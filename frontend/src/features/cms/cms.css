@@ -4065,3 +4065,130 @@ a.cms-btn {
     transition: none;
   }
 }
+
+/* Pages of a list (EM 24.12). */
+.cms-paging {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10) var(--sp-20);
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--sp-14) 0;
+  color: var(--ink2);
+  font-size: 14px;
+}
+.cms-paging p {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cms-paging nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  align-items: center;
+}
+.cms-paging nav button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0 var(--sp-8);
+  border: 1px solid var(--cms-line);
+  border-radius: 10px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cms-paging nav button[aria-current] {
+  border-color: var(--teal);
+  background: var(--teal);
+  color: var(--on);
+  font-weight: 700;
+}
+.cms-paging nav button:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.cms-paging .gap { padding: 0 var(--sp-4); }
+.cms-paging .short {
+  display: none;
+  min-width: 64px;
+  text-align: center;
+}
+.cms-paging label {
+  display: flex;
+  gap: var(--sp-8);
+  align-items: center;
+}
+.cms-paging select {
+  width: auto;
+  min-height: 38px;
+}
+.cms-main [aria-busy='true'] :is(tbody, li) { opacity: 0.6; }
+:is(.cms-list, .cms-sticky, .cms-journal, .cms-tiles, .cms-inbox > ul) { scroll-margin-top: var(--sp-16); }
+:is(.cms-journal, .cms-tiles, .cms-inbox > ul):focus-visible { outline-offset: 4px; }
+/* The head stays while the rows go by: with the page where the table fits,
+   inside its own box where it also scrolls sideways. */
+:is(.cms-list, .cms-sticky) thead th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: var(--cms-card);
+  box-shadow: 0 1px 0 var(--cms-line);
+}
+@media (min-width: 1100px) {
+  .cms-list { overflow: clip; }
+  .cms-sticky { overflow: visible; } /* the menus of its rows hang out */
+  /* Under the bar of the chosen rows. */
+  .cms-list.picking thead th { top: 72px; }
+}
+@media (max-width: 1099px) {
+  .cms-list,
+  .cms-sticky {
+    max-height: 78vh;
+    overflow: auto;
+  }
+}
+.wait .skeleton,
+.cms-wait .skeleton {
+  display: block;
+  min-height: 14px;
+  border-radius: 6px;
+}
+.cms-wait {
+  display: grid;
+  gap: var(--sp-14);
+}
+.cms-wait .skeleton { min-height: 44px; }
+.cms-tiles .wait .skeleton { min-height: 170px; }
+.cms-lib-page {
+  display: flex;
+  gap: var(--sp-10);
+  align-items: center;
+  min-height: 36px;
+  font-size: 14px;
+}
+.cms-lib-page input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--teal);
+}
+:is(.cms-bulk, .cms-lib-bulk) .linkish {
+  min-height: 36px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .cms-paging nav .n,
+  .cms-paging nav .gap { display: none; }
+  .cms-paging .short { display: block; }
+  .cms-paging nav button { min-width: 44px; min-height: 44px; }
+}

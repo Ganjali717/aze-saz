@@ -69,7 +69,8 @@ func TestHistoryOnPostgres(t *testing.T) {
 	if err := svc.Delete(ctx, p, x.Kind, x.ID); err != nil {
 		t.Fatal(err)
 	}
-	list, err := svc.Trash(ctx, p)
+	trash, err := svc.Trash(ctx, p, first)
+	list := trash.Items
 	if err != nil || len(list) != 1 || list[0].Title != "Ad hist-x" {
 		t.Fatalf("trash: %+v %v", list, err)
 	}

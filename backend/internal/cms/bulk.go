@@ -31,7 +31,12 @@ const (
 
 // BulkRequest applies one action to several items.
 type BulkRequest struct {
-	Refs   []domain.Ref    `json:"refs"`
+	Refs []domain.Ref `json:"refs"`
+	// Filter instead of Refs: everything under a filter of the list, as in
+	// its address. Library: the same for the media library.
+	Filter  *string `json:"filter"`
+	Library *string `json:"library"`
+
 	Action string          `json:"action"`
 	To     domain.Workflow `json:"to"` // workflow
 	// AssigneeID of the new editor; null clears (assign).
@@ -66,6 +71,9 @@ type BulkResult struct {
 	Done   []BulkDone    `json:"done"`
 	Failed []BulkFailure `json:"failed"`
 	Undo   bool          `json:"undo"`
+	// Rest of a filter: one request changes MaxBulk items, the next takes
+	// these. They are fixed now, for the change itself moves items out of it.
+	Rest []domain.Ref `json:"rest,omitempty"`
 }
 
 // Bulk runs one action on several items. Every item goes through the same
@@ -79,7 +87,8 @@ func (s *Service) Bulk(ctx context.Context, p Principal, in BulkRequest) (BulkRe
 	if err := Require(p, ActEdit); err != nil {
 		return res, err
 	}
-	if len(in.Refs) == 0 || len(in.Refs) > MaxBulk {
+	all := in.Filter != nil || in.Library != nil
+	if (len(in.Refs) == 0 && !all) || len(in.Refs) > MaxBulk {
 		return res, ValidationError{fmt.Sprintf("at most %d items at once", MaxBulk)}
 	}
 	var one func(ref domain.Ref, doc ItemDoc) (changed bool, err error)
@@ -148,6 +157,26 @@ func (s *Service) Bulk(ctx context.Context, p Principal, in BulkRequest) (BulkRe
 		return res, ValidationError{"unknown action"}
 	}
 
+	// The role is checked by now, whatever is under the filter.
+	if all {
+		if len(in.Refs) > 0 || (in.Filter != nil && in.Library != nil) || in.Action == BulkRestore {
+			return res, ValidationError{"either refs or a filter"}
+		}
+		var refs []domain.Ref
+		var err error
+		if in.Filter != nil {
+			refs, err = s.refsOf(ctx, p, *in.Filter)
+		} else {
+			refs, err = s.libraryRefs(ctx, p, *in.Library)
+		}
+		if err != nil {
+			return res, err
+		}
+		if len(refs) == 0 {
+			return res, nil
+		}
+		in.Refs, res.Rest = firstRefs(refs)
+	}
 	for _, ref := range in.Refs {
 		var doc ItemDoc
 		err := error(nil)

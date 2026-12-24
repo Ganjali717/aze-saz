@@ -206,7 +206,8 @@ func TestSubmissionDraft(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	list, err := svc.Submissions(ctx, ed, "", "qebul")
+	inbox, err := svc.Submissions(ctx, ed, "", "qebul", first)
+	list := inbox.Items
 	if err != nil || len(list) != 1 || len(list[0].Files) != 1 || list[0].Files[0].MediaID != mediaID || list[0].Files[0].Kind != "image" || list[0].DraftID != doc.ID {
 		t.Fatalf("%v %+v", err, list)
 	}

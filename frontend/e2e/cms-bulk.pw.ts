@@ -22,7 +22,7 @@ async function stub(page: Page, role = 'super_admin') {
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
     if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
-    if (p === '/cms/items') return route.fulfill({ json: { items: rows, nextCursor: null, counts: { ashiq: 1, poem: 1, hava: 1, publication: 9 } } });
+    if (p === '/cms/items') return route.fulfill({ json: { items: rows, total: rows.length, page: 1, pageSize: 50, counts: { ashiq: 1, poem: 1, hava: 1, publication: 9 } } });
     if (p === '/cms/views' && method === 'POST') {
       const v = { id: `v${String(views.length + 1)}`, ...(route.request().postDataJSON() as { name: string; query: string }) };
       views.push(v);
@@ -94,7 +94,7 @@ test('a stage for several; what stayed is listed with the reason and stays chose
 test('assign and tag, then «Geri al» brings back each item its own state', async ({ page }) => {
   const sent = await stub(page);
   await page.goto('/cms/material');
-  await page.getByRole('checkbox', { name: 'Siyahıdakıların hamısını seç (12)' }).check();
+  await page.getByRole('checkbox', { name: 'Bu səhifədəkiləri seç (12)' }).check();
   await page.getByRole('toolbar').getByRole('button', { name: 'Məsul' }).click();
   await page.getByRole('menuitem', { name: 'Nigar M.' }).click();
   await expect(page.locator('.cms-toast p')).toHaveText('12 material — məsul: Nigar M.');
@@ -113,6 +113,34 @@ test('assign and tag, then «Geri al» brings back each item its own state', asy
     { action: 'tags', set: ['yoxla'], refs: [{ kind: 'ashiq', id: 'numune-1' }] },
     { action: 'tags', set: [], refs: [{ kind: 'hava', id: 'numune-3' }] },
   ]);
+});
+
+test('everything under the filter: the server takes the set, «Geri al» gives it back', async ({ page }) => {
+  await stub(page);
+  const sent: Record<string, unknown>[] = [];
+  const many = Array.from({ length: 230 }, (_, i) => ({ kind: 'publication', id: `x-${String(i)}` }));
+  await page.route('**/api/v1/cms/items?*', (r) => r.fulfill({ json: { items: rows, total: 230, page: 1, pageSize: 50, counts: { publication: 230 } } }));
+  await page.route('**/api/v1/cms/bulk', (r) => {
+    const body = r.request().postDataJSON() as Record<string, unknown> & { refs?: typeof many };
+    sent.push(body);
+    const now = body.refs ?? many.slice(0, 200);
+    return r.fulfill({ json: { done: now.map((x) => ({ ...x, workflow: 'draft', assigneeId: null, tags: [] })), failed: [], undo: true, ...(body.filter === undefined ? {} : { rest: many.slice(200) }) } });
+  });
+  await page.goto('/cms/material?workflow=draft');
+  await page.getByRole('checkbox', { name: 'Bu səhifədəkiləri seç (12)' }).check();
+  const bar = page.getByRole('toolbar');
+  await expect(bar).toContainText('12 seçilib');
+  await bar.getByRole('button', { name: 'Hamısını seç (230)' }).click();
+  await expect(bar).toContainText('Süzgəcə uyğun hamısı seçilib: 230');
+  await axe(page);
+  await shot(page, 'c10-hamisi-1280');
+  await bar.getByRole('button', { name: 'Zibil qutusuna at' }).click();
+  await expect(page.locator('.cms-toast p')).toHaveText('230 material zibil qutusuna atıldı');
+  expect(sent[0]).toEqual({ action: 'trash', filter: 'workflow=draft' });
+  expect(sent[1]).toEqual({ action: 'trash', refs: many.slice(200) });
+  await page.getByRole('button', { name: 'Geri al' }).click();
+  await expect(page.locator('.cms-toast p')).toHaveText('Dəyişiklik geri alındı');
+  expect(sent.slice(2).map((b) => [b.action, (b.refs as unknown[]).length])).toEqual([['restore', 200], ['restore', 30]]);
 });
 
 test('to the trash and back', async ({ page }) => {

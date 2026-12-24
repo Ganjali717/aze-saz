@@ -266,7 +266,14 @@ func (r *Repo) Audit(_ context.Context, e cms.AuditEntry) error {
 	return nil
 }
 
-func (r *Repo) ListAudit(context.Context, cms.AuditFilter, int) ([]cms.AuditEntry, error) {
+// CountAudit implements cms.Accounts.
+func (r *Repo) CountAudit(context.Context, cms.AuditFilter) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.AuditLog), nil
+}
+
+func (r *Repo) ListAudit(context.Context, cms.AuditFilter, cms.Paging) ([]cms.AuditEntry, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return append([]cms.AuditEntry(nil), r.AuditLog...), nil
@@ -530,7 +537,13 @@ func (r *Repo) AddSubmission(_ context.Context, s cms.Submission) (string, error
 	return s.ID, nil
 }
 
-func (r *Repo) Submissions(_ context.Context, form, status string) ([]cms.Submission, error) {
+// CountSubmissions implements cms.Inbox.
+func (r *Repo) CountSubmissions(ctx context.Context, form, status string) (int, error) {
+	s, err := r.Submissions(ctx, form, status, cms.Paging{})
+	return len(s), err
+}
+
+func (r *Repo) Submissions(_ context.Context, form, status string, _ cms.Paging) ([]cms.Submission, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	var out []cms.Submission

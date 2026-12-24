@@ -1,13 +1,13 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useRef, useState, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { useMeta } from '../../api/meta';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type EditorsInfo, type ItemSummary, type Principal } from './api';
 import { QueryError } from './QueryError';
 import { ago, num, personName } from './hello';
-import { filterQuery, isFiltered, readFilter, type ListKey } from './listParams';
+import { filterQuery, isFiltered, LIST_KEYS, type ListKey } from './listParams';
 import { Choices, Menu, type Choice } from './Menu';
 import { FLOW, KINDS, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
@@ -16,18 +16,16 @@ import { ImportDialog } from './ImportDialog';
 import { BulkBar } from './BulkBar';
 import { ViewsMenu } from './ViewsMenu';
 import type { Failure } from './useBulk';
-import { useWindowRows } from './useWindowRows';
+import { Pagination, SkeletonRows } from './Pagination';
+import { useListUrl, useSearchBox, type PageOf } from './paging';
 
-interface Page {
-  items: ItemSummary[];
-  nextCursor: string | null;
+interface Page extends PageOf<ItemSummary> {
   counts?: Partial<Record<Kind, number>>;
 }
 
 // The tabs of mockup A03; the other types are behind «+N».
 const TABS: readonly Kind[] = ['ashiq', 'hava', 'poem', 'publication', 'media', 'place', 'news'];
 const MORE = KINDS.filter((k) => !TABS.includes(k));
-const ROW = 63;
 const SOURCES = ['any', 'none', 'confirmed', 'checking', 'oral', 'disputed'] as const;
 
 // «Materiallar» (mockup A03): type tabs with counts, search, filters and the
@@ -35,61 +33,38 @@ const SOURCES = ['any', 'none', 'confirmed', 'checking', 'oral', 'disputed'] as 
 export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode }) {
   const { t } = useI18n();
   const lbl = useLabel();
-  const [params, setParams] = useSearchParams();
-  const f = readFilter(params);
+  const url = useListUrl('material', LIST_KEYS);
+  const f = url.values;
   const [importing, setImporting] = useState(false);
   const [more, setMore] = useState(false);
-  // Typed text goes to the address after a pause. When the address changes
-  // by itself (Back, a reset), the box follows it.
-  const [box, setBox] = useState({ text: f.q, seen: f.q, sent: f.q });
-  if (box.seen !== f.q) setBox({ text: f.q === box.sent ? box.text : f.q, seen: f.q, sent: f.q });
-  const typing = useRef(0);
-  useEffect(() => () => { window.clearTimeout(typing.current); }, []);
-  // The address as of now, not of the last render: the text typed a moment
-  // ago must not undo a filter chosen since.
-  const address = useRef(params);
-  useEffect(() => { address.current = params; }, [params]);
-  const set = (k: ListKey, v: string) => {
-    const next = new URLSearchParams(address.current);
-    if (v) next.set(k, v);
-    else next.delete(k);
-    address.current = next;
-    setParams(next, { replace: true });
-  };
-  const open = (query: string) => {
-    window.clearTimeout(typing.current);
-    address.current = new URLSearchParams(query);
-    setParams(address.current);
+  const set = (k: ListKey, v: string) => { url.set({ [k]: v }); };
+  const box = useSearchBox(f.q, (q) => { set('q', q); });
+  const open = (q: string) => {
+    box.drop();
+    url.open(q);
   };
 
-  const query = filterQuery(f);
-  // Chosen rows, by «kind/id». Another filter starts anew.
-  const [chosen, setChosen] = useState<{ query: string; keys: ReadonlySet<string> }>({ query, keys: new Set() });
+  const query = url.filter;
+  // Chosen rows, by «kind/id». Another filter or page starts anew.
+  const [chosen, setChosen] = useState<{ query: string; keys: ReadonlySet<string>; all?: boolean }>({ query: url.query, keys: new Set() });
   const [failed, setFailed] = useState<Failure[]>([]);
-  if (chosen.query !== query) setChosen({ query, keys: new Set() });
-  const choose = (keys: Iterable<string>) => { setChosen({ query, keys: new Set(keys) }); };
-  const list = useInfiniteQuery({
-    queryKey: cmsKeys.items({ query }),
-    initialPageParam: '',
-    queryFn: ({ pageParam }) => cms<Page>('GET', `/cms/items?limit=100${query && `&${query}`}${pageParam && `&cursor=${pageParam}`}`),
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  if (chosen.query !== url.query) setChosen({ query: url.query, keys: new Set() });
+  const choose = (keys: Iterable<string>) => { setChosen({ query: url.query, keys: new Set(keys) }); };
+  const list = useQuery({
+    queryKey: cmsKeys.items({ query: url.query }),
+    queryFn: () => cms<Page>('GET', `/cms/items?${url.query}`),
     placeholderData: keepPreviousData,
   });
   const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000 });
-  const items = list.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = list.data?.items ?? [];
   const picked = items.filter((x) => chosen.keys.has(keyOf(x)));
   const allPicked = items.length > 0 && picked.length === items.length;
-  const counts = list.data?.pages[0]?.counts ?? {};
+  const counts = list.data?.counts ?? {};
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const shown = f.kind ? (counts[f.kind as Kind] ?? 0) : total;
 
-  const body = useRef<HTMLTableSectionElement>(null);
-  const rows = useWindowRows(body, items.length, ROW);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage, isError } = list;
-  const nearEnd = rows.to >= items.length - 20;
-  useEffect(() => {
-    if (nearEnd && hasNextPage && !isFetchingNextPage && !isError) void fetchNextPage();
-  }, [nearEnd, hasNextPage, isFetchingNextPage, isError, fetchNextPage]);
+  const top = useRef<HTMLDivElement>(null);
+  const settled = list.isSuccess && !list.isPlaceholderData;
 
   const name = (id: string, email: string) => (id === user.id ? t('cms.list.you') : personName(email));
   const tab = (kind: string, label: string, n: number) => (
@@ -155,15 +130,7 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
           maxLength={200}
           aria-label={t('cms.filter.search')}
           placeholder={t('cms.list.find')}
-          onChange={(e) => {
-            const text = e.target.value;
-            setBox((b) => ({ ...b, text }));
-            window.clearTimeout(typing.current);
-            typing.current = window.setTimeout(() => {
-              setBox((b) => ({ ...b, sent: text.trim() }));
-              set('q', text.trim());
-            }, 250);
-          }}
+          onChange={(e) => { box.type(e.target.value); }}
         />
         <Filter label={t('cms.filter.workflow')} value={f.workflow} onChoose={(v) => { set('workflow', v); }} options={[...FLOW, 'archived' as const].map((w) => ({ value: w, label: t(`cms.wf.${w}`) }))} />
         <Filter
@@ -191,6 +158,9 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
         <BulkBar
           user={user}
           items={picked}
+          all={chosen.all ? { filter: query, total: shown } : undefined}
+          more={allPicked && shown > items.length ? shown : undefined}
+          onAll={() => { setChosen({ ...chosen, all: true }); }}
           people={people.data}
           onClear={() => { choose([]); }}
           onDone={(left) => {
@@ -215,9 +185,9 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
         </div>
       )}
       <QueryError error={list.error} />
-      {list.isPending && <p role="status">{t('page.loading')}</p>}
-      {items.length > 0 && (
-        <div className="cms-list" tabIndex={0} role="region" aria-label={t('cms.nav.material')}>
+      {list.isPending && <p role="status" className="sr-only">{t('page.loading')}</p>}
+      {(items.length > 0 || list.isPending) && (
+        <div ref={top} className={picked.length > 0 ? 'cms-list picking' : 'cms-list'} tabIndex={0} role="region" aria-label={t('cms.nav.material')} aria-busy={!settled}>
           <table aria-rowcount={shown + 1}>
             <thead>
               <tr>
@@ -238,10 +208,10 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
                 {head(t('cms.col.changed'), '')}
               </tr>
             </thead>
-            <tbody ref={body}>
-              {rows.before > 0 && <tr aria-hidden="true" className="gap" style={{ height: rows.before }} />}
-              {items.slice(rows.from, rows.to).map((it, i) => (
-                <tr key={`${it.kind}/${it.id}`} aria-rowindex={rows.from + i + 2} className={chosen.keys.has(keyOf(it)) ? 'on' : undefined}>
+            <tbody>
+              {list.isPending && <SkeletonRows cols={7} />}
+              {items.map((it, i) => (
+                <tr key={`${it.kind}/${it.id}`} aria-rowindex={((list.data?.page ?? 1) - 1) * (list.data?.pageSize ?? 0) + i + 2} className={chosen.keys.has(keyOf(it)) ? 'on' : undefined}>
                   <td className="check">
                     <input
                       type="checkbox"
@@ -274,14 +244,13 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
                   </td>
                 </tr>
               ))}
-              {rows.after > 0 && <tr aria-hidden="true" className="gap" style={{ height: rows.after }} />}
             </tbody>
           </table>
         </div>
       )}
-      {list.isSuccess && items.length === 0 && <Nothing filtered={isFiltered(f)} />}
+      <Pagination page={url.page} size={url.size} total={list.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={settled} />
+      {settled && list.data.total === 0 && <Nothing filtered={isFiltered(f)} />}
       {importing && <ImportDialog user={user} kind={f.kind} onClose={() => { setImporting(false); }} />}
-      {isFetchingNextPage && <p role="status" className="muted">{t('page.loading')}</p>}
     </>
   );
 }

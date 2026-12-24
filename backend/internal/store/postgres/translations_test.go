@@ -81,7 +81,7 @@ func TestTranslations(t *testing.T) {
 	if err != nil || len(list) != 1 || !list[0].Stale {
 		t.Errorf("%v %+v", err, list)
 	}
-	page, err := svc.ListTranslations(ctx, ed, domain.KindNews, "none", 0)
+	page, err := svc.ListTranslations(ctx, ed, domain.KindNews, "none", cms.Paging{Page: 1, Size: 50})
 	if err != nil || page.Counts.EN != 1 || page.Counts.RU != 0 || page.Counts.Total == 0 {
 		t.Errorf("%v %+v", err, page.Counts)
 	}

@@ -21,6 +21,30 @@ func (q *Queries) AddFolder(ctx context.Context, name string) (string, error) {
 	return id, err
 }
 
+const countLibrary = `-- name: CountLibrary :one
+SELECT count(*)::int
+FROM media_assets m
+JOIN items i ON i.kind = 'media' AND i.id = m.id
+LEFT JOIN media_in_folder f ON f.media_id = m.id
+WHERE ($1::text = '' OR m.media_kind = $1)
+  AND ($2::uuid IS NULL OR f.folder_id = $2)
+  AND (cardinality($3::text[]) = 0 OR i.search_norm LIKE ALL ($3::text[]))
+`
+
+type CountLibraryParams struct {
+	Kind     string
+	Folder   *string
+	Patterns []string
+}
+
+// Keep the filter equal to LibraryItems.
+func (q *Queries) CountLibrary(ctx context.Context, arg CountLibraryParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countLibrary, arg.Kind, arg.Folder, arg.Patterns)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteFolder = `-- name: DeleteFolder :execrows
 DELETE FROM media_folders WHERE id = $1
 `

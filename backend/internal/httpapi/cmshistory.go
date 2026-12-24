@@ -53,12 +53,16 @@ func (a *api) cmsRestoreVersion(w http.ResponseWriter, r *http.Request, p cms.Pr
 }
 
 func (a *api) cmsTrash(w http.ResponseWriter, r *http.Request, p cms.Principal) {
-	es, err := a.cms.Trash(r.Context(), p)
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
+	page, err := a.cms.Trash(r.Context(), p, pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": es})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *api) cmsRestoreTrash(w http.ResponseWriter, r *http.Request, p cms.Principal) {

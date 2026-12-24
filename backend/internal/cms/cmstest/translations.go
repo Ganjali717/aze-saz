@@ -26,6 +26,9 @@ func (r *Repo) TranslationList(context.Context, []domain.Kind, string, int, int)
 	return []cms.TranslationRow{}, nil
 }
 
+// CountTranslations implements cms.TranslationStore.
+func (r *Repo) CountTranslations(context.Context, []domain.Kind, string) (int, error) { return 0, nil }
+
 // TranslationCounts implements cms.TranslationStore.
 func (r *Repo) TranslationCounts(context.Context, []domain.Kind) (cms.TranslationCounts, error) {
 	return cms.TranslationCounts{}, nil

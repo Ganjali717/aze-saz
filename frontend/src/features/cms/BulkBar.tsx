@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
 import type { EditorsInfo, ItemSummary, Principal, Workflow } from './api';
 import { errorText } from './errors';
-import { personName } from './hello';
+import { num, personName } from './hello';
 import { Choices, Menu, MenuInput } from './Menu';
 import { FLOW, canPublish } from './model';
 import { useBulk, type BulkAction, type Failure } from './useBulk';
 
 // The actions for the chosen rows. The server checks every item; a role
 // sees only the actions it has at all.
-export function BulkBar({ user, items, people, onDone, onClear }: { user: Principal; items: readonly ItemSummary[]; people?: EditorsInfo; onDone: (failed: Failure[]) => void; onClear: () => void }) {
+export function BulkBar({ user, items, all, more, onAll, people, onDone, onClear }: { user: Principal; items: readonly ItemSummary[]; /** Everything under this filter, not the rows only. */ all?: { filter: string; total: number }; /** The whole page is chosen, and there are this many in all. */ more?: number; onAll: () => void; people?: EditorsInfo; onDone: (failed: Failure[]) => void; onClear: () => void }) {
   const { t } = useI18n();
   const bulk = useBulk();
   const [busy, setBusy] = useState(false);
@@ -19,18 +19,23 @@ export function BulkBar({ user, items, people, onDone, onClear }: { user: Princi
     setBusy(true);
     setError('');
     try {
-      onDone(await bulk(items, action, text));
+      onDone(await bulk(items, action, text, all?.filter));
     } catch (e) {
       setError(errorText(e, t));
     }
     setBusy(false);
   };
+  // Of what is not on the page the tags are not known: they are only added.
+  const tagged = (x: string) => !all && items.every((it) => it.tags.includes(x));
   const stages: Workflow[] = canPublish(user.role) ? [...FLOW, 'archived'] : ['draft', 'in_edit', 'in_review'];
   const tags = [...new Set([...(people?.tags ?? []), ...items.flatMap((x) => x.tags)])].sort((a, b) => a.localeCompare(b, 'az'));
   const tagText = (key: 'cms.bulk.tagged' | 'cms.bulk.untagged', tag: string) => (n: string) => t(key).replace('{n}', n).replace('{tag}', tag);
   return (
     <div className="cms-bulk" role="toolbar" aria-label={t('cms.bulk.title')} aria-busy={busy}>
-      <b role="status">{t('cms.bulk.chosen').replace('{n}', String(items.length))}</b>
+      <b role="status">{all ? t('cms.bulk.allChosen').replace('{n}', num(all.total)) : t('cms.bulk.chosen').replace('{n}', String(items.length))}</b>
+      {!all && more !== undefined && (
+        <button type="button" className="linkish" onClick={onAll}>{t('cms.bulk.everything').replace('{n}', num(more))}</button>
+      )}
       <Menu label={t('cms.filter.workflow')}>
         <Choices
           options={stages.map((w) => ({ value: w, label: t(`cms.wf.${w}`) }))}
@@ -56,10 +61,10 @@ export function BulkBar({ user, items, people, onDone, onClear }: { user: Princi
       >
         <Choices
           multiple
-          options={tags.map((x) => ({ value: x, label: x, on: items.every((it) => it.tags.includes(x)) }))}
+          options={tags.map((x) => ({ value: x, label: x, on: tagged(x) }))}
           onChoose={(x) => {
-            const all = items.every((it) => it.tags.includes(x));
-            void run(all ? { action: 'tags', remove: [x] } : { action: 'tags', add: [x] }, tagText(all ? 'cms.bulk.untagged' : 'cms.bulk.tagged', x));
+            const off = tagged(x);
+            void run(off ? { action: 'tags', remove: [x] } : { action: 'tags', add: [x] }, tagText(off ? 'cms.bulk.untagged' : 'cms.bulk.tagged', x));
           }}
         />
       </Menu>

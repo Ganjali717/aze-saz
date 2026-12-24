@@ -11,6 +11,16 @@ WHERE (@kind::text = '' OR m.media_kind = @kind)
 ORDER BY i.updated_at DESC, m.id
 LIMIT @lim OFFSET @off;
 
+-- name: CountLibrary :one
+-- Keep the filter equal to LibraryItems.
+SELECT count(*)::int
+FROM media_assets m
+JOIN items i ON i.kind = 'media' AND i.id = m.id
+LEFT JOIN media_in_folder f ON f.media_id = m.id
+WHERE (@kind::text = '' OR m.media_kind = @kind)
+  AND (sqlc.narg(folder)::uuid IS NULL OR f.folder_id = sqlc.narg(folder))
+  AND (cardinality(@patterns::text[]) = 0 OR i.search_norm LIKE ALL (@patterns::text[]));
+
 -- name: LibraryKinds :many
 SELECT media_kind::text AS kind, count(*)::int AS n FROM media_assets GROUP BY media_kind;
 

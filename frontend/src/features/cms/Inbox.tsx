@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -9,6 +9,8 @@ import { ago, when } from './hello';
 import { Choices, Menu } from './Menu';
 import { SUBMISSION_STATUSES } from './model';
 import { useLabel } from './msg';
+import { Pagination } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { thumbURL } from './thumb';
 import { useToast } from './toastContext';
@@ -22,13 +24,15 @@ const FILE_TONE: Record<string, string> = { ready: 'ok', failed: 'bad' };
 export function Inbox({ user }: { user: Principal }) {
   const { t } = useI18n();
   const lbl = useLabel();
-  const [form, setForm] = useState('');
-  const [status, setStatus] = useState('');
+  const url = useListUrl('muraciet', ['form', 'status']);
+  const { form, status } = url.values;
+  const top = useRef<HTMLUListElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const allowed = user.role !== 'media_archivist';
   const q = useQuery({
-    queryKey: cmsKeys.submissions(form, status),
-    queryFn: () => cms<{ items: Submission[] }>('GET', `/cms/submissions?form=${form}&status=${status}`),
+    queryKey: ['cms', 'submissions', url.query],
+    queryFn: () => cms<PageOf<Submission> & { fresh: number }>('GET', `/cms/submissions?${url.query}`),
+    placeholderData: keepPreviousData,
     enabled: allowed,
     // The files are being checked: look again.
     refetchInterval: (x) => (x.state.data?.items.some((s) => s.files.some((f) => ['queued', 'processing', 'scanning'].includes(f.status))) ? 5000 : false),
@@ -36,7 +40,6 @@ export function Inbox({ user }: { user: Principal }) {
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const items = q.data?.items ?? [];
   const open = items.find((s) => s.id === picked) ?? items[0];
-  const fresh = items.filter((s) => s.status === 'yeni').length;
   const filter = (label: string, value: string, all: { value: string; label: string }[], set: (v: string) => void) => (
     <Menu label={value ? `${label}: ${all.find((x) => x.value === value)?.label ?? value}` : label} active={value !== ''}>
       <Choices value={value} options={[{ value: '', label: t('cms.filter.all') }, ...all]} onChoose={(v) => { set(v); setPicked(null); }} />
@@ -46,19 +49,20 @@ export function Inbox({ user }: { user: Principal }) {
     <>
       <div className="cms-site-head">
         <div>
-          <p role="status">{q.data ? t('cms.inbox.fresh').replace('{n}', String(fresh)) : ' '}</p>
+          <p role="status">{q.data ? t('cms.inbox.fresh').replace('{n}', String(q.data.fresh)) : ' '}</p>
           <h1 className="cms-title">{t('cms.inbox.title')}</h1>
         </div>
         <div className="cms-moves">
-          {filter(t('cms.inbox.form'), form, [{ value: 'material', label: t('cms.inbox.material') }, { value: 'contact', label: t('top.contact') }], setForm)}
-          {filter(t('cms.filter.workflow'), status, SUBMISSION_STATUSES.map((s) => ({ value: s, label: lbl(`cms.inbox.${s}`, s) })), setStatus)}
+          {filter(t('cms.inbox.form'), form, [{ value: 'material', label: t('cms.inbox.material') }, { value: 'contact', label: t('top.contact') }], (v) => { url.set({ form: v }); })}
+          {filter(t('cms.filter.workflow'), status, SUBMISSION_STATUSES.map((s) => ({ value: s, label: lbl(`cms.inbox.${s}`, s) })), (v) => { url.set({ status: v }); })}
         </div>
       </div>
       <QueryError error={q.error} />
-      {q.isSuccess && items.length === 0 && <p className="cms-side-card muted">{t('cms.inbox.empty')}</p>}
+      {q.isPending && <div className="cms-side-card cms-wait" aria-hidden="true">{Array.from({ length: 6 }, (_, i) => <span key={i} className="skeleton" />)}</div>}
+      {q.data?.total === 0 && <p className="cms-side-card muted">{t('cms.inbox.empty')}</p>}
       {open && (
         <div className="cms-inbox">
-          <ul aria-label={t('cms.inbox.title')}>
+          <ul ref={top} tabIndex={-1} aria-label={t('cms.inbox.title')} aria-busy={q.isPlaceholderData}>
             {items.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-pressed={s === open} onClick={() => { setPicked(s.id); }}>
@@ -78,6 +82,7 @@ export function Inbox({ user }: { user: Principal }) {
           <Entry key={open.id} s={open} />
         </div>
       )}
+      <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
       <p className="muted">{t('cms.inbox.note')}</p>
     </>
   );

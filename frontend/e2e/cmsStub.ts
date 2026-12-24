@@ -15,7 +15,7 @@ const item = (i: number) => ({
   assignee: null, tags: [], filled: 50, missingRequired: [], missingRecommended: [], detail: {},
 });
 const at = '2026-12-22T08:10:00Z';
-const answers: Record<string, unknown> = {
+export const answers: Record<string, unknown> = {
   session,
   'items/news/news-numune': newsDoc,
   'items/news/news-numune/preview': { ...newsDoc.fields, ...newsDoc.editorial, id: 'news-numune', updatedAt: newsDoc.updatedAt, isDraft: true, prev: null, next: null, other: [] },
@@ -41,7 +41,7 @@ const answers: Record<string, unknown> = {
     ...newsDoc, kind: 'poem', id: 'poem-1', fields: { slug: 'numune-seir', title: 'Nümunə şeir', genre: '', topic: null, isEpic: false, chapters: [], text: { original: 'Birinci misra\nİkinci misra', transcription: null, normalized: null, published: null, variants: [{ sourceId: 'source-1', text: 'Başqa misra' }] } },
     readiness: { filled: 60, missingRequired: ['ashiqId'], missingRecommended: [] },
   },
-  translations: { items: [{ kind: 'news', id: 'news-numune', title: 'Nümunə xəbər', en: 'ready', ru: 'checking' }, { kind: 'poem', id: 'poem-1', title: 'Nümunə şeir', en: '', ru: '' }], counts: { total: 100, en: 62, ru: 41 } },
+  translations: { items: [{ kind: 'news', id: 'news-numune', title: 'Nümunə xəbər', en: 'ready', ru: 'checking' }, { kind: 'poem', id: 'poem-1', title: 'Nümunə şeir', en: '', ru: '' }], total: 2, page: 1, pageSize: 50, counts: { total: 100, en: 62, ru: 41 } },
   'items/news/news-numune/translations': { fields: ['title', 'lead', 'body'], items: [{ lang: 'en', fields: { title: 'Sample news' }, rich: null, status: 'checking', stale: true, actorEmail: 'ramil.h@example.az', updatedAt: '2026-12-23T10:00:00Z' }] },
   titles: { items: [{ kind: 'hava', id: 'hava-1', title: 'Nümunə hava' }, { kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə' }, { kind: 'ashiq', id: 'ashiq-2', title: 'Aşıq İkinci' }, { kind: 'media', id: 'media-1', title: 'Nümunə yazı' }, { kind: 'source', id: 'source-1', title: 'Nümunə kitab' }, { kind: 'source', id: 'src-1', title: 'Nümunə mənbə' }] },
   library: {
@@ -55,6 +55,9 @@ const answers: Record<string, unknown> = {
       { id: 'media-5', title: 'Zod aşırımı.jpg', kind: 'image', durationSec: null, youtube: false, workflow: 'published', rights: 'open', folderId: 'f1', status: 'ready' },
       { id: 'media-6', title: 'Kitab.pdf', kind: 'document', durationSec: null, youtube: false, workflow: 'draft', rights: 'open', folderId: null, status: 'failed', error: 'the uploaded file is gone' },
     ],
+    total: 6,
+    page: 1,
+    pageSize: 50,
   },
   'media/media-1/usage': { items: [{ kind: 'news', id: 'news-numune', title: 'Nümunə xəbər', how: 'image' }, { kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə', how: 'relation' }] },
   'media/media-1/job': { job: { status: 'scanning', originalName: 'elesger-portret.jpg', updatedAt: at }, files: [] },
@@ -62,21 +65,21 @@ const answers: Record<string, unknown> = {
   mentions: { items: [{ id: 'c1', kind: 'news', itemId: 'news-numune', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' }] },
   board: board(),
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
-  items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
+  items: { items: [1, 2, 3, 4].map(item), total: 4, page: 1, pageSize: 50, counts: { ashiq: 2, hava: 2 } },
   'items/media/media-1': { ...newsDoc, kind: 'media', id: 'media-1', fields: { title: 'Nümunə foto' } },
   'items/source/source-1': { ...newsDoc, kind: 'source', id: 'source-1', fields: { title: 'Nümunə kitab' } },
   editors: { editors: [{ id: 'u1', email: 'redaktor@example.az' }, { id: 'u2', email: 'ramil.h@example.az' }], tags: [] },
-  users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }] },
+  users: { items: [{ id: 'u1', email: 'redaktor@example.az', role: 'super_admin', active: true, createdAt: at }, { id: 'u2', email: 'demo-content@goyce.local', role: 'content_editor', active: true, createdAt: at, isDemo: true }], total: 2, page: 1, pageSize: 50 },
   invites: { items: [{ id: 'i1', email: 'leyla.q@example.az', name: 'Leyla Q.', role: 'media_archivist', createdAt: at, expiresAt: '2099-01-01T00:00:00Z' }] },
   links: { url: 'https://goycheashig.az/cms/devet#nümunə-açar' },
   'link/open': { kind: 'invite', email: 'leyla.q@example.az', name: 'Leyla Q.', role: 'media_archivist', secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/goycheashig.az:leyla.q%40example.az?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=goycheashig.az' },
   me: { name: 'Redaktor Elçin', email: 'redaktor@example.az', role: 'super_admin', avatar: false, sessions: [
     { id: 's1', agent: 'Chrome · Windows', createdAt: at, lastSeenAt: at, current: true }, { id: 's2', agent: 'Safari · iPhone', createdAt: at, lastSeenAt: at, current: false }] },
   'items/ashiq/ashiq-1/versions': { items: [{ n: 3, action: 'item_updated', actorEmail: '', savedAt: '2026-12-23T08:10:00Z' }, { n: 2, action: 'item_updated', actorEmail: '', savedAt: at }] },
-  audit: { items: [{ id: 5, at, actor: 'ramil.h@example.az', action: 'item_updated', entityKind: 'ashiq', entityId: 'ashiq-1', diff: { bio: ['On beş yaşından şəyirdlik edib', 'On dörd yaşından şəyirdlik edib'] } }, { id: 4, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 3, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 2, at, actor: 'redaktor@example.az', action: 'login' }, { id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
-  trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: new Date(Date.now() - 86_400_000).toISOString() }] },
-  redirects: { items: [{ id: 1, from: '/ashiq/elesger-aliyev', to: '/ashiq/elesger', note: 'slug: elesger-aliyev → elesger', actorEmail: 'redaktor@example.az', createdAt: at }] },
-  submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Babamın arxivindən. Aşıq Alının ifası olduğu deyilir.', status: 'yeni', createdAt: at, files: [{ mediaId: 'media-3', name: 'ali-1960.mp3', kind: 'audio', status: 'ready', scan: 'clean' }, { mediaId: 'media-1', name: 'toy.jpg', kind: 'image', status: 'scanning', scan: '' }] }, { id: 's2', form: 'contact', name: 'Universitet', email: 'u@example.az', subject: 'Əməkdaşlıq təklifi', materialType: '', message: 'Salam', status: 'cavab', createdAt: at, files: [] }] },
+  audit: { items: [{ id: 5, at, actor: 'ramil.h@example.az', action: 'item_updated', entityKind: 'ashiq', entityId: 'ashiq-1', diff: { bio: ['On beş yaşından şəyirdlik edib', 'On dörd yaşından şəyirdlik edib'] } }, { id: 4, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 3, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 2, at, actor: 'redaktor@example.az', action: 'login' }, { id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], total: 5, page: 1, pageSize: 50 },
+  trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: new Date(Date.now() - 86_400_000).toISOString() }], total: 1, page: 1, pageSize: 50 },
+  redirects: { items: [{ id: 1, from: '/ashiq/elesger-aliyev', to: '/ashiq/elesger', note: 'slug: elesger-aliyev → elesger', actorEmail: 'redaktor@example.az', createdAt: at }], total: 1, page: 1, pageSize: 50 },
+  submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Babamın arxivindən. Aşıq Alının ifası olduğu deyilir.', status: 'yeni', createdAt: at, files: [{ mediaId: 'media-3', name: 'ali-1960.mp3', kind: 'audio', status: 'ready', scan: 'clean' }, { mediaId: 'media-1', name: 'toy.jpg', kind: 'image', status: 'scanning', scan: '' }] }, { id: 's2', form: 'contact', name: 'Universitet', email: 'u@example.az', subject: 'Əməkdaşlıq təklifi', materialType: '', message: 'Salam', status: 'cavab', createdAt: at, files: [] }], total: 2, fresh: 1, page: 1, pageSize: 50 },
   'settings/site': { value: { general: { topline: null, slogan: null }, contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
   'site-theme': {
     colors: { paper: '#faf9f6', parch: '#f1eee8', parch2: '#e6e1d8', line: '#ddd8cd', ink: '#1b1916', ink2: '#3a352f', muted: '#5a544b', pom: '#8f2d2a', pom2: '#a9403a', gold: '#b88a3e', gold2: '#d9b36a', night: '#16211f', teal: '#24403b', teal2: '#2f5650', ok: '#3d6b4f', on: '#ffffff', card: '#ffffff', link: '#8f2d2a' },
@@ -103,7 +106,7 @@ export async function stub(page: Page) {
     const kind = new URL(route.request().url()).searchParams.get('kind');
     if (p === 'items' && (kind === 'media' || kind === 'source')) {
       const title = kind === 'media' ? 'Nümunə foto' : 'Nümunə kitab';
-      await route.fulfill({ json: { items: [{ ...item(2), kind, id: `${kind}-1`, title, workflow: 'published', detail: kind === 'media' ? { mediaKind: 'image' } : {} }], nextCursor: null } });
+      await route.fulfill({ json: { items: [{ ...item(2), kind, id: `${kind}-1`, title, workflow: 'published', detail: kind === 'media' ? { mediaKind: 'image' } : {} }], total: 1, page: 1, pageSize: 50 } });
       return;
     }
     const key = Object.keys(answers).find((k) => p === k) ?? Object.keys(answers).find((k) => p.startsWith(`${k}/`));

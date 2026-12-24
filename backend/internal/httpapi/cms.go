@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"bytes"
-	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"io"
@@ -328,25 +327,13 @@ func (a *api) cmsSession(w http.ResponseWriter, _ *http.Request, p cms.Principal
 	writeJSON(w, http.StatusOK, sessionBody{User: p})
 }
 
-func encodeCMSCursor(c *cms.ListCursor) *string {
-	if c == nil {
-		return nil
+// paging reads page and pageSize; false: the answer is written.
+func (a *api) paging(w http.ResponseWriter, r *http.Request) (cms.Paging, bool) {
+	pg, err := cms.PagingOf(r.URL.Query())
+	if err != nil {
+		a.cmsFail(w, r, err)
 	}
-	raw, _ := json.Marshal(c)
-	s := base64.RawURLEncoding.EncodeToString(raw)
-	return &s
-}
-
-func decodeCMSCursor(s string) (*cms.ListCursor, error) {
-	if s == "" {
-		return nil, nil
-	}
-	raw, err := base64.RawURLEncoding.DecodeString(s)
-	var c cms.ListCursor
-	if err != nil || json.Unmarshal(raw, &c) != nil {
-		return nil, cms.ValidationError{Msg: "invalid cursor"}
-	}
-	return &c, nil
+	return pg, err == nil
 }
 
 func (a *api) cmsSearch(w http.ResponseWriter, r *http.Request, p cms.Principal) {
@@ -361,28 +348,27 @@ func (a *api) cmsSearch(w http.ResponseWriter, r *http.Request, p cms.Principal)
 }
 
 func (a *api) cmsItems(w http.ResponseWriter, r *http.Request, p cms.Principal) {
-	q := r.URL.Query()
-	after, err := decodeCMSCursor(q.Get("cursor"))
-	if err != nil {
-		a.cmsFail(w, r, err)
+	pg, ok := a.paging(w, r)
+	if !ok {
 		return
 	}
-	limit, _ := strconv.Atoi(q.Get("limit"))
-	lp := cms.ListParamsOf(q)
-	lp.After, lp.Limit = after, limit
+	lp := cms.ListParamsOf(r.URL.Query())
+	lp.Limit, lp.Offset = pg.Size, pg.Offset()
 	page, err := a.cms.List(r.Context(), p, lp)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	out := map[string]any{"items": page.Items, "nextCursor": encodeCMSCursor(page.Next)}
 	if page.Items == nil {
-		out["items"] = []cms.ItemSummary{}
+		page.Items = []cms.ItemSummary{}
 	}
-	if page.Counts != nil {
-		out["counts"] = page.Counts
+	total := page.Counts[lp.Kind]
+	if lp.Kind == "" {
+		for _, n := range page.Counts {
+			total += n
+		}
 	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, map[string]any{"items": page.Items, "total": total, "page": pg.Page, "pageSize": pg.Size, "counts": page.Counts})
 }
 
 func (a *api) cmsBulk(w http.ResponseWriter, r *http.Request, p cms.Principal) {
@@ -626,9 +612,12 @@ func (a *api) cmsSetFeatured(w http.ResponseWriter, r *http.Request, p cms.Princ
 }
 
 func (a *api) cmsAudit(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
-	before, _ := strconv.ParseInt(q.Get("before"), 10, 64)
-	f := cms.AuditFilter{Kind: q.Get("kind"), ID: q.Get("id"), BeforeID: before, Actor: q.Get("actor"), Group: q.Get("group")}
+	f := cms.AuditFilter{Kind: q.Get("kind"), ID: q.Get("id"), Actor: q.Get("actor"), Group: q.Get("group")}
 	if v := q.Get("since"); v != "" {
 		t, err := time.Parse(time.RFC3339, v)
 		if err != nil {
@@ -637,24 +626,25 @@ func (a *api) cmsAudit(w http.ResponseWriter, r *http.Request, p cms.Principal) 
 		}
 		f.Since = &t
 	}
-	entries, err := a.cms.AuditLog(r.Context(), p, f)
+	page, err := a.cms.AuditLog(r.Context(), p, f, pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	if entries == nil {
-		entries = []cms.AuditEntry{}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": entries})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *api) cmsUsers(w http.ResponseWriter, r *http.Request, p cms.Principal) {
-	users, err := a.cms.Users(r.Context(), p)
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
+	page, err := a.cms.Users(r.Context(), p, pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": users})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *api) cmsUpdateUser(w http.ResponseWriter, r *http.Request, p cms.Principal) {
@@ -674,16 +664,17 @@ func (a *api) cmsUpdateUser(w http.ResponseWriter, r *http.Request, p cms.Princi
 }
 
 func (a *api) cmsSubmissions(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
 	q := r.URL.Query()
-	subs, err := a.cms.Submissions(r.Context(), p, q.Get("form"), q.Get("status"))
+	page, err := a.cms.Submissions(r.Context(), p, q.Get("form"), q.Get("status"), pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	if subs == nil {
-		subs = []cms.Submission{}
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": subs})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *api) cmsSubmissionDraft(w http.ResponseWriter, r *http.Request, p cms.Principal) {
