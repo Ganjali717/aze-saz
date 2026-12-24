@@ -472,11 +472,6 @@
     grid-template-columns: repeat(3, 1fr);
   }
 }
-@media (max-width: 860px) {
-  .gsearch-note {
-    margin-left: 0;
-  }
-}
 @media (max-width: 560px) {
   .quick {
     grid-template-columns: repeat(2, 1fr);

@@ -5,9 +5,6 @@ export const HomePage = lazy(() => import('../pages/HomePage').then((m) => ({ de
 export const BuilderPage = lazy(() => import('../pages/BuilderPage').then((m) => ({ default: m.BuilderPage })));
 export const VisionPage = lazy(() => import('../pages/VisionPage').then((m) => ({ default: m.VisionPage })));
 export const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
-export const SectionStubPage = lazy(() =>
-  import('../pages/SectionStubPage').then((m) => ({ default: m.SectionStubPage })),
-);
 export const AshiqsPage = lazy(() => import('../pages/AshiqsPage').then((m) => ({ default: m.AshiqsPage })));
 export const AshiqPage = lazy(() => import('../pages/AshiqPage').then((m) => ({ default: m.AshiqPage })));
 export const LineagePage = lazy(() => import('../pages/LineagePage').then((m) => ({ default: m.LineagePage })));
