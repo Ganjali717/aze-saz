@@ -274,7 +274,7 @@ func (s *Service) SetDoc(ctx context.Context, p Principal, key string, raw json.
 		}
 		return s.Doc(ctx, p, key)
 	}
-	var old json.RawMessage = json.RawMessage(`{}`)
+	old := json.RawMessage(`{}`)
 	if st, err := s.settings.Setting(ctx, key); err == nil {
 		old = st.Value
 	} else if err != ErrNotFound {

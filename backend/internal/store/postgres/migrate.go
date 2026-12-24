@@ -26,7 +26,7 @@ func Migrate(ctx context.Context, dsn, direction string) (MigrationResult, error
 		return MigrationResult{}, err
 	}
 	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
-	defer sqlDB.Close()
+	defer func() { _ = sqlDB.Close() }()
 	return migrate(ctx, sqlDB, direction)
 }
 
@@ -70,7 +70,7 @@ func Version(ctx context.Context, dsn string) (current, latest int64, err error)
 		return 0, 0, err
 	}
 	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
-	defer sqlDB.Close()
+	defer func() { _ = sqlDB.Close() }()
 	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
 	if err != nil {
 		return 0, 0, err

@@ -143,7 +143,7 @@ func userCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args [
 			return err
 		}
 		for _, u := range users {
-			fmt.Fprintf(out, "%-36s %-32s %-16s active=%t\n", u.ID, u.Email, u.Role, u.Active)
+			_, _ = fmt.Fprintf(out, "%-36s %-32s %-16s active=%t\n", u.ID, u.Email, u.Role, u.Active)
 		}
 		return nil
 	default:
@@ -170,7 +170,7 @@ func askNewPassword() (string, error) {
 }
 
 func showSecret(email string, secret []byte) {
-	fmt.Fprintf(out, `
+	_, _ = fmt.Fprintf(out, `
 Two-factor setup for %s — shown only once:
 
   Setup key:  %s
