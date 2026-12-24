@@ -44,8 +44,19 @@ const ready = async (page: Page) => {
   await page.waitForTimeout(700);
 };
 
+/** The camera has come and the names are placed: nothing moves any more. */
+async function still(page: Page) {
+  const at = () => map(page).evaluate((el) => [...el.querySelectorAll<HTMLElement>('li[data-id]')].map((e) => { const r = e.getBoundingClientRect(); return `${e.dataset.id ?? ''} ${e.dataset.side ?? ''} ${getComputedStyle(e).visibility} ${r.x.toFixed(1)} ${r.y.toFixed(1)}`; }).join('|'));
+  await expect.poll(async () => {
+    const a = await at();
+    await page.waitForTimeout(300);
+    return a === await at();
+  }, { timeout: 15_000 }).toBe(true);
+}
+
 /** Every name and floating part that is seen now, inside the map and apart. */
 async function apart(page: Page) {
+  await still(page);
   const { frame, boxes, bare } = await map(page).evaluate((el) => {
     const f = el.getBoundingClientRect();
     const box = (e: Element) => { const r = e.getBoundingClientRect(); return { n: e.textContent || '', x: r.x - f.x, y: r.y - f.y, r: r.right - f.x, b: r.bottom - f.y }; };
