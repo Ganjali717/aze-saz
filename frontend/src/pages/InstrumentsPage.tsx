@@ -26,7 +26,7 @@ export function InstrumentsPage() {
         <p className="phead-lead">{t('instruments.lead')}</p>
       </PageHead>
       <div className="saz-top">
-        <SazAnatomy />
+        <SazAnatomy model />
       </div>
       <div className="wrap profile-body prof">
         <section className="prof-main" aria-labelledby="instruments-all">
