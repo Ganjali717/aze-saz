@@ -158,7 +158,7 @@ type PlaceCard struct {
 type PlaceDetail struct {
 	PlaceCard
 	Children []PlaceRef      `json:"children"`
-	Ashiqs   []AshiqRef      `json:"ashiqs"`
+	Ashiqs   []AshiqCard     `json:"ashiqs"`
 	Sources  []domain.Source `json:"sources"`
 }
 

@@ -32,15 +32,53 @@
   }
 }
 
+/* ---------- The site at any width (EM 24.12, docs/design/README.md) ---------- */
+/* Many visitors are elderly: text to read is 18 px (17 on a phone), targets
+   are 44 px with a mouse too. The office keeps its own density. */
+/* stylelint reads tokens only: what a line of 1.5em lacks to 44 px. */
+.site-main,
+.site-header,
+.site-footer { --tap: calc((44px - 1.5em) / 2); }
+.site-main {
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+@media (max-width: 767px) {
+  .site-main { font-size: 1.0625rem; }
+}
+:where(.site-main, .site-header, .site-footer, .overlay) :where(a, button, select, summary, [role='tab'], input:not([type='checkbox'], [type='radio'], [type='hidden'])) {
+  min-width: 44px;
+  min-height: 44px;
+}
+:where(.site-main, .site-footer) :where(a, summary) { align-content: center; }
+/* A link that stands alone in a line of facts, of a list or of a card makes
+   the line 44 px high: links under one another must not share their targets.
+   In a sentence it is as high as its line. */
+:where(.kv dd, .rows li, .linked li, .tree li, .sources li, .part-head, .passports th, .side-card, .prevnext, .tree-node, .goyce-map-card, .search-page h3, .hits li > div > span) > a,
+.site-main .inline-link,
+.crumbs a {
+  display: inline-block;
+  min-width: 44px;
+  min-height: 0;
+  padding-block: var(--tap);
+  line-height: 1.5;
+}
+.kv dd:has(> a) { padding-block: 0; }
+.kv dt:has(+ dd > a),
+.side-card .kv dt:has(+ dd > a) { padding-block: var(--tap); line-height: 1.5; }
+/* Nothing to press above or below it. */
+.part-head > a { margin-block: calc(-1 * var(--tap)); }
+
+@media (min-width: 768px) {
+  .crumbs a { margin-block: calc(-1 * var(--tap)); } /* one line; on a phone the way back may take two */
+}
+
 /* ---------- Safe areas and dynamic viewport units (rule 12) ---------- */
 .site-header .wrap,
 .topbar .wrap,
 .site-footer .wrap {
   padding-left: max(var(--sp-28), env(safe-area-inset-left));
   padding-right: max(var(--sp-28), env(safe-area-inset-right));
-}
-.site-footer {
-  padding-bottom: env(safe-area-inset-bottom);
 }
 .overlay {
   padding-top: max(10vh, env(safe-area-inset-top));
@@ -69,7 +107,9 @@
   /* Footer bottom strip in a column (rule 14). */
   .fbottom {
     flex-direction: column;
-    align-items: flex-start;
+    gap: var(--sp-8);
+    align-items: center;
+    text-align: center;
   }
 }
 

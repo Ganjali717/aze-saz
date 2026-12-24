@@ -5,9 +5,13 @@ import { queries } from '../api/queries';
 import { paths } from '../app/paths';
 import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
-import { PeopleRefs } from '../components/ui/PeopleRefs';
+import { CardGrid } from '../components/ui/CardGrid';
+import { commas } from '../components/ui/commas';
+import { FactsCard } from '../components/ui/Facts';
+import { toneAt } from '../components/ui/tone';
+import { AshiqCard } from '../features/ashiqs/AshiqCard';
 import { PageHead } from '../components/ui/PageHead';
-import { Part, SideCard } from '../components/ui/Part';
+import { Part } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { GoyceMap } from '../features/goyce/GoyceMap';
 import { isPlaced } from '../features/goyce/onMap';
@@ -52,18 +56,20 @@ export function PlacePage() {
           <div className="wrap profile-body prof">
             <div className="prof-main">
               <PagePicture of={p.image} />
+              <Part id="asiqlar" title={t('place.ashiqs')} more={p.ashiqs.length > 0 ? { to: paths.ashiqs({ place: p.slug }), label: t('place.filterList') } : undefined}>
+                {p.ashiqs.length === 0 ? (
+                  <p className="muted">{t('place.noAshiqs')}</p>
+                ) : (
+                  <CardGrid>
+                    {p.ashiqs.map((a, n) => <AshiqCard key={a.id} ashiq={a} tone={toneAt(n)} />)}
+                  </CardGrid>
+                )}
+              </Part>
               {isPlaced(p) && (
                 <Part id="xerite" title={t('map.name')}>
                   <GoyceMap focus={p.slug} />
                 </Part>
               )}
-              <Part id="asiqlar" title={t('place.ashiqs')} more={p.ashiqs.length > 0 ? { to: paths.ashiqs({ place: p.slug }), label: t('place.filterList') } : undefined}>
-                {p.ashiqs.length === 0 ? (
-                  <p className="muted">{t('place.noAshiqs')}</p>
-                ) : (
-                  <PeopleRefs items={p.ashiqs} />
-                )}
-              </Part>
               {p.children.length > 0 && (
                 <Part id="yerler" title={t('place.children')}>
                   <ul className="rows">
@@ -83,33 +89,15 @@ export function PlacePage() {
               )}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
-              <SideCard title={option('placeLevels', p.level)}>
-              <dl className="kv">
-                <dt>{t('place.names')}</dt>
-                <dd>
-                  {p.historicalName ?? t('profile.yearsUnknown')} / {p.modernName ?? t('profile.yearsUnknown')}
-                </dd>
-                {p.altNames.length > 0 && (
-                  <>
-                    <dt>{t('place.altNames')}</dt>
-                    <dd>{p.altNames.join(', ')}</dd>
-                  </>
-                )}
-                <dt>{t('place.coords')}</dt>
-                <dd>{p.lat !== null && p.lon !== null ? coords(p.lat, p.lon) : t('profile.yearsUnknown')}</dd>
-                <dt>{t('place.partOf')}</dt>
-                <dd>
-                  {p.chain.length > 1
-                    ? p.chain.slice(1).map((c, i) => (
-                        <span key={c.slug}>
-                          {i > 0 && ', '}
-                          <Link to={paths.place(c.slug)}>{c.name}</Link>
-                        </span>
-                      ))
-                    : '—'}
-                </dd>
-              </dl>
-              </SideCard>
+              <FactsCard
+                title={option('placeLevels', p.level)}
+                facts={[
+                  [t('place.names'), [p.historicalName, p.modernName !== p.historicalName && p.modernName].filter(Boolean).join(' / ')],
+                  [t('place.altNames'), p.altNames.join(', ')],
+                  [t('place.coords'), p.lat !== null && p.lon !== null ? coords(p.lat, p.lon) : null],
+                  [t('place.partOf'), commas(p.chain.slice(1).map((c) => ({ key: c.slug, node: <Link to={paths.place(c.slug)}>{c.name}</Link> })))],
+                ]}
+              />
             </aside>
           </div>
         </article>

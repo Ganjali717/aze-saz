@@ -1,7 +1,7 @@
 /* Formatted long texts (mockup V2Redaktor: text, stanza, footnotes). */
 .rich {
   max-width: 72ch;
-  font-size: 17px;
+  font-size: 1em;
   line-height: 1.75;
   overflow-wrap: anywhere;
 }

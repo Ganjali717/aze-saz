@@ -181,7 +181,7 @@ html.v-focus.v-dark body :focus-visible { outline-color: var(--gold) !important;
 .vis-card > p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .vis-panel fieldset,
 .vis-card fieldset {
@@ -194,7 +194,7 @@ html.v-focus.v-dark body :focus-visible { outline-color: var(--gold) !important;
 .vis-card legend {
   padding: 0;
   margin-bottom: var(--sp-8);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .vis-opts {
@@ -219,7 +219,7 @@ html.v-focus.v-dark body :focus-visible { outline-color: var(--gold) !important;
   padding: var(--sp-4) var(--sp-6);
   border: 1px solid var(--line);
   border-radius: 10px;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   line-height: 1.2;
   text-align: center;
 }
@@ -239,13 +239,13 @@ html.v-focus.v-dark body :focus-visible { outline-color: var(--gold) !important;
   justify-content: space-between;
   padding-bottom: var(--sp-10);
   border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .vis-switch small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.9375rem;
 }
 .vis-switch input {
   position: relative;

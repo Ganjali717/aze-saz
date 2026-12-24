@@ -194,6 +194,7 @@ export function GoyceMap({ found, onChoose, only, focus, listed = false }: Props
     <div className="goyce-map-box">
       <div ref={frame} className="goyce-map" data-state={state} aria-busy={state === 'wait'}>
         <div ref={ground} className="ground" />
+        {state === 'wait' && <p className="goyce-map-wait">{t('page.loading')}</p>}
         <ul aria-label={t('map.label')}>
           {dots.map((p) => {
             const n = names(p);

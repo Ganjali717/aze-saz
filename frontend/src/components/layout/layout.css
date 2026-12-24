@@ -157,7 +157,7 @@
 }
 .brand-s {
   margin-top: var(--sp-5);
-  font-size: 0.5938rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.26em;
   text-transform: uppercase;
@@ -171,8 +171,8 @@
 }
 
 .icon-btn {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   border-radius: 50%;
   display: grid;
@@ -213,7 +213,7 @@
   border-radius: 999px 0 0 999px;
   background: var(--parch) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237a7166' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center;
   appearance: none;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--ink2);
   cursor: pointer;
@@ -225,7 +225,7 @@
   padding: 0 var(--sp-12) 0 var(--sp-16);
   border: 0;
   background: none;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 .hsearch input:focus,
 .hsearch select:focus {
@@ -363,7 +363,7 @@
   display: block;
   margin-top: var(--sp-2);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 400;
   line-height: 1.4;
 }
@@ -371,7 +371,7 @@
   display: block;
   padding: var(--sp-8) var(--sp-12);
   border-radius: 8px;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
@@ -452,7 +452,7 @@
     z-index: 48;
     inset: auto 0 0;
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(min-content, 1fr)); /* the longest label takes what it needs */
     height: var(--tabbar);
     padding-bottom: env(safe-area-inset-bottom);
     border-top: 1px solid var(--line);
@@ -467,7 +467,7 @@
     min-width: 0;
     padding: 0;
     color: var(--ink2);
-    font-size: 0.6875rem;
+    font-size: min(0.9375rem, 4.1vw); /* 13 px at 320: five labels always fit side by side */
     white-space: nowrap;
   }
   .tabbar [aria-current] {
@@ -479,7 +479,7 @@
 /* ---------- Footer ---------- */
 .site-footer {
   margin-top: var(--sp-40);
-  padding: var(--sp-60) 0 var(--sp-26);
+  padding: var(--sp-56) 0 calc(var(--sp-32) + env(safe-area-inset-bottom));
   background: var(--night);
   color: var(--on3);
 }
@@ -491,12 +491,12 @@
 .footer-about {
   max-width: 320px;
   margin-top: var(--sp-16);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .site-footer h2 {
   margin: 0 0 var(--sp-14);
   font-family: var(--sans);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.2em;
   text-transform: uppercase;
@@ -504,25 +504,26 @@
 }
 .site-footer nav a {
   display: block;
-  padding: var(--sp-4) 0;
-  font-size: 0.8438rem;
+  padding: var(--sp-9) 0;
+  font-size: 0.9375rem;
 }
 
 .fbottom {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--sp-12) var(--sp-24);
+  gap: var(--sp-8) var(--sp-24);
+  align-items: center;
   margin-top: var(--sp-40);
   padding-top: var(--sp-20);
   border-top: 1px solid var(--on-line);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 /* Small but readable: --on3 on --night
    (WCAG AA needs 4.5:1). The whole credit line is italic, the name gold. */
 .credit {
   color: var(--on3);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-style: italic;
 }
 .credit-name {
@@ -601,6 +602,7 @@
   .fgrid {
     grid-template-columns: 1fr;
   }
+  .site-footer { padding: var(--sp-40) 0 calc(var(--sp-24) + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .mega {
@@ -666,7 +668,7 @@
   border-radius: 6px;
   background: var(--parch);
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   cursor: pointer;
 }
@@ -678,7 +680,7 @@
 .sres .grp {
   margin: 0;
   padding: var(--sp-12) var(--sp-10) var(--sp-6);
-  font-size: 0.6562rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -768,7 +770,7 @@
   background: var(--gold-tint);
   color: var(--gold-ink);
   border-bottom: 1px solid var(--gold2);
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 .site-banner.warning {
   background: var(--pom-tint);

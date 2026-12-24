@@ -800,7 +800,7 @@ func (c *Catalog) Place(ctx context.Context, slug string) (PlaceDetail, error) {
 	if err != nil {
 		return PlaceDetail{}, err
 	}
-	d := PlaceDetail{PlaceCard: PlaceCard{Place: p, Chain: chain(places, &p.ID)}, Children: []PlaceRef{}, Ashiqs: []AshiqRef{}}
+	d := PlaceDetail{PlaceCard: PlaceCard{Place: p, Chain: chain(places, &p.ID)}, Children: []PlaceRef{}}
 	children, err := all(ctx, c.s.Places(), map[string]string{store.FieldParent: p.Slug})
 	if err != nil {
 		return PlaceDetail{}, err
@@ -812,9 +812,10 @@ func (c *Catalog) Place(ctx context.Context, slug string) (PlaceDetail, error) {
 	if err != nil {
 		return PlaceDetail{}, err
 	}
-	for _, a := range ashiqs {
-		d.Ashiqs = append(d.Ashiqs, ashiqRef(a))
+	if err := withPictures(ctx, c, ashiqs); err != nil {
+		return PlaceDetail{}, err
 	}
+	d.Ashiqs = cards(ashiqs, places)
 	d.Sources, err = c.sources(ctx, p.SourceIDs)
 	return d, err
 }

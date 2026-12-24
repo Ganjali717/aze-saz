@@ -76,7 +76,7 @@
   display: block;
   font-size: 1.0625rem;
 }
-.doors small { font-size: 0.8125rem; }
+.doors small { font-size: 0.9375rem; }
 
 .disc {
   position: relative;
@@ -132,7 +132,7 @@
 .disc-in p { margin: 0; }
 .disc-eyebrow {
   color: var(--gold2);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
 }
 .disc-who {
   color: var(--on2);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .disc-in a {
   display: grid;
@@ -214,7 +214,7 @@
 .gsearch-cols div > p {
   margin: 0 0 var(--sp-6);
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -234,7 +234,7 @@
 .gsearch-cols small {
   display: block;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .gsearch-cols .go { color: var(--link); }
 .gsearch-cols mark {
@@ -290,7 +290,7 @@
   display: block;
   font: 600 2rem / 1.1 var(--serif);
 }
-.tunes small { font-size: 0.875rem; }
+.tunes small { font-size: 0.9375rem; }
 
 /* ---------- Master and pupils ---------- */
 .chain {
@@ -337,7 +337,7 @@
   font: 600 1.5rem / 1.1 var(--serif);
 }
 .chain .main b { font-size: 1.75rem; }
-.chain small { font-size: 0.8125rem; }
+.chain small { font-size: 0.9375rem; }
 .chain > i {
   width: 2px;
   height: 28px;
@@ -370,11 +370,11 @@
   background: var(--parch);
 }
 .chain li b { font-size: 1.25rem; }
-.chain li small { color: var(--muted); font-size: 0.75rem; }
+.chain li small { color: var(--muted); font-size: 0.8125rem; }
 .chain > p {
   margin: var(--sp-14) 0 0;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 
 /* ---------- Words and the map ---------- */
@@ -414,7 +414,7 @@
   .doors { gap: var(--sp-8); }
   .doors a { padding: var(--sp-12); gap: var(--sp-14); }
   .doors b { font-size: 0.9375rem; }
-  .doors small { font-size: 0.75rem; }
+  .doors small { font-size: 0.8125rem; } /* three doors in the width of a phone */
   .disc { width: 300px; height: 300px; }
   .disc-in { inset: 58px; gap: var(--sp-5); padding: var(--sp-10); }
   .disc-name { font-size: 1.375rem; }
@@ -489,12 +489,12 @@
 
 .q b {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
 }
 .q small {
   display: block;
   min-height: 1.5em;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   opacity: 0.8;
 }
 
@@ -543,7 +543,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-10);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 700;
 }
 .home .feature.f2 {
@@ -618,7 +618,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--parch2);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-style: normal;
   font-weight: 700;
 }
@@ -650,7 +650,7 @@
   border-radius: 50%;
   background: var(--pom);
   color: var(--on);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--pom) 20%, transparent);
   transform: translate(-50%, -50%);
@@ -690,7 +690,7 @@
   min-height: 1.5em;
   margin: 0;
   color: var(--ink2);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
 }
 .anat:has(.anat-switch) .anat-fig { margin-bottom: var(--sp-100); }
 .part-info {
@@ -716,11 +716,11 @@
 }
 .part-note {
   margin: var(--sp-18) 0 0;
-  font-size: 0.7188rem;
+  font-size: 0.8125rem;
 }
 .btn.sm {
   padding: var(--sp-8) var(--sp-14);
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 @media (max-width: 960px) {
   .anat {

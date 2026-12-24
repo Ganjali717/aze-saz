@@ -1,5 +1,4 @@
 import { RichText } from '../../components/rich/RichText';
-import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import type { HavaDetail, HavaRelation, MediaCard as MediaCardData, Notation, Poem, Publication } from '../../api/types';
 import { paths } from '../../app/paths';
@@ -12,6 +11,8 @@ import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { SourcesList } from '../ashiqs/AshiqParts';
 import { Part } from '../../components/ui/Part';
+import { commas } from '../../components/ui/commas';
+import { FactsCard } from '../../components/ui/Facts';
 import { useSubList } from '../catalog/api';
 import { PublicationRow } from '../library/PublicationRow';
 import { PoemCard } from '../poems/PoemCard';
@@ -25,43 +26,25 @@ const relationTitle: Record<HavaRelation, MessageKey> = {
 };
 
 /** The facts of a hava for the right column. */
-export function HavaFacts({ hava }: { hava: HavaDetail }) {
+export function HavaFacts({ hava, title }: { hava: HavaDetail; title: string }) {
   const { t } = useI18n();
   const { option } = useLabels();
-  // Missing passport fields read «—», not a column of «Məlum deyil» (EM 23.12).
-  const v = (x: string | null | undefined) => x || '—';
   return (
-    <dl className="kv">
-      <dt>{t('profile.altNames')}</dt>
-      <dd>{hava.altNames.length ? hava.altNames.join(', ') : '—'}</dd>
-      <dt>{t('havas.group')}</dt>
-      <dd>{v(hava.group)}</dd>
-      <dt>{t('hava.tuning')}</dt>
-      <dd>{v(hava.tuning)}</dd>
-      <dt>{t('hava.poemForm')}</dt>
-      <dd>{v(hava.poemForm)}</dd>
-      <dt>{t('hava.region')}</dt>
-      <dd>{v(hava.region)}</dd>
-      <dt>{t('hava.mode')}</dt>
-      <dd>{v(hava.mode)}</dd>
-      <dt>{t('hava.meter')}</dt>
-      <dd>{v(hava.meter)}</dd>
-      <dt>{t('hava.origin')}</dt>
-      <dd>{v(hava.origin)}</dd>
-      <dt>{t('havas.materials')}</dt>
-      <dd>{hava.features.map((f) => option('havaFeatures', f)).join(', ') || '—'}</dd>
-      <dt>{t('nav.ashiqs.instruments')}</dt>
-      <dd>
-        {hava.instruments.length === 0
-          ? '—'
-          : hava.instruments.map((ins, i) => (
-              <Fragment key={ins.slug}>
-                {i > 0 && ', '}
-                <Link to={paths.instrument(ins.slug)}>{ins.title}</Link>
-              </Fragment>
-            ))}
-      </dd>
-    </dl>
+    <FactsCard
+      title={title}
+      facts={[
+        [t('profile.altNames'), hava.altNames.join(', ')],
+        [t('havas.group'), hava.group],
+        [t('hava.tuning'), hava.tuning],
+        [t('hava.poemForm'), hava.poemForm],
+        [t('hava.region'), hava.region],
+        [t('hava.mode'), hava.mode],
+        [t('hava.meter'), hava.meter],
+        [t('hava.origin'), hava.origin],
+        [t('havas.materials'), hava.features.map((f) => option('havaFeatures', f)).join(', ')],
+        [t('nav.ashiqs.instruments'), commas(hava.instruments.map((ins) => ({ key: ins.slug, node: <Link to={paths.instrument(ins.slug)}>{ins.title}</Link> })))],
+      ]}
+    />
   );
 }
 

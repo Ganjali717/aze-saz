@@ -332,6 +332,7 @@ export const az = {
   'media.source': 'Mənbə',
   'media.video': 'Video',
 
+  'common.showAll': 'Hamısını göstər',
   'common.retry': 'Yenidən cəhd et',
   'common.breadcrumbs': 'Naviqasiya zənciri',
 
@@ -410,11 +411,11 @@ export const az = {
   'instruments.lead': 'Sazın quruluşu, növləri və ifa ənənəsi.',
   'instruments.eyebrow': 'Alətlər',
   'instruments.title': 'Saz və aşıq alətləri',
+  'instruments.about': '{name} haqqında',
+  'instruments.count': '{n} alət',
   'instruments.all': 'Bütün alətlər',
   'instruments.parts': 'Hissələri',
   'instruments.tradition': 'Ənənə',
-  'instruments.traditionUnknown': 'Ənənə məlum deyil',
-  'instruments.buildUnknown': 'Quruluş məlum deyil',
   'instruments.strings': 'sim',
   'instruments.frets': 'pərdə',
   'instruments.stringsTitle': 'Simlərin sayı',

@@ -7,7 +7,7 @@ import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
-import { SideCard } from '../components/ui/Part';
+import { FactsCard } from '../components/ui/Facts';
 import { PrevNext } from '../components/ui/PrevNext';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
@@ -45,16 +45,14 @@ export function ArchiveItemPage() {
               <PrevNext prev={a.prev} next={a.next} to={paths.archiveItem} label={t('archive.prevNext')} />
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
-              <SideCard title={t('media.facts')}>
-              <dl className="kv">
-                <dt>{t('library.type')}</dt>
-                <dd>{taxonomy('archive_type', a.type)}</dd>
-                <dt>{t('archive.date')}</dt>
-                <dd>{formatDate(a.date, lang) ?? t('profile.yearsUnknown')}</dd>
-                <dt>{t('library.rights')}</dt>
-                <dd>{option('rights', a.rights)}</dd>
-              </dl>
-              </SideCard>
+              <FactsCard
+                title={t('media.facts')}
+                facts={[
+                  [t('library.type'), taxonomy('archive_type', a.type)],
+                  [t('archive.date'), formatDate(a.date, lang)],
+                  [t('library.rights'), option('rights', a.rights)],
+                ]}
+              />
             </aside>
           </div>
         </article>

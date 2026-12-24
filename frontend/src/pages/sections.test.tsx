@@ -251,7 +251,7 @@ describe('PlacePage', () => {
         { slug: 'goyce', name: 'Göyçə', level: 'mahal' },
       ],
       children: [],
-      ashiqs: [{ slug: 'numune-asiq-1', displayName: 'Nümunə aşıq 1', glyph: 'Ə', sourceStatus: 'checking', isSample: true }],
+      ashiqs: Array.from({ length: 11 }, (_, i) => ({ ...editorial, id: `a${String(i + 1)}`, slug: `numune-asiq-${String(i + 1)}`, displayName: `Nümunə aşıq ${String(i + 1)}`, name: 'Nümunə', role: 'ustad', period: 'XIX əsr', genres: [], glyph: 'Ə', places: [{ slug: 'kend-a', name: 'Kənd A', level: 'kend' as const }] })),
       sources: [],
     };
     mockApi({ '/places/kend-a': detail });
@@ -267,6 +267,10 @@ describe('PlacePage', () => {
     expect(screen.getByText('Kənd A / Ayrk')).toBeTruthy();
     expect(screen.getByText('Այրք')).toBeTruthy();
     expect(screen.getByText('40.12639° N, 45.79111° E')).toBeTruthy();
+    // The card of the catalog, nine at first, the others in place.
+    expect(screen.getAllByText('XIX əsr · Kənd A')).toHaveLength(9);
+    fireEvent.click(screen.getByRole('button', { name: 'Hamısını göstər (11)' }));
+    expect(screen.getByRole('link', { name: 'Nümunə aşıq 11' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Siyahıda filtrlə →' }).getAttribute('href')).toBe('/ashiqlar?place=kend-a');
   });
 });

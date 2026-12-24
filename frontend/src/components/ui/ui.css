@@ -17,7 +17,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-6);
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 700;
   color: var(--link);
   transition: gap 0.15s;
@@ -34,7 +34,7 @@
   color: var(--gold2);
 }
 .small {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 
 /* ---------- Badges ---------- */
@@ -46,7 +46,7 @@
   border-radius: 999px;
   background: var(--parch2);
   color: var(--ink2);
-  font-size: 0.6562rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -131,13 +131,13 @@
   gap: var(--sp-20);
 }
 .g2 {
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .g3 {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .g4 {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 /* ---------- Ornament ---------- */
@@ -194,7 +194,7 @@
   border-radius: 6px;
   background: var(--veil);
   color: var(--on);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 .art-teal {
@@ -232,7 +232,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -268,7 +268,7 @@
 }
 .card-text p {
   margin: 0;
-  font-size: 0.8438rem;
+  font-size: 0.9375rem;
   color: var(--muted);
 }
 .card-foot {
@@ -338,7 +338,7 @@
 }
 .ptrack small {
   opacity: 0.75;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
 }
 .pbar {
   height: 4px;
@@ -347,19 +347,19 @@
   background: var(--on-line);
 }
 .ptime {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
 
 @media (max-width: 1240px) {
   .g4 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (max-width: 860px) {
   .g3 {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .sec-head {
     display: block;
@@ -376,7 +376,7 @@
   .g2,
   .g3,
   .g4 {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

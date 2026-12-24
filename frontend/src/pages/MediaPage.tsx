@@ -1,13 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
-import { Fragment } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
+import { commas } from '../components/ui/commas';
+import { FactsCard } from '../components/ui/Facts';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
 import { LinkCard } from '../components/ui/LinkCard';
-import { Part, SideCard } from '../components/ui/Part';
+import { Part } from '../components/ui/Part';
 import { PlayerStub } from '../components/ui/PlayerStub';
 import { AudioPlayer } from '../features/player/AudioPlayer';
 import { VideoPlayer } from '../features/player/VideoPlayer';
@@ -65,62 +66,27 @@ export function MediaPage() {
               )}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
-              <SideCard title={t('media.facts')}>
-              <dl className="kv">
-                <dt>{t('library.type')}</dt>
-                <dd>{taxonomy('media_type', m.type)}</dd>
-                <dt>{t('media.kind')}</dt>
-                <dd>{option('mediaKinds', m.kind)}</dd>
-                <dt>{t('media.recordedAt')}</dt>
-                <dd>{formatDate(m.recordedAt, lang) ?? t('profile.yearsUnknown')}</dd>
-                <dt>{t('media.participants')}</dt>
-                <dd>
-                  {m.ashiqs.length === 0
-                    ? '—'
-                    : m.ashiqs.map((a, i) => (
-                        <Fragment key={a.slug}>
-                          {i > 0 && ', '}
-                          <Link to={paths.ashiq(a.slug)}>{a.displayName}</Link>
-                        </Fragment>
-                      ))}
-                </dd>
-                <dt>{t('nav.havas')}</dt>
-                <dd>
-                  {m.havas.length === 0
-                    ? '—'
-                    : m.havas.map((h, i) => (
-                        <Fragment key={h.slug}>
-                          {i > 0 && ', '}
-                          <Link to={paths.hava(h.slug)}>{h.name}</Link>
-                        </Fragment>
-                      ))}
-                </dd>
-                <dt>{t('library.rights')}</dt>
-                <dd>{option('rights', m.rights)}</dd>
-                {m.license && (
-                  <>
-                    <dt>{t('media.license')}</dt>
-                    <dd>{m.licenseUrl ? <a href={m.licenseUrl} rel="license noopener noreferrer" target="_blank">{m.license}</a> : m.license}</dd>
-                  </>
-                )}
-                {m.author && (
-                  <>
-                    <dt>{t('media.author')}</dt>
-                    <dd>{m.author}</dd>
-                  </>
-                )}
-                {m.sourceUrl && (
-                  <>
-                    <dt>{t('media.source')}</dt>
-                    <dd className="media-credit">
-                      <a href={m.sourceUrl} rel="noopener noreferrer" target="_blank">
+              <FactsCard
+                title={t('media.facts')}
+                facts={[
+                  [t('library.type'), taxonomy('media_type', m.type)],
+                  [t('media.kind'), option('mediaKinds', m.kind)],
+                  [t('media.recordedAt'), formatDate(m.recordedAt, lang)],
+                  [t('media.participants'), commas(m.ashiqs.map((a) => ({ key: a.slug, node: <Link to={paths.ashiq(a.slug)}>{a.displayName}</Link> })))],
+                  [t('nav.havas'), commas(m.havas.map((h) => ({ key: h.slug, node: <Link to={paths.hava(h.slug)}>{h.name}</Link> })))],
+                  [t('library.rights'), option('rights', m.rights)],
+                  [t('media.license'), m.license && (m.licenseUrl ? <a href={m.licenseUrl} rel="license noopener noreferrer" target="_blank">{m.license}</a> : m.license)],
+                  [t('media.author'), m.author],
+                  [
+                    t('media.source'),
+                    m.sourceUrl && (
+                      <a className="media-credit" href={m.sourceUrl} rel="noopener noreferrer" target="_blank">
                         {m.sourceUrl.replace(/^https?:\/\//, '')}
                       </a>
-                    </dd>
-                  </>
-                )}
-              </dl>
-              </SideCard>
+                    ),
+                  ],
+                ]}
+              />
             </aside>
           </div>
         </article>

@@ -32,7 +32,7 @@ export function Layout() {
       <Topbar />
       <Header />
       <SiteBanner />
-      <main id="main" tabIndex={-1} data-source={brand.siteUrl + pathname}>
+      <main id="main" className="site-main" tabIndex={-1} data-source={brand.siteUrl + pathname}>
         {closed ? (
           <section className="wrap maintenance">
             <h1>{t('maintenance.title')}</h1>
