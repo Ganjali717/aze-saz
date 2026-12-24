@@ -66,7 +66,7 @@ export function MobileNav({
             {s.text ?? t(s.label)} →
           </NavTo>
           {s.links.map((l) => (
-            <SubLink key={l.to + String(l.disabled)} link={l} onNavigate={onClose} />
+            <SubLink key={l.to} link={l} onNavigate={onClose} />
           ))}
         </details>
       ))}

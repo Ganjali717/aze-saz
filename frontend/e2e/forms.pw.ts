@@ -6,7 +6,7 @@ import { stub } from './cmsStub';
 test('a visitor sends files with the text', async ({ page }) => {
   // The build of the tests has no Turnstile key, so the button stays off: the
   // form is sent as Enter would. The check itself is tested on the server.
-  const send = () => page.locator('form').filter({ has: page.locator('.form-files') }).evaluate((f: HTMLFormElement) => { f.requestSubmit(); });
+  const send = () => page.getByRole('form', { name: 'Yoxlayın və göndərin' }).evaluate((f: HTMLFormElement) => { f.requestSubmit(); });
   let body = '';
   let status = 413;
   await page.route('**/api/v1/submissions', async (route) => {
@@ -25,12 +25,15 @@ test('a visitor sends files with the text', async ({ page }) => {
   await expect(page.getByText('Ən çox 5 audio')).toBeVisible();
   await files.setInputFiles([{ name: 'ali.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3-sound') }, { name: 'toy.png', mimeType: 'image/png', buffer: Buffer.from('png') }]);
   await axe(page);
+  await page.getByRole('button', { name: /Davam et/ }).click();
+  await expect(page.getByRole('heading', { name: '2. Yoxlayın və göndərin' })).toBeFocused();
+  await axe(page);
   await send();
   await expect(page.getByText('Fayllar çox böyükdür')).toBeVisible();
-  await expect(page.locator('.form-files')).toContainText('ali.mp3'); // not lost
+  await expect(page.locator('.pform-file').first()).toContainText('ali.mp3'); // not lost
   status = 202;
   await send();
-  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '3. Təşəkkür edirik!' })).toBeFocused();
   expect(body.indexOf('name="data"')).toBeLessThan(body.indexOf('name="file"'));
   expect(body).toContain('ID3-sound');
 });

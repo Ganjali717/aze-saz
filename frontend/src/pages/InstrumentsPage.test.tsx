@@ -64,6 +64,6 @@ describe('InstrumentPage', () => {
   it('shows 404 for an unknown instrument', async () => {
     mockApi({});
     renderWithApp(ui, { route: '/ashiq-aletleri/yoxdur' });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });

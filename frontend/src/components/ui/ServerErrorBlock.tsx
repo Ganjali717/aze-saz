@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useHead } from '../../lib/head';
+import '../../features/catalog/catalog.css';
 
 // The 500 page: something broke on our side; reload or go home.
 export function ServerErrorBlock() {
@@ -9,8 +10,10 @@ export function ServerErrorBlock() {
   useHead({ title: t('serverError.title'), noindex: true });
   return (
     <div className="wrap not-found" role="alert">
-      <h1>{t('serverError.title')}</h1>
-      <p className="muted">{t('serverError.text')}</p>
+      <h1>
+        <span>{t('serverError.title')}</span> {t('serverError.heading')}
+      </h1>
+      <p>{t('serverError.text')}</p>
       <div className="actions-row">
         <button
           type="button"

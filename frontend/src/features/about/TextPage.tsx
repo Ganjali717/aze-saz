@@ -97,8 +97,9 @@ function Facts({ page }: { page: Page }) {
 
 // Body of an editorial text page (Göyçə, Haqqında). The heading comes from
 // the page's own record; sourced facts and named lists follow the text.
-// Empty text says it is being prepared.
-export function TextPage({ slug, lead, title }: { slug: string; lead?: string; title?: string }) {
+// Empty text says it is being prepared. `noLead`: the head of the page has
+// a lead of its own; `quietTitle`: the head already says this title.
+export function TextPage({ slug, title, noLead, quietTitle }: { slug: string; title?: string; noLead?: boolean; quietTitle?: boolean }) {
   const { t } = useI18n();
   const q = useQuery(queries.page(slug));
   if (q.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
@@ -114,16 +115,16 @@ export function TextPage({ slug, lead, title }: { slug: string; lead?: string; t
       <ErrorBlock onRetry={() => void q.refetch()} />
     );
   const p = q.data;
+  const lead = noLead ? null : p.lead;
   const hasData = p.facts.length > 0 || p.lists.length > 0;
   return (
     <div className="text-page">
-      <h2>
+      <h2 className={quietTitle ? 'sr-only' : undefined}>
         {p.title} <Marks of={p} />
       </h2>
       <PagePicture of={p.image} />
-      {/* The section's own lead (prototype v2) wins over the page's lead. */}
-      {(lead ?? p.lead) && <p className="lead-text">{lead ?? p.lead}</p>}
-      {p.body ? <RichText of={p} field="body" plain={p.body} /> : !(lead ?? p.lead) && !hasData && <Pending>{t('page.textPending')}</Pending>}
+      {lead && <p className="lead-text">{lead}</p>}
+      {p.body ? <RichText of={p} field="body" plain={p.body} /> : !lead && !hasData && <Pending>{t('page.textPending')}</Pending>}
       {hasData && <Facts page={p} />}
     </div>
   );

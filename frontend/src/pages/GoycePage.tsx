@@ -1,8 +1,11 @@
-import { Link, useParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { useParams } from 'react-router-dom';
+import { queries } from '../api/queries';
 import type { ArchiveItem } from '../api/types';
 import { goyceSections, paths, type GoyceSection } from '../app/paths';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
+import { SubNav } from '../components/ui/SubNav';
 import { toneAt } from '../components/ui/tone';
 import { goycePageSlug } from '../features/about/pages';
 import { TextPage } from '../features/about/TextPage';
@@ -12,6 +15,8 @@ import { ListBody } from '../features/catalog/ListBody';
 import { Districts } from '../features/goyce/Districts';
 import { Gallery } from '../features/goyce/Gallery';
 import { GoyceHavas } from '../features/goyce/GoyceHavas';
+import { VillageMap } from '../features/goyce/VillageMap';
+import type { MessageKey } from '../i18n/az';
 import { useI18n } from '../i18n/context';
 import '../features/catalog/catalog.css';
 
@@ -22,10 +27,8 @@ function Photos() {
   const list = useCatalog<ArchiveItem>('/archive', PHOTO_FILTER);
   return (
     <>
-      <h2>{t('nav.goyce.fotolar')}</h2>
-      <p className="muted">{t('goyce.photosLead')}</p>
       <Gallery />
-      <h3 className="h-gap">{t('goyce.archivePhotos')}</h3>
+      <h2 className="h-gap">{t('goyce.archivePhotos')}</h2>
       <ListBody
         loading={list.isPending}
         error={list.isError}
@@ -46,69 +49,50 @@ function Photos() {
   );
 }
 
-// TZ v2 §3.B.5: the interactive map stays in the structure but is closed.
-function MapSoon() {
-  const { t } = useI18n();
+function SectionBody({ section }: { section: GoyceSection }) {
+  const slug = goycePageSlug[section];
+  if (section === 'rayonlar') return <Districts />;
+  if (section === 'fotolar') return <Photos />;
   return (
-    <div className="empty map-soon" role="status">
-      <p className="eyebrow">{t('nav.soon')}</p>
-      <h2>{t('nav.goyce.xerite')}</h2>
-      <p>{t('goyce.mapSoon')}</p>
-    </div>
+    <>
+      {(section === 'umumi' || section === 'xerite') && <VillageMap />}
+      {slug && <TextPage slug={slug} noLead />}
+      {section === 'muhit' && <GoyceHavas />}
+    </>
   );
 }
 
-function SectionBody({ section }: { section: GoyceSection }) {
-  const { t } = useI18n();
-  const slug = goycePageSlug[section];
-  if (section === 'muhit' && slug)
-    return (
-      <>
-        <TextPage slug={slug} lead={t('goyce.muhitLead')} />
-        <GoyceHavas />
-      </>
-    );
-  if (section === 'meclisler' && slug) return <TextPage slug={slug} lead={t('goyce.meclisLead')} />;
-  if (slug) return <TextPage slug={slug} />;
-  if (section === 'rayonlar')
-    return (
-      <>
-        <h2>{t('nav.goyce.rayonlar')}</h2>
-        <p className="muted">{t('goyce.districtsLead')}</p>
-        <Districts />
-      </>
-    );
-  if (section === 'fotolar') return <Photos />;
-  return <MapSoon />;
-}
+const leads: Partial<Record<GoyceSection, MessageKey>> = {
+  rayonlar: 'goyce.districtsLead',
+  muhit: 'goyce.muhitLead',
+  meclisler: 'goyce.meclisLead',
+  fotolar: 'goyce.photosLead',
+};
 
-// «Göyçə» section with sub-sections in TZ v2 §3.B order.
+/** «Göyçə» (mockup S13): the map with the villages first, the other parts of
+ * the section as pills in the head. */
 export function GoycePage() {
   const { t } = useI18n();
   const { section } = useParams();
   const current = (section ?? 'umumi') as GoyceSection;
+  const places = useQuery(queries.places());
   if (!goyceSections.includes(current)) return <NotFoundBlock />;
+  const n = (places.data?.items ?? []).filter((p) => p.level !== 'mahal').length;
+  const key = leads[current];
+  const lead = key ? t(key) : n > 0 ? t('goyce.mapLead').replace('{n}', String(n)) : t('goyce.lead');
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('goyce.title'), to: paths.goyce() }, { label: t(`nav.goyce.${current}`) }]} eyebrow={t('goyce.eyebrow')} title={t('goyce.title')} head={{ description: t('goyce.lead') }}>
-        <p className="phead-lead">{t('goyce.lead')}</p>
+      <PageHead
+        crumbs={[{ label: t('nav.goyce'), to: paths.goyce() }, ...(section ? [{ label: t(`nav.goyce.${current}`) }] : [])]}
+        eyebrow={t('goyce.eyebrow')}
+        title={key ? t(`nav.goyce.${current}`) : t('goyce.title')}
+        head={{ description: key ? lead : t('goyce.lead') }}
+      >
+        <p className="phead-lead">{lead}</p>
+        <SubNav label={t('nav.goyce')} items={goyceSections.map((s) => ({ to: paths.goyceSection(s), label: t(`nav.goyce.${s}`), current: s === current }))} />
       </PageHead>
-      <div className="wrap layout section-pad">
-        <nav className="side subnav" aria-label={t('nav.goyce')}>
-          <ul>
-            {goyceSections.map((s) => (
-              <li key={s}>
-                <Link className={s === current ? 'facet-opt on' : 'facet-opt'} to={paths.goyceSection(s)} aria-current={s === current ? 'page' : undefined}>
-                  <span>{t(`nav.goyce.${s}`)}</span>
-                  {s === 'xerite' && <span className="soon">{t('nav.soon')}</span>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <div className="results">
-          <SectionBody section={current} />
-        </div>
+      <div className="wrap section-pad text-section">
+        <SectionBody section={current} />
       </div>
     </div>
   );

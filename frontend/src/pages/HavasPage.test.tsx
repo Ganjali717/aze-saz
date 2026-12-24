@@ -93,7 +93,7 @@ describe('HavaPage', () => {
   it('shows 404 and API errors', async () => {
     mockApi({});
     const { unmount } = renderWithApp(ui, { route: '/hava/yoxdur' });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404 Bu səhifə tapılmadı');
     unmount();
     mockApi({ '/havas/goyce-gulu': { status: 500 } });
     renderWithApp(ui, { route: '/hava/goyce-gulu' });

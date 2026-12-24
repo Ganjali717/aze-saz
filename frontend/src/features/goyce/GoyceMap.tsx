@@ -13,7 +13,7 @@ const LABELS = 8;
 
 /** «Göyçə xəritəsi» (mockups V2Home, S13Goyce): the villages where they are,
  * the lake as a sketch. Everything on it is also in the list of districts. */
-export function GoyceMap({ found }: { found?: string }) {
+export function GoyceMap({ found, onChoose }: { found?: string; onChoose?: (slug: string) => void }) {
   const { t } = useI18n();
   const places = useQuery(queries.places());
   const counts = useQuery(queries.ashiqsPerPlace());
@@ -37,7 +37,7 @@ export function GoyceMap({ found }: { found?: string }) {
       <ul aria-label={t('map.label')}>
         {dots.map((d, i) => (
           <li key={d.p.id} style={{ left: `${String((d.x / W) * 100)}%`, top: `${String((d.y / H) * 100)}%` }}>
-            <button type="button" aria-pressed={d === now} className={i < LABELS && count(d.p) > 0 ? 'named' : undefined} onClick={() => { setChosen(d.p.slug); }}>
+            <button type="button" aria-pressed={d === now} className={i < LABELS && count(d.p) > 0 ? 'named' : undefined} onClick={() => { setChosen(d.p.slug); onChoose?.(d.p.slug); }}>
               <span>{d.p.name}</span>
             </button>
           </li>

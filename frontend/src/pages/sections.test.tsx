@@ -1,6 +1,7 @@
 // M2.5 section pages: every list renders a fixture, an empty state and an
 // API error; every detail renders, and answers 404 for an unknown slug.
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ReactElement } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -87,7 +88,7 @@ describe.each(details)('%s', (_name, route, element, api, data, expected) => {
   it('shows 404 for an unknown slug', async () => {
     mockApi({});
     renderWithApp(ui, { route: url });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });
 
@@ -186,10 +187,30 @@ describe('GoycePage', () => {
     expect(within(caption).getByRole('link', { name: 'mənbə' }).getAttribute('href')).toBe('https://az.wikipedia.org/wiki/Fayl:x.jpg');
   });
 
-  it('keeps the map closed («Tezliklə»)', () => {
+  it('finds a village by any of its names and shows it on the map', async () => {
+    mockApi({
+      '/places': page([
+        place('goyce', 'Göyçə', 'mahal', null),
+        { ...place('kend-a', 'Ağkilsə', 'kend', 'place-goyce'), lat: 40.2, lon: 45.7 },
+        { ...place('kend-b', 'Daşkənd', 'kend', 'place-goyce'), modernName: 'Ayrk', lat: 40.1, lon: 45.6 },
+        place('kend-c', 'Zod', 'kend', 'place-goyce'),
+      ]),
+      '/ashiqs': page([], { facets: { place: [{ value: 'kend-a', count: 3 }] } }),
+    });
     renderWithApp(ui, { route: '/goyce/xerite' });
-    expect(screen.getByText('İnteraktiv xəritə hazırlanır və növbəti mərhələdə açılacaq.')).toBeTruthy();
-    expect(screen.queryByRole('link', { name: /İnteraktiv xəritə/ })).toBeTruthy(); // sub-nav entry stays
+    const list = await screen.findByRole('list', { name: 'Kəndlər' });
+    // Those with ashiqs first; one without a position is in the list only.
+    await waitFor(() => { expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Ağkilsə', 'Daşkənd', 'Zod']); });
+    expect(within(screen.getByRole('list', { name: 'Xəritədəki kəndlər' })).queryByRole('button', { name: 'Zod' })).toBeNull();
+    const search = screen.getByRole('searchbox', { name: 'Kənd adı…' });
+    await userEvent.type(search, 'ayrk');
+    expect(within(list).getAllByRole('link').map((a) => a.textContent)).toEqual(['Daşkənd']);
+    expect(screen.getByRole('button', { name: 'Daşkənd' }).getAttribute('aria-pressed')).toBe('true');
+    // A point on the map is chosen even while something is typed.
+    await userEvent.click(screen.getByRole('button', { name: 'Ağkilsə' }));
+    expect(screen.getByRole('button', { name: 'Ağkilsə' }).getAttribute('aria-pressed')).toBe('true');
+    await userEvent.type(search, 'yoxdur');
+    expect(screen.getByText('Belə kənd tapılmadı.')).toBeTruthy();
   });
 
   it('shows the general text page by default, or says it is pending', async () => {
@@ -201,7 +222,7 @@ describe('GoycePage', () => {
 
   it('answers 404 for an unknown sub-section', () => {
     renderWithApp(ui, { route: '/goyce/yoxdur' });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });
 
@@ -257,8 +278,15 @@ describe('AboutPage', () => {
     expect(await screen.findByText('Redaksiya heyəti.')).toBeTruthy();
     expect(calls).toContain('/pages/elmi-redaksiya');
   });
+  it('shows only the counts the server gives', async () => {
+    mockApi({ '/home': { ashiqs: [], havas: [], havaOfWeek: null, publications: [], media: [], news: [], counts: { ashiqs: 42, havas: 23, poems: 0 } } });
+    renderWithApp(ui, { route: '/haqqinda/missiya' });
+    const numbers = await screen.findByRole('region', { name: 'Rəqəmlərlə' });
+    expect(within(numbers).getAllByRole('listitem').map((x) => x.textContent)).toEqual(['42 aşıq', '23 hava']);
+    expect(screen.getByRole('link', { name: /İstifadə şərtləri/ }).getAttribute('href')).toBe('/haqqinda/huquq');
+  });
   it('answers 404 for an unknown page', () => {
     renderWithApp(ui, { route: '/haqqinda/yoxdur' });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });

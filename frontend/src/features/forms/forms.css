@@ -1,0 +1,183 @@
+/* Public forms (mockups S21, S22). */
+.pform-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 368px;
+  gap: var(--sp-40);
+  align-items: start;
+}
+.pform-card {
+  padding: var(--sp-32);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--card);
+}
+.pform-card--mid {
+  max-width: 826px;
+  margin: 0 auto;
+}
+.pform-card h2 {
+  margin: 0 0 var(--sp-20);
+  outline: none;
+  font-size: 1.75rem;
+  font-variant-numeric: lining-nums;
+}
+.pform-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-20);
+}
+.pform-steps i {
+  height: 6px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.pform-steps .on { background: var(--gold); }
+.pform:not([hidden]) {
+  display: grid;
+  gap: var(--sp-20);
+  justify-items: start;
+}
+.pform > * {
+  width: 100%;
+  min-width: 0;
+}
+.pform > .btn { width: auto; }
+.pform > label,
+.pform-two > label {
+  display: grid;
+  gap: var(--sp-6);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pform :is(input:not([type='checkbox'], [type='radio']), textarea) {
+  width: 100%;
+  min-height: 50px;
+  padding: var(--sp-12) var(--sp-14);
+  border: 1px solid var(--muted);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem / 1.5 var(--sans);
+}
+.pform textarea { resize: vertical; }
+.pform-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-14);
+}
+.pform .pform-check {
+  display: flex;
+  gap: var(--sp-10);
+  align-items: flex-start;
+  font-weight: 400;
+}
+/* The target is 44 px, the box inside it 20 px. */
+.pform-check input {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--sp-12));
+  appearance: none;
+}
+.pform-check input::before {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--muted);
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--on);
+  font: 700 0.875rem / 1.3 var(--sans);
+  text-align: center;
+  content: '';
+}
+.pform-check input:checked::before {
+  border-color: var(--pom);
+  background: var(--pom);
+  content: '✓';
+}
+.pform-check input:focus-visible { outline: none; }
+.pform-check input:focus-visible::before {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* The radio button is the pill itself, its words lie on it. */
+.choice label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--sp-16);
+  font-size: 0.875rem;
+}
+.choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  appearance: none;
+}
+.choice span {
+  position: relative;
+  color: var(--ink);
+  pointer-events: none;
+}
+.choice input:checked {
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--night);
+}
+.choice input:checked + span {
+  color: var(--night);
+  font-weight: 600;
+}
+.choice input:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+.pform-error {
+  margin: 0;
+  color: var(--pom);
+  font-weight: 600;
+}
+.pform-note { margin: 0; }
+.pform-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.pform-file { display: block; }
+.pform-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+}
+.pform-cols .kv > div { display: contents; }
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+@media (max-width: 1100px) {
+  .pform-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 560px) {
+  .pform-card { padding: var(--sp-18); }
+  .pform-two { grid-template-columns: minmax(0, 1fr); }
+}

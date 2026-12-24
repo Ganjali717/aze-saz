@@ -15,12 +15,12 @@ type SitemapURL struct {
 }
 
 // staticPaths are the section pages with their own URL. They mirror the
-// frontend route table (frontend/src/app/paths.ts); the closed map
-// (/goyce/xerite) and the editors' login are left out.
+// frontend route table (frontend/src/app/paths.ts); the editors' login is
+// left out.
 var staticPaths = []string{
 	"/", "/ashiqlar", "/ashiqlar/ustad-sagird", "/ashiq-aletleri", "/havalar", "/notlar",
 	"/seirler", "/kitabxana", "/media", "/arxiv", "/goyce", "/goyce/rayonlar",
-	"/goyce/fotolar", "/gorme-rejimi", "/tedris", "/xeberler",
+	"/goyce/xerite", "/goyce/fotolar", "/gorme-rejimi", "/tedris", "/xeberler",
 }
 
 // pagePaths maps editorial text pages to their portal URL; it mirrors

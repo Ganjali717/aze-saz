@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // The vision mode of mockup S24: every mode keeps the page readable (AA; the
 // high contrast AAA), is kept after a reload and never reaches the CMS.
 const shot = async (page: Page, name: string) => { if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` }); };
-const ROUTES = ['/', '/ashiqlar', '/ashiq/numune-asiq-1', '/hava/goyce-gulu', '/seir/qosma-numune-metn-1', '/kitabxana/asiq-seneti-ve-musiqi-enenesi-numune', '/goyce', '/yer/goyce', '/tedris/mizrab-texnikasi', '/xeberler', '/axtaris?q=g%C3%B6y%C3%A7%C9%99', '/haqqinda/elaqe', '/gorme-rejimi', '/yoxdur-bele-sehife'];
+const ROUTES = ['/', '/ashiqlar', '/ashiq/numune-asiq-1', '/hava/goyce-gulu', '/seir/qosma-numune-metn-1', '/kitabxana/asiq-seneti-ve-musiqi-enenesi-numune', '/goyce', '/yer/goyce', '/tedris/mizrab-texnikasi', '/xeberler', '/axtaris?q=g%C3%B6y%C3%A7%C9%99', '/haqqinda/elaqe', '/haqqinda/teqdim', '/haqqinda/missiya', '/ashiq-aletleri', '/gorme-rejimi', '/yoxdur-bele-sehife'];
 const MODES: Record<string, object> = {
   contrast: { colour: 'contrast' },
   dark: { colour: 'dark' },
