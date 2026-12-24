@@ -32,6 +32,8 @@ html.v-contrast {
   --gold-tint: #fff3c4;
   --ok-tint: #fff;
   --pom-tint: #fff;
+  --map-land: #fff;
+  --map-road: #000;
 }
 
 /* White on black, links and buttons yellow. */
@@ -62,6 +64,10 @@ html.v-dark {
   --gold-tint: #2b2400;
   --ok-tint: #0f2a18;
   --pom-tint: #331110;
+  --map-land: #2b2b29;
+  --map-shore: #5f9088;
+  --map-road: #a8a8a0;
+  --map-light: #9a9a92;
 }
 
 html.v-grey { filter: grayscale(1); }

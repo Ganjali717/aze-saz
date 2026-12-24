@@ -1,0 +1,245 @@
+{
+ "note": "Test data only. Names and places: © OpenStreetMap contributors, ODbL (24.12.2026). The numbers of ashiqs are made up.",
+ "villages": [
+  {
+   "slug": "abdalagali",
+   "name": "Abdalağalı",
+   "today": "Vaghashen",
+   "lat": 40.1355,
+   "lon": 45.3296,
+   "ashiqs": 0
+  },
+  {
+   "slug": "ardanis",
+   "name": "Ardanış",
+   "today": "Artanish",
+   "lat": 40.4977,
+   "lon": 45.3636,
+   "ashiqs": 0
+  },
+  {
+   "slug": "agkilse",
+   "name": "Ağkilsə",
+   "today": "Azat",
+   "lat": 40.1791,
+   "lon": 45.8721,
+   "ashiqs": 3
+  },
+  {
+   "slug": "agqiraq",
+   "name": "Ağqıraq",
+   "today": "Astghadzor",
+   "lat": 40.1258,
+   "lon": 45.3563,
+   "ashiqs": 0
+  },
+  {
+   "slug": "asagi-adyaman",
+   "name": "Aşağı Adyaman",
+   "today": "Nerkin Getashen",
+   "lat": 40.1424,
+   "lon": 45.2682,
+   "ashiqs": 0
+  },
+  {
+   "slug": "asagi-alcali",
+   "name": "Aşağı Alçalı",
+   "today": "Artsvanist",
+   "lat": 40.1546,
+   "lon": 45.5081,
+   "ashiqs": 0
+  },
+  {
+   "slug": "asagi-gozeldere",
+   "name": "Aşağı Gözəldərə",
+   "today": "Vardenik",
+   "lat": 40.1391,
+   "lon": 45.4309,
+   "ashiqs": 0
+  },
+  {
+   "slug": "asagi-qaranliq",
+   "name": "Aşağı Qaranlıq",
+   "today": "Martuni",
+   "lat": 40.139,
+   "lon": 45.3055,
+   "ashiqs": 0
+  },
+  {
+   "slug": "asagi-sorca",
+   "name": "Aşağı Şorca",
+   "today": "Nerqin Shorzha",
+   "lat": 40.1112,
+   "lon": 45.842,
+   "ashiqs": 1
+  },
+  {
+   "slug": "babacan",
+   "name": "Babacan",
+   "today": "Tsapatagh",
+   "lat": 40.4106,
+   "lon": 45.4742,
+   "ashiqs": 0
+  },
+  {
+   "slug": "basarkecer",
+   "name": "Basarkeçər",
+   "today": "Vardenis",
+   "lat": 40.1846,
+   "lon": 45.727,
+   "ashiqs": 1
+  },
+  {
+   "slug": "baskend",
+   "name": "Başkənd",
+   "today": "Artsvashen",
+   "lat": 40.6403,
+   "lon": 45.5218,
+   "ashiqs": 0
+  },
+  {
+   "slug": "boyuk-qaraqoyunlu",
+   "name": "Böyük Qaraqoyunlu",
+   "today": "Norabak",
+   "lat": 40.1547,
+   "lon": 45.8631,
+   "ashiqs": 0
+  },
+  {
+   "slug": "cil",
+   "name": "Cil",
+   "today": "Jil",
+   "lat": 40.4521,
+   "lon": 45.4495,
+   "ashiqs": 1
+  },
+  {
+   "slug": "daskend",
+   "name": "Daşkənd",
+   "today": "Ayrk",
+   "lat": 40.1233,
+   "lon": 45.7929,
+   "ashiqs": 2
+  },
+  {
+   "slug": "geghakar",
+   "name": "Geghakar",
+   "today": "Geghakar",
+   "lat": 40.116,
+   "lon": 45.6828,
+   "ashiqs": 0
+  },
+  {
+   "slug": "golkend",
+   "name": "Gölkənd",
+   "today": "Lichk",
+   "lat": 40.1572,
+   "lon": 45.2359,
+   "ashiqs": 0
+  },
+  {
+   "slug": "kolagiren",
+   "name": "Kolagirən",
+   "today": "Tsovinar",
+   "lat": 40.159,
+   "lon": 45.4675,
+   "ashiqs": 0
+  },
+  {
+   "slug": "lusakunq",
+   "name": "Lusakunq",
+   "today": "Lusakunq",
+   "lat": 40.1747,
+   "lon": 45.6897,
+   "ashiqs": 0
+  },
+  {
+   "slug": "noraduz",
+   "name": "Noradüz",
+   "today": "Noratus",
+   "lat": 40.3747,
+   "lon": 45.1781,
+   "ashiqs": 1
+  },
+  {
+   "slug": "pembek",
+   "name": "Pəmbək",
+   "today": "Pambak",
+   "lat": 40.3794,
+   "lon": 45.5328,
+   "ashiqs": 0
+  },
+  {
+   "slug": "qaranliq",
+   "name": "Qaranlıq",
+   "today": "Geghhovit",
+   "lat": 40.1159,
+   "lon": 45.2902,
+   "ashiqs": 0
+  },
+  {
+   "slug": "qul-eli",
+   "name": "Qul Əli",
+   "today": "Karmirgyugh",
+   "lat": 40.3266,
+   "lon": 45.1458,
+   "ashiqs": 0
+  },
+  {
+   "slug": "sariyaqub",
+   "name": "Sarıyaqub",
+   "today": "Jaghatsadzor",
+   "lat": 40.1493,
+   "lon": 45.8164,
+   "ashiqs": 0
+  },
+  {
+   "slug": "yuxari-adyaman",
+   "name": "Yuxarı Adyaman",
+   "today": "Verin Getashen",
+   "lat": 40.1304,
+   "lon": 45.2499,
+   "ashiqs": 0
+  },
+  {
+   "slug": "yuxari-sorca",
+   "name": "Yuxarı Şorca",
+   "today": "Verin Shorzha",
+   "lat": 40.0839,
+   "lon": 45.8347,
+   "ashiqs": 0
+  },
+  {
+   "slug": "zod",
+   "name": "Zod",
+   "today": "Sotk",
+   "lat": 40.1999,
+   "lon": 45.8677,
+   "ashiqs": 1
+  },
+  {
+   "slug": "zolaxac",
+   "name": "Zolaxaç",
+   "today": "Zolakar",
+   "lat": 40.1289,
+   "lon": 45.378,
+   "ashiqs": 0
+  },
+  {
+   "slug": "zerkend",
+   "name": "Zərkənd",
+   "today": "Kut",
+   "lat": 40.181,
+   "lon": 45.8964,
+   "ashiqs": 0
+  },
+  {
+   "slug": "cemberek",
+   "name": "Çəmbərək",
+   "today": "Chambarak",
+   "lat": 40.5973,
+   "lon": 45.355,
+   "ashiqs": 1
+  }
+ ]
+}

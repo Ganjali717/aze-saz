@@ -107,7 +107,7 @@ type site struct {
 
 // compressible are the text types worth gzipping (fonts and images are
 // compressed already).
-var compressible = map[string]bool{".js": true, ".css": true, ".svg": true, ".json": true, ".webmanifest": true, ".glb": true, ".txt": true, ".xml": true}
+var compressible = map[string]bool{".js": true, ".mjs": true, ".css": true, ".svg": true, ".json": true, ".webmanifest": true, ".glb": true, ".txt": true, ".xml": true}
 
 func acceptsGzip(r *http.Request) bool {
 	for _, part := range strings.Split(r.Header.Get("Accept-Encoding"), ",") {

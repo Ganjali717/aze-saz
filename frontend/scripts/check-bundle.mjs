@@ -33,6 +33,11 @@ if (sazKb > SAZ_KB || scripts.some((f) => /view3d|Saz3D/.test(f))) {
   console.error('the 3D saz is over its budget or in the initial JS');
   process.exit(1);
 }
+// The map of Göyçə with MapLibre: loads when the map is seen (EM 24.12).
+if (scripts.some((f) => /\/view-/.test(f)) || !readdirSync(`${dist}assets`).some((f) => /^view-.*\.js$/.test(f))) {
+  console.error('the map must be a file of its own, outside the initial JS');
+  process.exit(1);
+}
 if (total > BUDGET_KB) {
   console.error(`initial JS is over budget by ${(total - BUDGET_KB).toFixed(1)} KB`);
   process.exit(1);

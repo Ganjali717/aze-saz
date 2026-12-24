@@ -9,12 +9,14 @@ import { PeopleRefs } from '../components/ui/PeopleRefs';
 import { PageHead } from '../components/ui/PageHead';
 import { Part, SideCard } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
+import { GoyceMap } from '../features/goyce/GoyceMap';
+import { isPlaced } from '../features/goyce/onMap';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 
-// WGS84 coordinates as text until the interactive map opens (TZ v2 §3.B.5).
+// WGS84 coordinates as text, beside the map.
 function coords(lat: number, lon: number): string {
   return `${lat.toFixed(5)}° ${lat >= 0 ? 'N' : 'S'}, ${lon.toFixed(5)}° ${lon >= 0 ? 'E' : 'W'}`;
 }
@@ -50,6 +52,11 @@ export function PlacePage() {
           <div className="wrap profile-body prof">
             <div className="prof-main">
               <PagePicture of={p.image} />
+              {isPlaced(p) && (
+                <Part id="xerite" title={t('map.name')}>
+                  <GoyceMap focus={p.slug} />
+                </Part>
+              )}
               <Part id="asiqlar" title={t('place.ashiqs')} more={p.ashiqs.length > 0 ? { to: paths.ashiqs({ place: p.slug }), label: t('place.filterList') } : undefined}>
                 {p.ashiqs.length === 0 ? (
                   <p className="muted">{t('place.noAshiqs')}</p>

@@ -151,6 +151,9 @@ func TestGzip(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d, "assets", "big-1.js"), []byte(big), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(d, "assets", "worker-1.mjs"), []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	if err := os.WriteFile(filepath.Join(d, "assets", "saz-1.glb"), []byte(big), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -187,6 +190,12 @@ func TestGzip(t *testing.T) {
 	// The model of the saz: its numbers compress by half.
 	if rec := req("/assets/saz-1.glb", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Content-Type") != "model/gltf-binary" {
 		t.Errorf("glb: %v", rec.Header())
+	}
+	// The worker of the map: a browser runs a module only as JavaScript.
+	for _, enc := range []string{"gzip", ""} {
+		if rec := req("/assets/worker-1.mjs", enc); rec.Header().Get("Content-Encoding") != enc || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/javascript") {
+			t.Errorf("mjs %q: %v", enc, rec.Header())
+		}
 	}
 	if rec := req("/", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
 		t.Errorf("html not gzipped: %v", rec.Header())

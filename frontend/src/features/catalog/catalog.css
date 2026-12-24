@@ -1549,6 +1549,35 @@ a.pill {
   max-width: none;
   background: var(--paper);
 }
+.map-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-10);
+  margin-top: var(--sp-12);
+}
+.map-filters label {
+  display: grid;
+  gap: var(--sp-4);
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+.map-filters select {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+.village-rows a small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
 .village-rows {
   max-height: 392px;
   margin: var(--sp-10) 0 0;

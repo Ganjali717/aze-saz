@@ -77,6 +77,14 @@
   --ok-tint: color-mix(in srgb, var(--ok) 14%, var(--paper));
   --pom-tint: color-mix(in srgb, var(--pom) 12%, var(--paper));
   --pom-dark: color-mix(in srgb, var(--pom) 78%, var(--night));
+  /* The map of Göyçə. */
+  --map-land: color-mix(in srgb, var(--parch2) 78%, var(--gold2));
+  --map-water: color-mix(in srgb, var(--teal2) 88%, var(--on));
+  --map-shore: var(--teal);
+  --map-road: color-mix(in srgb, var(--ink2) 55%, var(--map-land));
+  --map-contour: var(--ink2);
+  --map-dark: var(--night);
+  --map-light: var(--on);
   --shade: color-mix(in srgb, var(--ink) 34%, transparent);
   --veil: color-mix(in srgb, var(--night) 68%, transparent);
   --r: 14px;

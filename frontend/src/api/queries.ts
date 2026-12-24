@@ -89,6 +89,13 @@ export const queries = {
       staleTime: Infinity,
       select: (d) => new Map((d.facets.place ?? []).map((f) => [f.value, f.count])),
     }),
+  /** Every ashiq, for the filters of the map. */
+  allAshiqs: () =>
+    queryOptions({
+      queryKey: ['ashiqs', 'all'],
+      queryFn: ({ signal }) => apiGetAll<AshiqCard>('/ashiqs?limit=100', signal),
+      staleTime: Infinity,
+    }),
   images: () =>
     queryOptions({
       queryKey: ['images', 'all'],

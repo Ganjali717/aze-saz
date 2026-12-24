@@ -1,116 +1,214 @@
+.goyce-map-box {
+  position: relative;
+  min-width: 0;
+}
 .goyce-map {
   position: relative;
-  aspect-ratio: 1000 / 620;
+  aspect-ratio: 1000 / 660;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  background: var(--parch2);
+  background: var(--map-land);
 }
-.goyce-map svg {
+.goyce-map .ground {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.goyce-map .lake {
-  fill: color-mix(in srgb, var(--teal2) 72%, var(--parch2));
-  stroke: var(--teal2);
-  stroke-width: 2;
-}
-.goyce-map text {
-  font: italic 600 26px var(--serif);
-  text-anchor: middle;
-  fill: var(--on);
 }
 .goyce-map ul {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   margin: 0;
   padding: 0;
   list-style: none;
+  pointer-events: none;
 }
+.goyce-map .areas { z-index: 0; }
 .goyce-map li {
   position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
 }
-.goyce-map button {
+.goyce-map li button {
   position: absolute;
-  display: flex;
-  align-items: center;
+  /* Villages stand close: the name beside the point is the larger target. */
   width: 24px;
+  min-width: 0;
   height: 24px;
+  min-height: 0;
   padding: 0;
   border: 0;
   background: none;
+  pointer-events: auto;
   transform: translate(-50%, -50%);
 }
-.goyce-map button::before {
+.goyce-map li button::before {
   content: '';
-  flex: none;
-  width: 8px;
-  height: 8px;
-  margin: 0 auto;
+  position: absolute;
+  inset: 7px;
   border-radius: 50%;
   background: var(--ink2);
+  box-shadow: 0 0 0 2px var(--card);
 }
-.goyce-map button.named::before {
-  width: 12px;
-  height: 12px;
-  background: var(--night);
+.goyce-map li[data-many] button::before {
+  inset: 5px;
+  background: var(--ink);
 }
-.goyce-map button[aria-pressed='true']::before {
+.goyce-map li button[aria-pressed='true']::before {
   background: var(--pom);
-  outline: 4px solid color-mix(in srgb, var(--pom) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--card), 0 0 0 5px color-mix(in srgb, var(--pom) 40%, transparent);
 }
-.goyce-map button span {
+.goyce-map li button [data-name] {
   position: absolute;
-  left: 22px;
-  z-index: 1;
-  padding: 0 var(--sp-5);
-  border-radius: 6px;
-  background: var(--paper);
+  padding: var(--sp-2) var(--sp-8);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
   color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
   white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
 }
-.goyce-map button.named span,
-.goyce-map button:hover span,
-.goyce-map button:focus-visible span,
-.goyce-map button[aria-pressed='true'] span {
-  opacity: 1;
+.goyce-map [data-name] small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 400;
 }
-.goyce-map button:hover span,
-.goyce-map button:focus-visible span {
-  z-index: 2;
+.goyce-map li button[aria-pressed='true'] [data-name] {
+  background: var(--pom);
+  color: var(--on);
 }
+.goyce-map li button[aria-pressed='true'] small { color: inherit; }
+.goyce-map [data-side='right'] button [data-name] {
+  top: 50%;
+  left: 22px;
+  transform: translateY(-50%);
+}
+.goyce-map [data-side='left'] button [data-name] {
+  top: 50%;
+  right: 22px;
+  transform: translateY(-50%);
+}
+.goyce-map [data-side='top'] button [data-name] {
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.goyce-map [data-side='bottom'] button [data-name] {
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.goyce-map .areas [data-name] {
+  position: absolute;
+  color: var(--ink2);
+  font: 600 1.0625rem var(--serif);
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 4px var(--map-land), 0 0 4px var(--map-land);
+  white-space: nowrap;
+  transform: translate(-50%, -50%);
+}
+.goyce-map .areas .lake [data-name] {
+  color: var(--on);
+  font: italic 600 1.625rem var(--serif);
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.goyce-map-zoom {
+  position: absolute;
+  top: var(--sp-14);
+  right: var(--sp-14);
+  z-index: 3;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.goyce-map-zoom button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.375rem;
+}
+.goyce-map-zoom button + button { border-top: 1px solid var(--line); }
+.goyce-map-zoom button:focus-visible { outline-offset: -3px; }
 .goyce-map-card {
   position: absolute;
   top: var(--sp-14);
   left: var(--sp-14);
   z-index: 3;
   display: grid;
+  gap: var(--sp-2);
+  max-width: 240px;
   margin: 0;
   padding: var(--sp-10) var(--sp-16);
+  border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--card);
+  color: var(--ink2);
   box-shadow: 0 12px 30px -18px var(--shade);
   font-size: 0.8125rem;
 }
-.goyce-map-card a {
+.goyce-map-card b {
+  color: var(--ink);
   font: 700 1.25rem var(--serif);
 }
-.goyce-map > small {
-  position: absolute;
-  right: var(--sp-10);
-  bottom: var(--sp-8);
-  font-size: 0.6875rem;
-  color: var(--muted);
+.goyce-map-card a {
+  padding: var(--sp-4) 0;
+  color: var(--link);
+  font-weight: 600;
 }
+.goyce-map-by {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: var(--sp-4) var(--sp-10);
+  border-top-left-radius: 8px;
+  background: var(--card);
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.goyce-map-by a {
+  color: inherit;
+  text-decoration: underline;
+}
+.goyce-map-off {
+  padding: var(--sp-20);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--card);
+}
+.goyce-map-off ul {
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.goyce-map-off li { padding: var(--sp-6) 0; }
 @media (max-width: 560px) {
+  /* The whole width of the phone, with the card under the map. */
   .goyce-map {
-    aspect-ratio: 1;
+    aspect-ratio: 1 / 1.1;
+    margin: 0 calc(-1 * var(--pad));
+    border-width: 1px 0;
+    border-radius: 0;
   }
-  .goyce-map button.named:not([aria-pressed='true']) span {
-    opacity: 0;
+  .goyce-map-card {
+    position: static;
+    max-width: none;
+    margin-top: var(--sp-12);
   }
+  .goyce-map .areas .lake [data-name] { font-size: 1.25rem; }
 }
