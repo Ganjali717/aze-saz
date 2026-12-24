@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { board, editors } from './cmsRows';
 
 // The CMS frame of mockup V2Lovhe (docs/design/cms-mockups): no public
-// header/topbar/footer, a 96px rail, a bottom bar on a phone, no text under
+// header/topbar/footer, a panel of 232 or 64 px, a bottom bar on a phone, no text under
 // 12px, content ≤ 1440px. The CMS
 // API is stubbed: the e2e server has no database. SHOTS_DIR saves the
 // screenshots for MORNING.md.
@@ -72,7 +72,7 @@ for (const width of [1920, 1440, 1024, 768, 390]) {
       await expect(page.locator('h1.cms-title')).toBeVisible();
       await expect(page.locator('.topbar, .site-header, footer, .mega')).toHaveCount(0);
       const rail = await page.locator('.cms-rail').boundingBox();
-      if (width >= 768) expect(rail).toMatchObject({ x: 0, y: 0, width: 96, height: 800 });
+      if (width >= 768) expect(rail).toMatchObject({ x: 0, y: 0, width: width >= 1280 ? 232 : 64, height: 800 });
       else expect((rail?.y ?? 0) + (rail?.height ?? 0)).toBe(844);
       const content = await page.locator('.cms-content').boundingBox();
       expect(content?.width).toBeLessThanOrEqual(1440);
@@ -142,16 +142,120 @@ test('the rail marks the section and its tabs, by keyboard too', async ({ page }
   await expect(me).toBeFocused();
 });
 
-test('phone: the rest of the rail is behind «Menyu»', async ({ page }) => {
+const rail = (page: Page) => page.getByRole('navigation', { name: 'CMS bölmələri' });
+const width = async (page: Page) => (await rail(page).boundingBox())?.width;
+
+for (const at of [1440, 1024]) {
+  test(`the panel folds and opens at ${String(at)}, by the button and by Ctrl+\\, and is remembered`, async ({ page }) => {
+    await page.setViewportSize({ width: at, height: 800 });
+    await page.clock.setFixedTime(new Date('2026-12-23T09:10:00'));
+    await stub(page);
+    await page.goto('/cms/material');
+    const first = at >= 1280;
+    const button = rail(page).getByRole('button', { name: 'Menyunu aç / bağla' });
+    const size = (open: boolean) => (open ? 232 : 64);
+    const is = async (open: boolean) => {
+      await expect.poll(() => width(page)).toBe(size(open));
+      await expect(button).toHaveAttribute('aria-expanded', String(open));
+      // The names, the parts and the count are there in both.
+      await expect(rail(page).locator('.cms-rail-list .cms-rail-word').first()).toBeVisible({ visible: open });
+      await expect(rail(page).getByRole('link', { name: 'Müraciət 2 yeni müraciət' })).toContainText('2');
+      await expect(rail(page).locator('[aria-current=page]')).toHaveAccessibleName('Materiallar');
+      // The page takes the rest of the width, without scrolling sideways.
+      const main = await page.locator('.cms-main').boundingBox();
+      expect([main?.x, main?.width]).toEqual([size(open), at - size(open)]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    };
+    await expect(button).toHaveAttribute('aria-controls', 'cms-rail');
+    await is(first);
+    await shot(page, `c11-panel-${first ? 'aciq' : 'bagli'}-${String(at)}`);
+    await button.click();
+    await is(!first);
+    await axe(page);
+    await page.mouse.move(600, 400);
+    await shot(page, `c11-panel-${first ? 'bagli' : 'aciq'}-${String(at)}`);
+    await page.reload();
+    await is(!first);
+    await page.keyboard.press('Control+\\');
+    await is(first);
+  });
+}
+
+test('icons say their name to the mouse and to the keyboard', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await stub(page);
+  await page.goto('/cms/panel');
+  const tip = page.locator('.cms-tip');
+  await rail(page).getByRole('link', { name: 'Komanda' }).hover();
+  await expect(tip).toHaveText('Komanda');
+  const box = await tip.boundingBox();
+  expect(box?.x).toBeGreaterThanOrEqual(64);
+  await shot(page, 'c11-ipucu-1024');
+  await page.mouse.move(700, 400);
+  await expect(tip).toHaveCount(0);
+  await rail(page).getByRole('link', { name: 'Materiallar' }).focus();
+  await expect(tip).toHaveText('Materiallar');
+  await page.keyboard.press('Escape');
+  await expect(tip).toHaveCount(0);
+  // With the words in sight there is nothing to add.
+  await page.keyboard.press('Control+\\');
+  await rail(page).getByRole('link', { name: 'Komanda' }).hover();
+  await expect(tip).toHaveCount(0);
+});
+
+test('a low screen reaches every section, search and the user', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 460 });
+  await stub(page);
+  await page.goto('/cms/panel');
+  await rail(page).getByRole('link', { name: 'Ayarlar' }).scrollIntoViewIfNeeded();
+  await expect(rail(page).getByRole('link', { name: 'Ayarlar' })).toBeInViewport();
+  await expect(page.locator('.cms-me summary')).toBeInViewport();
+  await expect(rail(page).getByRole('button', { name: /^Axtar/ })).toBeInViewport();
+});
+
+test('no movement where it is not wanted', async ({ page }) => {
+  await stub(page);
+  const time = () => page.locator('.cms-root').evaluate((e) => getComputedStyle(e).transitionDuration);
+  await page.goto('/cms/panel');
+  await expect(rail(page)).toBeVisible();
+  expect(await time()).toBe('0.2s');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(parseFloat(await time())).toBeLessThan(0.001);
+});
+
+test('phone: all of the panel is a drawer behind «Menyu»', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await stub(page);
   await page.goto('/cms/panel');
-  await page.getByRole('button', { name: 'Menyu' }).click();
-  const sheet = page.getByRole('dialog', { name: 'Menyu' });
-  await expect(sheet.getByRole('button', { name: 'Çıxış' })).toBeVisible();
+  const button = page.getByRole('button', { name: 'Menyu', exact: true });
+  const drawer = page.getByRole('dialog', { name: 'Menyu' });
+  await button.click();
+  await expect(drawer.getByRole('button', { name: 'Çıxış' })).toBeVisible();
+  await expect(drawer.getByRole('link', { name: 'Lövhə' })).toHaveAttribute('aria-current', 'page');
   await axe(page);
+  await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(0);
   await shot(page, 'cms-phone-menu-390');
-  await sheet.getByRole('link', { name: 'Komanda' }).click();
+  // The focus stays inside.
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press('Tab');
+    expect(await page.evaluate(() => { const a = document.activeElement; return a === document.body || Boolean(a?.closest('dialog')); })).toBe(true);
+  }
+  // Escape, a touch beside it and a swipe close it; the focus goes back.
+  await page.keyboard.press('Escape');
+  await expect(drawer).toHaveCount(0);
+  await expect(button).toBeFocused();
+  await button.click();
+  await page.mouse.click(370, 300);
+  await expect(drawer).toHaveCount(0);
+  await button.click();
+  await drawer.evaluate((d) => {
+    const at = (x: number) => new Touch({ identifier: 1, target: d, clientX: x, clientY: 300 });
+    d.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [at(250)], changedTouches: [at(250)] }));
+    d.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [at(120)] }));
+  });
+  await expect(drawer).toHaveCount(0);
+  await button.click();
+  await drawer.getByRole('link', { name: 'Komanda' }).click();
   await expect(page).toHaveURL(/istifadeci$/);
-  await expect(sheet).toHaveCount(0);
+  await expect(drawer).toHaveCount(0);
 });

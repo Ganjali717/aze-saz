@@ -25,6 +25,7 @@ import { CmsRail } from './CmsRail';
 import { CmsSearch } from './CmsSearch';
 import { NAV, entryOf, flat, navFor } from './sections';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePanel } from './usePanel';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 import { ToastProvider } from './Toasts';
@@ -92,6 +93,7 @@ function Shell({ user }: { user: Principal }) {
   const qc = useQueryClient();
   const { pathname } = useLocation();
   const phone = useMediaQuery('(max-width: 767px)');
+  const [panel, togglePanel] = usePanel();
   // The phone menu is open for the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = useState<string | null>(null);
   // Counts openings: the dialog reports its closing a moment later, and that
@@ -140,7 +142,7 @@ function Shell({ user }: { user: Principal }) {
   // These screens draw their own heading.
   const ownHead = segment === 'panel' || segment === 'profil' || segment === 'moderasiya' || ['audit', 'zibil', 'seo', 'ayarlar'].includes(segment) || segment === 'istifadeci' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
   return (
-    <div className={`cms-root${phone ? ' phone' : ''}`}>
+    <div className={`cms-root${phone ? ' phone' : panel ? ' panel-open' : ''}`}>
       <a className="skip-link" href="#cms-main">
         {t('header.skip')}
       </a>
@@ -150,6 +152,8 @@ function Shell({ user }: { user: Principal }) {
         current={current}
         inbox={dash.data?.dashboard.newInbox ?? 0}
         phone={phone}
+        open={panel}
+        onToggle={togglePanel}
         menuOpen={openAt === pathname}
         onMenu={(v) => { setOpenAt(v ? pathname : null); }}
         onSearch={search}

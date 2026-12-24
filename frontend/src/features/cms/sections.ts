@@ -1,7 +1,7 @@
 import type { MessageKey } from '../../i18n/az';
 import type { Role } from './api';
 
-export type IconName = 'board' | 'items' | 'media' | 'site' | 'inbox' | 'team' | 'settings' | 'translate' | 'search' | 'menu';
+export type IconName = 'board' | 'items' | 'media' | 'site' | 'inbox' | 'team' | 'settings' | 'translate' | 'search' | 'menu' | 'fold';
 
 export interface Section {
   /** Path segment after /cms/. */
@@ -13,6 +13,8 @@ export interface Section {
  * the mockups open from inside a section are its tabs. */
 export interface NavEntry extends Section {
   icon: IconName;
+  /** The part of the panel it stands in; the board stands above them. */
+  group?: 'content' | 'site' | 'office';
   tabs?: readonly Section[];
   /** Other paths that belong to the entry (the editor). */
   also?: readonly string[];
@@ -29,6 +31,7 @@ export const NAV: readonly NavEntry[] = [
   {
     id: 'material',
     icon: 'items',
+    group: 'content',
     label: 'cms.nav.material',
     also: ['yeni'],
     tabs: [
@@ -36,10 +39,11 @@ export const NAV: readonly NavEntry[] = [
       { id: 'zibil', label: 'cms.nav.trash' },
     ],
   },
-  { id: 'media', icon: 'media', label: 'cms.rail.media' },
+  { id: 'media', icon: 'media', group: 'content', label: 'cms.rail.media' },
   {
     id: 'menyu',
     icon: 'site',
+    group: 'site',
     label: 'cms.rail.site',
     roles: PUBLISHERS,
     tabs: [
@@ -52,12 +56,13 @@ export const NAV: readonly NavEntry[] = [
       { id: 'seo', label: 'cms.nav.seo' },
     ],
   },
-  { id: 'moderasiya', icon: 'inbox', label: 'cms.rail.inbox', roles: ['super_admin', 'science_editor', 'content_editor'] },
-  { id: 'istifadeci', icon: 'team', label: 'cms.rail.team', roles: ['super_admin'] },
-  { id: 'tercume', icon: 'translate', label: 'cms.rail.translate', roles: ['super_admin', 'science_editor', 'content_editor'], tabs: [{ id: 'tercume', label: 'cms.nav.tercume' }] },
+  { id: 'moderasiya', icon: 'inbox', group: 'office', label: 'cms.rail.inbox', roles: ['super_admin', 'science_editor', 'content_editor'] },
+  { id: 'istifadeci', icon: 'team', group: 'office', label: 'cms.rail.team', roles: ['super_admin'] },
+  { id: 'tercume', icon: 'translate', group: 'office', label: 'cms.rail.translate', roles: ['super_admin', 'science_editor', 'content_editor'], tabs: [{ id: 'tercume', label: 'cms.nav.tercume' }] },
   {
     id: 'ayarlar',
     icon: 'settings',
+    group: 'office',
     label: 'cms.nav.settings',
     roles: PUBLISHERS,
     tabs: [
