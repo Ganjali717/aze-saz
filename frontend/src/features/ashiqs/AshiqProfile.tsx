@@ -88,7 +88,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
               <PictureCredit of={ashiq.image} />
             </figure>
           ) : (
-            <div className="portrait art-teal pattern" aria-hidden="true">
+            <div className="portrait art-teal dots" aria-hidden="true">
               <span className="glyph">{ashiq.glyph}</span>
             </div>
           )}

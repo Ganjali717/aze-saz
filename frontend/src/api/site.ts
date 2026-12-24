@@ -27,6 +27,8 @@ export interface Site {
   banner: SiteBanner | null;
   maintenance: { on: boolean; message: string | null };
   extra: Record<string, unknown>;
+  /** Pages made in the builder; one of the owner's own has its title. */
+  pages?: Record<string, { az: string; en?: string; ru?: string } | null>;
 }
 
 export const siteQuery = () =>

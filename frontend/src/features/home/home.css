@@ -5,7 +5,7 @@
   position: relative;
   overflow: hidden;
   background-color: var(--night);
-  color: #f4ecdc;
+  color: var(--on2);
 }
 .hero-in {
   position: relative;
@@ -17,7 +17,7 @@
   padding-bottom: var(--sp-92);
 }
 .hero h1 {
-  color: #fff;
+  color: var(--on);
 }
 .hero h1 em {
   font-style: italic;
@@ -27,7 +27,7 @@
 .hero .lead {
   max-width: 560px;
   font-size: 1.0625rem;
-  color: #cfc6b4;
+  color: var(--on3);
 }
 .hero .actions,
 .feature .actions {
@@ -50,7 +50,7 @@
 }
 .hero-saz .ring {
   position: absolute;
-  border: 1px solid #b88a3e66;
+  border: 1px solid var(--gold-line);
   border-radius: 50%;
 }
 .hero-saz .r1 {
@@ -70,7 +70,7 @@
   width: 300px;
   height: 300px;
   border-radius: 50%;
-  background: radial-gradient(circle, #d9b36a33, transparent 70%);
+  background: radial-gradient(circle, var(--gold-line), transparent 70%);
 }
 .hero-saz .saz {
   position: relative;
@@ -78,7 +78,7 @@
   height: 470px;
   width: auto;
   transform: rotate(-16deg);
-  filter: drop-shadow(0 34px 30px #000c) drop-shadow(0 0 40px #d9b36a22);
+  filter: drop-shadow(0 34px 30px var(--veil)) drop-shadow(0 0 40px color-mix(in srgb, var(--gold2) 13%, transparent));
   transition: transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .hero-saz-link:focus-visible .saz {
@@ -107,7 +107,7 @@
   padding: var(--sp-10);
   border-radius: 20px;
   box-shadow:
-    0 30px 60px -30px #3a2a1366,
+    0 30px 60px -30px var(--shade),
     0 0 0 1px var(--line);
   border: 0;
   gap: var(--sp-10);
@@ -157,7 +157,7 @@
   padding: var(--sp-20) var(--sp-18);
   border: 1px solid var(--line);
   border-radius: var(--r);
-  background: var(--paper);
+  background: var(--card);
   transition: 0.2s;
 }
 
@@ -196,7 +196,7 @@
   overflow: hidden;
   padding: var(--sp-34);
   border-radius: 22px;
-  color: #f4ecdc;
+  color: var(--on2);
 }
 .feature--wide {
   min-height: auto;
@@ -216,15 +216,15 @@
   background: linear-gradient(160deg, var(--teal) 0%, var(--night) 100%);
 }
 .feature.f2 {
-  background: linear-gradient(160deg, #7a2523 0%, #2a1210 100%);
+  background: linear-gradient(160deg, var(--pom-dark) 0%, color-mix(in srgb, var(--pom) 22%, var(--night)) 100%);
 }
 .feature h2 {
   max-width: 620px;
-  color: #fff;
+  color: var(--on);
 }
 .feature p {
   max-width: 460px;
-  color: #d8cdb8;
+  color: var(--on3);
 }
 .feature-meta {
   display: flex;
@@ -319,13 +319,13 @@
   padding: var(--sp-12) var(--sp-14);
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--paper);
+  background: var(--card);
   text-align: left;
   transition: 0.15s;
 }
 .part.on {
   border-color: var(--gold);
-  background: #fff8ea;
+  background: var(--gold-tint);
 }
 .part.on {
   box-shadow: inset 3px 0 0 var(--pom);
@@ -344,7 +344,7 @@
 }
 .part.on i {
   background: var(--pom);
-  color: #fff;
+  color: var(--on);
 }
 .anat-fig {
   display: flex;
@@ -358,7 +358,7 @@
 .anat-in img {
   width: auto;
   height: 100%;
-  filter: drop-shadow(0 30px 30px #3a2a1355);
+  filter: drop-shadow(0 30px 30px var(--shade));
 }
 .hs {
   position: absolute;
@@ -369,32 +369,32 @@
   height: 30px;
   border-radius: 50%;
   background: var(--pom);
-  color: #fff;
+  color: var(--on);
   font-size: 0.75rem;
   font-weight: 800;
-  box-shadow: 0 0 0 6px #8f2d2a33;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--pom) 20%, transparent);
   transform: translate(-50%, -50%);
   transition: 0.2s;
 }
 .hs.on {
   background: var(--gold);
   color: var(--night);
-  box-shadow: 0 0 0 10px #b88a3e44;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 27%, transparent);
 }
 .part-info {
   min-height: 280px;
   padding: var(--sp-28);
   border-radius: 18px;
   background: var(--night);
-  color: #efe6d4;
+  color: var(--on2);
 }
 .part-info h3 {
   margin-top: var(--sp-8);
   font-size: 2.25rem;
-  color: #fff;
+  color: var(--on);
 }
 .part-info p {
-  color: #cfc6b4;
+  color: var(--on3);
 }
 .part-info .actions {
   display: flex;
@@ -433,7 +433,7 @@
   }
   .gsearch-quick a:hover {
     border-color: var(--pom);
-    color: var(--pom);
+    color: var(--link);
   }
   .q:hover {
     border-color: var(--ink);
@@ -446,12 +446,12 @@
   }
   .part:hover {
     border-color: var(--gold);
-    background: #fff8ea;
+    background: var(--gold-tint);
   }
   .hs:hover {
     background: var(--gold);
     color: var(--night);
-    box-shadow: 0 0 0 10px #b88a3e44;
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 27%, transparent);
   }
 }
 

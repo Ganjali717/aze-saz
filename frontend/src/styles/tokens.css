@@ -1,4 +1,4 @@
-/* Design tokens, carried over verbatim from docs/design/prototype-v2.html. */
+/* Design tokens, palette of the final design (docs/design/site-mockups/README.md). */
 :root {
   /* Spacing scale (margin, padding, gap): every value the design uses,
      named by its size in px. Bare px in those properties are refused by
@@ -43,11 +43,11 @@
 
   --ink: #1b1916;
   --ink2: #3a352f;
-  --muted: #6a6257; /* prototype #7a7166 darkened: ≥4.5:1 on paper, parch and parch2 (WCAG AA) */
-  --paper: #fbf7ef;
-  --parch: #f3ecdf;
-  --parch2: #e9dfcc;
-  --line: #ddd2bd;
+  --muted: #5a544b;
+  --paper: #faf9f6;
+  --parch: #f1eee8;
+  --parch2: #e6e1d8;
+  --line: #ddd8cd;
   --pom: #8f2d2a;
   --pom2: #a9403a;
   --gold: #b88a3e;
@@ -58,12 +58,29 @@
   --teal2: #2f5650;
   --ok: #3d6b4f;
   --warn: #a5762a;
+  --on: #ffffff;
+  --card: #ffffff; /* raised surfaces */
+  --link: #8f2d2a; /* pomegranate as text */
+  /* Colours above can be changed by a theme (backend cms/theme.go holds the
+     same list; themeTokens.test.ts compares them). Those below follow. */
+  --on2: color-mix(in srgb, var(--on) 88%, var(--gold2)); /* text on dark */
+  --on3: color-mix(in srgb, var(--on) 76%, var(--night)); /* quiet text on dark */
+  --on-line: color-mix(in srgb, var(--on) 14%, transparent);
+  --on-tint: color-mix(in srgb, var(--on) 9%, transparent);
+  --gold-ink: color-mix(in srgb, var(--gold) 58%, var(--ink)); /* gold as text */
+  --gold-tint: color-mix(in srgb, var(--gold2) 28%, var(--paper));
+  --gold-line: color-mix(in srgb, var(--gold) 40%, transparent);
+  --ok-tint: color-mix(in srgb, var(--ok) 14%, var(--paper));
+  --pom-tint: color-mix(in srgb, var(--pom) 12%, var(--paper));
+  --pom-dark: color-mix(in srgb, var(--pom) 78%, var(--night));
+  --shade: color-mix(in srgb, var(--ink) 34%, transparent);
+  --veil: color-mix(in srgb, var(--night) 68%, transparent);
   --r: 14px;
   /* Layout */
   --wrap: 1240px;
   --pad: 28px;
   --hdr-h: 76px;
-  --shadow-pop: 0 24px 50px -20px #3a2a1355;
+  --shadow-pop: 0 24px 50px -20px var(--shade);
   /* Breakpoints (CSS variables cannot be used in @media; keep in sync):
      1240 — desktop nav collapses to the burger menu
       860 — single-column grids, topbar utility links hidden

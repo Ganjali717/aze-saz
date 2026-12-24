@@ -4,13 +4,13 @@
   min-height: 0;
 }
 .filedrop {
-  --filedrop-line: #d4c4a3;
-  --filedrop-gold: #f3e6c8;
-  --filedrop-ink: #7a5418;
+  --filedrop-line: var(--gold-line);
+  --filedrop-gold: var(--gold-tint);
+  --filedrop-ink: var(--gold-ink);
 
   border: 2px dashed var(--filedrop-line);
   border-radius: 18px;
-  background: var(--paper);
+  background: var(--card);
 }
 .filedrop:focus-within {
   outline: 2px solid var(--teal);
@@ -52,7 +52,7 @@
   color: var(--filedrop-ink);
 }
 .filedrop.over .filedrop-icon {
-  background: var(--paper);
+  background: var(--card);
 }
 .filedrop.over small {
   color: var(--ink2);
@@ -78,12 +78,12 @@
   padding: 0 var(--sp-18);
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--paper);
+  background: var(--card);
   color: var(--ink);
   font-size: 14px;
 }
 .filedrop-again {
-  color: var(--pom);
+  color: var(--link);
   font-size: 14px;
   text-decoration: underline;
 }
@@ -106,7 +106,7 @@
   padding: var(--sp-6) var(--sp-6) var(--sp-6) var(--sp-12);
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: var(--paper);
+  background: var(--card);
   font-size: 13px;
 }
 .filedrop-chip.bad {
@@ -130,7 +130,7 @@
   color: var(--ok);
 }
 .filedrop-status.error {
-  color: var(--pom);
+  color: var(--link);
 }
 .filedrop-chip button {
   width: 36px;
@@ -152,6 +152,6 @@
 }
 .filedrop-errors p {
   margin: var(--sp-6) 0 0;
-  color: var(--pom);
+  color: var(--link);
   font-size: 14px;
 }

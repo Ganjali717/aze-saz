@@ -1,0 +1,56 @@
+/* Blocks of the page builder; the home parts keep home.css. */
+.hero-in--one {
+  grid-template-columns: 1fr;
+}
+.block-hero-title {
+  color: var(--on);
+}
+.block-hero-img {
+  width: 100%;
+  height: auto;
+  max-height: 460px;
+  border-radius: var(--r);
+  object-fit: cover;
+}
+.block-text {
+  max-width: 720px;
+}
+.block-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: var(--sp-20);
+}
+.block-gallery figure,
+.block-video figure {
+  margin: 0;
+}
+.block-gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r);
+  object-fit: cover;
+}
+.block-video {
+  max-width: 860px;
+}
+.grid-cell {
+  display: grid;
+  min-width: 0;
+}
+.line-day {
+  text-align: center;
+}
+.line-day blockquote {
+  max-width: 900px;
+  margin: var(--sp-14) auto;
+  font: italic 500 clamp(1.75rem, 4vw, 3rem) / 1.25 var(--serif);
+  text-wrap: balance;
+}
+.line-day .actions {
+  display: flex;
+  justify-content: center;
+}
+.line-day-next {
+  margin-left: var(--sp-18);
+  color: var(--ink2);
+}

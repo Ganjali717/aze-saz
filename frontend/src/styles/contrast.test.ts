@@ -4,24 +4,32 @@ import { describe, expect, it } from 'vitest';
 import layout from '../components/layout/layout.css?raw';
 import ui from '../components/ui/ui.css?raw';
 import tokens from './tokens.css?raw';
+import theme from '../../../backend/internal/cms/theme.go?raw';
+
+// The value of a token or an expression as #rrggbb: var(), color-mix(in srgb).
+function colour(v: string): string {
+  const x = v.trim();
+  if (/^#[0-9a-f]{6}$/i.test(x)) return x;
+  const name = /^var\(--([\w-]+)\)$/.exec(x)?.[1];
+  if (name) return token(name);
+  const mix = /^color-mix\(in srgb, (.+?) (\d+)%, (.+)\)$/.exec(x);
+  if (!mix?.[1] || !mix[3]) throw new Error(`cannot resolve ${v}`);
+  const [one, two, part] = [colour(mix[1]), colour(mix[3]), Number(mix[2]) / 100];
+  const at = (h: string, i: number) => parseInt(h.slice(i, i + 2), 16);
+  return `#${[1, 3, 5].map((i) => Math.round(at(one, i) * part + at(two, i) * (1 - part)).toString(16).padStart(2, '0')).join('')}`;
+}
 
 function token(name: string): string {
-  const m = new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`, 'i').exec(tokens);
+  const m = new RegExp(`--${name}:\\s*([^;]+);`, 'i').exec(tokens);
   if (!m?.[1]) throw new Error(`token --${name} not found`);
-  return m[1];
+  return colour(m[1]);
 }
 
 function ruleColor(selector: string): string {
   const block = new RegExp(`${selector.replace('.', '\\.')}\\s*{([^}]*)}`).exec(layout)?.[1];
-  const m = block && /(?:^|\s)color:\s*(#[0-9a-f]{6})/i.exec(block);
+  const m = block && /(?:^|\s)color:\s*([^;]+);/i.exec(block);
   if (!m?.[1]) throw new Error(`color of ${selector} not found`);
-  return m[1];
-}
-
-// Resolves `#rrggbb` or `var(--token)`.
-function colour(v: string): string {
-  const m = /var\(--([\w-]+)\)/.exec(v);
-  return m?.[1] ? token(m[1]) : v;
+  return colour(m[1]);
 }
 
 // [text, background] of a `.badge.<tone>` rule in ui.css.
@@ -57,9 +65,9 @@ describe('text contrast (WCAG AA)', () => {
 
   it('.badge.draft text on --paper', () => {
     const block = /\.badge\.draft\s*{([^}]*)}/.exec(ui)?.[1] ?? '';
-    const fg = /(?:^|\s)color:\s*(#[0-9a-f]{6})/i.exec(block)?.[1];
+    const fg = /(?:^|\s)color:\s*([^;]+);/i.exec(block)?.[1];
     expect(fg).toBeTruthy();
-    expect(contrast(fg as string, token('paper'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(colour(fg as string), token('paper'))).toBeGreaterThanOrEqual(4.5);
   });
 
   it('.badge.draft in the dark page header', () => {
@@ -70,6 +78,19 @@ describe('text contrast (WCAG AA)', () => {
   it.each(['ok', 'warn', 'pom', 'sample'])('.badge.%s text on its tint', (tone) => {
     const [fg, bg] = badge(tone);
     expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('text on dark keeps its contrast', () => {
+    for (const t of ['on', 'on2', 'on3', 'gold2']) for (const bg of ['night', 'teal']) expect(contrast(token(t), token(bg)), `${t} on ${bg}`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(token('gold-ink'), token('gold-tint'))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  // What a theme may change starts from the values the site has.
+  it('the built-in theme of the server is tokens.css', () => {
+    const block = /ThemeColors = map\[string\]string{([^}]*)}/.exec(theme)?.[1] ?? '';
+    const pairs = [...block.matchAll(/"(\w+)":\s*"(#[0-9a-f]{6})"/g)];
+    expect(pairs.length).toBe(18);
+    for (const [, name, value] of pairs) expect(token(name as string), name).toBe(value);
   });
 
   it('computes the reference values', () => {

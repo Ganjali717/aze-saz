@@ -4,7 +4,7 @@
 /* ---------- Topbar ---------- */
 .topbar {
   background: var(--night);
-  color: #cdbf9f;
+  color: var(--on3);
   font-size: 0.8125rem;
 }
 .topbar-in {
@@ -94,10 +94,10 @@
   color: var(--muted);
 }
 .brand--dark .brand-t {
-  color: #f4ecdc;
+  color: var(--on2);
 }
 .brand--dark .brand-s {
-  color: #a89d87;
+  color: var(--on3);
 }
 
 .icon-btn {
@@ -172,7 +172,7 @@
   display: grid;
   place-items: center;
   background: var(--pom);
-  color: #fff;
+  color: var(--on);
   flex-shrink: 0;
 }
 
@@ -307,7 +307,7 @@
   content: '−';
 }
 .mnav summary[aria-current] {
-  color: var(--pom);
+  color: var(--link);
 }
 .mnav details[open] {
   padding-bottom: var(--sp-8);
@@ -317,7 +317,7 @@
   border-bottom: 0;
 }
 .sub-link--all {
-  color: var(--pom);
+  color: var(--link);
 }
 .mnav-utility {
   display: flex;
@@ -333,7 +333,7 @@
   margin-top: var(--sp-40);
   padding: var(--sp-60) 0 var(--sp-26);
   background: var(--night);
-  color: #c9bea8;
+  color: var(--on3);
 }
 .fgrid {
   display: grid;
@@ -367,18 +367,18 @@
   gap: var(--sp-12) var(--sp-24);
   margin-top: var(--sp-40);
   padding-top: var(--sp-20);
-  border-top: 1px solid #ffffff1a;
+  border-top: 1px solid var(--on-line);
   font-size: 0.75rem;
 }
-/* Small but readable: #a89d87 on --night is 6.2:1, legal links #c9bea8 9.0:1
+/* Small but readable: --on3 on --night
    (WCAG AA needs 4.5:1). The whole credit line is italic, the name gold. */
 .credit {
-  color: #a89d87;
+  color: var(--on3);
   font-size: 0.75rem;
   font-style: italic;
 }
 .credit-name {
-  color: #d9b36a;
+  color: var(--gold2);
   font-weight: 700;
 }
 
@@ -460,7 +460,7 @@
   justify-content: center;
   padding: 10vh var(--sp-18) 6vh;
   overflow: auto;
-  background: #120d08aa;
+  background: var(--veil);
   backdrop-filter: blur(4px);
 }
 .sbox {
@@ -582,7 +582,7 @@
   }
   .icon-btn:hover {
     border-color: var(--gold);
-    color: var(--pom);
+    color: var(--link);
   }
   .hsearch-go:hover {
     background: var(--pom2);
@@ -598,7 +598,7 @@
   }
   a.sub-link:hover {
     background: var(--parch);
-    color: var(--pom);
+    color: var(--link);
   }
   .site-footer a:hover {
     color: var(--gold2);
@@ -610,14 +610,14 @@
 
 /* Announcement banner and maintenance page (CMS «Ayarlar», M3 extended) */
 .site-banner {
-  background: #f3e5c8;
-  color: #5a421a;
+  background: var(--gold-tint);
+  color: var(--gold-ink);
   border-bottom: 1px solid var(--gold2);
   font-size: 0.875rem;
 }
 .site-banner.warning {
-  background: #f6e1dc;
-  color: #6e2522;
+  background: var(--pom-tint);
+  color: var(--link);
   border-bottom-color: var(--pom2);
 }
 .site-banner .wrap {

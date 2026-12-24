@@ -4,9 +4,11 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/mail"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -364,6 +366,15 @@ func (s *Service) addBuilt(ctx context.Context, doc *PublicSite) error {
 func (s *Service) PublicTheme(ctx context.Context) (string, int, error) {
 	doc, err := s.Public(ctx)
 	return doc.themeCSS, doc.themeVersion, err
+}
+
+// BuiltPages names the pages shown from the site builder.
+func (s *Service) BuiltPages(ctx context.Context) []string {
+	doc, err := s.Public(ctx)
+	if err != nil {
+		return nil
+	}
+	return slices.Sorted(maps.Keys(doc.Pages))
 }
 
 // Maintenance reports whether the public site is closed, and its message.

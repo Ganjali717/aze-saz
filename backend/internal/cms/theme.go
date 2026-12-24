@@ -32,6 +32,7 @@ var ThemeColors = map[string]string{
 	"ink": "#1b1916", "ink2": "#3a352f", "muted": "#5a544b",
 	"pom": "#8f2d2a", "pom2": "#a9403a", "gold": "#b88a3e", "gold2": "#d9b36a",
 	"night": "#16211f", "teal": "#24403b", "teal2": "#2f5650", "ok": "#3d6b4f", "on": "#ffffff",
+	"card": "#ffffff", "link": "#8f2d2a",
 }
 
 // ThemeFontStacks are the font choices.
@@ -56,7 +57,7 @@ var ThemePairs = []ThemePair{
 	{"ink", "paper", 4.5}, {"ink", "parch", 4.5}, {"ink", "parch2", 4.5},
 	{"ink2", "paper", 4.5}, {"ink2", "parch", 4.5},
 	{"muted", "paper", 4.5}, {"muted", "parch", 4.5}, {"muted", "parch2", 4.5},
-	{"pom", "paper", 4.5}, {"pom", "parch", 4.5}, {"teal", "paper", 4.5}, {"ok", "paper", 4.5},
+	{"link", "paper", 4.5}, {"link", "parch", 4.5}, {"link", "card", 4.5}, {"ink", "card", 4.5}, {"muted", "card", 4.5}, {"ok", "card", 4.5}, {"teal", "paper", 4.5}, {"ok", "paper", 4.5},
 	{"on", "pom", 4.5}, {"on", "pom2", 4.5}, {"on", "night", 4.5}, {"on", "teal", 4.5}, {"on", "teal2", 4.5},
 	{"gold2", "night", 4.5}, {"gold2", "teal", 4.5}, {"night", "gold2", 4.5},
 }
