@@ -557,7 +557,7 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
 
 - **Prod-образ (EM п.3, 22.12):** `docker/prod.Dockerfile` состоит из Go-бинарника, собранного сайта (`/app/web`) и ffmpeg на debian:bookworm-slim. Пользователь не root (uid 10001), есть HEALTHCHECK.
   - Node есть только в build-стадии; `scripts/check-prod-image.sh` в CI проверяет: Node нет, пользователь не root, архитектура бинарника правильная, данных research в образе нет.
-  - CI собирает amd64 на ubuntu-24.04 и arm64 на ubuntu-24.04-arm нативно. Из main и по расписанию образ публикуется в `ghcr.io/ganjali717/aze-saz` с тегами `main` и `sha-<12>`, манифест multi-arch.
+  - CI собирает amd64 на ubuntu-24.04 и arm64 на ubuntu-24.04-arm нативно. Из main и по расписанию образ публикуется в `ghcr.io/ganjali717/goyche-ashig` с тегами `main` и `sha-<12>`, манифест multi-arch.
   - В production `api-run.sh` делает только migrate → storage init → serve: seed и импорт research — только для локального стека.
   - Размер около 800 MB, почти всё — ffmpeg и его библиотеки. Можно уменьшить статическим ffmpeg — [Dev, ждёт EM].
   - Для Infra: сервер только тянет образ (`docker compose pull && up -d`). Нужны env `DB_HOST` и `DB_*_PASSWORD` (или DSN), `BASE_URL`, ключи S3/R2, `MEDIA_HMAC_SECRET`. Тома: `MEDIA_DIR` и `QUARANTINE_DIR` (см. `.env.example`). Пакет ghcr сейчас приватный, серверу нужен read-токен — либо сделать пакет публичным; решает Ganjali.
@@ -574,10 +574,10 @@ ENDPOINTS.md и openapi обновляются под эти цифры.
   - `worker` — debian-slim с ffmpeg, около 750 MB.
   - Go и Vite работают на `$BUILDPLATFORM` (`GOARCH=$TARGETARCH`), поэтому образ можно собрать и кросс-компиляцией. Это проверено локально: arm64 api собирается без QEMU.
   - CI собирает каждую архитектуру нативно: amd64 на ubuntu-24.04, arm64 на ubuntu-24.04-arm. Сборка и проверка — на PR, которые трогают стек.
-  - Push в ghcr — из main и по тегам `v*`: образы `ghcr.io/ganjali717/aze-saz-api` и `ghcr.io/ganjali717/aze-saz-worker`, теги `main`/`vX` и `sha-<12>`, манифест multi-arch.
+  - Push в ghcr — из main и по тегам `v*`: образы `ghcr.io/ganjali717/goyche-ashig-api` и `ghcr.io/ganjali717/goyche-ashig-worker`, теги `main`/`vX` и `sha-<12>`, манифест multi-arch.
   - Пакеты нужно сделать публичными (настройку делает Ganjali/EM); тогда серверу токен не нужен.
   - `scripts/check-prod-image.sh IMAGE api|worker` проверяет файлы через `docker export`: нет Node, не root, ELF нужной архитектуры; у api есть сайт, нет ffmpeg и shell; у worker есть ffmpeg.
-  - Образ `ghcr.io/ganjali717/aze-saz:main` из #66 больше не обновляется.
+  - Образ `ghcr.io/ganjali717/goyche-ashig:main` из #66 больше не обновляется.
 - **Тестовые пользователи для локальной разработки (EM по просьбе Ganjali, 22.12):** `demo-admin|science|content|media@goyce.local`, по одному на роль, с флагом `users.is_demo` (миграция 00008).
   - Пароль (20 символов) и TOTP-секрет (base32) — случайные, `dev-env.*` пишет их в `.env`. Дефолтных паролей нет.
   - Создаёт пользователей `api dev users` (запускается из `api-run.sh` после seed); операция идемпотентная, реальный аккаунт с тем же e-mail не трогается.

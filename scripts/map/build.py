@@ -36,7 +36,7 @@ def fetch(cache: pathlib.Path, name: str, url: str, data: bytes | None = None) -
     f = cache / name
     if not f.exists():
         print("fetching", name)
-        req = urllib.request.Request(url, data, {"User-Agent": "aze-saz map build"})  # noqa: S310
+        req = urllib.request.Request(url, data, {"User-Agent": "goyche-ashig map build"})  # noqa: S310
         with urllib.request.urlopen(req, timeout=300) as r:  # noqa: S310
             f.write_bytes(r.read())
     return f.read_bytes()

@@ -88,9 +88,9 @@ Access → **Applications → Add → Self-hosted**, два приложения
 
 **6.2. Секреты GitHub для Worker'а.** HMAC берётся прямо с сервера: тот же ключ, что у api. На экран и в чат он не попадает:
 ```bash
-gh secret set CF_WORKERS_TOKEN --repo Ganjali717/aze-saz                        # вставить токен goyce-cf-workers (скрытый ввод)
-ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/staging/app.env' | gh secret set MEDIA_HMAC_SECRET_STAGING --repo Ganjali717/aze-saz
-ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/prod/app.env'    | gh secret set MEDIA_HMAC_SECRET_PROD --repo Ganjali717/aze-saz
+gh secret set CF_WORKERS_TOKEN --repo Ganjali717/goyche-ashig                        # вставить токен goyce-cf-workers (скрытый ввод)
+ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/staging/app.env' | gh secret set MEDIA_HMAC_SECRET_STAGING --repo Ganjali717/goyche-ashig
+ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/prod/app.env'    | gh secret set MEDIA_HMAC_SECRET_PROD --repo Ganjali717/goyche-ashig
 ```
 **6.3. Деплой Worker'а staging:** выкатывается только сам, при push в `main`, который меняет `infra/cloudflare/worker/**`. **Run workflow с ветки `main` не сработает:** guard его отклоняет, вручную можно только prod с тега. Если последний такой запуск прошёл до того, как появились секреты (в логе «CF_WORKERS_TOKEN is not configured yet»), откройте его: Actions → **deploy-worker** → последний запуск с событием *push* → **Re-run all jobs**. Prod-Worker выкатывается тем же workflow с тега `vX.Y.Z` (шаг 9).
 **6.4. Проверка:** `curl -sI https://media-staging.goycheashig.az/v1/x` → `403` или `404`, но не ошибка DNS или TLS.
@@ -108,7 +108,7 @@ ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret prod TURNSTILE_SECRET
 ```
 **Site key** (публичный) в образ не вшивается: один образ годится и для staging, и для prod. Он лежит в GitHub Variables, деплой передаёт его на сервер, а сайт берёт у api (`GET /api/v1/config`):
 ```bash
-gh variable set TURNSTILE_SITEKEY --repo Ganjali717/aze-saz --body '<site key>'
+gh variable set TURNSTILE_SITEKEY --repo Ganjali717/goyche-ashig --body '<site key>'
 ```
 Нужны разные ключи — задайте переменную ещё и в окружении, она главнее: добавьте `--env staging` или `--env production`.
 

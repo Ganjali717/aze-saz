@@ -7,7 +7,7 @@
 #   bash scripts/merge-green.sh PR
 set -euo pipefail
 pr="$1"
-repo="${REPO:-Ganjali717/aze-saz}"
+repo="${REPO:-Ganjali717/goyche-ashig}"
 sha="$(gh api "repos/$repo/pulls/$pr" --jq .head.sha)"
 checks="$(gh api "repos/$repo/commits/$sha/check-runs?filter=latest&per_page=100" --jq '.check_runs[] | "\(.status) \(.conclusion) \(.name)"')"
 [ -n "$checks" ] || { echo "not merging #$pr: no checks on $sha yet"; exit 1; }
