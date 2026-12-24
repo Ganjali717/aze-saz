@@ -1,5 +1,12 @@
 import { az, type MessageKey, type Messages } from './az';
 
+// Azerbaijani words by key: the site's own, and the office's once it is open.
+let original: Record<string, string> = az;
+
+export function addWords(words: Record<string, string>): void {
+  original = { ...original, ...words };
+}
+
 export const languages = ['az', 'en', 'ru'] as const;
 export type Lang = (typeof languages)[number];
 
@@ -25,7 +32,7 @@ export async function loadLang(lang: Lang): Promise<void> {
 }
 
 export function translate(lang: Lang, key: MessageKey): string {
-  return dictionaries[lang]?.words[key] ?? az[key];
+  return dictionaries[lang]?.words[key] ?? original[key] ?? key;
 }
 
 /** «Yer» of the reference list in the chosen language; undefined: as the API

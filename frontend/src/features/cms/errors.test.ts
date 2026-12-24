@@ -3,10 +3,11 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../api/client';
-import { az, type MessageKey } from '../../i18n/az';
+import { translate } from '../../i18n/translate';
+import type { MessageKey } from '../../i18n/az';
 import { errorText, ruleFor } from './errors';
 
-const t = (k: MessageKey) => az[k];
+const t = (k: MessageKey) => translate('az', k);
 const invalid = (msg: string) => errorText(new ApiError(422, 'invalid', msg), t);
 
 // Every message of the server's checks, read from the Go code.

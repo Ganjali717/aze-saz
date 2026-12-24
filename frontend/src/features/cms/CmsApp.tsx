@@ -1,3 +1,4 @@
+import '../../i18n/office';
 import { DashboardPage, type Dash } from './DashboardPage';
 import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';

@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react';
 import { useRoutes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { routes } from '../../app/routes';
-import { az } from '../../i18n/az';
+import { azCms } from '../../i18n/azCms';
 import { mockApi } from '../../test/mockApi';
 import { renderWithApp } from '../../test/render';
 import type { Role } from './api';
@@ -39,7 +39,7 @@ describe('CMS shell', () => {
     renderWithApp(<App />, { route: '/cms/panel' });
     await screen.findByRole('heading', { level: 1, name: /xeyir$/ });
     fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
-    const box = await screen.findByRole('combobox', { hidden: true }).catch(() => screen.getByPlaceholderText(az['cms.search.placeholder']));
+    const box = await screen.findByRole('combobox', { hidden: true }).catch(() => screen.getByPlaceholderText(azCms['cms.search.placeholder']));
     fireEvent.change(box, { target: { value: 'zibil' } });
     expect(screen.getByRole('option', { hidden: true, name: /Zibil qutusu/ })).toBeTruthy();
   });
@@ -70,7 +70,7 @@ const ALLOWED = /^Media$|«kind»|\b(Media (fayl|arxiv|kitabxana)\p{L}*|SEO|CMS|
 const ENGLISH = /\b(the|and|of|with|image|images|media|file|files|draft|review|published|save|delete|edit|title|settings|search|upload|preview|version|trash|restore|redirect|login|password|admin|editor|kind|menu|footer|header|topbar|banner|link|page|home|cancel|close|open|yes|no|super|dashboard|item|items|new|back|user|users|type|workflow|sitemap)\b/i;
 
 describe('CMS az locale', () => {
-  const cmsKeys = Object.entries(az).filter(([k]) => k.startsWith('cms.'));
+  const cmsKeys = Object.entries(azCms).filter(([k]) => k.startsWith('cms.'));
 
   it('has no English strings', () => {
     const bad = cmsKeys.filter(([, v]) => ENGLISH.test(v.replace(/\{\w+\}/g, '').replace(ALLOWED, ''))).map(([k, v]) => `${k}: ${v}`);
@@ -80,6 +80,6 @@ describe('CMS az locale', () => {
   it('labels every item field the API sends (backend domain JSON names)', () => {
     const fields =
       'abstract altNames ashiqIds audio author authors az bio birthYear body category chapters citation date deathYear definition description displayName durationSec en facts features field file files frets from genre genres glyph group havaId havaIds havaOfWeek height historicalName hls id images isDraft isEpic isOther isSample items key kind label lat lead letter level license licenseUrl licenses lists lon mapX mapY meta meter mime mode modernName name normalized note order origin original pageUrl parentId parts peaks period placeId poemForm portrait poster published recordedAt region rights role ru section slug source sourceId sourceStatus sourceUrl sources status steps strings subject taken term text title to topic tradition transcript transcription tuning type updatedAt url variants video width year image'.split(' ');
-    expect(fields.filter((f) => !(`cms.f.${f}` in az))).toEqual([]);
+    expect(fields.filter((f) => !(`cms.f.${f}` in azCms))).toEqual([]);
   });
 });

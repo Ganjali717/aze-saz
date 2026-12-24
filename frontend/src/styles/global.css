@@ -171,3 +171,17 @@ p {
     transform: translateY(-1px);
   }
 }
+
+/* The top of the page from the server, until the page has its own
+   (src/app/firstPaint.ts). It starts where the header ends. */
+#first {
+  position: absolute;
+  top: var(--head-h);
+  right: 0;
+  left: 0;
+  z-index: 1;
+}
+/* The dark header of the home page has no band under it. */
+#first:has(.hero) { top: var(--hdr-h); }
+#first .crumbs { display: block; margin: 0 0 var(--sp-20); font-size: 0.875rem; }
+#first .eyebrow { margin: 0; }

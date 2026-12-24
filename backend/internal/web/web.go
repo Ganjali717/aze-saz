@@ -19,6 +19,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -42,6 +43,19 @@ type Head struct {
 	Description string
 	Image       string // absolute og:image, optional
 	NoIndex     bool
+	// First is what the page shows at once, before the scripts have come;
+	// nil: nothing.
+	First *First
+}
+
+// First is the dark top of a page as the frontend draws it: its heading and
+// the line under it. The frontend takes it away when its own is there
+// (src/app/firstPaint.ts).
+type First struct {
+	Page string // name of the page in the site builder; "" when it has none
+	Hero bool   // the look of the home page
+	// Heading may have one *part* in italics.
+	Heading, Lead string
 }
 
 // Resolver finds the head of a route; ok=false falls back to the default.
@@ -285,7 +299,8 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		fmt.Fprintf(&b, "    <meta name=\"built-pages\" content=\"%s\" />\n", html.EscapeString(strings.Join(v.Pages, " ")))
 	}
-	b.WriteString(s.after)
+	built, _ := r.Context().Value(themeKey{}).(Built)
+	b.WriteString(s.withFirst(head.First, built, r.URL.Query().Get("lang")))
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
@@ -301,6 +316,29 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		_, _ = w.Write(body)
 	}
+}
+
+const rootTag = `<div id="root"></div>`
+
+var emphasis = regexp.MustCompile(`\*([^*]+)\*`)
+
+// withFirst puts the top of the page before the empty root. A page the owner
+// has built may open with something else, and the other languages have their
+// words in the scripts: those wait as before.
+func (s *site) withFirst(f *First, built Built, lang string) string {
+	if f == nil || f.Heading == "" || slices.Contains(built.Pages, f.Page) || (lang != "" && lang != "az") {
+		return s.after
+	}
+	heading := emphasis.ReplaceAllString(html.EscapeString(f.Heading), "<em>$1</em>")
+	lead := ""
+	if f.Lead != "" {
+		lead = `<p class="phead-lead">` + html.EscapeString(f.Lead) + `</p>`
+	}
+	top := `<div class="phead dots"><div class="wrap"><p class="crumbs">&nbsp;</p><p class="eyebrow">&nbsp;</p><h1>` + heading + `</h1>` + lead + `</div></div>`
+	if f.Hero {
+		top = `<div class="hero dots"><div class="wrap hero-in"><div><h1>` + heading + `</h1></div></div></div>`
+	}
+	return strings.Replace(s.after, rootTag, `<div id="first" aria-hidden="true">`+top+`</div>`+rootTag, 1)
 }
 
 func (s *site) resolve(ctx context.Context, p string) (Head, string, int) {

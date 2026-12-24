@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
+import { dropFirstPaint } from './app/firstPaint';
 import { Providers } from './app/providers';
 import { chosenLang } from './i18n/chosen';
 import { isLoaded, loadLang } from './i18n/translate';
@@ -28,5 +29,6 @@ function start(el: HTMLElement) {
 // A visitor of the English or Russian site never sees Azerbaijani words
 // first; without them (offline) the site still opens.
 const lang = chosenLang();
+dropFirstPaint(root, lang !== 'az');
 if (isLoaded(lang)) start(root);
 else loadLang(lang).then(() => { start(root); }, () => { start(root); });

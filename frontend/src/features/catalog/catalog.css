@@ -1748,3 +1748,15 @@ a.pill {
   .search-form button { padding: 0 var(--sp-14); }
   .not-found { padding-block: var(--sp-60); }
 }
+/* One line on a phone: the title is said again right under it. */
+@media (max-width: 767px) {
+  .crumbs ol { flex-wrap: nowrap; }
+  .crumbs li {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .crumbs li:last-child { flex-shrink: 100; }
+}

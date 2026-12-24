@@ -1,10 +1,11 @@
 import { ApiError } from '../../api/client';
-import { az, type MessageKey } from '../../i18n/az';
+import type { MessageKey } from '../../i18n/az';
+import { azCms } from '../../i18n/azCms';
 import { azUpper } from '../../lib/azNormalize';
 
 type T = (key: MessageKey) => string;
 
-const has = (key: string): key is MessageKey => key in az;
+const has = (key: string): key is MessageKey => key in azCms;
 
 const CODES: Record<string, MessageKey> = {
   unauthorized: 'cms.err.unauthorized',
