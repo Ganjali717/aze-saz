@@ -1,5 +1,4 @@
 import type { ArchiveItem } from '../api/types';
-import { PageHead } from '../components/ui/PageHead';
 import { toneAt } from '../components/ui/tone';
 import { ArchiveCard } from '../features/archive/ArchiveCard';
 import { SimpleCatalog } from '../features/catalog/SimpleCatalog';
@@ -12,10 +11,8 @@ export function ArchivePage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('archive.title') }]} eyebrow={t('archive.eyebrow')} title={t('archive.title')} head={{ description: t('archive.lead') }}>
-        <p className="phead-lead">{t('archive.lead')}</p>
-      </PageHead>
       <SimpleCatalog<ArchiveItem>
+        head={{ crumbs: [{ label: t('archive.title') }], eyebrow: t('archive.eyebrow'), title: t('archive.title'), lead: t('archive.lead'), noun: t('noun.materials') }}
         path="/archive"
         searchPlaceholder={t('archive.searchPlaceholder')}
         facets={[{ key: 'type', title: t('library.type'), label: (v) => taxonomy('archive_type', v) }]}

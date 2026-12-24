@@ -1,29 +1,27 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/context';
-import { useMediaQuery } from '../../lib/useMediaQuery';
 import { FilterContext, type FilterChip } from './filterContext';
 
-export const DRAWER_QUERY = '(max-width: 960px)';
-
-// Filters column + results. Up to 960px (EM M2.9 rule 5) the filters move
-// into a drawer opened by «Filtrlər (N)» with «Sıfırla» and «Tətbiq et»;
-// the selected filters show as removable chips above the results. Filters
-// apply at once (they live in the URL), so «Tətbiq et» only closes.
+// Filters + results. The filters are in a drawer opened by «Filtrlər (N)»
+// with «Sıfırla» and «Tətbiq et» (the mockups have no column of filters);
+// the chosen ones show as removable chips above the results. Filters apply
+// at once (they live in the URL), so «Tətbiq et» only closes.
 export function FilterLayout({
   facets,
   active,
   onReset,
+  views,
   summary,
   children,
 }: {
   facets: ReactNode;
   active: boolean;
   onReset: () => void;
+  views?: ReactNode;
   summary: ReactNode;
   children: ReactNode;
 }) {
   const { t } = useI18n();
-  const narrow = useMediaQuery(DRAWER_QUERY);
   const [open, setOpen] = useState(false);
   const [chips, setChips] = useState<[string, FilterChip][]>([]);
   const panelId = useId();
@@ -38,7 +36,7 @@ export function FilterLayout({
     });
   }, []);
 
-  const drawer = narrow && open;
+  const drawer = open;
   const close = useCallback(() => {
     setOpen(false);
     triggerRef.current?.focus();
@@ -83,7 +81,7 @@ export function FilterLayout({
         <aside
           ref={panelRef}
           id={panelId}
-          className={drawer ? 'side filter-panel open' : 'side filter-panel'}
+          className={drawer ? 'filter-panel open' : 'filter-panel'}
           aria-labelledby={titleId}
           role={drawer ? 'dialog' : undefined}
           aria-modal={drawer ? true : undefined}
@@ -93,64 +91,45 @@ export function FilterLayout({
             <h2 id={titleId} className="filter-title">
               {t('list.filters')}
             </h2>
-            {narrow && (
-              <button type="button" className="icon-btn" aria-label={t('list.close')} onClick={close}>
-                ✕
-              </button>
-            )}
+            <button type="button" className="icon-btn" aria-label={t('list.close')} onClick={close}>
+              ✕
+            </button>
           </div>
           {facets}
-          {narrow ? (
-            <div className="filter-actions">
-              <button type="button" className="btn light" onClick={onReset} disabled={!active}>
-                {t('list.resetShort')}
-              </button>
-              <button type="button" className="btn" onClick={close}>
-                {t('list.apply')}
-              </button>
-            </div>
-          ) : (
-            active && (
-              <button type="button" className="link" onClick={onReset}>
-                {t('list.reset')}
-              </button>
-            )
-          )}
+          <div className="filter-actions">
+            <button type="button" className="btn light" onClick={onReset} disabled={!active}>
+              {t('list.resetShort')}
+            </button>
+            <button type="button" className="btn" onClick={close}>
+              {t('list.apply')}
+            </button>
+          </div>
         </aside>
       </FilterContext.Provider>
       <div className="results">
         {/* The outline needs a level between the page h1 and the card titles. */}
         <h2 className="sr-only">{t('list.results')}</h2>
-        {narrow && (
-          <div className="filter-bar">
-            <button
-              ref={triggerRef}
-              type="button"
-              className="btn light"
-              aria-expanded={open}
-              aria-controls={panelId}
-              onClick={() => {
-                setOpen(true);
-              }}
-            >
-              {t('list.filters')} ({chips.length})
-            </button>
-            {chips.length > 0 && (
-              <ul className="filter-chips" aria-label={t('list.selected')}>
-                {chips.map(([id, c]) => (
-                  <li key={id}>
-                    <button type="button" className="chip on" onClick={c.clear} aria-label={`${c.title}: ${c.label} — ${t('list.remove')}`}>
-                      {c.label} <span aria-hidden="true">✕</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+        <div className="filter-bar">
+          <button ref={triggerRef} type="button" className="btn light" aria-expanded={open} aria-controls={panelId} onClick={() => { setOpen(true); }}>
+            {t('list.filters')}
+            {chips.length > 0 && ` (${String(chips.length)})`}
+          </button>
+          {views}
+          <p className="results-meta" role="status">
+            {summary}
+          </p>
+        </div>
+        {chips.length > 0 && (
+          <ul className="filter-chips" aria-label={t('list.selected')}>
+            {chips.map(([id, c]) => (
+              <li key={id}>
+                <button type="button" className="chip on" onClick={c.clear} aria-label={`${c.title}: ${c.label} — ${t('list.remove')}`}>
+                  {c.label} <span aria-hidden="true">✕</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
-        <p className="results-meta" role="status">
-          {summary}
-        </p>
         {children}
       </div>
     </div>

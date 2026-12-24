@@ -70,15 +70,13 @@ describe('HomePage', () => {
     expect(screen.getByText(/yaddaşı: 1 hava\. Hardan/)).toBeTruthy();
   });
 
-  it('a card has two tags, the source status, «Nümunə» only for samples', () => {
+  it('a card marks what is not confirmed and what is an example', () => {
     renderWithApp(<><AshiqCardView ashiq={ashiq} tone="teal" /><AshiqCardView ashiq={{ ...ashiq, slug: 'numune-asiq-2', displayName: 'Nümunə aşıq 2', isSample: false, sourceStatus: 'confirmed', period: 'XIX əsr' }} tone="teal" /></>);
-    expect(within(card('Nümunə aşıq 1')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Dövr məlum deyil', // null period is shown as unknown, not invented
-      'Kənd A, Göyçə',
-      'Mənbə yoxlanılır',
-      'Nümunə',
-    ]);
-    expect(within(card('Nümunə aşıq 2')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['XIX əsr', 'Kənd A, Göyçə', 'Təsdiqlənib']);
+    const first = within(card('Nümunə aşıq 1'));
+    for (const x of ['Kənd A', 'portret yoxdur', 'Mənbə yoxlanılır', 'Nümunə']) expect(first.getByText(x)).toBeTruthy();
+    const second = within(card('Nümunə aşıq 2'));
+    expect(second.getByText('XIX əsr · Kənd A')).toBeTruthy();
+    expect(second.queryByText(/Təsdiqlənib|Nümunə$/)).toBeNull();
   });
 
   it('shows four of the chosen havas, and leaves empty blocks out', () => {

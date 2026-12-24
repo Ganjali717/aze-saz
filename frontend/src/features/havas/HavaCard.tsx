@@ -1,44 +1,39 @@
 import { Link } from 'react-router-dom';
 import type { HavaCard as HavaCardData } from '../../api/types';
 import { paths } from '../../app/paths';
-import { Card } from '../../components/ui/Card';
+import { CardMarks } from '../../components/ui/CardMarks';
+import { useHeadingLevel } from '../../components/ui/headingLevel';
 import type { ArtTone } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { formatDuration } from '../../lib/format';
-import { useLabels } from '../../lib/labels';
 
-// Tags: group · available materials (audio, notation …) · source status.
+// A hava of mockup S03: a coloured tile; the round mark is there only when
+// there is something to hear.
 export function HavaCard({ hava, tone }: { hava: HavaCardData; tone: ArtTone }) {
   const { t } = useI18n();
-  const { option } = useLabels();
-  const features = hava.features.map((f) => option('havaFeatures', f)).join(', ') || t('meta.noMaterials');
+  const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3' | 'h4';
+  const sound = hava.features.includes('audio') || hava.features.includes('video');
   return (
-    <Card
-      to={paths.hava(hava.slug)}
-      glyph="♪"
-      tone={tone}
-      tags={[hava.group || t('meta.groupUnknown'), features]}
-      status={hava.sourceStatus}
-      isSample={hava.isSample}
-      isDraft={hava.isDraft}
-      title={hava.name}
-      text={
-        hava.ashiqs.length > 0 && (
-          <p>
-            {t('hava.linked')}:{' '}
-            {hava.ashiqs.map((a, i) => (
-              <span key={a.slug}>
-                {i > 0 && ', '}
-                <Link className="inline-link" to={paths.ashiq(a.slug)}>
-                  {a.displayName}
-                </Link>
-              </span>
-            ))}
-          </p>
-        )
-      }
-      foot={<span className="muted small">{formatDuration(hava.durationSec) ?? t('meta.durationUnknown')}</span>}
-      action={t('card.passport')}
-    />
+    <article className={`tile tile-${tone}`}>
+      <div className="tile-top" aria-hidden="true">
+        <span className="bars">
+          {[12, 24, 16, 20].map((h) => <i key={h} style={{ height: h }} />)}
+        </span>
+        {sound && (
+          <span className="play">
+            <svg width="14" height="14" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+          </span>
+        )}
+      </div>
+      <div>
+        <Title>
+          <Link className="card-link" to={paths.hava(hava.slug)}>
+            {hava.name}
+          </Link>
+        </Title>
+        <p>{[hava.group, hava.ashiqs[0]?.displayName, formatDuration(hava.durationSec)].filter(Boolean).join(' · ') || t('home.tunes.hava')}</p>
+        <CardMarks of={hava} />
+      </div>
+    </article>
   );
 }

@@ -112,12 +112,6 @@
   background: var(--gold2);
   opacity: 0.55;
 }
-/* The buta: a drop with its tip to the side. */
-.buta {
-  display: block;
-  border-radius: 0 50% 50% 50%;
-  transform: rotate(45deg);
-}
 @keyframes disc-turn {
   to { transform: rotate(360deg); }
 }

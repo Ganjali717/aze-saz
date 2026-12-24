@@ -8,9 +8,9 @@ import { useLabels } from '../../lib/labels';
 import { AlphabetBar } from '../catalog/AlphabetBar';
 import { useCatalog, usePlaces } from '../catalog/api';
 import { FacetGroup } from '../catalog/FacetGroup';
-import { FilterLayout } from '../catalog/FilterLayout';
+import { CatalogShell, ViewSwitch } from '../catalog/CatalogShell';
 import { ListBody } from '../catalog/ListBody';
-import { SearchField } from '../catalog/SearchField';
+import { quickOf } from '../catalog/quick';
 import { useListParams } from '../catalog/useListParams';
 import { AshiqCard } from './AshiqCard';
 
@@ -31,7 +31,7 @@ export function AshiqList() {
   const byPeriod = view === 'period';
 
   const cards = (items: AshiqCardData[], offset = 0) => (
-    <div className="grid g3">
+    <div className="people">
       {items.map((a, i) => (
         <AshiqCard key={a.id} ashiq={a} tone={toneAt(i + offset)} />
       ))}
@@ -61,62 +61,33 @@ export function AshiqList() {
   };
 
   return (
-    <div className="wrap catalog">
-      <div className="toolbar">
-        <SearchField
-          value={filters.q}
-          placeholder={t('ashiqs.searchPlaceholder')}
-          onChange={(v) => {
-            set('q', v);
-          }}
-        />
-        <div className="view-switch" role="group" aria-label={t('list.view')}>
-          <button
-            type="button"
-            aria-pressed={!byPeriod}
-            className={byPeriod ? 'chip' : 'chip on'}
-            onClick={() => {
-              set('view', undefined);
-            }}
-          >
-            {t('ashiqs.viewAlphabet')}
-          </button>
-          <button
-            type="button"
-            aria-pressed={byPeriod}
-            className={byPeriod ? 'chip on' : 'chip'}
-            onClick={() => {
-              set('view', 'period');
-            }}
-          >
-            {t('ashiqs.viewPeriod')}
-          </button>
+    <CatalogShell
+      head={{ crumbs: [{ label: t('nav.ashiqs') }], eyebrow: t('ashiqs.eyebrow'), title: t('ashiqs.title'), lead: t('ashiqs.lead'), noun: t('home.lead.ashiqs') }}
+      total={list.isSuccess ? list.total : undefined}
+      quick={[...quickOf('role', (list.facets.role ?? []).filter((r) => r.value === 'ustad'), () => t('nav.ashiqs.masters'), filters.role), ...quickOf('period', list.facets.period, (v) => v, filters.period, 5)]}
+      values={values}
+      onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
+      search={{ value: filters.q, placeholder: t('ashiqs.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
+      views={
+        <ViewSwitch options={[{ id: undefined, label: t('ashiqs.viewAlphabet') }, { id: 'period', label: t('ashiqs.viewPeriod') }]} current={view} onChange={(v) => { set('view', v); }}>
           <Link className="chip" to={paths.lineage()}>
             {t('ashiqs.viewLineage')}
           </Link>
-        </div>
-      </div>
-      <AlphabetBar
-        alphabet={meta.data?.alphabet ?? []}
-        counts={list.facets.letter ?? []}
-        selected={filters.letter}
-        onChange={(v) => {
-          set('letter', v);
-        }}
-      />
-      <FilterLayout
-        facets={
-          <>
+        </ViewSwitch>
+      }
+      strip={<AlphabetBar alphabet={meta.data?.alphabet ?? []} counts={list.facets.letter ?? []} selected={filters.letter} onChange={(v) => { set('letter', v); }} />}
+      facets={
+        <>
           <FacetGroup title={t('ashiqs.role')} values={list.facets.role ?? []} selected={filters.role} label={(v) => option('ashiqRoles', v)} onChange={(v) => { set('role', v); }} />
           <FacetGroup title={t('ashiqs.period')} values={list.facets.period ?? []} selected={filters.period} label={(v) => v} onChange={(v) => { set('period', v); }} />
           <FacetGroup title={t('ashiqs.place')} values={list.facets.place ?? []} selected={filters.place} label={placeName} onChange={(v) => { set('place', v); }} />
           <FacetGroup title={t('ashiqs.genre')} values={list.facets.genre ?? []} selected={filters.genre} label={(v) => taxonomy('poem_genre', v)} onChange={(v) => { set('genre', v); }} />
-          </>
-        }
-        active={active}
-        onReset={reset}
-        summary={list.isSuccess && `${t('list.total')}: ${list.total} · ${t('ashiqs.sortNote')}`}
-      >
+        </>
+      }
+      active={active}
+      onReset={reset}
+      summary={list.isSuccess && `${t('list.total')}: ${String(list.total)} · ${t('ashiqs.sortNote')}`}
+    >
           <ListBody
             loading={list.isPending}
             error={list.isError}
@@ -129,7 +100,6 @@ export function AshiqList() {
           >
             {byPeriod ? grouped() : cards(list.items)}
           </ListBody>
-      </FilterLayout>
-    </div>
+    </CatalogShell>
   );
 }

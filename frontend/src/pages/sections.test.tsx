@@ -43,9 +43,11 @@ describe.each(lists)('%s', (_name, ui, api, item, title) => {
   it('renders items with the card standard', async () => {
     mockApi({ [api]: page([item]) });
     renderWithApp(ui);
-    const card = (await screen.findAllByRole('article'))[0] as HTMLElement;
+    const card = (await screen.findByRole('link', { name: title })).closest<HTMLElement>('article, .book-row');
+    if (!card) throw new Error('no card');
     expect(within(card).getByRole('heading').textContent).toBe(title);
-    expect(within(card).getAllByRole('listitem').map((l) => l.textContent).slice(2)).toEqual(['Mənbə yoxlanılır', 'Nümunə']);
+    expect(within(card).getByText('Mənbə yoxlanılır')).toBeTruthy();
+    expect(within(card).getByText('Nümunə')).toBeTruthy();
   });
   it('shows the empty state', async () => {
     mockApi({ [api]: page([]) });

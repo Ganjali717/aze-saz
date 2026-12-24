@@ -50,6 +50,9 @@ describe('AshiqsPage', () => {
   it('puts a facet into the URL and the API query', async () => {
     const calls = mockApi({ '/ashiqs?limit=24': list, '/ashiqs?role=ustad&limit=24': page([ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')]), '/places': page([]) });
     renderWithApp(<AshiqsPage />, { route: '/ashiqlar' });
+    // The full list of filters is a drawer.
+    await screen.findByRole('link', { name: 'Nümunə aşıq 1' });
+    await userEvent.click(screen.getByRole('button', { name: 'Filtrlər' }));
     const roles = await screen.findByRole('group', { name: 'Rol' });
     await userEvent.click(within(roles).getByRole('button', { name: /Ustad/ }));
     await waitFor(() => {

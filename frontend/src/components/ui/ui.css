@@ -88,6 +88,14 @@
   background: currentColor;
 }
 
+/* ---------- The sign of the portal ---------- */
+/* The buta: a drop with its tip to the side. */
+.buta {
+  display: block;
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+}
+
 /* ---------- Sections and grids ---------- */
 .blk {
   padding: var(--sp-72) 0;

@@ -174,6 +174,7 @@ export const az = {
   'home.map.title': 'Hər kəndin öz aşığı, öz havası',
   'home.map.text': 'Xəritədə kəndə toxunun: oradan çıxan aşıqları və kəndin səhifəsini görün.',
   'home.map.all': '{n} kəndi kəşf et',
+  'card.noPortrait': 'portret yoxdur',
   'card.untitled': 'Adsız',
   'home.sazAlt': 'Saz — Azərbaycan aşıq sazı',
   'home.search.quick': 'Tez keçid',
@@ -264,12 +265,16 @@ export const az = {
   'list.empty': 'Bu filtrlərlə heç nə tapılmadı.',
   'list.error': 'Siyahı yüklənmədi.',
   'list.total': 'Cəmi',
+  'list.quick': 'Tez filtr',
+  'noun.publications': 'nəşr',
+  'noun.materials': 'material',
+  'noun.lessons': 'dərs',
   'list.view': 'Görünüş',
 
   // Ashiqs
   'ashiqs.eyebrow': 'Rəqəmsal ensiklopediya',
-  'ashiqs.title': 'Aşıqlar ensiklopediyası',
-  'ashiqs.lead': 'Sənətkarları ad, dövr, kənd, ustad və yaradıcılıq istiqaməti üzrə kəşf edin.',
+  'ashiqs.title': 'Göyçə aşıqları',
+  'ashiqs.lead': 'Ustadlardan bugünkü ifaçılara qədər. Ada, kəndə və dövrə görə süzün.',
   'ashiqs.searchPlaceholder': 'Ad, təxəllüs və ya alternativ yazılış...',
   'ashiqs.viewAlphabet': '▦ Kartlar',
   'ashiqs.viewPeriod': '⧗ Dövrlər',
@@ -344,7 +349,7 @@ export const az = {
 
   // Poems
   'poems.eyebrow': 'Poetik irs',
-  'poems.title': 'Şeir və dastanlar',
+  'poems.title': 'Aşıq şeirləri',
   'poems.lead': 'Janr, müəllif, dövr, mövzu və hava əlaqəsi üzrə axtarış. Hər mətn orijinal, transkripsiya və nəşr variantları ilə.',
   'poems.searchPlaceholder': 'Başlıq, ilk misra, müəllif...',
   'poems.viewAll': 'Hamısı',
@@ -397,7 +402,7 @@ export const az = {
 
   // Lessons, news
   'lessons.eyebrow': 'Öyrən',
-  'lessons.title': 'Tədris və ustad dərsləri',
+  'lessons.title': 'Saz və aşıq sənəti dərsləri',
   'lessons.lead': 'Sazın əsasları, hava öyrənmə dərsləri, video dərslər, tədris proqramları və özünü yoxlama materialları.',
   'lessons.searchPlaceholder': 'Dərs axtar…',
   'lessons.category': 'Kateqoriya',
