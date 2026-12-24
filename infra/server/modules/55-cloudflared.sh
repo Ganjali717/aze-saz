@@ -44,11 +44,13 @@ fi
 unit_changed=0
 install_file "$INFRA_DIR/files/systemd/goyce-cloudflared.service" \
   /etc/systemd/system/goyce-cloudflared.service 644 && unit_changed=1
-[[ $unit_changed == 1 ]] && svc daemon-reload
+if [[ $unit_changed == 1 ]]; then svc daemon-reload; fi
 
 if [[ -s /etc/cloudflared/credentials.json ]]; then
   ensure_enabled goyce-cloudflared
-  [[ $cfg_changed == 1 || $unit_changed == 1 ]] && svc restart goyce-cloudflared
+  # if/fi, not `[[ … ]] && …`: as the last command of a sourced module a false test
+  # would end bootstrap (set -e) silently and skip the modules after this one.
+  if [[ $cfg_changed == 1 || $unit_changed == 1 ]]; then svc restart goyce-cloudflared; fi
 else
   log "no /etc/cloudflared/credentials.json yet — run infra/cloudflared/create-tunnel.sh (I2); service not started"
 fi
