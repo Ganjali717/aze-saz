@@ -33,6 +33,24 @@ func (s *Service) SetPosterQueue(f func(ctx context.Context, mediaID, videoID st
 	s.posterQueue = f
 }
 
+// SetRightsQueue sets how the files of a media item are brought in line with
+// its rights.
+func (s *Service) SetRightsQueue(f func(ctx context.Context, mediaID string) error) {
+	s.rightsQueue = f
+}
+
+// queueRights: after a change of rights the copies for visitors are made or
+// deleted by the worker. The save stands even if that fails: the worker
+// looks for such items by itself as well.
+func (s *Service) queueRights(ctx context.Context, old, doc ItemDoc) {
+	if s.rightsQueue == nil || doc.Kind != domain.KindMedia || doc.Editorial.Rights == old.Editorial.Rights {
+		return
+	}
+	if err := s.rightsQueue(ctx, doc.ID); err != nil {
+		s.logger.WarnContext(ctx, "files not queued after a change of rights", "media", doc.ID, "err", err)
+	}
+}
+
 // queuePoster queues the cover when an item got a video or another one. The
 // save stands even if that fails: «api media research» queues what is
 // missing.

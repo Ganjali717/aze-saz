@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -37,6 +38,20 @@ func (r *repo) ReplaceFiles(_ context.Context, id string, f []domain.MediaFile) 
 	defer r.mu.Unlock()
 	r.files[id] = f
 	return nil
+}
+
+func (r *repo) InUse(_ context.Context, bucket string, keys []string, except string) (map[string]bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := map[string]bool{}
+	for id, fs := range r.files {
+		for _, f := range fs {
+			if id != except && f.Bucket == bucket && slices.Contains(keys, f.Key) {
+				out[f.Key] = true
+			}
+		}
+	}
+	return out, nil
 }
 
 func (r *repo) SetJob(_ context.Context, id, status, msg, _, _ string) error {

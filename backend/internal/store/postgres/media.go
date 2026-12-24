@@ -10,6 +10,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
+	"github.com/Ganjali717/aze-saz/backend/internal/storage"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres/db"
 )
 
@@ -122,6 +123,22 @@ func (m *MediaRepo) QueueYouTubePoster(ctx context.Context, mediaID, videoID str
 	}
 	n, err := m.c.q.QueueFilelessJob(ctx, mediaID)
 	return n > 0, err
+}
+
+// QueueRights queues the items whose files do not fit their rights: one, or
+// all of them with an empty id.
+func (m *MediaRepo) QueueRights(ctx context.Context, mediaID string, b storage.Names) (int64, error) {
+	return m.c.q.QueueRightsJobs(ctx, db.QueueRightsJobsParams{ID: mediaID, Public: b.Public, Protected: b.Protected})
+}
+
+// InUse implements media.Repo.
+func (m *MediaRepo) InUse(ctx context.Context, bucket string, keys []string, exceptID string) (map[string]bool, error) {
+	rows, err := m.c.q.MediaKeysInUse(ctx, db.MediaKeysInUseParams{Bucket: bucket, Keys: keys, ExceptID: exceptID})
+	out := map[string]bool{}
+	for _, k := range rows {
+		out[k] = true
+	}
+	return out, err
 }
 
 // Claim takes the next queued job; ok=false when there is none.

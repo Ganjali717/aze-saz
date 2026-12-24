@@ -153,6 +153,36 @@ func (q *Queries) MediaJob(ctx context.Context, mediaID string) (MediaJob, error
 	return i, err
 }
 
+const mediaKeysInUse = `-- name: MediaKeysInUse :many
+SELECT DISTINCT object_key FROM media_files WHERE bucket = $1 AND object_key = ANY($2::text[]) AND media_id <> $3
+`
+
+type MediaKeysInUseParams struct {
+	Bucket   string
+	Keys     []string
+	ExceptID string
+}
+
+func (q *Queries) MediaKeysInUse(ctx context.Context, arg MediaKeysInUseParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, mediaKeysInUse, arg.Bucket, arg.Keys, arg.ExceptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var object_key string
+		if err := rows.Scan(&object_key); err != nil {
+			return nil, err
+		}
+		items = append(items, object_key)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const queueFilelessJob = `-- name: QueueFilelessJob :execrows
 INSERT INTO media_jobs (media_id, status, updated_at) VALUES ($1, 'queued', now())
 ON CONFLICT (media_id) DO UPDATE SET
@@ -164,6 +194,46 @@ WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning')
 // upload left, and never replaces a job that still waits or runs.
 func (q *Queries) QueueFilelessJob(ctx context.Context, mediaID string) (int64, error) {
 	result, err := q.db.Exec(ctx, queueFilelessJob, mediaID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const queueRightsJobs = `-- name: QueueRightsJobs :execrows
+WITH item AS (
+    SELECT i.id, i.updated_at, CASE i.rights WHEN 'open' THEN $1::text WHEN 'portal_only' THEN $2::text ELSE '' END AS web
+    FROM items i WHERE i.kind = 'media' AND ($3::text = '' OR i.id = $3)
+), unfit AS (
+    SELECT item.id, item.updated_at,
+        EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket IN ($1, $2) AND f.bucket <> item.web) AS stale,
+        item.web <> ''
+            AND EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.role = 'original' AND f.mime <> 'application/pdf')
+            AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket = item.web AND NOT (f.role = 'poster' AND f.variant <> '')) AS missing
+    FROM item
+)
+INSERT INTO media_jobs (media_id, status, updated_at)
+SELECT u.id, 'queued', now() FROM unfit u LEFT JOIN media_jobs j ON j.media_id = u.id
+WHERE (u.stale OR u.missing)
+  AND (j.media_id IS NULL OR j.status = 'ready'
+       OR (j.status = 'failed' AND (u.updated_at > j.updated_at OR (u.stale AND j.updated_at < now() - interval '10 minutes'))))
+ON CONFLICT (media_id) DO UPDATE SET status = 'queued', error = NULL, quarantine = NULL, updated_at = now()
+WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning')
+`
+
+type QueueRightsJobsParams struct {
+	Public    string
+	Protected string
+	ID        string
+}
+
+// Items whose stored files do not fit their rights: a copy for visitors in a
+// bucket the rights do not allow, or an original without the web versions
+// they do allow (a PDF has none). For one item, or for all with an empty id.
+// A failed job is tried again after the item was edited; a copy that must
+// go, every ten minutes until it is gone.
+func (q *Queries) QueueRightsJobs(ctx context.Context, arg QueueRightsJobsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, queueRightsJobs, arg.Public, arg.Protected, arg.ID)
 	if err != nil {
 		return 0, err
 	}

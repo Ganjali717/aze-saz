@@ -288,6 +288,10 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 		_, err := repo.Media().QueueYouTubePoster(ctx, mediaID, videoID)
 		return err
 	})
+	svc.SetRightsQueue(func(ctx context.Context, mediaID string) error {
+		_, err := repo.Media().QueueRights(ctx, mediaID, buckets(cfg))
+		return err
+	})
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetViews(repo)

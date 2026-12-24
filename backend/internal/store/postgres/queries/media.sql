@@ -50,3 +50,31 @@ RETURNING media_id, quarantine, original_name;
 -- Jobs left "processing" by a stopped server go back to the queue.
 UPDATE media_jobs SET status = 'queued', updated_at = now()
 WHERE status = 'processing' AND updated_at < @before;
+
+-- name: QueueRightsJobs :execrows
+-- Items whose stored files do not fit their rights: a copy for visitors in a
+-- bucket the rights do not allow, or an original without the web versions
+-- they do allow (a PDF has none). For one item, or for all with an empty id.
+-- A failed job is tried again after the item was edited; a copy that must
+-- go, every ten minutes until it is gone.
+WITH item AS (
+    SELECT i.id, i.updated_at, CASE i.rights WHEN 'open' THEN @public::text WHEN 'portal_only' THEN @protected::text ELSE '' END AS web
+    FROM items i WHERE i.kind = 'media' AND (@id::text = '' OR i.id = @id)
+), unfit AS (
+    SELECT item.id, item.updated_at,
+        EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket IN (@public, @protected) AND f.bucket <> item.web) AS stale,
+        item.web <> ''
+            AND EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.role = 'original' AND f.mime <> 'application/pdf')
+            AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket = item.web AND NOT (f.role = 'poster' AND f.variant <> '')) AS missing
+    FROM item
+)
+INSERT INTO media_jobs (media_id, status, updated_at)
+SELECT u.id, 'queued', now() FROM unfit u LEFT JOIN media_jobs j ON j.media_id = u.id
+WHERE (u.stale OR u.missing)
+  AND (j.media_id IS NULL OR j.status = 'ready'
+       OR (j.status = 'failed' AND (u.updated_at > j.updated_at OR (u.stale AND j.updated_at < now() - interval '10 minutes'))))
+ON CONFLICT (media_id) DO UPDATE SET status = 'queued', error = NULL, quarantine = NULL, updated_at = now()
+WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning');
+
+-- name: MediaKeysInUse :many
+SELECT DISTINCT object_key FROM media_files WHERE bucket = @bucket AND object_key = ANY(@keys::text[]) AND media_id <> @except_id;
