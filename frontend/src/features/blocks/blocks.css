@@ -37,20 +37,3 @@
   display: grid;
   min-width: 0;
 }
-.line-day {
-  text-align: center;
-}
-.line-day blockquote {
-  max-width: 900px;
-  margin: var(--sp-14) auto;
-  font: italic 500 clamp(1.75rem, 4vw, 3rem) / 1.25 var(--serif);
-  text-wrap: balance;
-}
-.line-day .actions {
-  display: flex;
-  justify-content: center;
-}
-.line-day-next {
-  margin-left: var(--sp-18);
-  color: var(--ink2);
-}

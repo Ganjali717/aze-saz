@@ -39,9 +39,9 @@ describe('Blocks', () => {
 
   it('the line of the day leads to its poem and goes on by a button', () => {
     renderWithApp(<Blocks page={page} own />);
-    const first = screen.getByText(/misra»$/).textContent;
+    const first = screen.getByRole('region', { name: 'Günün misrası' }).querySelector('blockquote')?.textContent;
     fireEvent.click(screen.getByRole('button', { name: /Başqa misra/ }));
-    const second = screen.getByText(/misra»$/).textContent;
+    const second = screen.getByRole('region', { name: 'Günün misrası' }).querySelector('blockquote')?.textContent;
     expect(new Set([first, second])).toEqual(new Set(['«Birinci misra»', '«İkinci misra»']));
     expect(screen.getByRole('link', { name: /şeirin tam mətni/ }).getAttribute('href')).toBe('/seir/daglar');
   });

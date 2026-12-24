@@ -163,7 +163,6 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
           <section className="cms-side-card form" aria-labelledby="a-secilmis">
             <h2 id="a-secilmis">{t('cms.featured.title')}</h2>
             {!editable && <p className="note">{t('cms.readOnly')}</p>}
-            <RefChips kind="ashiq" label={t('cms.featured.ashiqs')} ids={f.ashiqIds} disabled={!editable} onChange={(ashiqIds) => { setF({ ...f, ashiqIds }); }} />
             <RefChips kind="hava" label={t('cms.featured.havas')} ids={f.havaIds} disabled={!editable} onChange={(havaIds) => { setF({ ...f, havaIds }); }} />
             <RefChips kind="hava" one label={t('cms.featured.week')} ids={f.havaOfWeek ? [f.havaOfWeek.havaId] : []} disabled={!editable} onChange={([havaId]) => { setF({ ...f, havaOfWeek: havaId ? { havaId, from: f.havaOfWeek?.from ?? null, to: f.havaOfWeek?.to ?? null } : null }); }} />
           </section>

@@ -1,6 +1,9 @@
 import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AshiqCard, HavaCard, Home } from '../api/types';
+import { AshiqCard as AshiqCardView } from '../features/ashiqs/AshiqCard';
+import { mockApi } from '../test/mockApi';
 import { renderWithApp } from '../test/render';
 import { HomePage } from './HomePage';
 
@@ -52,65 +55,69 @@ describe('HomePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it('has the TZ v2 hero texts', () => {
+  it('asks where to begin: counts, three doors, the hava of the week', () => {
     renderWithApp(<HomePage />, { data: { home: home() } });
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Göyçə aşıq mühiti irsini kəşf edin');
-    expect(screen.getByText('Sazın yaddaşı · Sözün hikməti')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Aşıqları kəşf et →' }).getAttribute('href')).toBe('/ashiqlar');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Hər havanın bir hekayəsi var');
+    expect(screen.getByText('Göyçə aşıqlarının iki əsrlik yaddaşı: 9 aşıq, 12 hava, 16 şeir. Hardan başlayaq?')).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Dinləmək/ }).getAttribute('href')).toBe('/havalar');
+    expect(screen.getByRole('link', { name: /Oxumaq/ }).getAttribute('href')).toBe('/seirler');
+    expect(screen.getByRole('link', { name: /Öyrənmək/ }).getAttribute('href')).toBe('/tedris');
+    expect(screen.getByRole('link', { name: 'Dinlə: Göyçə gülü' }).getAttribute('href')).toBe('/hava/goyce-gulu');
   });
 
-  it('follows the card standard: two tags, source status, «Nümunə» only for samples', () => {
-    renderWithApp(<HomePage />, { data: { home: home() } });
-    const sample = within(card('Nümunə aşıq 1'));
-    expect(sample.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+  it('names no counts it does not have', () => {
+    renderWithApp(<HomePage />, { data: { home: home({ counts: { havas: 1 } }) } });
+    expect(screen.getByText(/yaddaşı: 1 hava\. Hardan/)).toBeTruthy();
+  });
+
+  it('a card has two tags, the source status, «Nümunə» only for samples', () => {
+    renderWithApp(<><AshiqCardView ashiq={ashiq} tone="teal" /><AshiqCardView ashiq={{ ...ashiq, slug: 'numune-asiq-2', displayName: 'Nümunə aşıq 2', isSample: false, sourceStatus: 'confirmed', period: 'XIX əsr' }} tone="teal" /></>);
+    expect(within(card('Nümunə aşıq 1')).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       'Dövr məlum deyil', // null period is shown as unknown, not invented
       'Kənd A, Göyçə',
       'Mənbə yoxlanılır',
       'Nümunə',
     ]);
-    const real = within(card('Nümunə aşıq 2'));
-    expect(real.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['XIX əsr', 'Kənd A, Göyçə', 'Təsdiqlənib']);
+    expect(within(card('Nümunə aşıq 2')).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['XIX əsr', 'Kənd A, Göyçə', 'Təsdiqlənib']);
   });
 
-  it('shows the hava of the week panel and all 6 home havas', () => {
+  it('shows four of the chosen havas, and leaves empty blocks out', () => {
+    const { unmount } = renderWithApp(<HomePage />, { data: { home: home() } });
+    const tunes = screen.getByRole('region', { name: 'Bu gün hansı havanı dinləmək istəyirsiniz?' });
+    expect(within(tunes).getAllByRole('listitem')).toHaveLength(4);
+    unmount();
+    renderWithApp(<HomePage />, { data: { home: home({ havas: [], havaOfWeek: null }) } });
+    expect(screen.queryByRole('region', { name: /hansı havanı/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Günün misrası' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Portalda yeniliklər' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Hava kataloqu' }).getAttribute('href')).toBe('/havalar');
+  });
+
+  it('goes from one verse to the next', async () => {
+    const verses = [
+      { lines: ['Birinci misra', 'ikinci misra'], slug: 'bir', title: 'Bir', author: { displayName: 'Nümunə aşıq 1' } },
+      { lines: ['Üçüncü misra', 'dördüncü misra'], slug: 'iki', title: 'İki', author: null },
+    ];
+    renderWithApp(<HomePage />, { data: { home: home({ verses }) } });
+    const block = screen.getByRole('region', { name: 'Günün misrası' });
+    expect(within(block).getByRole('link').textContent).toBe('Nümunə aşıq 1 — şeirin tam mətni →');
+    await userEvent.click(within(block).getByRole('button', { name: /Başqa misra/ }));
+    expect(block.textContent).toContain('«Üçüncü misradördüncü misra»');
+    expect(within(block).getByRole('link').getAttribute('href')).toBe('/seir/iki');
+  });
+
+  it('quick words come from real data; typing brings the answers', async () => {
+    mockApi({ '/search?q=da%C4%9F': { query: 'dağ', type: null, total: 3, groups: [
+      { category: 'sheir', total: 1, items: [{ kind: 'poem', slug: 'daglar', title: 'Dağlar', subtitle: 'Qoşma', isSample: false }] },
+      { category: 'mekan', total: 1, items: [{ kind: 'place', slug: 'dag-kendi', title: 'Dağ kəndi', subtitle: null, isSample: false }] },
+    ] } });
     renderWithApp(<HomePage />, { data: { home: home() } });
-    const how = screen.getByRole('region', { name: 'Göyçə gülü' });
-    expect(within(how).getByText('Həftənin havası')).toBeTruthy();
-    expect(within(how).getByText('3:05')).toBeTruthy();
-    expect(within(how).getByRole('button', { name: 'Dinlə' }).hasAttribute('disabled')).toBe(true);
-    expect(within(how).getByRole('link', { name: 'Hava pasportu →' }).getAttribute('href')).toBe('/hava/goyce-gulu');
-    const section = screen.getByRole('region', { name: 'Havalar' });
-    const titles = within(section).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(titles).toEqual(['Göyçə gülü', 'Hava A', 'Hava B', 'Hava C', 'Hava D', 'Hava E']);
-  });
-
-  it('hides the panel when the editors chose no hava of the week', () => {
-    renderWithApp(<HomePage />, { data: { home: home({ havaOfWeek: null }) } });
-    expect(screen.queryByText('Həftənin havası')).toBeNull();
-    expect(screen.getByRole('region', { name: 'Havalar' })).toBeTruthy();
-  });
-
-  it('hides empty editors\' blocks instead of failing', () => {
-    renderWithApp(<HomePage />, { data: { home: home({ ashiqs: [], havas: [], havaOfWeek: null }) } });
-    expect(screen.queryByRole('region', { name: 'Seçilmiş aşıqlar' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Havalar' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Bilik və mənbə' })).toBeNull();
-    expect(screen.getByRole('region', { name: 'İrsin qatları' })).toBeTruthy();
-  });
-
-  it('shows section counts from /home', () => {
-    renderWithApp(<HomePage />, { data: { home: home() } });
-    const quick = screen.getByRole('region', { name: 'İrsin qatları' });
-    expect(within(quick).getByRole('link', { name: /Aşıqlar/ }).textContent).toContain('9 profil');
-    expect(within(quick).getByRole('link', { name: /Şeirlər/ }).textContent).toContain('16 mətn');
-  });
-
-  it('builds quick-search chips from real data only', () => {
-    renderWithApp(<HomePage />, { data: { home: home() } });
-    const quick = screen.getByText('Tez axtarış:').parentElement;
-    if (!quick) throw new Error('no quick search');
-    const chip = within(quick).getByRole('link', { name: 'Göyçə gülü' });
-    expect(chip.getAttribute('href')).toBe('/axtaris?q=G%C3%B6y%C3%A7%C9%99+g%C3%BCl%C3%BC');
+    const form = screen.getByRole('search');
+    expect(within(form).getByRole('link', { name: 'Göyçə gülü' }).getAttribute('href')).toBe('/axtaris?q=G%C3%B6y%C3%A7%C9%99+g%C3%BCl%C3%BC');
+    await userEvent.type(within(form).getByRole('searchbox'), 'dağ');
+    expect(await within(form).findByRole('link', { name: 'Bütün nəticələr (3) →' })).toBeTruthy();
+    // By text: the marked part splits the name in jsdom.
+    expect(within(form).getAllByRole('link').slice(0, 2).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Dağlar', '/seir/daglar'], ['Dağ kəndi', '/yer/dag-kendi']]);
   });
 
   it('shows an error with retry when /home fails', async () => {

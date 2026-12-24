@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -131,6 +132,47 @@ func TestHomeUsesManualSelection(t *testing.T) {
 	}
 	if h.Counts["ashiqs"] != 9 || h.Counts["instruments"] != 2 {
 		t.Errorf("counts = %v", h.Counts)
+	}
+}
+
+// «Günün misrası»: the first two lines of open, published poems, the same
+// all day and another poem first tomorrow.
+func TestVerses(t *testing.T) {
+	poem := func(id, text string, wf domain.Workflow, r domain.Rights) domain.Poem {
+		p := domain.Poem{ID: id, Slug: id, Title: id, SortKey: id, Text: domain.PoemText{Original: &text}}
+		p.Workflow, p.Rights, p.SourceStatus = wf, r, domain.SrcConfirmed
+		return p
+	}
+	c := fixture(t, func(d *store.Dataset) {
+		d.Poems = append(d.Poems,
+			poem("v-1", "Birinci misra,\n\n  İkinci misra.\nÜçüncü", domain.WfPublished, domain.RightsOpen),
+			poem("v-2", "Dağlar\nDurnalar", domain.WfPublished, domain.RightsOpen),
+			poem("v-draft", "Qaralama\nmisra", domain.WfDraft, domain.RightsOpen),
+			poem("v-closed", "Bağlı\nmisra", domain.WfPublished, domain.RightsRestricted),
+			poem("v-one", "Tək misra", domain.WfPublished, domain.RightsOpen),
+			poem("v-prose", strings.Repeat("uzun nəsr ", 20)+"\nsonra", domain.WfPublished, domain.RightsOpen))
+	})
+	first := map[string]bool{}
+	for _, day := range []string{"2027-01-01", "2027-01-02"} {
+		now, _ := time.Parse("2006-01-02", day)
+		c.now = func() time.Time { return now }
+		got := map[string][]string{}
+		vs := must[Home](t)(c.Home(ctx)).Verses
+		for _, v := range vs {
+			got[v.Slug] = v.Lines
+		}
+		if !slices.Equal(got["v-1"], []string{"Birinci misra,", "İkinci misra."}) || got["v-2"] == nil {
+			t.Fatalf("verses %v", got)
+		}
+		for _, no := range []string{"v-draft", "v-closed", "v-one", "v-prose"} {
+			if got[no] != nil {
+				t.Errorf("%s is shown", no)
+			}
+		}
+		first[vs[0].Slug] = true
+	}
+	if len(first) != 2 {
+		t.Error("the same poem first on both days")
 	}
 }
 

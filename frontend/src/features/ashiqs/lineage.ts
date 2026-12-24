@@ -30,3 +30,14 @@ export function buildTrees(data: Lineage): LineageNode[] {
   return roots.map((r) => grow(r, null, new Set())).filter((n): n is LineageNode => n !== null);
 }
 
+const size = (n: LineageNode): number => 1 + n.children.reduce((s, c) => s + size(c), 0);
+
+/** The middle of the largest tree: a master, the pupil who taught most, and
+ * the pupils of that one. */
+export function chainOf(data: Lineage): { top: LineageNode | null; middle: LineageNode; pupils: LineageNode[] } | null {
+  const root = buildTrees(data).sort((a, b) => size(b) - size(a))[0];
+  if (!root) return null;
+  const heir = [...root.children].sort((a, b) => b.children.length - a.children.length)[0];
+  if (heir && heir.children.length > 0) return { top: root, middle: heir, pupils: heir.children };
+  return { top: null, middle: root, pupils: root.children };
+}

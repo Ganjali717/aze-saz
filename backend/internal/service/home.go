@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
@@ -74,8 +76,73 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 		return Home{}, err
 	}
 	h.News = news.Items
+	if h.Verses, err = c.verses(ctx); err != nil {
+		return Home{}, err
+	}
 	h.Counts, err = c.counts(ctx)
 	return h, err
+}
+
+const (
+	homeVerses   = 7
+	versePoems   = 100
+	verseLineMax = 90 // characters: a longer line is prose
+)
+
+// verses takes the first two lines of open poems. Every day it starts at
+// another poem; the visitor goes on with «Başqa misra».
+func (c *Catalog) verses(ctx context.Context) ([]Verse, error) {
+	poems, err := c.s.Poems().List(ctx, store.Query{Limit: versePoems, Visibility: pub})
+	if err != nil {
+		return nil, err
+	}
+	var with []domain.Poem
+	for _, p := range poems.Items {
+		if p.Rights == domain.RightsOpen && len(firstLines(p.Text)) == 2 {
+			with = append(with, p)
+		}
+	}
+	out := []Verse{}
+	if len(with) == 0 {
+		return out, nil
+	}
+	day := int(c.now().UTC().Unix() / 86400)
+	var chosen []domain.Poem
+	for i := range min(homeVerses, len(with)) {
+		chosen = append(chosen, with[(day+i)%len(with)])
+	}
+	cs, err := c.poemCards(ctx, chosen)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range cs {
+		out = append(out, Verse{Lines: firstLines(p.Text), Slug: p.Slug, Title: p.Title, Author: p.Author})
+	}
+	return out, nil
+}
+
+// firstLines returns the first two lines of the text a poem page shows
+// first, or fewer when there are none that look like verse.
+func firstLines(t domain.PoemText) []string {
+	for _, s := range []*string{t.Published, t.Normalized, t.Original} {
+		if s == nil {
+			continue
+		}
+		var out []string
+		for line := range strings.Lines(*s) {
+			line = strings.TrimSpace(line)
+			if line == "" {
+				continue
+			}
+			if utf8.RuneCountInString(line) > verseLineMax {
+				break
+			}
+			if out = append(out, line); len(out) == 2 {
+				return out
+			}
+		}
+	}
+	return nil
 }
 
 // inWindow reports whether today falls in the optional from/to dates

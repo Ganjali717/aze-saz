@@ -1,7 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { queries } from '../../../api/queries';
 import { paths } from '../../../app/paths';
 import { useI18n } from '../../../i18n/context';
 import type { Block, BlockType, PageDoc } from '../../blocks/types';
@@ -25,12 +23,9 @@ export function PageBuilder({ user, name }: { user: Principal; name: string }) {
   const { t } = useI18n();
   const known = SITE_PAGES.find((p) => p.key === name);
   const own = name.startsWith('s/');
-  const home = useQuery({ ...queries.home(), enabled: name === 'home' });
-  const builtin = useMemo(() => (name === 'home' ? home.data && homeBlocks(home.data, t) : own ? { title: { az: '' }, blocks: [] } : builtinPage), [name, own, home.data, t]);
+  const builtin = useMemo(() => (name === 'home' ? homeBlocks(t) : own ? { title: { az: '' }, blocks: [] } : builtinPage), [name, own, t]);
   if (user.role !== 'super_admin') return <p className="note">{t('cms.noAccess')}</p>;
   if (!known && !own) return <p className="note" role="alert">{t('cms.site.noPage')}</p>;
-  if (home.isError) return <QueryError error={home.error} />;
-  if (!builtin) return <p role="status">{t('page.loading')}</p>;
   return <Builder key={name} name={name} at={known?.to ?? `/sehife/${name.slice(2)}`} title={known ? t(known.label) : ''} own={own} builtin={builtin} />;
 }
 

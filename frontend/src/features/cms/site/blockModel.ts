@@ -1,4 +1,3 @@
-import type { Home } from '../../../api/types';
 import { aboutPages, goyceSections, paths } from '../../../app/paths';
 import type { MessageKey } from '../../../i18n/az';
 import type { Block, BlockType, PageDoc } from '../../blocks/types';
@@ -14,6 +13,8 @@ export const BLOCKS: Record<BlockType, { fields: BlockField[]; needs: BlockField
   'home-search': { fields: [], needs: [], once: true },
   'home-quick': { fields: [], needs: [], once: true },
   'home-week': { fields: [], needs: [], once: true },
+  'home-tunes': { fields: ['eyebrow', 'heading'], needs: [], once: true },
+  'home-verse': { fields: [], needs: [], once: true },
   saz: { fields: [], needs: [], once: true },
   lineage: { fields: ['eyebrow', 'heading'], needs: [], once: true },
   map: { fields: ['eyebrow', 'heading', 'text'], needs: [], once: true },
@@ -34,7 +35,7 @@ export const BLOCKS: Record<BlockType, { fields: BlockField[]; needs: BlockField
 /** Blocks anybody may add, in the order of the menu; the home parts only on
  * the home page. */
 export const ADDABLE: BlockType[] = ['text', 'gallery', 'video', 'quote', 'featured', 'list', 'news', 'hero', 'cta', 'line', 'banner', 'saz', 'lineage', 'map', 'submit'];
-export const HOME_ONLY: BlockType[] = ['home-hero', 'home-search', 'home-quick', 'home-week'];
+export const HOME_ONLY: BlockType[] = ['home-hero', 'home-search', 'home-quick', 'home-week', 'home-tunes', 'home-verse'];
 /** On these the darker background makes sense. */
 export const TINTABLE: BlockType[] = ['text', 'gallery', 'video', 'quote', 'featured', 'list', 'news', 'lineage', 'map'];
 export const LIST_KINDS = ['ashiq', 'hava', 'poem', 'publication', 'media', 'archive', 'lesson', 'news', 'instrument', 'place'] as const;
@@ -124,23 +125,17 @@ export const SITE_PAGES: { key: string; to: string; label: MessageKey }[] = [
   ...aboutPages.map((s) => ({ key: `about-${s}`, to: paths.about(s), label: `nav.about.${s}` as MessageKey })),
 ];
 
-/** The built-in home page as blocks: with the items it shows today. */
-export function homeBlocks(h: Home, t: (k: MessageKey) => string): PageDoc {
-  const some = (id: string, kind: string, name: 'ashiqs' | 'havas' | 'library' | 'media', items: { id: string }[], to: string, tinted = false): Block[] =>
-    items.length
-      ? [{ id, type: 'featured', kind, items: items.map((x) => x.id), eyebrow: { az: t(`home.${name}.eyebrow`) }, heading: { az: t(`home.${name}.title`) }, buttons: [{ label: { az: t(`home.${name}.all`) }, to }], ...(tinted ? { tinted } : {}) }]
-      : [];
+/** The built-in home page as blocks, in the order of pages/HomePage.tsx. */
+export function homeBlocks(t: (k: MessageKey) => string): PageDoc {
   return {
     blocks: [
       { id: 'giris', type: 'home-hero' },
       { id: 'axtaris', type: 'home-search' },
-      { id: 'bolmeler', type: 'home-quick' },
+      { id: 'havalar', type: 'home-tunes' },
+      { id: 'secere', type: 'lineage' },
+      { id: 'xerite', type: 'map' },
+      { id: 'misra', type: 'home-verse' },
       { id: 'saz', type: 'saz' },
-      ...some('ashiqlar', 'ashiq', 'ashiqs', h.ashiqs, paths.ashiqs()),
-      { id: 'hefte', type: 'home-week' },
-      ...some('havalar', 'hava', 'havas', h.havas, paths.havas()),
-      ...some('kitabxana', 'publication', 'library', h.publications, paths.library(), true),
-      ...some('media', 'media', 'media', h.media, paths.media()),
       { id: 'xeberler', type: 'news', limit: 3, eyebrow: { az: t('home.news.eyebrow') }, heading: { az: t('home.news.title') }, buttons: [{ label: { az: t('home.news.all') }, to: paths.news() }] },
       { id: 'teqdim', type: 'submit' },
     ],

@@ -136,6 +136,15 @@ export interface Home {
   media: MediaCard[];
   news: News[];
   counts: Record<string, number>;
+  verses?: Verse[];
+}
+
+/** The beginning of a poem («Günün misrası»). */
+export interface Verse {
+  lines: string[];
+  slug: string;
+  title: string;
+  author: { displayName: string } | null;
 }
 
 export interface InstrumentPart {
