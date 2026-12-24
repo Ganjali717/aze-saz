@@ -159,12 +159,12 @@ func (s *Service) Join(ctx context.Context, u Upload) (media.Type, error) {
 			return "", err
 		}
 	}
-	body, _, err := s.Store.Get(ctx, s.Bucket, u.Key, "bytes=0-63")
+	body, _, err := s.Store.Get(ctx, s.Bucket, u.Key, fmt.Sprintf("bytes=0-%d", media.HeadSize-1))
 	if err != nil {
 		return "", err
 	}
 	defer func() { _ = body.Close() }()
-	head, err := io.ReadAll(io.LimitReader(body, 64))
+	head, err := io.ReadAll(io.LimitReader(body, media.HeadSize))
 	if err != nil {
 		return "", fmt.Errorf("uploads: read header: %w", err)
 	}
