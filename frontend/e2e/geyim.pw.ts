@@ -57,3 +57,19 @@ for (const width of [1440, 390]) {
     expect(bad).toEqual([]);
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`/goyce/muhit ${String(width)}: one card leads to the dress, the dress itself is not there`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/goyce/muhit');
+    const card = page.locator('main article').filter({ has: page.getByRole('link', { name: 'Aşıq geyimi', exact: true }) });
+    await expect(card).toHaveCount(1);
+    await expect(page.locator('.dress, .anat')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
+    await card.scrollIntoViewIfNeeded();
+    await shot(page, `s20-muhit-${String(width)}`);
+    await card.getByRole('link').click();
+    await expect(page).toHaveURL(/\/ashiq-geyimi$/);
+    await expect(page.getByRole('region', { name: 'Aşıq geyimi' }).getByRole('tab')).toHaveCount(5);
+  });
+}

@@ -12,7 +12,7 @@ export function DressPage() {
       <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: t('dress.title') }]} eyebrow={t('nav.ashiqs')} title={t('dress.title')} head={{ description: t('dress.lead') }}>
         <p className="phead-lead">{t('dress.lead')}</p>
       </PageHead>
-      <Dress alone />
+      <Dress />
     </div>
   );
 }
