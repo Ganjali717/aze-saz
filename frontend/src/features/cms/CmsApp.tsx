@@ -32,6 +32,7 @@ import { ToastProvider } from './Toasts';
 
 const JoinPage = lazy(() => import('./JoinPage').then((m) => ({ default: m.JoinPage })));
 // The site builder is a chunk of its own: most editors never open it.
+const LineageBuilder = lazy(() => import('./lineage/LineageBuilder').then((m) => ({ default: m.LineageBuilder })));
 const MenusScreen = lazy(() => import('./site/MenusScreen').then((m) => ({ default: m.MenusScreen })));
 const PageBuilder = lazy(() => import('./site/PageBuilder').then((m) => ({ default: m.PageBuilder })));
 const PagesScreen = lazy(() => import('./site/PagesScreen').then((m) => ({ default: m.PagesScreen })));
@@ -140,7 +141,7 @@ function Shell({ user }: { user: Principal }) {
     </nav>
   );
   // These screens draw their own heading.
-  const ownHead = segment === 'panel' || segment === 'profil' || segment === 'moderasiya' || ['audit', 'zibil', 'seo', 'ayarlar'].includes(segment) || segment === 'istifadeci' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
+  const ownHead = segment === 'panel' || segment === 'profil' || segment === 'moderasiya' || ['audit', 'zibil', 'seo', 'ayarlar', 'secere'].includes(segment) || segment === 'istifadeci' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
   return (
     <div className={`cms-root${phone ? ' phone' : panel ? ' panel-open' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -167,6 +168,7 @@ function Shell({ user }: { user: Principal }) {
             <Route index element={<Navigate to="panel" replace />} />
             <Route path="panel" element={<DashboardPage user={user} onSearch={search} />} />
             <Route path="material" element={<MaterialsPage user={user} tabs={tabs} />} />
+            <Route path="secere" element={<Suspense fallback={<p role="status">{t('page.loading')}</p>}><LineageBuilder user={user} tabs={tabs} /></Suspense>} />
             <Route path="material/:kind/:id" element={<ItemEditor user={user} />} />
             <Route path="yeni" element={<NewPage user={user} />} />
             <Route path="yeni/:kind" element={<ItemEditor user={user} create />} />

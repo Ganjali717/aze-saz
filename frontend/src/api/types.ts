@@ -242,10 +242,14 @@ export interface Lineage {
   edges: {
     from: string;
     to: string;
-    type: 'teacher_of' | 'family_of';
+    type: 'teacher_of' | 'family_of' | 'peer_of';
     status: SourceStatus;
+    page?: string | null;
+    years?: string | null;
     source: { title: string; citation: string | null; url: string | null } | null;
   }[];
+  /** Rows the editors have fixed in the whole tree, by slug. */
+  pins?: Record<string, number>;
 }
 
 export interface Place extends Editorial {

@@ -144,6 +144,17 @@
 }
 .line-source p a { color: var(--link); text-decoration: underline; }
 
+/* The builder of the office draws on the same map. */
+.line-field path.line-grip { opacity: 0; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+.line-field path.new { stroke: var(--ok); }
+.line-field path.changed { stroke: var(--ink); }
+.line-field path.new,
+.line-field path.changed,
+.line-field path.removed { opacity: 0.9; }
+.line-field path.removed { stroke: var(--pom); stroke-dasharray: 2 6; }
+.line-field .line-node.target { outline: 3px solid var(--gold); outline-offset: 2px; }
+.line-node.pinned { border-style: double; border-width: 3px; }
+
 /* A narrow screen: steps, and the string runs down the left side. */
 .line-rows ul { margin: 0; padding: 0; list-style: none; }
 .line-rows li { position: relative; padding-top: var(--sp-10); }

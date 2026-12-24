@@ -88,6 +88,8 @@ type LineageDoc struct {
 	Warnings    []LineageWarning   `json:"warnings"`
 	Versions    []LineageVersion   `json:"versions"`
 	Sources     map[string]string  `json:"sources"` // titles
+	// HideUnproven is the setting of the site, for the preview.
+	HideUnproven bool `json:"hideUnproven"`
 }
 
 // LineageStore keeps the drafts of the builder.
@@ -188,6 +190,11 @@ func (s *Service) Lineage(ctx context.Context, p Principal) (LineageDoc, error) 
 	if d.Versions, err = s.lineage.LineageVersions(ctx); err != nil {
 		return d, err
 	}
+	site, err := s.Public(ctx)
+	if err != nil {
+		return d, err
+	}
+	d.HideUnproven = site.Lineage.HideUnproven
 	d.Warnings = CheckLineage(d.Ashiqs, d.Links)
 	var refs []domain.Ref
 	for _, l := range slices.Concat(d.Links, d.Suggestions) {

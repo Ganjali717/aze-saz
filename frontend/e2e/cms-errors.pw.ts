@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 // Audit A-012/A-013: when the CMS API fails, every section says so — not an
 // empty list that looks like «no data», not an endless «Yüklənir».
-const sections = ['panel', 'material', 'material/ashiq/ashiq-a', 'moderasiya', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar'];
+const sections = ['panel', 'material', 'secere', 'material/ashiq/ashiq-a', 'moderasiya', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar'];
 for (const s of sections) {
   test(`API error is shown on /cms/${s}`, async ({ page }) => {
     await page.route('**/api/v1/cms/**', async (route) => {

@@ -15,6 +15,20 @@ const item = (i: number) => ({
   assignee: null, tags: [], filled: 50, missingRequired: [], missingRecommended: [], detail: {},
 });
 const at = '2026-12-22T08:10:00Z';
+// The builder of the lineage: live links, a new one, a suggestion, a warning.
+export function lineage() {
+  const who = (n: number, period: string, birthYear: number | null, workflow = 'published') => ({ id: `ashiq-${String(n)}`, slug: `numune-asiq-${String(n)}`, displayName: `Nümunə aşıq ${String(n)}`, glyph: 'N', period, place: 'Kənd A', birthYear, deathYear: null, workflow });
+  const link = (from: number, to: number, x: object = {}) => ({ id: `rel-${String(from)}-${String(to)}`, relationId: `rel-${String(from)}-${String(to)}`, state: 'live', type: 'teacher_of', from: `ashiq-${String(from)}`, to: `ashiq-${String(to)}`, sourceId: 'source-1', page: 's. 12', status: 'confirmed', note: null, years: null, snippet: '', actorEmail: '', ...x });
+  return {
+    ashiqs: [who(1, 'XIX əsr', 1801), who(2, 'XIX–XX əsr', 1840), who(3, 'XIX–XX əsr', 1795), who(4, 'XX əsr', null), who(5, 'XX əsr', null, 'draft'), who(6, 'XX əsr', null)],
+    links: [link(1, 2), link(1, 3, { sourceId: null, page: null, status: 'checking' }), link(2, 4, { id: 'd1', relationId: '', state: 'new' })],
+    suggestions: [link(2, 5, { id: 'd2', relationId: '', state: 'suggested', status: 'checking', snippet: 'Nümunə aşıq 2-nin şəyirdi olub.' })],
+    pins: {}, pinsChanged: false,
+    warnings: [{ kind: 'nosource', bad: false, ashiqs: ['ashiq-1', 'ashiq-3'], link: 'rel-1-3' }, { kind: 'older', bad: false, ashiqs: ['ashiq-1', 'ashiq-3'], link: 'rel-1-3' }, { kind: 'alone', bad: false, ashiqs: ['ashiq-5'] }, { kind: 'alone', bad: false, ashiqs: ['ashiq-6'] }],
+    versions: [{ n: 2, links: 2, actorEmail: 'redaktor@example.az', at }, { n: 1, links: 1, actorEmail: 'ramil.h@example.az', at }],
+    sources: { 'source-1': 'Nümunə kitab' }, hideUnproven: false,
+  };
+}
 export const answers: Record<string, unknown> = {
   session,
   'items/news/news-numune': newsDoc,
@@ -96,6 +110,7 @@ export const answers: Record<string, unknown> = {
       { id: 'a', type: 'hero', heading: { az: 'Sazın *yaddaşı*' }, text: { az: 'Göyçə aşıqlarının irsi.' }, buttons: [{ label: { az: 'Havalar' }, to: '/havalar' }] },
       { id: 'b', type: 'quote', text: { az: 'Söz sazla yaşayır' } }, { id: 'c', type: 'gallery' }, { id: 'd', type: 'banner', hidden: true, text: { az: 'Elan' } },
     ] } }, versions: [{ n: 2, note: '', actorEmail: 'redaktor@example.az', publishedAt: at }, { n: 1, note: '', actorEmail: 'ramil.h@example.az', publishedAt: at }] },
+  lineage: lineage(),
   featured: { ashiqIds: ['ashiq-1'], havaIds: ['hava-1'], havaOfWeek: null },
   sitemap: { urls: 1123, builtAt: at, auto: 214 },
 };
@@ -124,4 +139,4 @@ export async function stub(page: Page) {
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }
-export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'profil', 'audit', 'seo', 'menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema', 'sehifeler/s/fond', 'zibil', 'ayarlar', 'tercume'];
+export const sections = ['panel', 'material', 'secere', 'moderasiya', 'media', 'istifadeci', 'profil', 'audit', 'seo', 'menyu', 'futer', 'ust-zolaq', 'sehifeler', 'ana-sehife', 'tema', 'sehifeler/s/fond', 'zibil', 'ayarlar', 'tercume'];

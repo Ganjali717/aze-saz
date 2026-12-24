@@ -22,7 +22,7 @@ import { ArrowRight, RotateCcw } from '../../components/ui/icons';
 
 const GROUPS = ['text', 'publish', 'media', 'team', 'site'] as const;
 const DAYS = { today: 0, week: 7, month: 30 } as const;
-const NOT_ITEMS = ['user', 'submission', 'featured', 'site', 'settings', 'upload', 'folder'];
+const NOT_ITEMS = ['lineage', 'user', 'submission', 'featured', 'site', 'settings', 'upload', 'folder'];
 
 /** «Audit tarixçəsi» (mockup A15): who did what, what differed, and the way
  * back to any state of a material. */

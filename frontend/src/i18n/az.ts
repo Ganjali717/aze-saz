@@ -255,6 +255,7 @@ export const az = {
   'lineage.teachers': 'Ustadı',
   'lineage.pupils': 'Şəyirdləri',
   'lineage.family': 'Ailə',
+  'lineage.peers': 'Həmkarları',
   'lineage.unproven': 'mənbə yoxlanılır',
   'lineage.modern': 'Müasir',
   'lineage.search': 'Aşıq axtar',

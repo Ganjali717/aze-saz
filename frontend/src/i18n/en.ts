@@ -245,6 +245,7 @@ export const en: Partial<Messages> = {
   'lineage.teachers': 'Ustad',
   'lineage.pupils': 'Apprentices',
   'lineage.family': 'Family',
+  'lineage.peers': 'Sang together with',
   'lineage.unproven': 'source being checked',
   'lineage.modern': 'today',
   'lineage.search': 'Find an ashiq',

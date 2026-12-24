@@ -136,6 +136,7 @@ export interface RelationSide {
 // model.test.ts compares the two).
 export const SHAPES: readonly (readonly [string, Kind, Kind])[] = [
   ['teacher_of', 'ashiq', 'ashiq'],
+  ['peer_of', 'ashiq', 'ashiq'],
   ['family_of', 'ashiq', 'ashiq'],
   ['created', 'ashiq', 'hava'],
   ['performed', 'ashiq', 'hava'],
