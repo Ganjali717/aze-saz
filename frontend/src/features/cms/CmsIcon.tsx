@@ -44,6 +44,12 @@ const SHAPES: Record<IconName, ReactNode> = {
       <path d="M20 20l-4.2-4.2" />
     </>
   ),
+  fold: (
+    <>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M9 4v16" />
+    </>
+  ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
 };
 
