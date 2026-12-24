@@ -1,0 +1,70 @@
+/* «Aşıq alətləri»: large cards, 3 in a row, 2 on a tablet, 1 on a phone. */
+.things {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-24);
+}
+.things-page { padding-block: var(--sp-40) var(--sp-80); }
+.thing {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+}
+.thing-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 280px;
+  overflow: hidden;
+  background: var(--parch);
+  color: var(--pom);
+}
+.thing-art .picture { width: 100%; height: 100%; }
+.thing-art > img { width: auto; max-width: 100%; height: 100%; }
+.thing-art > img.lying {
+  height: 320px;
+  transform: rotate(58deg);
+}
+.thing-3d {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--sp-4) var(--sp-12);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.thing-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-10);
+  padding: var(--sp-20) var(--sp-24) var(--sp-24);
+}
+.thing-body :is(h2, h3, h4) {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+.thing-body p { margin: 0; font-size: 1.0625rem; }
+.thing-body .link { margin-top: auto; }
+.things-empty { max-width: 60ch; }
+.things-empty p { margin: 0 0 var(--sp-12); font-size: 1.125rem; }
+@media (max-width: 1023px) {
+  .things { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .things { grid-template-columns: minmax(0, 1fr); }
+  .thing-art { height: 240px; }
+  .things-page { padding-block: var(--sp-24) var(--sp-56); }
+}

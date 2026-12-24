@@ -75,6 +75,8 @@ function headTitles(): Plugin {
     'about/elaqe.lead': 'form.contact.lead',
     instruments: 'instruments.title',
     'instruments.lead': 'instruments.lead',
+    dress: 'dress.title',
+    'dress.lead': 'dress.lead',
     vision: 'vis.pageTitle',
     'vision.lead': 'vis.pageLead',
     search: 'search.pageTitle',

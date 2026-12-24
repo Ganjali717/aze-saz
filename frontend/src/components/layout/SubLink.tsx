@@ -1,10 +1,27 @@
 import { useId, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { NavLink } from '../../features/nav/navModel';
+import { useI18n } from '../../i18n/context';
 import { NavLabel } from './NavLabel';
 
+/** The entries of a section, those of one group under its word. */
+export function SubLinks({ links, hint, onNavigate }: { links: NavLink[]; hint?: (l: NavLink) => string | undefined; onNavigate: () => void }) {
+  const { t } = useI18n();
+  const draw = (l: NavLink) => <SubLink key={l.to} link={l} hint={hint?.(l)} onNavigate={onNavigate} />;
+  return links.map((l, i) => {
+    if (!l.group) return draw(l);
+    if (links[i - 1]?.group === l.group) return null;
+    return (
+      <div key={l.group} className="sub-group" role="group" aria-label={t(l.group)}>
+        <p aria-hidden="true">{t(l.group)}</p>
+        {links.filter((x) => x.group === l.group).map(draw)}
+      </div>
+    );
+  });
+}
+
 // An entry of a section's menu, on the desktop with a line about it.
-export function SubLink({ link, hint, onNavigate }: { link: NavLink; hint?: string; onNavigate?: () => void }) {
+function SubLink({ link, hint, onNavigate }: { link: NavLink; hint?: string; onNavigate?: () => void }) {
   const id = useId();
   const words = hint ? (
     <>

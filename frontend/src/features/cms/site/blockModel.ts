@@ -112,6 +112,7 @@ export const SITE_PAGES: { key: string; to: string; label: MessageKey }[] = [
   { key: 'ashiqs', to: paths.ashiqs(), label: 'nav.ashiqs' },
   { key: 'lineage', to: paths.lineage(), label: 'nav.ashiqs.lineage' },
   { key: 'instruments', to: paths.instruments(), label: 'nav.ashiqs.instruments' },
+  { key: 'dress', to: paths.dress(), label: 'dress.title' },
   { key: 'havas', to: paths.havas(), label: 'nav.havas' },
   { key: 'notations', to: paths.notations(), label: 'nav.havas.notations' },
   { key: 'poems', to: paths.poems(), label: 'nav.poems' },

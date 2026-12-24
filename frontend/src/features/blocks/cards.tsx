@@ -34,7 +34,7 @@ const CARDS: Record<string, (x: unknown, tone: ArtTone) => ReactNode> = {
   archive: (x, tone) => <ArchiveCard item={x as ArchiveItem} tone={tone} />,
   lesson: (x, tone) => <LessonCard lesson={x as Lesson} tone={tone} />,
   news: (x) => <NewsCard news={x as News} tone="parch" />,
-  instrument: (x, tone) => <InstrumentCard instrument={x as Instrument} tone={tone} />,
+  instrument: (x) => <InstrumentCard instrument={x as Instrument} />,
   place: (x, tone) => <PlaceCard place={x as Place} tone={tone} />,
 };
 

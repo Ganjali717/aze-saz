@@ -168,3 +168,14 @@ UPDATE featured_slots SET
 
 -- name: CountSampleItems :one
 SELECT count(*) FROM items WHERE is_sample;
+
+-- name: SettledItems :many
+-- For `api reference sync`: which of these items must not be added: stored
+-- in any state, their address taken, in the trash or deleted from it.
+SELECT k.id::text AS id
+FROM (SELECT a.id, b.slug
+      FROM unnest(@ids::text[]) WITH ORDINALITY AS a(id, n)
+      JOIN unnest(@slugs::text[]) WITH ORDINALITY AS b(slug, n) USING (n)) AS k
+WHERE EXISTS (SELECT 1 FROM items i WHERE i.kind = @kind AND (i.id = k.id OR lower(i.slug) = lower(k.slug)))
+   OR EXISTS (SELECT 1 FROM trash t WHERE t.kind = @kind AND t.id = k.id)
+   OR EXISTS (SELECT 1 FROM audit_log l WHERE l.entity_kind = @kind AND l.entity_id = k.id AND l.action = 'item_purged');

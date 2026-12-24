@@ -39,3 +39,60 @@ func TestReferenceSync(t *testing.T) {
 		}
 	}
 }
+
+// TestItemsSync: the saz is there after the first start of any environment,
+// is no sample, and what the editors do with it is final.
+func TestItemsSync(t *testing.T) {
+	ctx := context.Background()
+	pool := fresh(t, store.Dataset{})
+	items, err := seed.Items()
+	if err != nil {
+		t.Fatal(err)
+	}
+	sync := func(want int) {
+		t.Helper()
+		if n, err := postgres.SyncItems(ctx, pool, items); err != nil || n != want {
+			t.Fatalf("added %d, want %d: %v", n, want, err)
+		}
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := pool.Exec(ctx, sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sync(len(items.Instruments))
+	saz, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly)
+	if err != nil || saz.IsSample || len(saz.Parts) != 6 || saz.Summary == nil || saz.Description == nil {
+		t.Fatalf("saz: %+v %v", saz, err)
+	}
+	if src, err := postgres.New(pool).Sources().ByIDs(ctx, saz.SourceIDs, store.PublicOnly); err != nil || len(src) != 1 {
+		t.Fatalf("its source: %v %v", src, err)
+	}
+
+	exec(`UPDATE instruments SET summary = 'Redaktorun mətni'`)
+	exec(`UPDATE items SET workflow = 'archived' WHERE kind = 'instrument'`)
+	sync(0)
+	var summary string
+	if err := pool.QueryRow(ctx, `SELECT summary FROM instruments WHERE id = 'instrument-saz'`).Scan(&summary); err != nil || summary != "Redaktorun mətni" {
+		t.Fatalf("edited text: %q %v", summary, err)
+	}
+
+	// Another record at the address.
+	exec(`DELETE FROM items WHERE kind = 'instrument'`)
+	other := items.Instruments[0]
+	other.ID = "instrument-other"
+	if _, err := postgres.Import(ctx, pool, store.Dataset{Instruments: []domain.Instrument{other}}); err != nil {
+		t.Fatal(err)
+	}
+	sync(0)
+
+	exec(`DELETE FROM items WHERE kind = 'instrument'`)
+	exec(`INSERT INTO trash (kind, id, title, actor_email, deleted_at, doc) VALUES ('instrument', 'instrument-saz', 'Saz', '', now(), '{}')`)
+	sync(0)
+	exec(`DELETE FROM trash`)
+	exec(`INSERT INTO audit_log (action, entity_kind, entity_id) VALUES ('item_purged', 'instrument', 'instrument-saz')`)
+	sync(0)
+	exec(`DELETE FROM audit_log`)
+	sync(1)
+}

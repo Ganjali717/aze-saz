@@ -290,7 +290,7 @@ func fetchInstruments(ctx context.Context, q *db.Queries, ids []string) (map[str
 		}
 		return i.ID, domain.Instrument{
 			Editorial: editorial(r.Item), ID: i.ID, Slug: r.Item.Slug, Name: i.Name, SortKey: r.Item.SortKey,
-			AltNames: i.AltNames, Tradition: i.Tradition, Strings: toInt(i.NumStrings), Frets: toInt(i.NumFrets),
+			AltNames: i.AltNames, Summary: i.Summary, Description: i.Description, History: i.History, Tradition: i.Tradition, Strings: toInt(i.NumStrings), Frets: toInt(i.NumFrets),
 			Parts: parts, Images: i.Images,
 		}, nil
 	})

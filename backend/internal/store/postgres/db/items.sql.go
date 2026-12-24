@@ -632,6 +632,44 @@ func (q *Queries) SampleMediaFiles(ctx context.Context) ([]SampleMediaFilesRow, 
 	return items, nil
 }
 
+const settledItems = `-- name: SettledItems :many
+SELECT k.id::text AS id
+FROM (SELECT a.id, b.slug
+      FROM unnest($1::text[]) WITH ORDINALITY AS a(id, n)
+      JOIN unnest($2::text[]) WITH ORDINALITY AS b(slug, n) USING (n)) AS k
+WHERE EXISTS (SELECT 1 FROM items i WHERE i.kind = $3 AND (i.id = k.id OR lower(i.slug) = lower(k.slug)))
+   OR EXISTS (SELECT 1 FROM trash t WHERE t.kind = $3 AND t.id = k.id)
+   OR EXISTS (SELECT 1 FROM audit_log l WHERE l.entity_kind = $3 AND l.entity_id = k.id AND l.action = 'item_purged')
+`
+
+type SettledItemsParams struct {
+	Ids   []string
+	Slugs []string
+	Kind  string
+}
+
+// For `api reference sync`: which of these items must not be added: stored
+// in any state, their address taken, in the trash or deleted from it.
+func (q *Queries) SettledItems(ctx context.Context, arg SettledItemsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, settledItems, arg.Ids, arg.Slugs, arg.Kind)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const slugOwners = `-- name: SlugOwners :many
 SELECT id, slug::text AS slug FROM items WHERE kind = $1 AND slug = ANY($2::citext[])
 `

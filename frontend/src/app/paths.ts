@@ -22,6 +22,7 @@ export const paths = {
   ashiq: (slug: string) => `/ashiq/${slug}`,
   lineage: () => '/ashiqlar/ustad-sagird',
   instruments: () => '/ashiq-aletleri',
+  dress: () => '/ashiq-geyimi',
   instrument: (slug: string) => `/ashiq-aletleri/${slug}`,
   havas: (q?: Query) => withQuery('/havalar', q),
   hava: (slug: string) => `/hava/${slug}`,

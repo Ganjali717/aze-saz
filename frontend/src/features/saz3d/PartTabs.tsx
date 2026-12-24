@@ -29,7 +29,7 @@ export function PartTabs({ base, label, parts, selected, onSelect }: { base: str
           aria-selected={i === selected}
           aria-controls={`${base}-panel`}
           tabIndex={i === selected ? 0 : -1}
-          className={i === selected ? 'part on' : 'part'}
+          className={i === selected ? 'piece on' : 'piece'}
           onClick={() => { onSelect(i); }}
         >
           <i aria-hidden="true">{i + 1}</i>

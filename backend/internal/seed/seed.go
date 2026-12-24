@@ -367,6 +367,10 @@ func (l *loader) load() (store.Dataset, error) {
 		})
 	}
 
+	real := l.items()
+	d.Sources = append(d.Sources, real.Sources...)
+	d.Instruments = append(d.Instruments, real.Instruments...)
+
 	var featured struct {
 		Ashiqs, Havas []string
 		HavaOfWeek    *struct {

@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import instruments from '../../../../backend/internal/seed/data/instruments.json';
+import real from '../../../../backend/internal/seed/data/reference_items.json';
 import { readFileSync } from 'node:fs';
 import { hasWebGL, HOTSPOTS, isPart, isWeak, partOf, PARTS, VIEWS } from './parts';
 
 describe('the parts of the saz', () => {
   it('are the parts the API has, each with a place on the picture and on the model', () => {
-    const list = instruments as unknown as { slug: string; parts: { key: string }[] }[];
+    const list = real.instruments as unknown as { slug: string; parts: { key: string }[] }[];
     const keys = list.find((i) => i.slug === 'saz')?.parts.map((p) => p.key) ?? [];
     expect([...keys].sort()).toEqual([...PARTS].sort());
     for (const k of PARTS) {

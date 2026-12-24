@@ -1233,6 +1233,7 @@ export const azCms = {
   'cms.f.to': 'Haraya',
   'cms.f.topic': 'Mövzu',
   'cms.f.tradition': 'Ənənə',
+  'cms.f.history': 'Tarixi',
   'cms.f.transcript': 'Mətnin yazısı',
   'cms.f.transcription': 'Transkripsiya',
   'cms.f.tuning': 'Kökləmə',

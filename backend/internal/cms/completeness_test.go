@@ -35,7 +35,7 @@ func TestRulesPerKind(t *testing.T) {
 		domain.KindLesson:      {m{"title": "A", "steps": []any{"1"}}, ok, "category level", 66},
 		domain.KindArchive:     {m{"title": "A"}, ok, "type description date", 50},
 		domain.KindPage:        {m{"title": "A"}, noSource, "lead body", 50},
-		domain.KindInstrument:  {m{"name": "Saz"}, ok, "tradition strings frets parts image", 37},
+		domain.KindInstrument:  {m{"name": "Saz"}, ok, "summary description history tradition strings frets parts image", 27},
 		domain.KindGlossary:    {m{"term": "A", "definition": "B"}, ok, "", 100},
 	}
 	for _, k := range cms.EditableKinds {

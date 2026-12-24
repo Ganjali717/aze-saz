@@ -22,7 +22,8 @@ describe('buildNav', () => {
   it('keeps «Kəndlər və coğrafiya» out of Aşıqlar and adds «Aşıq alətləri»', () => {
     const ashiqs = nav.find((s) => s.id === 'ashiqs');
     const keys = ashiqs?.links.map((l) => ('key' in l.label ? l.label.key : l.label.text));
-    expect(keys).toContain('nav.ashiqs.instruments');
+    expect(keys).toContain('nav.ashiqs.tools');
+    expect(ashiqs?.links.filter((l) => l.group === 'nav.ashiqs.instruments').map((l) => l.to)).toEqual(['/ashiq-aletleri', '/ashiq-geyimi']);
     expect(ashiqs?.links.some((l) => l.to.startsWith('/goyce'))).toBe(false);
   });
 
@@ -62,6 +63,7 @@ describe('sectionFor', () => {
     ['/ashiqlar', 'ashiqs'],
     ['/ashiq/alesger', 'ashiqs'],
     ['/ashiq-aletleri/saz', 'ashiqs'],
+    ['/ashiq-geyimi', 'ashiqs'],
     ['/hava/goyce-gulu', 'havas'],
     ['/notlar', 'havas'],
     ['/seir/x', 'poems'],

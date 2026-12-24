@@ -38,6 +38,7 @@ export const LONG_FIELDS = new Set([
   'note',
   'citation',
   'origin',
+  'history',
 ]);
 
 /** Long texts with formatting (cms.RichFields on the server). */
@@ -48,6 +49,7 @@ export const RICH_FIELDS: Partial<Record<Kind, string>> = {
   news: 'body',
   archive: 'description',
   page: 'body',
+  instrument: 'description',
 };
 
 // Fields the editor never types: computed or owned by the server.
@@ -86,7 +88,7 @@ export const NEW_FIELDS: Record<Kind, Record<string, unknown>> = {
   lesson: { slug: '', image: null, title: '', category: '', level: '', steps: [] },
   archive: { slug: '', image: null, title: '', type: '', glyph: '', description: null, date: null },
   page: { slug: '', image: null, section: '', title: '', order: 0, lead: null, body: null, facts: [], lists: [] },
-  instrument: { slug: '', image: null, name: '', altNames: [], tradition: null, strings: null, frets: null, parts: [], images: [] },
+  instrument: { slug: '', image: null, name: '', altNames: [], summary: null, description: null, history: null, tradition: null, strings: null, frets: null, parts: [], images: [] },
   glossary: { slug: '', term: '', definition: null },
 };
 

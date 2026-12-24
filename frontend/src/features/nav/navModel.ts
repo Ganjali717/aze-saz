@@ -8,6 +8,8 @@ import { aboutPages, goyceSections, paths } from '../../app/paths';
 export interface NavLink {
   to: string;
   label: { key: MessageKey } | { text: string };
+  /** The entries that follow one another under this word belong together. */
+  group?: MessageKey;
   /** A line about it; `count`: a number of /home with its word before it. */
   hint?: { key: MessageKey; count?: [name: string, word: MessageKey] };
 }
@@ -63,13 +65,14 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       id: 'ashiqs',
       label: 'nav.ashiqs',
       to: paths.ashiqs(),
-      match: ['/ashiqlar', '/ashiq/', '/ashiq-aletleri'],
+      match: ['/ashiqlar', '/ashiq/', '/ashiq-aletleri', '/ashiq-geyimi'],
       links: [
         { to: paths.ashiqs(), label: key('nav.ashiqs.list'), ...hintOf('ashiqs.list', ['ashiqs', 'home.lead.ashiqs']) },
         { to: paths.ashiqs({ role: 'ustad' }), label: key('nav.ashiqs.masters'), ...hintOf('ashiqs.masters') },
         { to: paths.lineage(), label: key('nav.ashiqs.lineage'), ...hintOf('ashiqs.lineage') },
         { to: paths.ashiqs({ view: 'period' }), label: key('nav.ashiqs.periods'), ...hintOf('ashiqs.periods') },
-        { to: paths.instruments(), label: key('nav.ashiqs.instruments'), ...hintOf('ashiqs.instruments') },
+        { to: paths.instruments(), label: key('nav.ashiqs.tools'), group: 'nav.ashiqs.instruments', ...hintOf('ashiqs.instruments') },
+        { to: paths.dress(), label: key('dress.title'), group: 'nav.ashiqs.instruments', ...hintOf('ashiqs.dress') },
       ],
     },
     {

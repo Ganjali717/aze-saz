@@ -113,7 +113,7 @@ func textsOf(item any) (domain.Kind, string, map[string]any) {
 	case *domain.Page:
 		return domain.KindPage, x.ID, m{"title": &x.Title, "lead": &x.Lead, "body": &x.Body}
 	case *domain.Instrument:
-		return domain.KindInstrument, x.ID, m{"name": &x.Name}
+		return domain.KindInstrument, x.ID, m{"name": &x.Name, "summary": &x.Summary, "description": &x.Description, "history": &x.History}
 	case *domain.GlossaryTerm:
 		return domain.KindGlossary, x.ID, m{"term": &x.Term, "definition": &x.Definition}
 	}

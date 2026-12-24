@@ -12,6 +12,7 @@ export const AshiqsPage = lazy(() => import('../pages/AshiqsPage').then((m) => (
 export const AshiqPage = lazy(() => import('../pages/AshiqPage').then((m) => ({ default: m.AshiqPage })));
 export const LineagePage = lazy(() => import('../pages/LineagePage').then((m) => ({ default: m.LineagePage })));
 export const InstrumentsPage = lazy(() => import('../pages/InstrumentsPage').then((m) => ({ default: m.InstrumentsPage })));
+export const DressPage = lazy(() => import('../pages/DressPage').then((m) => ({ default: m.DressPage })));
 export const InstrumentPage = lazy(() => import('../pages/InstrumentPage').then((m) => ({ default: m.InstrumentPage })));
 export const HavasPage = lazy(() => import('../pages/HavasPage').then((m) => ({ default: m.HavasPage })));
 export const HavaPage = lazy(() => import('../pages/HavaPage').then((m) => ({ default: m.HavaPage })));

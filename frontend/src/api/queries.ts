@@ -8,7 +8,7 @@ import type {
   HavaCard,
   HavaDetail,
   Home,
-  Instrument,
+  InstrumentDetail,
   Lesson,
   Lineage,
   ListPage,
@@ -126,7 +126,7 @@ export const queries = {
   instrument: (slug: string) =>
     queryOptions({
       queryKey: ['instrument', slug],
-      queryFn: ({ signal }) => apiGet<Instrument>(`/instruments/${encodeURIComponent(slug)}`, signal),
+      queryFn: ({ signal }) => apiGet<InstrumentDetail>(`/instruments/${encodeURIComponent(slug)}`, signal),
       staleTime: Infinity,
     }),
 };

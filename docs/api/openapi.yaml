@@ -904,7 +904,7 @@ paths:
   /instruments/{slug}:
     get:
       operationId: getInstrument
-      summary: Instrument with parts linked to the saz diagram.
+      summary: Instrument with its parts, the ashiqs who play it, tunes and recordings played on it, and its sources.
       tags:
       - ashiqs
       parameters:
@@ -915,7 +915,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Instrument'
+                $ref: '#/components/schemas/InstrumentDetail'
         '400': *id001
         '404': *id003
   /cms/login:
@@ -4546,6 +4546,9 @@ components:
           altNames:
             type: array
             items: *id002
+          summary: *id004
+          description: *id004
+          history: *id004
           tradition: *id004
           strings: *id006
           frets: *id006
@@ -4569,11 +4572,41 @@ components:
         - slug
         - name
         - altNames
+        - summary
+        - description
+        - history
         - tradition
         - strings
         - frets
         - parts
         - images
+    InstrumentDetail:
+      allOf:
+      - $ref: '#/components/schemas/RichView'
+      - $ref: '#/components/schemas/Instrument'
+      - type: object
+        properties:
+          ashiqs:
+            type: array
+            items:
+              $ref: '#/components/schemas/AshiqCard'
+          havas:
+            type: array
+            items:
+              $ref: '#/components/schemas/HavaCard'
+          media:
+            type: array
+            items:
+              $ref: '#/components/schemas/MediaCard'
+          sources:
+            type: array
+            items:
+              $ref: '#/components/schemas/Source'
+        required:
+        - ashiqs
+        - havas
+        - media
+        - sources
     InstrumentList:
       type: object
       properties:

@@ -103,15 +103,18 @@ type Image struct {
 }
 
 type Instrument struct {
-	Kind       string
-	ID         string
-	Name       string
-	AltNames   []string
-	Tradition  *string
-	NumStrings *int32
-	NumFrets   *int32
-	Parts      []byte
-	Images     []string
+	Kind        string
+	ID          string
+	Name        string
+	AltNames    []string
+	Tradition   *string
+	NumStrings  *int32
+	NumFrets    *int32
+	Parts       []byte
+	Images      []string
+	Summary     *string
+	Description *string
+	History     *string
 }
 
 type Item struct {

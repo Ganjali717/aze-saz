@@ -318,7 +318,7 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		parts, err := json.Marshal(nonNil(i.Parts))
 		check("instrument", i.ID, err)
 		check("instrument", i.ID, q.UpsertInstrument(ctx, db.UpsertInstrumentParams{
-			ID: i.ID, Name: i.Name, AltNames: nonNil(i.AltNames), Tradition: i.Tradition,
+			ID: i.ID, Name: i.Name, AltNames: nonNil(i.AltNames), Summary: i.Summary, Description: i.Description, History: i.History, Tradition: i.Tradition,
 			NumStrings: toInt32(i.Strings), NumFrets: toInt32(i.Frets), Parts: parts, Images: nonNil(i.Images),
 		}))
 	}
@@ -412,6 +412,56 @@ func SyncReference(ctx context.Context, pool *pgxpool.Pool, terms []domain.Taxon
 		return nil
 	})
 	return added, err
+}
+
+// SyncItems adds the real records of seed.Items that were never here. One
+// that is stored in any state, in the trash or deleted for good stays as the
+// editors left it. It returns how many instruments were added.
+func SyncItems(ctx context.Context, pool *pgxpool.Pool, d store.Dataset) (int, error) {
+	q := db.New(pool)
+	settled := func(kind domain.Kind, ids, slugs []string) (map[string]bool, error) {
+		rows, err := q.SettledItems(ctx, db.SettledItemsParams{Kind: string(kind), Ids: ids, Slugs: slugs})
+		out := map[string]bool{}
+		for _, id := range rows {
+			out[id] = true
+		}
+		return out, err
+	}
+	var ids, slugs []string
+	for _, i := range d.Instruments {
+		ids, slugs = append(ids, i.ID), append(slugs, i.Slug)
+	}
+	gone, err := settled(domain.KindInstrument, ids, slugs)
+	if err != nil {
+		return 0, err
+	}
+	var add store.Dataset
+	cited := map[string]bool{}
+	for _, i := range d.Instruments {
+		if !gone[i.ID] {
+			add.Instruments = append(add.Instruments, i)
+			for _, s := range i.SourceIDs {
+				cited[s] = true
+			}
+		}
+	}
+	if len(add.Instruments) == 0 {
+		return 0, nil
+	}
+	ids = ids[:0]
+	for _, s := range d.Sources {
+		ids = append(ids, s.ID)
+	}
+	if gone, err = settled(domain.KindSource, ids, ids); err != nil {
+		return 0, err
+	}
+	for _, s := range d.Sources {
+		if cited[s.ID] && !gone[s.ID] {
+			add.Sources = append(add.Sources, s)
+		}
+	}
+	_, err = load(ctx, pool, add, false)
+	return len(add.Instruments), err
 }
 
 // ItemStates tells the research import which items people have touched

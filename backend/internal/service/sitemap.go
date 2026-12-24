@@ -18,7 +18,7 @@ type SitemapURL struct {
 // frontend route table (frontend/src/app/paths.ts); the editors' login is
 // left out.
 var staticPaths = []string{
-	"/", "/ashiqlar", "/ashiqlar/ustad-sagird", "/ashiq-aletleri", "/havalar", "/notlar",
+	"/", "/ashiqlar", "/ashiqlar/ustad-sagird", "/ashiq-aletleri", "/ashiq-geyimi", "/havalar", "/notlar",
 	"/seirler", "/kitabxana", "/media", "/arxiv", "/goyce", "/goyce/rayonlar",
 	"/goyce/xerite", "/goyce/fotolar", "/gorme-rejimi", "/tedris", "/xeberler",
 }

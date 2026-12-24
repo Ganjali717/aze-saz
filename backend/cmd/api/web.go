@@ -82,9 +82,10 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			return a.DisplayName, join(titles["ashiqs"], a.Period), err
 		})},
 		{Pattern: "/ashiq-aletleri", Module: page("InstrumentsPage"), Head: static("instruments")},
+		{Pattern: "/ashiq-geyimi", Module: page("DressPage"), Head: static("dress")},
 		{Pattern: "/ashiq-aletleri/{slug}", Module: page("InstrumentPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
 			i, err := c.Instrument(ctx, s)
-			return i.Name, join(titles["instruments"], str(i.Tradition)), err
+			return i.Name, cmp.Or(str(i.Summary), join(titles["instruments"], str(i.Tradition))), err
 		})},
 		{Pattern: "/havalar", Module: page("HavasPage"), Head: static("havas")},
 		{Pattern: "/hava/{slug}", Module: page("HavaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {

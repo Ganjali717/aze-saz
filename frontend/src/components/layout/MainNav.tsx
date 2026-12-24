@@ -5,7 +5,7 @@ import { useLocation } from 'react-router-dom';
 import { queries } from '../../api/queries';
 import type { NavLink, NavSection } from '../../features/nav/navModel';
 import { useI18n } from '../../i18n/context';
-import { NavTo, SubLink } from './SubLink';
+import { NavTo, SubLinks } from './SubLink';
 
 const CLOSE_MS = 150; // the way from the section to its menu crosses the strings
 
@@ -158,9 +158,7 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: string | n
               </NavTo>
               {mega && (
                 <div className="mega" id={`${base}-${s.id}`}>
-                  {s.links.map((l) => (
-                    <SubLink key={l.to} link={l} hint={hint(l)} onNavigate={close} />
-                  ))}
+                  <SubLinks links={s.links} hint={hint} onNavigate={close} />
                 </div>
               )}
             </li>
