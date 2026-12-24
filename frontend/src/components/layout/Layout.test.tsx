@@ -131,11 +131,10 @@ describe('Header', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('shows the closed map as «Tezliklə», not as a link', () => {
+  it('leads to the map', () => {
     renderWithApp(<Header />);
     const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
-    expect(within(nav).queryByRole('link', { name: /İnteraktiv xəritə/ })).toBeNull();
-    expect(within(nav).getByText('İnteraktiv xəritə').closest('[aria-disabled="true"]')).toBeTruthy();
+    expect(within(nav).getByRole('link', { name: 'İnteraktiv xəritə' }).getAttribute('href')).toBe('/goyce/xerite');
   });
 });
 

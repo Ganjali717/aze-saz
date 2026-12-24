@@ -57,7 +57,7 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: string | n
               {mega && (
                 <div className="mega">
                   {s.links.map((l) => (
-                    <SubLink key={l.to + String(l.disabled)} link={l} />
+                    <SubLink key={l.to} link={l} />
                   ))}
                 </div>
               )}

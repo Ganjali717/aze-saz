@@ -8,7 +8,6 @@ import { aboutPages, goyceSections, paths } from '../../app/paths';
 export interface NavLink {
   to: string;
   label: { key: MessageKey } | { text: string };
-  disabled?: boolean;
 }
 
 export interface NavSection {
@@ -115,8 +114,6 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       links: goyceSections.map((s) => ({
         to: paths.goyceSection(s),
         label: key(`nav.goyce.${s}`),
-        // TZ v2 §3.B.5: the map stays in the structure but is closed.
-        disabled: s === 'xerite',
       })),
     },
     {

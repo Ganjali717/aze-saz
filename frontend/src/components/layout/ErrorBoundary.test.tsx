@@ -15,7 +15,7 @@ describe('ErrorBoundary', () => {
         <Boom />
       </ErrorBoundary>,
     );
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('500');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('500 Bizdə xəta baş verdi');
     expect(screen.getByRole('button', { name: 'Səhifəni yenilə' })).toBeTruthy();
     expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe('noindex');
   });

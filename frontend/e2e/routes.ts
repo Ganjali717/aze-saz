@@ -33,6 +33,8 @@ export const routes: { name: string; path: string }[] = [
   { name: 'news-item', path: '/xeberler/yubiley-tedbirleri-plani' },
   { name: 'about', path: '/haqqinda/missiya' },
   { name: 'about-editors', path: '/haqqinda/redaksiya' },
+  { name: 'about-submit', path: '/haqqinda/teqdim' },
+  { name: 'about-contact', path: '/haqqinda/elaqe' },
   { name: 'search', path: '/axtaris?q=g%C3%B6y%C3%A7%C9%99' },
   { name: 'not-found', path: '/yoxdur-bele-sehife' },
   { name: 'cms-login', path: '/cms/login' },

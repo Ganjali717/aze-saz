@@ -3,7 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mockApi } from '../../test/mockApi';
 import { renderWithApp } from '../../test/render';
-import { ContactForm } from '../../features/forms/PublicForms';
+import { ContactForm } from '../../features/forms/ContactForm';
 import { Layout } from './Layout';
 
 const site = (over: Record<string, unknown>) => ({

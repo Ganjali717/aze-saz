@@ -279,22 +279,6 @@
   font-weight: 600;
 }
 
-.sub-link.is-disabled {
-  color: var(--muted);
-  cursor: default;
-}
-.soon {
-  color: var(--ink2);
-  margin-left: var(--sp-6);
-  padding: var(--sp-2) var(--sp-8);
-  border-radius: 999px;
-  background: var(--parch2);
-  font-size: 0.6562rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* ---------- Mobile menu ---------- */
 .mnav {
   position: fixed;

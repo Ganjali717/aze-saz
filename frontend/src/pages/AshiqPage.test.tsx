@@ -113,7 +113,7 @@ describe("AshiqPage", () => {
     mockApi({});
     renderWithApp(ui, { route: "/ashiq/yoxdur" });
     expect((await screen.findByRole("heading", { level: 1 })).textContent).toBe(
-      "404",
+      "404 Bu səhifə tapılmadı",
     );
   });
 

@@ -62,6 +62,7 @@ func TestSitemapListsPublicPagesOnBaseURL(t *testing.T) {
 		"https://goycheashig.az/hava/goyce-gulu",
 		"https://goycheashig.az/haqqinda/redaksiya",
 		"https://goycheashig.az/goyce/umumi",
+		"https://goycheashig.az/goyce/xerite",
 		"https://goycheashig.az/yer/kend-a",
 	} {
 		if !locs[want] {
@@ -69,7 +70,7 @@ func TestSitemapListsPublicPagesOnBaseURL(t *testing.T) {
 		}
 	}
 	for loc := range locs {
-		if strings.Contains(loc, "/goyce/xerite") || strings.Contains(loc, "/redaksiya") && !strings.Contains(loc, "/haqqinda/") {
+		if strings.Contains(loc, "/redaksiya") && !strings.Contains(loc, "/haqqinda/") {
 			t.Errorf("sitemap must not list %s", loc)
 		}
 	}

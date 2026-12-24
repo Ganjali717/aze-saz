@@ -89,6 +89,6 @@ describe('PoemPage', () => {
     unmount();
     mockApi({});
     renderWithApp(ui, { route: '/seir/yoxdur' });
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });

@@ -6,6 +6,7 @@ import { ErrorBlock } from '../components/ui/ErrorBlock';
 import { NotFoundBlock } from '../components/ui/NotFoundBlock';
 import { PageHead } from '../components/ui/PageHead';
 import { SideCard } from '../components/ui/Part';
+import { InstrumentFacts } from '../features/instruments/InstrumentFacts';
 import { useInstrument } from '../features/instruments/api';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
@@ -19,7 +20,6 @@ export function InstrumentPage() {
   if (q.isPending) return <div className="page profile-skeleton skeleton" aria-busy="true" />;
   if (q.isError) return isNotFound(q.error) ? <NotFoundBlock /> : <ErrorBlock onRetry={() => void q.refetch()} />;
   const ins = q.data;
-  const unknown = t('profile.yearsUnknown');
   return (
     <div className="page">
       <PageHead
@@ -53,16 +53,7 @@ export function InstrumentPage() {
         </div>
         <aside className="prof-side" aria-label={t('profile.facts')}>
           <SideCard title={ins.name}>
-          <dl className="kv">
-            <dt>{t('instruments.tradition')}</dt>
-            <dd>{ins.tradition ?? unknown}</dd>
-            <dt>{t('instruments.stringsTitle')}</dt>
-            <dd>{ins.strings ?? unknown}</dd>
-            <dt>{t('instruments.fretsTitle')}</dt>
-            <dd>{ins.frets ?? unknown}</dd>
-            <dt>{t('profile.altNames')}</dt>
-            <dd>{ins.altNames.length ? ins.altNames.join(', ') : '—'}</dd>
-          </dl>
+            <InstrumentFacts of={ins} />
           </SideCard>
         </aside>
       </div>

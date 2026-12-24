@@ -93,7 +93,7 @@ describe('critical paths', () => {
     const { unmount } = start('/');
     const box = (await screen.findAllByRole('search'))[0] as HTMLElement;
     await userEvent.type(within(box).getByLabelText('Axtarış'), 'göyçə{Enter}');
-    await screen.findByText(/Cəmi: 1/);
+    await screen.findByText('1 nəticə · «göyçə»');
     const results = screen.getByRole('region', { name: /Hava/ });
     const hit = within(results).getByRole('link');
     expect(hit.textContent).toBe('Göyçə gülü');
@@ -102,6 +102,6 @@ describe('critical paths', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə gülü' })).toBeTruthy();
     unmount();
     start('/bele-sehife-yoxdur');
-    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404');
+    expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('404 Bu səhifə tapılmadı');
   });
 });

@@ -26,7 +26,7 @@ describe('buildNav', () => {
     expect(ashiqs?.links.some((l) => l.to.startsWith('/goyce'))).toBe(false);
   });
 
-  it('lists Göyçə sub-sections in TZ order with the map disabled', () => {
+  it('lists Göyçə sub-sections in TZ order, the map among them', () => {
     const goyce = nav.find((s) => s.id === 'goyce');
     expect(goyce?.links.map((l) => l.to)).toEqual([
       '/goyce/umumi',
@@ -36,7 +36,6 @@ describe('buildNav', () => {
       '/goyce/xerite',
       '/goyce/fotolar',
     ]);
-    expect(goyce?.links.filter((l) => l.disabled).map((l) => l.to)).toEqual(['/goyce/xerite']);
   });
 
   it('builds taxonomy menus from /meta, «Digər» included', () => {
