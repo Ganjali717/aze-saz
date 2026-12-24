@@ -63,8 +63,11 @@ test('blocks are moved by the keyboard and by the mouse, and saved by themselves
   await page.getByRole('button', { name: 'Yerini dəyiş: Sitat' }).focus();
   await page.keyboard.press('Space');
   await expect(page.locator('li.dragging')).toHaveCount(1);
-  await page.keyboard.press('ArrowUp');
-  await expect(page.getByText('Sitat: 1 / 4')).toBeAttached();
+  // The library listens to the arrows a moment after the row is taken.
+  await expect(async () => {
+    await page.keyboard.press('ArrowUp');
+    await expect(page.getByText('Sitat: 1 / 4')).toBeAttached({ timeout: 500 });
+  }).toPass();
   await page.keyboard.press('Space');
   await expect.poll(names).toEqual(['Sitat', 'Böyük başlıq', 'Qalereya', 'Elan zolağı']);
   const body = (await sent).postDataJSON() as { rev: number; value: { blocks: { id: string }[] } };

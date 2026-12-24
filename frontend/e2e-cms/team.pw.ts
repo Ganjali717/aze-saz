@@ -59,7 +59,7 @@ test('an editor is invited, joins, signs in, changes her profile, is shut out', 
   await page.goto('/cms/profil');
   await expect(page.getByLabel('Ad', { exact: true })).toHaveValue('Leyla Quliyeva');
   await expect(page.getByText('bu cihaz')).toBeVisible();
-  await page.getByLabel('Ad', { exact: true }).fill('Leyla Q.');
+  await page.getByLabel('Ad', { exact: true }).fill(`Leyla Q-${run}`);
   await page.getByRole('button', { name: 'Yadda saxla' }).click();
   await expect(page.locator('.cms-avatar').last()).toHaveText('LQ');
   await page.locator('input[type=file]').setInputFiles({ name: 'men.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAOklEQVR4Xu3QMQ0AMAzEwDSQMhd2AVYh4V98BCz5vDuV0InoMoxxNcbVGFdjXI1xNcbVGFdjXI2Jrf7G6wFeMIMnngAAAABJRU5ErkJggg==', 'base64') });
@@ -73,10 +73,10 @@ test('an editor is invited, joins, signs in, changes her profile, is shut out', 
   await expect(page.getByText('Parol dəyişdi.')).toBeVisible();
 
   await admin.reload();
-  await admin.getByRole('button', { name: /: Leyla Q\./ }).click();
+  await admin.getByRole('button', { name: `: Leyla Q-${run}` }).click();
   await admin.getByRole('menuitem', { name: 'Girişi bağla' }).click();
   await admin.getByRole('button', { name: 'Bəli' }).click();
-  await expect(admin.getByRole('row', { name: /Leyla Q\./ }).getByText('Bağlıdır')).toBeVisible();
+  await expect(admin.getByRole('row', { name: new RegExp(`Leyla Q-${run}`) }).getByText('Bağlıdır')).toBeVisible();
   await page.reload();
   await expect(page).toHaveURL(/login/);
   await context.close();
