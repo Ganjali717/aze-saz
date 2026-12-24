@@ -108,7 +108,7 @@ func sourceHash(doc ItemDoc) string {
 	h := sha256.New()
 	for _, k := range TranslatedFields[doc.Kind] {
 		v, _ := f[k].(string)
-		fmt.Fprintf(h, "%s\x00%s\x00", k, v)
+		_, _ = fmt.Fprintf(h, "%s\x00%s\x00", k, v)
 	}
 	return hex.EncodeToString(h.Sum(nil))[:16]
 }

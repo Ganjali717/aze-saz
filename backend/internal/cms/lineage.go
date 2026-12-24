@@ -345,10 +345,10 @@ func (s *Service) DropLink(ctx context.Context, p Principal, id string) error {
 	}
 	l := *old
 	l.ActorEmail = p.Email
-	switch {
-	case old.State == LinkSuggested:
+	switch old.State {
+	case LinkSuggested:
 		l.State = LinkRejected
-	case old.State == LinkLive:
+	case LinkLive:
 		l.ID, l.State = "", LinkRemoved
 	default: // a draft: back to what is live
 		if err := s.lineage.DropLineageDraft(ctx, id); err != nil {

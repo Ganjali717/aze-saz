@@ -36,12 +36,12 @@ func devCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args []
 		return errors.New(usage)
 	}
 	if args[0] == "creds" {
-		fmt.Fprintln(out, "Test users (development only, sign in at /cms/login):")
+		_, _ = fmt.Fprintln(out, "Test users (development only, sign in at /cms/login):")
 		for _, d := range demoUsers {
-			fmt.Fprintf(out, "  %-28s %s\n", d.email, d.role)
+			_, _ = fmt.Fprintf(out, "  %-28s %s\n", d.email, d.role)
 		}
-		fmt.Fprintln(out, "Password: the DEV_DEMO_PASSWORD line of .env (next to docker-compose.yml).")
-		fmt.Fprintln(out, "Code:     docker compose exec api api dev totp --email demo-admin@goyce.local")
+		_, _ = fmt.Fprintln(out, "Password: the DEV_DEMO_PASSWORD line of .env (next to docker-compose.yml).")
+		_, _ = fmt.Fprintln(out, "Code:     docker compose exec api api dev totp --email demo-admin@goyce.local")
 		return nil
 	}
 	if cfg.DatabaseURL == "" {
@@ -91,7 +91,7 @@ func devCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args []
 		if err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "%s  (valid %d more seconds)\n", code, left)
+		_, _ = fmt.Fprintf(out, "%s  (valid %d more seconds)\n", code, left)
 		return nil
 	default:
 		return errors.New(usage)
