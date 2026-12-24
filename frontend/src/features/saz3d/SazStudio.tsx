@@ -44,6 +44,8 @@ function Tool({ label, of, pressed, onClick }: { label: string; of: ComponentPro
 
 /** The 3D saz: look at it from every side, fill the screen with it, play it
  * (EM 24.12). Loads after «3D-də bax» together with the model. */
+const STRINGS = ['saz.string1', 'saz.string2', 'saz.string3'] as const;
+
 export function SazStudio({ model, parts, selected, asked, onSelect, onFail, onBack, panel }: Props) {
   const { t } = useI18n();
   const box = useRef<HTMLDivElement>(null);
@@ -171,7 +173,7 @@ export function SazStudio({ model, parts, selected, asked, onSelect, onFail, onB
           {play.now && !play.now.confirmed && <p className="saz-note">{t('saz.unconfirmed')}</p>}
           <div className="saz-views" role="group" aria-label={t('saz.strings')}>
             {COURSES.map((c) => (
-              <button key={c} type="button" className="chip saz-string" onClick={() => { play.pluck(c, c === 0 ? play.fret : 0); }}>{t('saz.string').replace('{n}', String(c + 1))}</button>
+              <button key={c} type="button" className="chip saz-string" onClick={() => { play.pluck(c, c === 0 ? play.fret : 0); }}>{t(STRINGS[c] ?? STRINGS[0])}</button>
             ))}
             <button type="button" className="btn gold sm" onClick={play.strum}>{t('saz.strum')}</button>
           </div>
@@ -186,7 +188,7 @@ export function SazStudio({ model, parts, selected, asked, onSelect, onFail, onB
           </div>
         </section>
       )}
-      <p className="sr-only" role="status">{play.on && play.note ? `${t('saz.string').replace('{n}', String(play.note.course + 1))}, ${fretName(play.note.fret)}, ${play.note.name}` : ''}</p>
+      <p className="sr-only" role="status">{play.on && play.note ? `${t(STRINGS[play.note.course] ?? STRINGS[0])}, ${fretName(play.note.fret)}, ${play.note.name}` : ''}</p>
       {full && side && <aside className="saz-side" aria-label={t('saz.panel')}>{panel}</aside>}
     </div>
   );

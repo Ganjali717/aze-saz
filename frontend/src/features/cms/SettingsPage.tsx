@@ -236,7 +236,7 @@ function SazCard({ value, onChange }: { value: SazSettings; onChange: (v: SazSet
           </label>
           {x.steps.map((n, c) => (
             <label key={c}>
-              {t('cms.saz.course').replace('{n}', String(c + 1))}
+              {t((['saz.string1', 'saz.string2', 'saz.string3'] as const)[c] ?? 'saz.string1')}
               <input type="number" min={-24} max={24} required value={n} onChange={(e) => { const steps: [number, number, number] = [...x.steps]; steps[c] = Number(e.target.value); set(i, { steps }); }} />
             </label>
           ))}

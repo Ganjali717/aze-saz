@@ -758,7 +758,6 @@ export const azCms = {
   'cms.saz.note': 'Birinci simdən neçə yarımton yuxarı və ya aşağı (mənfi). Təsdiqlənməmiş kökün yanında saytda «dəqiqləşdiriləcək» yazılır.',
   'cms.saz.base': 'Birinci açıq simin səsi (MIDI nömrəsi, 57 — lya)',
   'cms.saz.name': 'Kökün adı',
-  'cms.saz.course': '{n}-ci sim',
   'cms.saz.confirmed': 'Redaksiya təsdiqləyib',
   'cms.saz.add': 'Kök əlavə et',
   'cms.saz.new': 'Yeni kök',

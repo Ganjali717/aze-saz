@@ -194,8 +194,8 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('q');
     await expect(said).toHaveText('1-ci sim, 10 nömrəli pərdə, sol');
     await play.getByRole('button', { name: 'Misri' }).click();
-    await play.getByRole('button', { name: '3-ci sim', exact: true }).click();
-    await expect(said).toHaveText('3-ci sim, açıq sim, lya');
+    await play.getByRole('button', { name: '3-cü sim', exact: true }).click();
+    await expect(said).toHaveText('3-cü sim, açıq sim, lya');
     await page.getByRole('button', { name: 'Böyük ekran' }).click();
     await page.waitForTimeout(1200);
     await page.getByRole('button', { name: 'Hissələr' }).click();
