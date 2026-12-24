@@ -52,6 +52,7 @@ type Teamwork interface {
 	ResolveComment(ctx context.Context, id string, at *time.Time, by string) error
 	DeleteComment(ctx context.Context, id string) error
 	Mentions(ctx context.Context, userID string) ([]Comment, error)
+	OpenComments(ctx context.Context, refs []domain.Ref) (map[domain.Ref]int, error)
 	Plan(ctx context.Context, ref domain.Ref) (*Plan, error) // nil: none
 	PutPlan(ctx context.Context, ref domain.Ref, at time.Time, userID string) error
 	DropPlan(ctx context.Context, ref domain.Ref) error

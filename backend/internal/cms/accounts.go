@@ -174,6 +174,7 @@ type Service struct {
 	views     Views    // nil: no saved views
 	team      Teamwork // nil: no comments, presence and plans
 	here      presence
+	online    online
 	trans     TranslationStore // nil: no translations
 	library   Library          // nil: no media library
 	docs      SiteDocStore     // nil: no site builder
@@ -413,6 +414,7 @@ func (s *Service) Authenticate(ctx context.Context, token, ip string) (Principal
 			return Principal{}, err
 		}
 	}
+	s.online.touch(row.UserID, now)
 	return Principal{UserID: row.UserID, Email: row.Email, Role: row.Role, CSRF: row.CSRF, tokenHash: h, IPKey: s.keys.IPKey(ip)}, nil
 }
 

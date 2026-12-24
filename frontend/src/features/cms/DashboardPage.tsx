@@ -2,12 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { cms, cmsKeys, type AuditEntry, type Note, type Principal, type Workflow } from './api';
+import { cms, cmsKeys, type AuditEntry, type EditorsInfo, type Note, type Principal, type Workflow } from './api';
+import { Board, Online } from './Board';
 import { CmsIcon } from './CmsIcon';
-import { ago, greeting, personName, today, when } from './hello';
+import { ago, greeting, personName, today } from './hello';
 import { canEdit, canPublish } from './model';
-import { useActionLabel, useLabel } from './msg';
-import { errorText } from './errors';
 
 export interface Dash {
   dashboard: {
@@ -22,22 +21,43 @@ export interface Dash {
   sitemap?: { urls: number; builtAt: string };
 }
 
-const FLOW: Workflow[] = ['draft', 'in_edit', 'in_review', 'approved', 'published', 'archived'];
-
-// «Lövhə»: the greeting and the command bar of mockup V2Lovhe, then what is
-// waiting for whom. The board with its stages replaces the counters in C8.
+// «Lövhə» (mockup V2Lovhe): the greeting, the command bar and the board;
+// under it what else waits for this editor.
 export function DashboardPage({ user, onSearch }: { user: Principal; onSearch: () => void }) {
   const { t } = useI18n();
+  const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
+  const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000 });
+  const name = people.data?.editors.find((p) => p.id === user.id)?.name?.split(' ')[0] ?? '';
   const now = new Date();
+  const d = q.data?.dashboard;
+  const broken = d?.youtubeBroken ?? [];
   return (
-    <>
-      <div className="cms-hello">
-        <p>{today(now)}</p>
-        <h1 className="cms-title">{t(greeting(now.getHours()))}</h1>
+    <div className="cms-dash">
+      <div className="cms-dash-head">
+        <div className="cms-hello">
+          <p>{today(now)}</p>
+          <h1 className="cms-title">{t(greeting(now.getHours()))}{name && `, ${name}`}</h1>
+        </div>
+        <Online />
       </div>
+      <CommandBar user={user} waiting={canPublish(user.role) ? (d?.workflow.in_review ?? 0) : 0} onSearch={onSearch} />
       <Mentions />
-      <Counters user={user} onSearch={onSearch} />
-    </>
+      <Board user={user} />
+      {broken.length > 0 && (
+        <section className="panel">
+          <h2>
+            {t('cms.dash.ytBroken')} ({broken.length})
+          </h2>
+          <ul className="cms-recent">
+            {broken.map((b) => (
+              <li key={b.id}>
+                <Link to={`${paths.cms()}/material/${b.kind}/${encodeURIComponent(b.id)}`}>{b.title || b.id}</Link> <code>{b.video}</code>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -80,7 +100,7 @@ function CommandBar({ user, waiting, onSearch }: { user: Principal; waiting: num
           <span aria-hidden="true">⬆</span> {t('cms.command.media')}
         </Link>
         {user.role === 'super_admin' && (
-          <Link to={`${paths.cms()}/ayarlar`}>
+          <Link to={`${paths.cms()}/ana-sehife`}>
             <span aria-hidden="true">✎</span> {t('cms.command.home')}
           </Link>
         )}
@@ -91,109 +111,5 @@ function CommandBar({ user, waiting, onSearch }: { user: Principal; waiting: num
         )}
       </div>
     </section>
-  );
-}
-
-function Counters({ user, onSearch }: { user: Principal; onSearch: () => void }) {
-  const { t } = useI18n();
-  const lbl = useLabel();
-  const act = useActionLabel();
-  const q = useQuery({ queryKey: cmsKeys.dashboard, queryFn: () => cms<Dash>('GET', '/cms/dashboard') });
-  if (q.isError || !q.data) {
-    return (
-      <>
-        <CommandBar user={user} waiting={0} onSearch={onSearch} />
-        {q.isError ? <p className="note pom" role="alert">{errorText(q.error, t)}</p> : <p role="status">{t('page.loading')}</p>}
-      </>
-    );
-  }
-  const d = q.data.dashboard;
-  const kinds = Object.keys(d.byKind).sort();
-  const tile = (label: string, n: number | null | undefined, to: string) =>
-    n === null || n === undefined ? null : (
-      <Link className="cms-tile" to={to}>
-        <b>{n}</b>
-        <span>{label}</span>
-      </Link>
-    );
-  const waiting = (d.workflow.in_review ?? 0) + (d.workflow.approved ?? 0);
-  return (
-    <div className="cms-dash">
-      <CommandBar user={user} waiting={canPublish(user.role) ? (d.workflow.in_review ?? 0) : 0} onSearch={onSearch} />
-      <section className="panel">
-        <h2>{t('cms.dash.title')}</h2>
-        <div className="cms-tiles">
-          {tile(t('cms.dash.waiting'), user.role === 'content_editor' || user.role === 'media_archivist' ? null : waiting, `${paths.cms()}/material?workflow=in_review`)}
-          {tile(t('cms.dash.inbox'), d.newInbox, `${paths.cms()}/moderasiya`)}
-          {tile(t('cms.dash.drafts'), d.workflow.draft ?? 0, `${paths.cms()}/material?workflow=draft`)}
-          {tile(t('cms.dash.published'), d.workflow.published ?? 0, `${paths.cms()}/material?workflow=published`)}
-          {tile(t('cms.nav.trash'), d.trash, `${paths.cms()}/zibil`)}
-          {tile(t('cms.seo.redirects'), d.redirects, `${paths.cms()}/seo`)}
-          {q.data.sitemap && tile(t('cms.dash.sitemap'), q.data.sitemap.urls, `${paths.cms()}/seo`)}
-        </div>
-      </section>
-      <section className="panel">
-        <h2>{t('cms.dash.byKind')}</h2>
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.dash.byKind')}>
-          <table className="t">
-            <thead>
-              <tr>
-                <th scope="col">{t('cms.col.type')}</th>
-                {FLOW.map((w) => (
-                  <th scope="col" key={w} className="num">
-                    {t(`cms.wf.${w}`)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {kinds.map((k) => (
-                <tr key={k}>
-                  <td>
-                    <Link to={`${paths.cms()}/material?kind=${k}`}>{lbl(`cms.kind.${k}`, k)}</Link>
-                  </td>
-                  {FLOW.map((w) => {
-                    const n = d.byKind[k]?.[w];
-                    return (
-                      <td key={w} className="num">
-                        {n ? <Link to={`${paths.cms()}/material?kind=${k}&workflow=${w}`}>{n}</Link> : <span className="nil">—</span>}
-                      </td>
-                    );
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-      {d.youtubeBroken && d.youtubeBroken.length > 0 && (
-        <section className="panel">
-          <h2>
-            {t('cms.dash.ytBroken')} ({d.youtubeBroken.length})
-          </h2>
-          <ul className="cms-recent">
-            {d.youtubeBroken.map((b) => (
-              <li key={b.id}>
-                <Link to={`${paths.cms()}/material/${b.kind}/${encodeURIComponent(b.id)}`}>{b.title || b.id}</Link> <code>{b.video}</code>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {d.recentAudit.length > 0 && (
-        <section className="panel">
-          <h2>{t('cms.dash.recent')}</h2>
-          <ul className="cms-recent">
-            {d.recentAudit.map((e) => (
-              <li key={e.id}>
-                {when(e.at)} · {e.actor} · {act(e.action)}
-                {e.entityId && <code> {e.entityId}</code>}
-              </li>
-            ))}
-          </ul>
-          <Link to={`${paths.cms()}/audit`}>{t('cms.nav.audit')} →</Link>
-        </section>
-      )}
-    </div>
   );
 }

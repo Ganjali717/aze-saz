@@ -2396,6 +2396,36 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/board:
+    get:
+      operationId: cmsBoard
+      summary: The editorial board, four stages of work with their newest cards
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: mine
+        in: query
+        schema:
+          type: string
+      - name: late
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

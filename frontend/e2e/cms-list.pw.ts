@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, dashboard, editors, row, session, shot } from './cmsRows';
+import { axe, board, dashboard, editors, row, session, shot } from './cmsRows';
 
 // «Materiallar» after mockup A03. The first rows are the ones of the mockup
 // (sample titles), then enough to prove that the page stays small.
@@ -28,6 +28,7 @@ async function stub(page: Page, fail = false) {
     const p = url.pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: session });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p !== '/cms/items') return route.fulfill({ json: {} });
     asked.push(url.search);

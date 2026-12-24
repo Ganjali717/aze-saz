@@ -144,7 +144,7 @@ DELETE FROM relations WHERE id = @id;
 -- The CMS list, every workflow state, newest change first or by title. Every
 -- pattern (one per word of the folded query) must match the names, the main
 -- text or the slug. Keep the filter equal to CMSItemCounts.
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.sort_key,
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.stage_at, i.sort_key,
        w.assignee_id, u.email AS assignee_email, coalesce(w.tags, '{}')::text[] AS tags
 FROM items i
 LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
@@ -153,6 +153,7 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
   AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
   AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
   AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (sqlc.narg(stage_before)::timestamptz IS NULL OR i.stage_at < sqlc.narg(stage_before))
   AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
@@ -173,6 +174,9 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
 ORDER BY CASE WHEN @by_title THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
 LIMIT @lim;
 
+-- name: PublishedSince :one
+SELECT count(*)::int FROM items WHERE workflow = 'published' AND stage_at >= @since;
+
 -- name: CMSItemCounts :many
 -- How many items of each kind match the same filter (the tabs of the list).
 SELECT i.kind, count(*)::int AS n
@@ -182,6 +186,7 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
   AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
   AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
   AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (sqlc.narg(stage_before)::timestamptz IS NULL OR i.stage_at < sqlc.narg(stage_before))
   AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)

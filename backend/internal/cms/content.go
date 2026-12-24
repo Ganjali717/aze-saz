@@ -62,6 +62,8 @@ type ItemDoc struct {
 // Content is the CMS storage of content items.
 type Content interface {
 	List(ctx context.Context, p ListParams) (ItemPage, error)
+	// PublishedSince counts the published items that became so since then.
+	PublishedSince(ctx context.Context, at time.Time) (int, error)
 	// Search returns at most limit items whose names hold every word of the
 	// folded query, the best candidates first.
 	Search(ctx context.Context, folded string, kinds []domain.Kind, limit int) ([]ItemSummary, error)

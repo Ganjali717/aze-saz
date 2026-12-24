@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, dashboard, editors, row, session, shot } from './cmsRows';
+import { axe, board, dashboard, editors, row, session, shot } from './cmsRows';
 
 // Choosing rows, bulk actions with «Geri al», the report of what stayed,
 // saved views (C2, part 2).
@@ -20,6 +20,7 @@ async function stub(page: Page, role = 'super_admin') {
     const method = route.request().method();
     if (p === '/cms/session') return route.fulfill({ json: { user: { ...session.user, role } } });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p === '/cms/items') return route.fulfill({ json: { items: rows, nextCursor: null, counts: { ashiq: 1, poem: 1, hava: 1, publication: 9 } } });
     if (p === '/cms/views' && method === 'POST') {
@@ -83,7 +84,7 @@ test('a stage for several; what stayed is listed with the reason and stays chose
   await page.getByRole('menuitem', { name: 'Dərc olunub' }).click();
   await expect(page.locator('.cms-toast p')).toHaveText('«Nümunə aşıq» Dərc olunub mərhələsinə keçdi');
   await expect(page.getByRole('button', { name: 'Geri al' })).toHaveCount(0);
-  await expect(page.locator('.cms-failed li')).toHaveText('Nümunə şeir — «Elmi yoxlamada» mərhələsindən «Dərc olunub» mərhələsinə keçmək olmaz.');
+  await expect(page.locator('.cms-failed li')).toHaveText('Nümunə şeir — «Elmi yoxlama» mərhələsindən «Dərc olunub» mərhələsinə keçmək olmaz.');
   await expect(pick(page, 'Nümunə şeir')).toBeChecked();
   await expect(pick(page, 'Nümunə aşıq')).not.toBeChecked();
   expect(sent[0]).toEqual({ action: 'workflow', to: 'published', refs: [{ kind: 'ashiq', id: 'numune-1' }, { kind: 'poem', id: 'numune-2' }] });
@@ -132,7 +133,7 @@ test('a content editor has no publishing stages and no trash', async ({ page }) 
   const bar = page.getByRole('toolbar');
   await expect(bar.getByRole('button', { name: 'Zibil qutusuna at' })).toHaveCount(0);
   await bar.getByRole('button', { name: 'Status' }).click();
-  await expect(page.getByRole('menuitem')).toHaveText(['Qaralama', 'Redaktədə', 'Elmi yoxlamada']);
+  await expect(page.getByRole('menuitem')).toHaveText(['Qaralama', 'Redaktədə', 'Elmi yoxlama']);
 });
 
 test('views: ready ones, saving, opening, deleting', async ({ page }) => {

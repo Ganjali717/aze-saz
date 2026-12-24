@@ -1,5 +1,5 @@
 import { type Page } from '@playwright/test';
-import { session } from './cmsRows';
+import { board, session } from './cmsRows';
 
 // Answers for every CMS screen: the e2e server has no database.
 export const newsDoc = {
@@ -60,6 +60,7 @@ const answers: Record<string, unknown> = {
   'media/media-1/job': { job: { status: 'scanning', originalName: 'elesger-portret.jpg', updatedAt: at }, files: [] },
   uploads: { items: [] },
   mentions: { items: [{ id: 'c1', kind: 'news', itemId: 'news-numune', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' }] },
+  board: board(),
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
   items: { items: [1, 2, 3, 4].map(item), nextCursor: null, counts: { ashiq: 2, hava: 2 } },
   'items/media/media-1': { ...newsDoc, kind: 'media', id: 'media-1', fields: { title: 'Nümunə foto' } },

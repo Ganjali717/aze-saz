@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, dashboard, editors, session, shot } from './cmsRows';
+import { axe, board, dashboard, editors, session, shot } from './cmsRows';
 
 // «Nə əlavə edirik?» after mockup A02: a type or files, a draft for each.
 async function stub(page: Page, role = 'super_admin') {
@@ -10,6 +10,7 @@ async function stub(page: Page, role = 'super_admin') {
     const p = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: { user: { ...session.user, role } } });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p.endsWith('/job')) return route.fulfill({ json: { job: { status: p.includes('m2') ? 'failed' : 'ready', updatedAt: '' }, files: [] } });
     if (p !== '/cms/media/drop') return route.fulfill({ json: { items: [], nextCursor: null, counts: {} } });

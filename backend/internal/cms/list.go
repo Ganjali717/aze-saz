@@ -23,6 +23,7 @@ type ItemSummary struct {
 	Rights       domain.Rights       `json:"rights"`
 	IsSample     bool                `json:"isSample"`
 	UpdatedAt    time.Time           `json:"updatedAt"`
+	StageAt      time.Time           `json:"stageAt"` // came to this workflow state
 	Assignee     *Person             `json:"assignee"`
 	Tags         []string            `json:"tags"`
 	Readiness
@@ -78,7 +79,9 @@ type ListParams struct {
 	Text     string
 	ByTitle  bool // default: newest change first
 	After    *ListCursor
-	Limit    int
+	// StageBefore: in their stage since before this hour; zero = all.
+	StageBefore time.Time
+	Limit       int
 	// Kinds is set by the service: the kinds the CMS edits.
 	Kinds []domain.Kind
 }

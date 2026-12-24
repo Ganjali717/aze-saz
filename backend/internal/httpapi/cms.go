@@ -82,6 +82,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/settings/site", handler: (*api).cmsSiteSettings},
 	{Method: "PUT", Pattern: "/cms/settings/site", handler: (*api).cmsSetSiteSettings},
 	{Method: "GET", Pattern: "/cms/dashboard", handler: (*api).cmsDashboard},
+	{Method: "GET", Pattern: "/cms/board", handler: (*api).cmsBoard},
 	{Method: "GET", Pattern: "/cms/settings/{key}", handler: (*api).cmsDoc},
 	{Method: "PUT", Pattern: "/cms/settings/{key}", handler: (*api).cmsSetDoc},
 	{Method: "GET", Pattern: "/cms/featured", handler: (*api).cmsFeatured},

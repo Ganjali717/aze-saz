@@ -72,6 +72,23 @@ func (c *CMS) Mentions(ctx context.Context, userID string) ([]cms.Comment, error
 	return out, nil
 }
 
+// OpenComments implements cms.Teamwork.
+func (c *CMS) OpenComments(ctx context.Context, refs []domain.Ref) (map[domain.Ref]int, error) {
+	p := db.OpenCommentsParams{}
+	for _, r := range refs {
+		p.Kinds, p.Ids = append(p.Kinds, string(r.Kind)), append(p.Ids, r.ID)
+	}
+	rows, err := c.q.OpenComments(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+	out := map[domain.Ref]int{}
+	for _, r := range rows {
+		out[domain.Ref{Kind: domain.Kind(r.Kind), ID: r.ItemID}] = int(r.N)
+	}
+	return out, nil
+}
+
 // Plan implements cms.Teamwork.
 func (c *CMS) Plan(ctx context.Context, ref domain.Ref) (*cms.Plan, error) {
 	r, err := c.q.Plan(ctx, db.PlanParams{Kind: string(ref.Kind), ID: ref.ID})

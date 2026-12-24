@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { axe, dashboard, editors, row, session, shot } from './cmsRows';
+import { axe, board, dashboard, editors, row, session, shot } from './cmsRows';
 
 // CSV: the export carries the filter; the import shows every row first,
 // applies in parts and reports (C2, part 3).
@@ -20,6 +20,7 @@ async function stub(page: Page, opts: { bad?: string; rows?: number } = {}) {
     const p = url.pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: session });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p === '/cms/items') return route.fulfill({ json: { items: [row('poem', 'a', 'Nümunə şeir')], nextCursor: null, counts: { poem: 1 } } });
     if (p === '/cms/export') {

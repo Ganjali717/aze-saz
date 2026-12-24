@@ -335,6 +335,19 @@ func (r *Repo) List(_ context.Context, p cms.ListParams) (cms.ItemPage, error) {
 	return page, nil
 }
 
+// PublishedSince implements cms.Content (the hour is tested on PostgreSQL).
+func (r *Repo) PublishedSince(context.Context, time.Time) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	n := 0
+	for _, d := range r.items {
+		if d.Workflow == domain.WfPublished {
+			n++
+		}
+	}
+	return n, nil
+}
+
 // Check implements cms.Content.
 func (r *Repo) Check(_ context.Context, doc cms.ItemDoc, create bool) error {
 	r.mu.Lock()

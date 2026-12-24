@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -35,6 +36,9 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) 
 	if a := p.After; a != nil {
 		params.AfterAt, params.AfterKey, params.AfterKind, params.AfterID = a.At, a.Key, string(a.Kind), a.ID
 	}
+	if !p.StageBefore.IsZero() {
+		params.StageBefore = &p.StageBefore
+	}
 	rows, err := c.q.CMSItems(ctx, params)
 	if err != nil {
 		return cms.ItemPage{}, err
@@ -49,7 +53,7 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) 
 	for i, r := range rows {
 		out.Items[i] = cms.ItemSummary{Kind: domain.Kind(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: domain.Workflow(r.Workflow),
 			SourceStatus: domain.SourceStatus(r.SourceStatus), Rights: domain.Rights(r.Rights), IsSample: r.IsSample, UpdatedAt: r.UpdatedAt,
-			Assignee: person(r.AssigneeID, r.AssigneeEmail), Tags: nonNil(r.Tags)}
+			StageAt: r.StageAt, Assignee: person(r.AssigneeID, r.AssigneeEmail), Tags: nonNil(r.Tags)}
 	}
 	if err := c.fill(ctx, out.Items); err != nil {
 		return cms.ItemPage{}, err
@@ -58,7 +62,7 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) 
 		return out, nil
 	}
 	counts, err := c.q.CMSItemCounts(ctx, db.CMSItemCountsParams{Kinds: params.Kinds, Workflow: params.Workflow, Assignee: params.Assignee,
-		Source: params.Source, Tag: params.Tag, Patterns: params.Patterns})
+		Source: params.Source, Tag: params.Tag, Patterns: params.Patterns, StageBefore: params.StageBefore})
 	if err != nil {
 		return cms.ItemPage{}, err
 	}
@@ -67,6 +71,12 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) 
 		out.Counts[domain.Kind(r.Kind)] = int(r.N)
 	}
 	return out, nil
+}
+
+// PublishedSince implements cms.Content.
+func (c *CMS) PublishedSince(ctx context.Context, at time.Time) (int, error) {
+	n, err := c.q.PublishedSince(ctx, at)
+	return int(n), err
 }
 
 // Search implements cms.Content.

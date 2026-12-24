@@ -50,7 +50,8 @@ WHERE ($1::text = '' OR i.workflow = $1)
   AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
   AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
   AND ($4::text = '' OR $4 = ANY (w.tags))
-  AND (cardinality($5::text[]) = 0 OR i.slug::text LIKE ALL ($5::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+  AND ($5::timestamptz IS NULL OR i.stage_at < $5)
+  AND (cardinality($6::text[]) = 0 OR i.slug::text LIKE ALL ($6::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
         WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
@@ -60,18 +61,19 @@ WHERE ($1::text = '' OR i.workflow = $1)
         WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
         WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
         WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
-      END, '')) LIKE ALL ($5::text[]))
-  AND i.kind = ANY ($6::text[])
+      END, '')) LIKE ALL ($6::text[]))
+  AND i.kind = ANY ($7::text[])
 GROUP BY i.kind
 `
 
 type CMSItemCountsParams struct {
-	Workflow string
-	Assignee string
-	Source   string
-	Tag      string
-	Patterns []string
-	Kinds    []string
+	Workflow    string
+	Assignee    string
+	Source      string
+	Tag         string
+	StageBefore *time.Time
+	Patterns    []string
+	Kinds       []string
 }
 
 type CMSItemCountsRow struct {
@@ -86,6 +88,7 @@ func (q *Queries) CMSItemCounts(ctx context.Context, arg CMSItemCountsParams) ([
 		arg.Assignee,
 		arg.Source,
 		arg.Tag,
+		arg.StageBefore,
 		arg.Patterns,
 		arg.Kinds,
 	)
@@ -108,7 +111,7 @@ func (q *Queries) CMSItemCounts(ctx context.Context, arg CMSItemCountsParams) ([
 }
 
 const cMSItems = `-- name: CMSItems :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.sort_key,
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.is_sample, i.updated_at, i.stage_at, i.sort_key,
        w.assignee_id, u.email AS assignee_email, coalesce(w.tags, '{}')::text[] AS tags
 FROM items i
 LEFT JOIN item_work w ON w.kind = i.kind AND w.id = i.id
@@ -117,7 +120,8 @@ WHERE ($1::text = '' OR i.workflow = $1)
   AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
   AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
   AND ($4::text = '' OR $4 = ANY (w.tags))
-  AND (cardinality($5::text[]) = 0 OR i.slug::text LIKE ALL ($5::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+  AND ($5::timestamptz IS NULL OR i.stage_at < $5)
+  AND (cardinality($6::text[]) = 0 OR i.slug::text LIKE ALL ($6::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
         WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
@@ -127,31 +131,32 @@ WHERE ($1::text = '' OR i.workflow = $1)
         WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
         WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
         WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
-      END, '')) LIKE ALL ($5::text[]))
-  AND ($6::text = '' OR i.kind = $6)
-  AND i.kind = ANY ($7::text[])
-  AND ($8::text = ''
-       OR ($9::boolean AND (i.sort_key, i.kind, i.id) > ($10::text, $11::text, $8))
-       OR (NOT $9 AND (i.updated_at < $12::timestamptz
-           OR (i.updated_at = $12 AND (i.sort_key, i.kind, i.id) > ($10, $11, $8)))))
-ORDER BY CASE WHEN $9 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
-LIMIT $13
+      END, '')) LIKE ALL ($6::text[]))
+  AND ($7::text = '' OR i.kind = $7)
+  AND i.kind = ANY ($8::text[])
+  AND ($9::text = ''
+       OR ($10::boolean AND (i.sort_key, i.kind, i.id) > ($11::text, $12::text, $9))
+       OR (NOT $10 AND (i.updated_at < $13::timestamptz
+           OR (i.updated_at = $13 AND (i.sort_key, i.kind, i.id) > ($11, $12, $9)))))
+ORDER BY CASE WHEN $10 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
+LIMIT $14
 `
 
 type CMSItemsParams struct {
-	Workflow  string
-	Assignee  string
-	Source    string
-	Tag       string
-	Patterns  []string
-	Kind      string
-	Kinds     []string
-	AfterID   string
-	ByTitle   bool
-	AfterKey  string
-	AfterKind string
-	AfterAt   time.Time
-	Lim       int32
+	Workflow    string
+	Assignee    string
+	Source      string
+	Tag         string
+	StageBefore *time.Time
+	Patterns    []string
+	Kind        string
+	Kinds       []string
+	AfterID     string
+	ByTitle     bool
+	AfterKey    string
+	AfterKind   string
+	AfterAt     time.Time
+	Lim         int32
 }
 
 type CMSItemsRow struct {
@@ -163,6 +168,7 @@ type CMSItemsRow struct {
 	Rights        string
 	IsSample      bool
 	UpdatedAt     time.Time
+	StageAt       time.Time
 	SortKey       string
 	AssigneeID    *string
 	AssigneeEmail *string
@@ -178,6 +184,7 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 		arg.Assignee,
 		arg.Source,
 		arg.Tag,
+		arg.StageBefore,
 		arg.Patterns,
 		arg.Kind,
 		arg.Kinds,
@@ -204,6 +211,7 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 			&i.Rights,
 			&i.IsSample,
 			&i.UpdatedAt,
+			&i.StageAt,
 			&i.SortKey,
 			&i.AssigneeID,
 			&i.AssigneeEmail,
@@ -800,6 +808,17 @@ func (q *Queries) PoemAuthors(ctx context.Context, ids []string) ([]PoemAuthorsR
 		return nil, err
 	}
 	return items, nil
+}
+
+const publishedSince = `-- name: PublishedSince :one
+SELECT count(*)::int FROM items WHERE workflow = 'published' AND stage_at >= $1
+`
+
+func (q *Queries) PublishedSince(ctx context.Context, since time.Time) (int32, error) {
+	row := q.db.QueryRow(ctx, publishedSince, since)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const putItemWork = `-- name: PutItemWork :exec

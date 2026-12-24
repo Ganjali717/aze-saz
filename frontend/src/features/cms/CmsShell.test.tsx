@@ -32,9 +32,6 @@ describe('CMS shell', () => {
     const toSite = screen.getByRole('link', { name: /Sayta keç/, hidden: true });
     expect(toSite.getAttribute('target')).toBe('_blank');
     expect(toSite.getAttribute('rel')).toContain('noopener');
-    // Counters lead to the filtered list; zero is a muted dash.
-    expect((await screen.findByRole('link', { name: '7' })).getAttribute('href')).toBe('/cms/material?kind=ashiq&workflow=published');
-    expect(screen.getByRole('link', { name: /Qaralama/ }).getAttribute('href')).toBe('/cms/material?workflow=draft');
   });
 
   it('opens the CMS search with Ctrl+K and finds sections', async () => {

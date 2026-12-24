@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { axe, dashboard, editors, session, shot } from './cmsRows';
+import { axe, board, dashboard, editors, session, shot } from './cmsRows';
 
 // The one file zone (EM 23.12): select, drag and drop, remove, errors,
 // keyboard; no native «Choose File» anywhere.
@@ -8,6 +8,7 @@ async function stub(page: Page, jobs: string[] = []) {
     const p = new URL(route.request().url()).pathname.replace('/api/v1', '');
     if (p === '/cms/session') return route.fulfill({ json: session });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
+    if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
     if (p.endsWith('/team')) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     if (p === '/cms/import') return route.fulfill({ json: { rows: [{ line: 2, kind: 'poem', id: 'a', title: 'Nümunə', status: 'create', changes: [] }], total: 1 } });

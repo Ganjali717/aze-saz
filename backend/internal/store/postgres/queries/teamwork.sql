@@ -38,3 +38,10 @@ DELETE FROM item_plans WHERE kind = @kind AND id = @id;
 
 -- name: DuePlans :many
 SELECT kind, id, publish_at, user_id FROM item_plans WHERE publish_at <= @now ORDER BY publish_at LIMIT 100;
+
+-- name: OpenComments :many
+-- Open threads per item, for the cards of the board.
+SELECT kind, item_id, count(*)::int AS n FROM item_comments
+WHERE parent_id IS NULL AND resolved_at IS NULL
+  AND (kind, item_id) IN (SELECT unnest(@kinds::text[]), unnest(@ids::text[]))
+GROUP BY kind, item_id;
