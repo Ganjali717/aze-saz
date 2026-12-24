@@ -56,6 +56,17 @@ test('a menu by keyboard: opens, moves, closes, gives the focus back', async ({ 
   await expect(menu(page)).toHaveCount(0);
 });
 
+test('ArrowDown is in the menu at once, however slow the pictures are', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/ashiqlar');
+  await page.getByRole('navigation', { name: 'Əsas menyu' }).getByRole('link', { name: 'Aşıqlar', exact: true }).focus();
+  const at = await page.evaluate(() => {
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    return document.activeElement?.textContent; // the same turn: no frame in between
+  });
+  expect(at).toContain('Aşıqların siyahısı');
+});
+
 test('every menu by mouse is under the strings and stays on the way to it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of ['/', '/ashiqlar']) {

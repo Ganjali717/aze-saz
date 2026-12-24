@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { queries } from '../../api/queries';
 import type { NavLink, NavSection } from '../../features/nav/navModel';
@@ -87,12 +88,9 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: string | n
         }
         return;
       case 'ArrowDown':
-        if (!isOpen) open(s.id);
-        // The menu is visible after the next frame; only then it takes focus.
-        if (onTop) {
-          e.preventDefault();
-          requestAnimationFrame(() => { requestAnimationFrame(() => list[0]?.focus()); });
-        } else go(list[(at + 1) % list.length]);
+        // Drawn at once: a hidden link takes no focus.
+        if (!isOpen) flushSync(() => { open(s.id); });
+        go(onTop ? list[0] : list[(at + 1) % list.length]);
         return;
       case 'ArrowUp':
         if (at >= 0) go(at === 0 ? top : list[at - 1]);
