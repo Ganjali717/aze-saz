@@ -1,20 +1,32 @@
 import { useEffect, useRef } from 'react';
-import type { InstrumentPart } from '../../api/types';
-import { useI18n } from '../../i18n/context';
-import { isPart, PARTS, type PartKey } from './parts';
-import type { Saz } from './model';
+import type { Model } from './model';
+import type { Setup } from './parts';
 import { openStage, type Stage } from './stage';
 
 /** Standing still: asked of the system or of the vision mode of the site. */
 const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('v-still');
 
-/** The 3D saz in place of the picture. This file and three.js load only after
- * «3D-də bax». */
-export function Saz3D({ saz, parts, selected, asked, onSelect, onFail }: { /** Read beforehand (loadSaz), so that the picture stays till it is here. */ saz: Saz; parts: InstrumentPart[]; selected: number; /** How many times a part was chosen: the same one again counts. */ asked: number; onSelect: (i: number) => void; onFail: () => void }) {
-  const { t } = useI18n();
+export interface Model3DProps<K extends string> {
+  /** Read beforehand, so that the picture stays till it is here. */
+  model: Model<K>;
+  setup: Setup<K>;
+  /** What the model shows, for those who do not see it. */
+  label: string;
+  parts: { key: string; name: string }[];
+  selected: number;
+  /** How many times a part was chosen: the same one again counts. */
+  asked: number;
+  onSelect: (i: number) => void;
+  onFail: () => void;
+}
+
+/** A 3D model in place of its picture: the saz, the dress of the ashiq. This
+ * file and three.js load only after «3D-də bax». */
+export function Model3D<K extends string>({ model, setup, label, parts, selected, asked, onSelect, onFail }: Model3DProps<K>) {
+  const isPart = (key: string): key is K => (setup.parts as readonly string[]).includes(key);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const marks = useRef<Partial<Record<PartKey, HTMLButtonElement | null>>>({});
-  const stage = useRef<Stage | null>(null);
+  const marks = useRef<Partial<Record<K, HTMLButtonElement | null>>>({});
+  const stage = useRef<Stage<K> | null>(null);
   const seen = useRef(asked);
   const act = useRef({ parts, onSelect, onFail });
   useEffect(() => { act.current = { parts, onSelect, onFail }; });
@@ -30,15 +42,16 @@ export function Saz3D({ saz, parts, selected, asked, onSelect, onFail }: { /** R
       return getComputedStyle(el).color;
     };
     try {
-      stage.current = openStage(el, saz, {
-        light: { wood: colour('--gold'), small: colour('--pom') },
+      stage.current = openStage(el, model, {
+        setup,
+        light: { large: colour('--gold'), small: colour('--pom') },
         still: isStill(),
         onPick: (part) => {
           const i = act.current.parts.findIndex((p) => p.key === part);
           if (i >= 0) act.current.onSelect(i);
         },
         onMarks: (at) => {
-          for (const k of PARTS) {
+          for (const k of setup.parts) {
             const m = marks.current[k];
             if (m) {
               m.style.left = `${String(at[k].x)}%`;
@@ -56,24 +69,24 @@ export function Saz3D({ saz, parts, selected, asked, onSelect, onFail }: { /** R
       stage.current?.dispose();
       stage.current = null;
     };
-  }, [saz]);
+  }, [model, setup]);
 
   useEffect(() => {
-    // The whole saz first; the camera goes to a part once one is chosen.
-    stage.current?.show(isPart(key) ? key : null, asked !== seen.current);
+    // The whole model first; the camera goes to a part once one is chosen.
+    stage.current?.show((setup.parts as readonly string[]).includes(key) ? (key as K) : null, asked !== seen.current);
     seen.current = asked;
-  }, [key, asked]);
+  }, [key, asked, setup]);
 
   return (
     <div className="saz3d">
-      <canvas ref={canvas} role="img" aria-label={`${t('home.saz.3d.label')}: ${parts[selected]?.name ?? ''}`} />
+      <canvas ref={canvas} role="img" aria-label={`${label}: ${parts[selected]?.name ?? ''}`} />
       {parts.map(
         (p, i) =>
           isPart(p.key) && (
             // The list beside is the way for the keyboard, as with the picture.
             <button
               key={p.key}
-              ref={(el) => { marks.current[p.key as PartKey] = el; }}
+              ref={(el) => { marks.current[p.key as K] = el; }}
               type="button"
               tabIndex={-1}
               aria-label={`${String(i + 1)}. ${p.name}`}

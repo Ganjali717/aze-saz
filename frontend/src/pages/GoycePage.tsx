@@ -14,6 +14,7 @@ import { useCatalog } from '../features/catalog/api';
 import { ListBody } from '../features/catalog/ListBody';
 import { Districts } from '../features/goyce/Districts';
 import { Gallery } from '../features/goyce/Gallery';
+import { Dress } from '../features/geyim/Dress';
 import { GoyceHavas } from '../features/goyce/GoyceHavas';
 import { VillageMap } from '../features/goyce/VillageMap';
 import type { MessageKey } from '../i18n/az';
@@ -58,6 +59,7 @@ function SectionBody({ section }: { section: GoyceSection }) {
       {(section === 'umumi' || section === 'xerite') && <VillageMap />}
       {slug && <TextPage slug={slug} noLead />}
       {section === 'muhit' && <GoyceHavas />}
+      {section === 'muhit' && <Dress />}
     </>
   );
 }

@@ -738,6 +738,17 @@
   }
 }
 
+/* «Aşıq geyimi» */
+.dress { padding-block: 0 var(--sp-80); }
+.dress .part-head { align-items: center; }
+.dress-pose { display: flex; gap: var(--sp-8); }
+.dress-lead { max-width: 60ch; margin: 0 0 var(--sp-30); }
+.dress .part-info { min-height: 0; }
+.wrap > .dress { padding: var(--sp-60) 0 0; }
+@media (max-width: 767px) {
+  .dress { padding-bottom: var(--sp-56); }
+}
+
 /* Hover effects only where a pointer can hover (EM M2.9 rule 11). */
 @media (hover: hover) {
   .q:hover {

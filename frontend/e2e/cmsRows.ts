@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 // Shared by the CMS tests: rows as GET /cms/items answers them.
 export const session = { user: { id: 'u1', email: 'redaktor@example.az', role: 'super_admin', csrfToken: 'x' } };
@@ -42,6 +42,6 @@ export async function axe(page: Page) {
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(' | ')}`)).toEqual([]);
 }
 
-export async function shot(page: Page, name: string) {
-  if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` });
+export async function shot(page: Page, name: string, part?: Locator) {
+  if (process.env.SHOTS_DIR) await (part ?? page).screenshot({ path: `${process.env.SHOTS_DIR}/${name}.png` });
 }

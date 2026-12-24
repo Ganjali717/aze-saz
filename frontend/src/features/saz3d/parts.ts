@@ -53,7 +53,22 @@ export const VIEWS: Record<PartKey, View> = {
   xerek: { mark: [0.42, 0.7, 0.1], faces: [0, 0, 1], look: [0, 0.9, 0.1], far: 5, side: 0.45, above: 0.4 },
 };
 
-export const WHOLE = { look: [0, 5, 0] as Point, far: 20.5, side: -0.45, above: 0.05 };
+export type WholeView = Pick<View, 'look' | 'far' | 'side' | 'above'>;
+
+/** What the stage needs to know about a model: its parts and how to look at them. */
+export interface Setup<K extends string> {
+  parts: readonly K[];
+  views: Record<K, View>;
+  whole: WholeView;
+  /** Large parts are lit softly, small ones in another colour. */
+  large: readonly K[];
+  /** The least width of the box, as a share of its height, that shows the
+   * model whole; a narrower one moves the camera back. */
+  wide: number;
+}
+
+export const WHOLE: WholeView = { look: [0, 5, 0], far: 20.5, side: -0.45, above: 0.05 };
+export const SAZ: Setup<PartKey> = { parts: PARTS, views: VIEWS, whole: WHOLE, large: ['qol', 'canaq', 'qapaq'], wide: 0.6 };
 
 /** Old and small devices keep the picture: the model would be slow there. */
 export function isWeak(nav: { deviceMemory?: number; hardwareConcurrency?: number; connection?: { saveData?: boolean } }): boolean {
