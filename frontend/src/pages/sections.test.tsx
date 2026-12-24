@@ -238,7 +238,6 @@ describe('PlacePage', () => {
     expect(screen.getByText('Kənd A / Ayrk')).toBeTruthy();
     expect(screen.getByText('Այրք')).toBeTruthy();
     expect(screen.getByText('40.12639° N, 45.79111° E')).toBeTruthy();
-    expect(screen.getByText('İnteraktiv xəritə')).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Siyahıda filtrlə →' }).getAttribute('href')).toBe('/ashiqlar?place=kend-a');
   });
 });

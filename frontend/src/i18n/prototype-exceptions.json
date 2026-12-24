@@ -1471,5 +1471,10 @@
     "text": ".hero-saz",
     "reason": "decision",
     "note": "the hero of mockup V2Home has the disc, not the saz"
+  },
+  {
+    "text": "Siyahıda filtrlə →",
+    "reason": "decision",
+    "note": "the arrow is added by the heading of a part (mockup S14)"
   }
 ]

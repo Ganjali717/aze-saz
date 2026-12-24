@@ -66,6 +66,21 @@ describe('PoemPage', () => {
     expect(screen.getByRole('link', { name: 'Nümunə aşıq 1' }).getAttribute('href')).toBe('/ashiq/numune-asiq-1');
   });
 
+  it('changes the size of the letters and copies the text with its title and author', async () => {
+    mockApi({ '/poems/a': poem('a', 'Şeir A', { text: { original: 'Birinci misra', transcription: null, normalized: null, published: null, variants: [] } }) });
+    const user = userEvent.setup();
+    const { container } = renderWithApp(ui, { route: '/seir/a' });
+    const larger = await screen.findByRole('button', { name: 'Şrifti böyüt' });
+    const size = () => container.querySelector<HTMLElement>('.poem-card')?.style.getPropertyValue('--verse');
+    expect(size()).toBe('1.75rem');
+    await user.click(larger);
+    expect(size()).toBe('2.125rem');
+    expect((larger as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Mətni kopyala' }));
+    expect(await screen.findByText('✓ Kopyalandı')).toBeTruthy();
+    expect(await navigator.clipboard.readText()).toBe('Şeir A\n\nBirinci misra\n\nNümunə aşıq 1');
+  });
+
   it('says the text is pending when there is none, and handles 404', async () => {
     mockApi({ '/poems/a': poem('a', 'Şeir A') });
     const { unmount } = renderWithApp(ui, { route: '/seir/a' });

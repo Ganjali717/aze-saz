@@ -7,19 +7,17 @@ import { PageHead } from '../../components/ui/PageHead';
 import type { MediaCard } from '../../api/types';
 import { HeaderPlayer } from '../player/MediaPlayer';
 import { useSubList } from '../catalog/api';
-import { Tabs } from '../../components/ui/Tabs';
+import { SideCard } from '../../components/ui/Part';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
-import { useTabParam } from '../../lib/useTabParam';
-import { HavaTabContent, type HavaTab } from './HavaTabs';
+import { useOldTab } from '../../lib/useOldTab';
+import { HavaFacts, HavaParts } from './HavaParts';
 
-const TAB_IDS: HavaTab[] = ['pasport', 'ifalar', 'not', 'seirler', 'nesrler', 'menbeler'];
-
-// Hava passport: player (first playable recording, M3.5), passport fields and related
-// recordings, notations, poems, publications and sources in tabs.
+// The page of a hava (mockup S04): the player in the head, then what there
+// is of it, and the passport in the right column.
 export function HavaPassport({ hava }: { hava: HavaDetail }) {
   const { t } = useI18n();
-  const [tab, selectTab] = useTabParam(TAB_IDS);
+  useOldTab(true);
   const c = hava.counts;
   const performers = hava.ashiqs.map((a) => a.displayName).join(', ');
   // The header plays the first playable recording (M3.5).
@@ -62,23 +60,21 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
           )}
         </div>
       </PageHead>
-      <div className="wrap section-pad--top">
-              <PagePicture of={hava.image} />
-        <Tabs
-          tabs={[
-            { id: 'pasport', label: t('hava.tab.passport') },
-            { id: 'ifalar', label: t('hava.tab.recordings'), count: c.recordings },
-            { id: 'not', label: t('nav.havas.notations'), count: c.notations },
-            { id: 'seirler', label: t('nav.poems'), count: c.poems },
-            { id: 'nesrler', label: t('profile.tab.publications'), count: c.publications },
-            { id: 'menbeler', label: t('profile.tab.sources'), count: c.sources },
-          ]}
-          selected={tab}
-          label={t('hava.tabsLabel')}
-          onSelect={selectTab}
-        >
-          <HavaTabContent tab={tab} hava={hava} />
-        </Tabs>
+      <div className="wrap profile-body">
+        <div className="prof">
+          <div className="prof-main">
+            <PagePicture of={hava.image} />
+            <HavaParts hava={hava} />
+          </div>
+          <aside className="prof-side" aria-label={t('profile.facts')}>
+            <SideCard title={t('hava.tab.passport')}>
+              <HavaFacts hava={hava} />
+            </SideCard>
+            <p className="side-note">
+              {t('hava.another')} <Link to={paths.about('teqdim')}>{t('hava.send')}</Link>
+            </p>
+          </aside>
+        </div>
         <nav className="prevnext" aria-label={t('hava.prevNext')}>
           {hava.prev ? (
             <Link to={paths.hava(hava.prev.slug)} rel="prev">

@@ -77,14 +77,17 @@ describe('HavaPage', () => {
     expect(screen.getByRole('link', { name: '← Dübeyt' }).getAttribute('href')).toBe('/hava/dubeyt');
   });
 
-  it('opens the notation tab from ?tab=not (home link)', async () => {
+  it('an old link with ?tab=not leads to the sheets', async () => {
     mockApi({
       '/havas/goyce-gulu': detail,
       '/havas/goyce-gulu/notations': page([{ ...havaCard('x', 'x'), id: 'n1', slug: 'n1', title: 'Göyçə gülü — not yazısı', havaId: 'hava-goyce-gulu', note: null }]),
     });
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.id); };
     renderWithApp(ui, { route: '/hava/goyce-gulu?tab=not' });
     expect(await screen.findByText('Göyçə gülü — not yazısı')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /Not yazıları/ }).getAttribute('aria-selected')).toBe('true');
+    expect(within(screen.getByRole('region', { name: 'Not yazıları' })).getByText('Not faylı tezliklə')).toBeTruthy();
+    expect(seen).toEqual(['not']);
   });
 
   it('shows 404 and API errors', async () => {

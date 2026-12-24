@@ -6,6 +6,8 @@ import { paths } from '../app/paths';
 import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
+import { Part } from '../components/ui/Part';
+import { Course } from '../features/lessons/Course';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
@@ -29,18 +31,24 @@ export function LessonPage() {
               {t('lessons.level')}: {l.level ?? t('lessons.levelUnknown')}
             </p>
           </PageHead>
-          <div className="wrap section-pad">
+          <div className="wrap profile-body prof">
+            <div className="prof-main">
               <PagePicture of={l.image} />
-            <h2>{t('lessons.steps')}</h2>
-            {l.steps.length === 0 ? (
-              <p className="muted">{t('profile.emptyTab')}</p>
-            ) : (
-              <ol className="steps">
-                {l.steps.map((s, i) => (
-                  <li key={`${String(i)}-${s}`}>{s}</li>
-                ))}
-              </ol>
-            )}
+              <Part id="addimlar" title={t('lessons.steps')}>
+                {l.steps.length === 0 ? (
+                  <p className="muted">{t('profile.emptyTab')}</p>
+                ) : (
+                  <ol className="steps">
+                    {l.steps.map((s, i) => (
+                      <li key={`${String(i)}-${s}`}>{s}</li>
+                    ))}
+                  </ol>
+                )}
+              </Part>
+            </div>
+            <aside className="prof-side" aria-label={t('lessons.course')}>
+              <Course now={l} />
+            </aside>
           </div>
         </article>
       )}

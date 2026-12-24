@@ -4934,12 +4934,17 @@ components:
             type: array
             items:
               $ref: '#/components/schemas/Ref'
+          ashiqs:
+            type: array
+            items:
+              $ref: '#/components/schemas/AshiqRef'
           sources:
             type: array
             items:
               $ref: '#/components/schemas/Source'
         required:
         - about
+        - ashiqs
         - sources
     PublicationList:
       type: object

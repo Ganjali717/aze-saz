@@ -7,6 +7,7 @@ import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
+import { SideCard } from '../components/ui/Part';
 import { PrevNext } from '../components/ui/PrevNext';
 import { useI18n } from '../i18n/context';
 import { describe } from '../lib/head';
@@ -31,7 +32,7 @@ export function ArchiveItemPage() {
               <Marks of={a} />
             </div>
           </PageHead>
-          <div className="wrap prof">
+          <div className="wrap profile-body prof">
             <div className="prof-main">
               {a.image ? (
                 <PagePicture of={a.image} />
@@ -44,6 +45,7 @@ export function ArchiveItemPage() {
               <PrevNext prev={a.prev} next={a.next} to={paths.archiveItem} label={t('archive.prevNext')} />
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
+              <SideCard title={t('media.facts')}>
               <dl className="kv">
                 <dt>{t('library.type')}</dt>
                 <dd>{taxonomy('archive_type', a.type)}</dd>
@@ -52,6 +54,7 @@ export function ArchiveItemPage() {
                 <dt>{t('library.rights')}</dt>
                 <dd>{option('rights', a.rights)}</dd>
               </dl>
+              </SideCard>
             </aside>
           </div>
         </article>

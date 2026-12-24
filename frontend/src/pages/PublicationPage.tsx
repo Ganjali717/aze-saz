@@ -5,10 +5,15 @@ import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
 import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
+import { CopyButton } from '../components/ui/CopyButton';
 import { DetailState } from '../components/ui/DetailState';
 import { PageHead } from '../components/ui/PageHead';
+import { PeopleRefs } from '../components/ui/PeopleRefs';
+import { Part, SideCard } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
+import { BookCover } from '../features/library/PublicationRow';
+import { cite } from '../features/library/cite';
 import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
@@ -31,17 +36,31 @@ export function PublicationPage() {
               <RightsBadge rights={p.rights} />
               <Marks of={p} />
             </div>
-            <p className="phead-lead">{p.authors.join(', ') || t('library.authorsUnknown')}</p>
+            <p className="phead-lead">{[p.authors.join(', ') || t('library.authorsUnknown'), p.field, p.year].filter(Boolean).join(' · ')}</p>
+            <div className="phead-actions">
+              <CopyButton text={cite(p)} label={t('library.cite')} />
+            </div>
           </PageHead>
-          <div className="wrap prof">
+          <div className="wrap profile-body prof">
             <div className="prof-main">
               <PagePicture of={p.image} />
-              <h2>{t('library.abstract')}</h2>
-              {p.abstract ? <RichText of={p} field="abstract" plain={p.abstract} /> : <Pending>{t('library.abstractPending')}</Pending>}
-              <h2 className="h-gap">{t('profile.tab.sources')}</h2>
-              <SourcesInline items={p.sources} />
+              <Part id="xulase" title={t('library.abstract')}>
+                {p.abstract ? <RichText of={p} field="abstract" plain={p.abstract} /> : <Pending>{t('library.abstractPending')}</Pending>}
+              </Part>
+              {p.ashiqs && p.ashiqs.length > 0 && (
+                <Part id="asiqlar" title={t('library.about')}>
+                  <PeopleRefs items={p.ashiqs} />
+                </Part>
+              )}
+              {p.sources.length > 0 && (
+                <Part id="menbeler" title={t('profile.tab.sources')}>
+                  <SourcesInline items={p.sources} />
+                </Part>
+              )}
             </div>
             <aside className="prof-side" aria-label={t('profile.facts')}>
+              <BookCover pub={p} tone="teal" />
+              <SideCard title={t('library.biblio')}>
               <dl className="kv">
                 <dt>{t('library.type')}</dt>
                 <dd>{taxonomy('pub_type', p.type)}</dd>
@@ -54,6 +73,7 @@ export function PublicationPage() {
                 <dt>{t('library.rights')}</dt>
                 <dd>{option('rights', p.rights)}</dd>
               </dl>
+              </SideCard>
             </aside>
           </div>
         </article>

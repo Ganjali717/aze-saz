@@ -1,5 +1,4 @@
 import { screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ashiqDetail, linkedHava, page } from "../test/fixtures";
@@ -84,10 +83,6 @@ describe("AshiqPage", () => {
       ]),
     });
     renderWithApp(ui, { route: "/ashiq/numune-asiq-2" });
-    await userEvent.click(await screen.findByRole("tab", { name: /Havalar/ }));
-    expect(screen.getByTestId("location").textContent).toBe(
-      "/ashiq/numune-asiq-2?tab=havalar",
-    );
     const created = await screen.findByRole("region", {
       name: "Yaratdığı havalar",
     });
@@ -104,19 +99,14 @@ describe("AshiqPage", () => {
     ).toBe("Hava C");
   });
 
-  it("moves between tabs with arrow keys", async () => {
-    mockApi({
-      "/ashiqs/numune-asiq-2": detail,
-      "/ashiqs/numune-asiq-2/havas": page([]),
-    });
-    renderWithApp(ui, { route: "/ashiq/numune-asiq-2" });
-    const bio = await screen.findByRole("tab", { name: "Bioqrafiya" });
-    bio.focus();
-    await userEvent.keyboard("{ArrowRight}");
-    expect(document.activeElement?.textContent).toContain("Havalar");
-    expect(
-      await screen.findByText("Bu bölmədə hələ material yoxdur."),
-    ).toBeTruthy();
+  it("leaves out the parts that have nothing, and leads an old tab link to its part", async () => {
+    const seen: string[] = [];
+    Element.prototype.scrollIntoView = function (this: Element) { seen.push(this.id); };
+    mockApi({ "/ashiqs/numune-asiq-2": detail, "/ashiqs/numune-asiq-2/havas": page([linkedHava("a", "Hava A", "performed")]) });
+    renderWithApp(ui, { route: "/ashiq/numune-asiq-2?tab=havalar" });
+    expect(await screen.findByRole("link", { name: "Hava A" })).toBeTruthy();
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Bioqrafiya", "Havalar", "Pasport", "Ustadları", "Şagirdləri"]);
+    expect(seen).toEqual(["havalar"]);
   });
 
   it("shows 404 for an unknown ashiq", async () => {

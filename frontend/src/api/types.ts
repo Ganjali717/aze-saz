@@ -286,6 +286,7 @@ export interface PublicationDetail extends Publication, RichView {
   abstract: string | null;
   meta: Record<string, unknown>;
   about: RefKind[];
+  ashiqs?: AshiqRef[];
   sources: Source[];
 }
 

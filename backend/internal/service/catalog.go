@@ -657,16 +657,27 @@ func (c *Catalog) Publication(ctx context.Context, slug string) (PublicationDeta
 	if err != nil {
 		return PublicationDetail{}, err
 	}
-	about := []domain.Ref{}
+	about, ids := []domain.Ref{}, []string{}
 	for _, r := range rels {
 		about = append(about, r.To)
+		if r.To.Kind == domain.KindAshiq {
+			ids = append(ids, r.To.ID)
+		}
+	}
+	people, err := c.s.Ashiqs().ByIDs(ctx, ids, pub)
+	if err != nil {
+		return PublicationDetail{}, err
+	}
+	ashiqs := make([]AshiqRef, len(people))
+	for i, a := range people {
+		ashiqs[i] = ashiqRef(a)
 	}
 	srcs, err := c.sources(ctx, p.SourceIDs)
 	if err != nil {
 		return PublicationDetail{}, err
 	}
 	rich, err := c.richView(ctx, p.Rich)
-	return PublicationDetail{Publication: p, About: about, Sources: srcs, RichView: rich}, err
+	return PublicationDetail{Publication: p, About: about, Ashiqs: ashiqs, Sources: srcs, RichView: rich}, err
 }
 
 // --- media and notations -----------------------------------------------------
