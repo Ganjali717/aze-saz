@@ -28,9 +28,10 @@ type CMS struct {
 }
 
 var (
-	_ cms.Accounts = (*CMS)(nil)
-	_ cms.Content  = (*CMS)(nil)
-	_ cms.Inbox    = (*CMS)(nil)
+	_ cms.Accounts   = (*CMS)(nil)
+	_ cms.Content    = (*CMS)(nil)
+	_ cms.Inbox      = (*CMS)(nil)
+	_ cms.InboxFiles = (*CMS)(nil)
 )
 
 // Pool returns the underlying pool (tests).
@@ -257,11 +258,49 @@ func (c *CMS) Submissions(ctx context.Context, form, status string) ([]cms.Submi
 		return nil, err
 	}
 	out := make([]cms.Submission, len(rows))
+	ids, at := make([]string, len(rows)), map[string]int{}
 	for i, r := range rows {
-		out[i] = cms.Submission{ID: r.ID, Form: r.Form, Name: r.Name, Email: r.Email, Subject: r.Subject, MaterialType: r.MaterialType,
-			Message: r.Message, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+		out[i] = submissionFrom(db.SubmissionByIDRow(r))
+		ids[i], at[r.ID] = r.ID, i
+	}
+	files, err := c.q.SubmissionFiles(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, f := range files {
+		s := &out[at[f.SubmissionID]]
+		s.Files = append(s.Files, cms.SubmissionFile{MediaID: f.MediaID, Name: f.Name, Kind: f.MediaKind, Status: f.Status, Scan: f.Scan})
 	}
 	return out, nil
+}
+
+func submissionFrom(r db.SubmissionByIDRow) cms.Submission {
+	return cms.Submission{ID: r.ID, Form: r.Form, Name: r.Name, Email: r.Email, Subject: r.Subject, MaterialType: r.MaterialType,
+		Message: r.Message, Status: r.Status, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, Files: []cms.SubmissionFile{}, DraftKind: str(r.DraftKind), DraftID: str(r.DraftID)}
+}
+
+// Submission implements cms.InboxFiles.
+func (c *CMS) Submission(ctx context.Context, id string) (cms.Submission, error) {
+	r, err := c.q.SubmissionByID(ctx, id)
+	if err != nil {
+		return cms.Submission{}, noID(err)
+	}
+	s := submissionFrom(r)
+	files, err := c.q.SubmissionFiles(ctx, []string{id})
+	for _, f := range files {
+		s.Files = append(s.Files, cms.SubmissionFile{MediaID: f.MediaID, Name: f.Name, Kind: f.MediaKind, Status: f.Status, Scan: f.Scan})
+	}
+	return s, err
+}
+
+// AddSubmissionFile implements cms.InboxFiles.
+func (c *CMS) AddSubmissionFile(ctx context.Context, id, mediaID, name string) error {
+	return conflict(c.q.AddSubmissionFile(ctx, db.AddSubmissionFileParams{SubmissionID: id, MediaID: mediaID, Name: name}))
+}
+
+// SetSubmissionDraft implements cms.InboxFiles.
+func (c *CMS) SetSubmissionDraft(ctx context.Context, id, kind, draftID string) error {
+	return one(c.q.SetSubmissionDraft(ctx, db.SetSubmissionDraftParams{ID: id, Kind: &kind, DraftID: &draftID}))
 }
 
 func (c *CMS) SetSubmissionStatus(ctx context.Context, id, status string) error {

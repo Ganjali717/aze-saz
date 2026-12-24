@@ -5,25 +5,19 @@ import { paths } from '../../app/paths';
 import type { MessageKey } from '../../i18n/az';
 import { useSite } from '../../api/site';
 import { useI18n } from '../../i18n/context';
+import { FileDrop, type FileEntry } from '../../components/ui/FileDrop';
+import { sendForm } from './sendForm';
 import { Turnstile } from './Turnstile';
 import '../cms/cms.css';
 
 // Public forms of prototype v2 (TZ v2 §8, SECURITY.md §5a): «Material təqdim
 // et» and «Əlaqə». Turnstile + honeypot + server rate limit; nothing is
-// published automatically. Files come with the media pipeline (M3.5).
+// published automatically. Files go into the quarantine and are scanned.
 type Kind = 'sub' | 'contact';
 
-async function post(path: string, body: unknown) {
-  const res = await fetch(`/api/v1${path}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const e = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string; baseUrl?: string } };
-    throw new ApiError(res.status, e.error?.code ?? 'unknown', e.error?.message ?? res.statusText, e.error?.baseUrl);
-  }
-}
+const ACCEPT = 'audio/*,video/mp4,video/webm,image/jpeg,image/png,image/webp,application/pdf,.mp3,.m4a,.wav,.flac,.ogg,.opus,.mp4,.webm,.jpg,.jpeg,.png,.webp,.pdf';
+const MAX_FILES = 5;
+const MAX_BYTES = 80 * 1024 * 1024; // all together; the server takes 90 MB
 
 function useSubmit(kind: Kind) {
   const { t } = useI18n();
@@ -32,17 +26,20 @@ function useSubmit(kind: Kind) {
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
   const onToken = useCallback((v: string) => { setToken(v); }, []);
-  const submit = async (e: FormEvent<HTMLFormElement>, body: Record<string, unknown>) => {
+  const submit = async (e: FormEvent<HTMLFormElement>, body: Record<string, unknown>, files: File[] = [], onProgress?: (n: number) => void) => {
     e.preventDefault();
+    const form = e.currentTarget;
     setError('');
     setBusy(true);
     try {
-      await post(kind === 'sub' ? '/submissions' : '/contact', { ...body, turnstileToken: token });
-      e.currentTarget.reset();
+      await sendForm(kind === 'sub' ? '/submissions' : '/contact', { ...body, turnstileToken: token }, files, onProgress);
+      form.reset();
       setDone(true);
+      return true;
     } catch (err) {
       const status = err instanceof ApiError ? err.status : 0;
-      setError(status === 429 ? t('form.error.rate') : status === 400 ? t('form.error.captcha') : status === 422 ? t('form.error.invalid') : t('form.error.failed'));
+      setError(status === 429 ? t('form.error.rate') : status === 400 ? t('form.error.captcha') : status === 422 ? t(files.length > 0 && err instanceof ApiError && err.message.startsWith('file') ? 'form.error.files' : 'form.error.invalid') : status === 413 ? t('form.error.tooBig') : t('form.error.failed'));
+      return false;
     } finally {
       setBusy(false);
     }
@@ -83,6 +80,19 @@ const field = (f: FormData, k: string) => {
 export function SubmitMaterialForm() {
   const { t } = useI18n();
   const s = useSubmit('sub');
+  const [files, setFiles] = useState<{ entry: FileEntry; file: File }[]>([]);
+  const [tooMany, setTooMany] = useState('');
+  const add = (list: File[]) => {
+    const all = [...files, ...list.map((file) => ({ file, entry: { id: `${file.name}-${String(file.size)}-${String(file.lastModified)}`, name: file.name, size: file.size, type: file.type } }))];
+    const own = all.filter((x, i) => all.findIndex((y) => y.entry.id === x.entry.id) === i);
+    if (own.length > MAX_FILES || own.reduce((n, x) => n + x.file.size, 0) > MAX_BYTES) {
+      setTooMany(t('form.error.files'));
+      return;
+    }
+    setTooMany('');
+    setFiles(own);
+  };
+  const progress = (n: number) => { setFiles((l) => l.map((x) => ({ ...x, entry: { ...x.entry, status: 'uploading', progress: n } }))); };
   const types: MessageKey[] = ['form.type.photo', 'form.type.audio', 'form.type.video', 'form.type.manuscript', 'form.type.poem', 'form.type.fix'];
   return (
     <div className="cg">
@@ -100,7 +110,7 @@ export function SubmitMaterialForm() {
               message: field(f, 'desc'),
               consent: f.get('rights') === 'on',
               website: field(f, 'website'),
-            });
+            }, files.map((x) => x.file), progress).then((ok) => { setFiles((l) => (ok ? [] : l.map((x) => ({ ...x, entry: { ...x.entry, status: undefined } })))); });
           }}
         >
           <div className="grid g2">
@@ -130,10 +140,10 @@ export function SubmitMaterialForm() {
             <textarea name="desc" rows={4} required maxLength={5000} />
           </label>
           <Honeypot />
-          <div className="drop" aria-disabled="true">
-            {t('form.drop')}
-            <br />
-            <small>{t('form.dropSoon')}</small>
+          <div className="form-files">
+            <FileDrop accept={ACCEPT} types={t('form.fileTypes')} maxSize={MAX_BYTES} multiple disabled={s.busy} files={files.map((x) => x.entry)} onFiles={add} onRemove={(id) => { setFiles(files.filter((x) => x.entry.id !== id)); }} />
+            <p className="muted">{t('form.filesNote')}</p>
+            {tooMany && <p className="note pom" role="alert">{tooMany}</p>}
           </div>
           <label className="chk">
             <input type="checkbox" name="rights" required /> {t('form.rights')}

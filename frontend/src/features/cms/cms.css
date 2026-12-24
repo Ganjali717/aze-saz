@@ -3656,3 +3656,112 @@ a.cms-btn {
 .cms-join-qr code {
   overflow-wrap: anywhere;
 }
+
+/* ---------- «Müraciətlər» (A11) ---------- */
+.cms-inbox {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-18);
+  align-items: start;
+  margin-bottom: var(--sp-18);
+}
+@media (min-width: 1000px) {
+  .cms-inbox {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 40%);
+  }
+}
+.cms-inbox > ul {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-inbox > ul button {
+  display: flex;
+  gap: var(--sp-14);
+  justify-content: space-between;
+  width: 100%;
+  padding: var(--sp-14) var(--sp-18);
+  border: 1px solid var(--cms-line2);
+  border-radius: 14px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cms-inbox > ul button[aria-pressed='true'] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+.cms-inbox > ul button > span {
+  display: grid;
+  gap: var(--sp-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cms-inbox > ul button > span + span {
+  flex: none;
+  align-content: space-between;
+  justify-items: end;
+}
+.cms-inbox small,
+.cms-inbox time {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cms-entry {
+  display: grid;
+  gap: var(--sp-12);
+}
+.cms-entry p {
+  margin: 0;
+}
+.cms-entry .cms-msg {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.cms-entry-files {
+  display: grid;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-entry-files li {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  padding: var(--sp-8);
+  border: 1px solid var(--cms-line2);
+  border-radius: 12px;
+}
+.cms-entry-files li > span[aria-hidden],
+.cms-entry-files img {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--night);
+  color: var(--gold2);
+  object-fit: cover;
+}
+.cms-entry-files li > span:last-child {
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cms-entry-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+}
+.cms-btn.bad {
+  border-color: var(--pom);
+  color: var(--pom);
+}

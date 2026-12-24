@@ -556,3 +556,33 @@ func (r *Repo) DeleteSubmissionsBefore(_ context.Context, t time.Time) (int, err
 	r.Subs = keep
 	return n, nil
 }
+
+var _ cms.InboxFiles = (*Repo)(nil)
+
+func (r *Repo) sub(id string, f func(*cms.Submission)) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.Subs {
+		if r.Subs[i].ID == id {
+			f(&r.Subs[i])
+			return nil
+		}
+	}
+	return cms.ErrNotFound
+}
+
+// Submission implements cms.InboxFiles.
+func (r *Repo) Submission(_ context.Context, id string) (s cms.Submission, err error) {
+	err = r.sub(id, func(x *cms.Submission) { s = *x })
+	return s, err
+}
+
+// AddSubmissionFile implements cms.InboxFiles.
+func (r *Repo) AddSubmissionFile(_ context.Context, id, mediaID, name string) error {
+	return r.sub(id, func(x *cms.Submission) { x.Files = append(x.Files, cms.SubmissionFile{MediaID: mediaID, Name: name}) })
+}
+
+// SetSubmissionDraft implements cms.InboxFiles.
+func (r *Repo) SetSubmissionDraft(_ context.Context, id, kind, draftID string) error {
+	return r.sub(id, func(x *cms.Submission) { x.DraftKind, x.DraftID, x.Status = kind, draftID, "qebul" })
+}

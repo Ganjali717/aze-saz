@@ -1,86 +1,156 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { QueryError } from './QueryError';
-import { useLabel } from './msg';
-import { cms, cmsKeys, type Principal, type Submission } from './api';
+import { cms, cmsKeys, type ItemDoc, type Principal, type Submission } from './api';
+import { errorText } from './errors';
+import { ago, when } from './hello';
+import { Choices, Menu } from './Menu';
 import { SUBMISSION_STATUSES } from './model';
-import { when } from './hello';
+import { useLabel } from './msg';
+import { QueryError } from './QueryError';
+import { thumbURL } from './thumb';
+import { useToast } from './toastContext';
 
-// «Moderasiya»: public form entries (yeni / baxılır / qəbul / rədd). Entries
-// are shown as plain text; nothing from them is ever rendered as HTML.
+const TONE: Record<string, string> = { yeni: 'gold', baxilir: '', cavab: 'ok', qebul: 'ok', redd: 'bad' };
+const DRAFTS = ['ashiq', 'hava', 'poem', 'publication', 'archive', 'news', 'media'] as const;
+const FILE_TONE: Record<string, string> = { ready: 'ok', failed: 'bad' };
+
+/** «Müraciətlər» (mockup A11): what visitors sent. Plain text only; nothing
+ * of it is ever drawn as HTML or published by itself. */
 export function Inbox({ user }: { user: Principal }) {
   const { t } = useI18n();
   const lbl = useLabel();
-  const qc = useQueryClient();
   const [form, setForm] = useState('');
-  const [status, setStatus] = useState('yeni');
+  const [status, setStatus] = useState('');
+  const [picked, setPicked] = useState<string | null>(null);
   const allowed = user.role !== 'media_archivist';
   const q = useQuery({
     queryKey: cmsKeys.submissions(form, status),
     queryFn: () => cms<{ items: Submission[] }>('GET', `/cms/submissions?form=${form}&status=${status}`),
     enabled: allowed,
+    // The files are being checked: look again.
+    refetchInterval: (x) => (x.state.data?.items.some((s) => s.files.some((f) => ['queued', 'processing', 'scanning'].includes(f.status))) ? 5000 : false),
   });
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
-  const setTo = async (s: Submission, to: string) => {
-    await cms('PUT', `/cms/submissions/${s.id}`, { status: to });
-    await qc.invalidateQueries({ queryKey: ['cms', 'submissions'] });
-  };
+  const items = q.data?.items ?? [];
+  const open = items.find((s) => s.id === picked) ?? items[0];
+  const fresh = items.filter((s) => s.status === 'yeni').length;
+  const filter = (label: string, value: string, all: { value: string; label: string }[], set: (v: string) => void) => (
+    <Menu label={value ? `${label}: ${all.find((x) => x.value === value)?.label ?? value}` : label} active={value !== ''}>
+      <Choices value={value} options={[{ value: '', label: t('cms.filter.all') }, ...all]} onChoose={(v) => { set(v); setPicked(null); }} />
+    </Menu>
+  );
   return (
     <>
-      <QueryError error={q.error} />
-      <div className="cms-filters">
-        <label>
-          {t('cms.inbox.form')}
-          <select className="sel" value={form} onChange={(e) => { setForm(e.target.value); }}>
-            <option value="">{t('cms.filter.all')}</option>
-            <option value="material">{t('top.submit')}</option>
-            <option value="contact">{t('top.contact')}</option>
-          </select>
-        </label>
-        <label>
-          {t('cms.filter.workflow')}
-          <select className="sel" value={status} onChange={(e) => { setStatus(e.target.value); }}>
-            <option value="">{t('cms.filter.all')}</option>
-            {SUBMISSION_STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {lbl(`cms.inbox.${s}`, s)}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="cms-site-head">
+        <div>
+          <p role="status">{q.data ? t('cms.inbox.fresh').replace('{n}', String(fresh)) : ' '}</p>
+          <h1 className="cms-title">{t('cms.inbox.title')}</h1>
+        </div>
+        <div className="cms-moves">
+          {filter(t('cms.inbox.form'), form, [{ value: 'material', label: t('cms.inbox.material') }, { value: 'contact', label: t('top.contact') }], setForm)}
+          {filter(t('cms.filter.workflow'), status, SUBMISSION_STATUSES.map((s) => ({ value: s, label: lbl(`cms.inbox.${s}`, s) })), setStatus)}
+        </div>
       </div>
-      {q.data?.items.map((s) => (
-        <article key={s.id} className="panel cms-sub">
-          <header className="cms-bar">
-            <div>
-              <span className="badge">{s.form === 'material' ? t('top.submit') : t('top.contact')}</span> <b>{s.subject || s.materialType || '—'}</b>
-              <br />
-              <small className="muted">
-                {s.name} · {s.email} · {when(s.createdAt)}
-              </small>
-            </div>
-            <label>
-              <span className="sr-only">{t('cms.filter.workflow')}</span>
-              <select className="sel" value={s.status} onChange={(e) => void setTo(s, e.target.value)}>
-                {SUBMISSION_STATUSES.map((x) => (
-                  <option key={x} value={x}>
-                    {lbl(`cms.inbox.${x}`, x)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </header>
-          {s.materialType && (
-            <p>
-              <b>{t('form.type')}:</b> {s.materialType}
-            </p>
-          )}
-          <p className="cms-msg">{s.message}</p>
-        </article>
-      ))}
-      {q.isSuccess && q.data.items.length === 0 && <p className="muted">{t('cms.inbox.empty')}</p>}
-      <div className="note">{t('cms.inbox.note')}</div>
+      <QueryError error={q.error} />
+      {q.isSuccess && items.length === 0 && <p className="cms-side-card muted">{t('cms.inbox.empty')}</p>}
+      {open && (
+        <div className="cms-inbox">
+          <ul aria-label={t('cms.inbox.title')}>
+            {items.map((s) => (
+              <li key={s.id}>
+                <button type="button" aria-pressed={s === open} onClick={() => { setPicked(s.id); }}>
+                  <span>
+                    <small>{s.form === 'material' ? s.materialType || t('cms.inbox.material') : t('top.contact')}</small>
+                    <b>{s.subject || s.message.slice(0, 80)}</b>
+                    <small>{s.name}</small>
+                  </span>
+                  <span>
+                    <time dateTime={s.createdAt} title={when(s.createdAt)}>{ago(s.createdAt, new Date()).text}</time>
+                    <span className={`cms-tag ${TONE[s.status] ?? ''}`}>{lbl(`cms.inbox.${s.status}`, s.status)}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Entry key={open.id} s={open} />
+        </div>
+      )}
+      <p className="muted">{t('cms.inbox.note')}</p>
     </>
+  );
+}
+
+function Entry({ s }: { s: Submission }) {
+  const { t } = useI18n();
+  const lbl = useLabel();
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [refusing, setRefusing] = useState(false);
+  const act = async (f: () => Promise<string>) => {
+    setBusy(true);
+    setError('');
+    setRefusing(false);
+    try {
+      const text = await f();
+      await Promise.all([qc.invalidateQueries({ queryKey: ['cms', 'submissions'] }), qc.invalidateQueries({ queryKey: cmsKeys.dashboard })]);
+      toast({ text });
+    } catch (e) {
+      setError(errorText(e, t));
+    }
+    setBusy(false);
+  };
+  const set = (status: string) => act(async () => { await cms('PUT', `/cms/submissions/${s.id}`, { status }); return `${t('cms.inbox.now')}: ${lbl(`cms.inbox.${status}`, status)}`; });
+  const draft = (kind: string) => act(async () => { await cms<ItemDoc>('POST', `/cms/submissions/${s.id}/draft`, { kind }); return t('cms.inbox.drafted'); });
+  const reply = `mailto:${encodeURIComponent(s.email)}?subject=${encodeURIComponent(`Re: ${s.subject || t('cms.brand')}`)}`;
+  return (
+    <section className="cms-side-card cms-entry" aria-labelledby="muraciet">
+      <h2 id="muraciet">{s.subject || s.materialType || t('cms.inbox.material')}</h2>
+      <p className="muted">
+        {s.name} · {when(s.createdAt)}
+      </p>
+      <p className="cms-msg">{s.message}</p>
+      {s.files.length > 0 && (
+        <ul className="cms-entry-files" aria-label={t('cms.inbox.files')}>
+          {s.files.map((f) => (
+            <li key={f.mediaId}>
+              {f.kind === 'image' && f.status === 'ready' ? <img src={thumbURL(f.mediaId, 320)} alt="" width={48} height={48} loading="lazy" /> : <span aria-hidden="true">{f.kind === 'audio' || f.kind === 'video' ? '▶' : '▤'}</span>}
+              <span>
+                <Link to={`${paths.cms()}/material/media/${encodeURIComponent(f.mediaId)}`}>{f.name}</Link>
+                <span className={`cms-tag ${FILE_TONE[f.status] ?? 'gold'}`}>
+                  {f.scan === 'clean' ? t('cms.inbox.clean') : f.status === 'failed' ? t('cms.inbox.fileFailed') : f.status === 'ready' ? t('cms.inbox.ready') : t('cms.inbox.checking')}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {error && <p className="cms-site-msg" role="alert">{error}</p>}
+      <div className="cms-entry-acts">
+        {s.draftId ? (
+          <Link className="cms-btn dark" to={`${paths.cms()}/material/${s.draftKind ?? ''}/${encodeURIComponent(s.draftId)}`}>{t('cms.inbox.openDraft')} →</Link>
+        ) : (
+          <Menu primary label={t('cms.inbox.draft')}>
+            <Choices options={DRAFTS.map((k) => ({ value: k, label: t(`cms.kind.${k}`) }))} onChoose={(k) => void draft(k)} />
+          </Menu>
+        )}
+        {/* The editor's own mail: the site sends none. */}
+        <a className="cms-btn" href={reply} onClick={() => { if (s.status === 'yeni' || s.status === 'baxilir') void set('cavab'); }}>{t('cms.inbox.reply')}</a>
+        {s.status !== 'redd' && <button type="button" className="cms-btn bad" disabled={busy} onClick={() => { setRefusing(true); }}>{t('cms.inbox.refuse')}</button>}
+        {s.status === 'yeni' && <button type="button" className="cms-btn plain" disabled={busy} onClick={() => void set('baxilir')}>{t('cms.inbox.take')}</button>}
+      </div>
+      {refusing && (
+        <p className="cms-site-msg" role="alert">
+          {t(s.files.length > 0 ? 'cms.inbox.refuseFiles' : 'cms.inbox.refuseAsk')}{' '}
+          <button type="button" autoFocus className="cms-btn primary" onClick={() => void set('redd')}>{t('cms.yes')}</button>{' '}
+          <button type="button" className="cms-btn" onClick={() => { setRefusing(false); }}>{t('cms.cancel')}</button>
+        </p>
+      )}
+      <p className="muted">{t(s.form === 'material' ? 'cms.inbox.consent' : 'cms.inbox.consentContact')}</p>
+    </section>
   );
 }
