@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemDoc } from './api';
-import { DiffView } from './AuditPage';
+import { DiffView } from './DiffView';
 import { useActionLabel } from './msg';
 import { when } from './hello';
 

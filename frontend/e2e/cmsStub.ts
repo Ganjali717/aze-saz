@@ -71,11 +71,12 @@ const answers: Record<string, unknown> = {
   'link/open': { kind: 'invite', email: 'leyla.q@example.az', name: 'Leyla Q.', role: 'media_archivist', secret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', uri: 'otpauth://totp/goycheashig.az:leyla.q%40example.az?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=goycheashig.az' },
   me: { name: 'Redaktor Elçin', email: 'redaktor@example.az', role: 'super_admin', avatar: false, sessions: [
     { id: 's1', agent: 'Chrome · Windows', createdAt: at, lastSeenAt: at, current: true }, { id: 's2', agent: 'Safari · iPhone', createdAt: at, lastSeenAt: at, current: false }] },
-  audit: { items: [{ id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
-  trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: at }] },
-  redirects: { items: [{ id: 1, from: '/kohne', to: '/yeni', note: null, createdAt: at }] },
+  'items/ashiq/ashiq-1/versions': { items: [{ n: 3, action: 'item_updated', actorEmail: '', savedAt: '2026-12-23T08:10:00Z' }, { n: 2, action: 'item_updated', actorEmail: '', savedAt: at }] },
+  audit: { items: [{ id: 5, at, actor: 'ramil.h@example.az', action: 'item_updated', entityKind: 'ashiq', entityId: 'ashiq-1', diff: { bio: ['On beş yaşından şəyirdlik edib', 'On dörd yaşından şəyirdlik edib'] } }, { id: 4, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 3, at, actor: 'redaktor@example.az', action: 'item_autosaved', entityKind: 'ashiq', entityId: 'ashiq-2' }, { id: 2, at, actor: 'redaktor@example.az', action: 'login' }, { id: 1, at, actor: 'redaktor@example.az', action: 'workflow:published', entityKind: 'ashiq', entityId: 'numune-1' }], nextCursor: null },
+  trash: { items: [{ kind: 'ashiq', id: 'ashiq-x', title: 'Aşıq x', actorEmail: 'redaktor@example.az', deletedAt: new Date(Date.now() - 86_400_000).toISOString() }] },
+  redirects: { items: [{ id: 1, from: '/ashiq/elesger-aliyev', to: '/ashiq/elesger', note: 'slug: elesger-aliyev → elesger', actorEmail: 'redaktor@example.az', createdAt: at }] },
   submissions: { items: [{ id: 's1', form: 'material', name: 'Nümunə', email: 'numune@example.az', subject: 'Mövzu', materialType: 'foto', message: 'Babamın arxivindən. Aşıq Alının ifası olduğu deyilir.', status: 'yeni', createdAt: at, files: [{ mediaId: 'media-3', name: 'ali-1960.mp3', kind: 'audio', status: 'ready', scan: 'clean' }, { mediaId: 'media-1', name: 'toy.jpg', kind: 'image', status: 'scanning', scan: '' }] }, { id: 's2', form: 'contact', name: 'Universitet', email: 'u@example.az', subject: 'Əməkdaşlıq təklifi', materialType: '', message: 'Salam', status: 'cavab', createdAt: at, files: [] }] },
-  'settings/site': { value: { contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
+  'settings/site': { value: { general: { topline: null, slogan: null }, contacts: { address: null, phone: null, email: null }, socials: [], banner: { on: false, text: null, link: null, level: 'info', until: null }, maintenance: { on: false, message: null } }, updatedAt: at, actorEmail: '', networks: ['youtube'] },
   'site-theme': {
     colors: { paper: '#faf9f6', parch: '#f1eee8', parch2: '#e6e1d8', line: '#ddd8cd', ink: '#1b1916', ink2: '#3a352f', muted: '#5a544b', pom: '#8f2d2a', pom2: '#a9403a', gold: '#b88a3e', gold2: '#d9b36a', night: '#16211f', teal: '#24403b', teal2: '#2f5650', ok: '#3d6b4f', on: '#ffffff', card: '#ffffff', link: '#8f2d2a' },
     fonts: { cormorant: "'Cormorant Garamond', serif", inter: 'Inter, sans-serif', georgia: 'Georgia, serif', arial: 'Arial, sans-serif' },
@@ -92,7 +93,7 @@ const answers: Record<string, unknown> = {
       { id: 'b', type: 'quote', text: { az: 'Söz sazla yaşayır' } }, { id: 'c', type: 'gallery' }, { id: 'd', type: 'banner', hidden: true, text: { az: 'Elan' } },
     ] } }, versions: [{ n: 2, note: '', actorEmail: 'redaktor@example.az', publishedAt: at }, { n: 1, note: '', actorEmail: 'ramil.h@example.az', publishedAt: at }] },
   featured: { ashiqIds: ['ashiq-1'], havaIds: [], havaOfWeek: null },
-  sitemap: { urls: 10, builtAt: at },
+  sitemap: { urls: 1123, builtAt: at, auto: 214 },
 };
 
 export async function stub(page: Page) {

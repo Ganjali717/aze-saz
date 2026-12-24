@@ -266,7 +266,7 @@ func (r *Repo) Audit(_ context.Context, e cms.AuditEntry) error {
 	return nil
 }
 
-func (r *Repo) ListAudit(context.Context, string, string, int64, int) ([]cms.AuditEntry, error) {
+func (r *Repo) ListAudit(context.Context, cms.AuditFilter, int) ([]cms.AuditEntry, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return append([]cms.AuditEntry(nil), r.AuditLog...), nil

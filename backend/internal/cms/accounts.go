@@ -109,6 +109,25 @@ type AuditEntry struct {
 	Diff       map[string]any `json:"diff,omitempty"`
 }
 
+// AuditFilter narrows the journal; zero fields do not.
+type AuditFilter struct {
+	Kind, ID string
+	Actor    string // e-mail
+	Group    string // a key of AuditGroups
+	Since    *time.Time
+	BeforeID int64
+}
+
+// AuditGroups are the groups of actions the journal can be narrowed to, as
+// LIKE patterns.
+var AuditGroups = map[string][]string{
+	"text":    {"item%", "version%", "translation%", "relations%", "tags%", "assign%", "comment%", "submission%"},
+	"publish": {"workflow:%", "plan%", "site_%", "featured_updated"},
+	"media":   {"media%", "restricted%", "folder%", "upload%", "youtube%"},
+	"team":    {"login%", "logout", "user_%", "link_%", "invite_%", "password_%", "totp_%", "session_%", "profile_%"},
+	"site":    {"site_%", "settings_%", "redirect%", "sitemap%", "featured_updated"},
+}
+
 // Accounts is the storage of editors, sessions, throttle and audit.
 type Accounts interface {
 	CreateUser(ctx context.Context, email, hash string, totpSealed []byte, role Role) (string, error)
@@ -134,7 +153,7 @@ type Accounts interface {
 	ClearThrottle(ctx context.Context, ipKey string) error
 
 	Audit(ctx context.Context, e AuditEntry) error
-	ListAudit(ctx context.Context, kind, id string, beforeID int64, limit int) ([]AuditEntry, error)
+	ListAudit(ctx context.Context, f AuditFilter, limit int) ([]AuditEntry, error)
 }
 
 // Principal is the signed-in editor of a request.
@@ -511,11 +530,14 @@ func (s *Service) Users(ctx context.Context, p Principal) ([]UserInfo, error) {
 }
 
 // AuditLog lists journal entries, newest first.
-func (s *Service) AuditLog(ctx context.Context, p Principal, kind, id string, beforeID int64) ([]AuditEntry, error) {
+func (s *Service) AuditLog(ctx context.Context, p Principal, f AuditFilter) ([]AuditEntry, error) {
 	if err := Require(p, ActAudit); err != nil {
 		return nil, err
 	}
-	return s.acc.ListAudit(ctx, kind, id, beforeID, 100)
+	if _, ok := AuditGroups[f.Group]; f.Group != "" && !ok {
+		return nil, ValidationError{"invalid query"}
+	}
+	return s.acc.ListAudit(ctx, f, 100)
 }
 
 // Record writes an audit entry for an action done outside this package

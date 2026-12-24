@@ -13,7 +13,7 @@ export function Topbar() {
   return (
     <div className="topbar">
       <div className="wrap topbar-in">
-        <span className="topbar-name">{brand.fullName}</span>
+        <span className="topbar-name">{useSite()?.general?.topline ?? brand.fullName}</span>
         <div className="topbar-right">
           <nav className="top-links" aria-label={brand.name}>
             {links?.length ? (

@@ -268,6 +268,38 @@ func (s *Service) PurgeTrash(ctx context.Context, p Principal, kind domain.Kind,
 		EntityKind: string(kind), EntityID: id, Diff: map[string]any{"title": e.Title}})
 }
 
+// TrashTTL is how long a deleted item can be brought back.
+const TrashTTL = 30 * 24 * time.Hour
+
+// CleanupTrash removes for good what has been in the trash longer than
+// TrashTTL, with its versions. The journal keeps the titles.
+func (s *Service) CleanupTrash(ctx context.Context) (int, error) {
+	if s.hist == nil {
+		return 0, nil
+	}
+	list, err := s.hist.TrashList(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, e := range list {
+		if s.now().Sub(e.DeletedAt) < TrashTTL {
+			continue
+		}
+		if err := s.hist.TrashRemove(ctx, e.Kind, e.ID); err != nil {
+			return n, err
+		}
+		if err := s.hist.DeleteVersions(ctx, e.Kind, e.ID); err != nil {
+			return n, err
+		}
+		if err := s.acc.Audit(ctx, AuditEntry{ActorEmail: "system", Action: "item_purged", EntityKind: string(e.Kind), EntityID: e.ID, Diff: map[string]any{"title": e.Title}}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}
+
 // docJSON is the stored form of a document (versions, trash).
 func docJSON(d ItemDoc) ([]byte, error) { return json.Marshal(clean(d)) }
 

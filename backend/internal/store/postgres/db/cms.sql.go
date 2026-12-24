@@ -575,14 +575,21 @@ SELECT id, at, actor_email, action, entity_kind, entity_id, diff
 FROM audit_log
 WHERE ($1::text = '' OR (entity_kind = $1 AND entity_id = $2::text))
   AND ($3::bigint = 0 OR id < $3)
+  AND ($4::text = '' OR actor_email = $4)
+  AND ($5::text = '' OR action LIKE ANY($6::text[]))
+  AND ($7::timestamptz IS NULL OR at >= $7)
 ORDER BY id DESC
-LIMIT $4
+LIMIT $8
 `
 
 type ListAuditParams struct {
 	EntityKind string
 	EntityID   string
 	BeforeID   int64
+	Actor      string
+	GroupName  string
+	Patterns   []string
+	Since      *time.Time
 	Lim        int32
 }
 
@@ -601,6 +608,10 @@ func (q *Queries) ListAudit(ctx context.Context, arg ListAuditParams) ([]ListAud
 		arg.EntityKind,
 		arg.EntityID,
 		arg.BeforeID,
+		arg.Actor,
+		arg.GroupName,
+		arg.Patterns,
+		arg.Since,
 		arg.Lim,
 	)
 	if err != nil {

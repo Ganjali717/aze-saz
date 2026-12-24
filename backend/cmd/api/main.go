@@ -333,6 +333,13 @@ func housekeeping(ctx context.Context, svc *cms.Service, logger *slog.Logger) {
 				logger.Info("old submissions deleted", "count", n)
 			}
 		}
+		if runs%24 == 0 {
+			if n, err := svc.CleanupTrash(ctx); err != nil {
+				logger.Warn("trash cleanup failed", "err", err)
+			} else if n > 0 {
+				logger.Info("old items removed from the trash", "count", n)
+			}
+		}
 		// YouTube media availability, daily (EM 2026-12-22).
 		if runs%24 == 0 {
 			if broken, err := svc.CheckYouTube(ctx); err != nil {

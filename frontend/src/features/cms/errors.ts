@@ -83,6 +83,7 @@ const RULES: readonly Rule[] = [
   [/^the old password is wrong/, 'cms.err.oldPassword'],
   [/^avatar: /, 'cms.err.avatar'],
   [/^files: up to 5/, 'form.error.files'],
+  [/^general: /, 'cms.err.general'],
   [/^nothing to publish/, 'cms.err.nothing'],
   [/^(a page of your own has|only a page of your own)/, 'cms.err.ownPage'],
   [/^blocks: the page needs/, 'cms.err.mainBlock'],

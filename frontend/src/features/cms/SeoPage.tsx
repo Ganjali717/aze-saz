@@ -3,7 +3,8 @@ import { useState, type FormEvent } from 'react';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Principal } from './api';
-import { when } from './hello';
+import { ago, num, personName, when } from './hello';
+import { useToast } from './toastContext';
 import { errorText } from './errors';
 
 interface Redirect {
@@ -19,6 +20,7 @@ interface SitemapStatus {
   urls: number;
   builtAt: string;
   url: string;
+  auto: number;
 }
 
 // SEO: the 301 redirect manager and the sitemap. Slug changes add their
@@ -26,11 +28,12 @@ interface SitemapStatus {
 export function SeoPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const qc = useQueryClient();
+  const toast = useToast();
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [note, setNote] = useState('');
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState('');
   const list = useQuery({
     queryKey: cmsKeys.redirects,
     queryFn: () => cms<{ items: Redirect[] }>('GET', '/cms/redirects'),
@@ -42,12 +45,13 @@ export function SeoPage({ user }: { user: Principal }) {
     enabled: allowed,
   });
   const fail = (err: unknown) => {
-    setMsg({ ok: false, text: errorText(err, t) });
+    setMsg(errorText(err, t));
   };
   const add = useMutation({
     mutationFn: () => cms<Redirect>('POST', '/cms/redirects', { from, to, note: note || null }),
     onSuccess: (r) => {
-      setMsg({ ok: true, text: `${t('cms.seo.added')} ${r.from} → ${r.to}` });
+      setMsg('');
+      toast({ text: `${t('cms.seo.added')} ${r.from} → ${r.to}` });
       setFrom('');
       setTo('');
       setNote('');
@@ -56,9 +60,16 @@ export function SeoPage({ user }: { user: Principal }) {
     onError: fail,
   });
   const remove = useMutation({
-    mutationFn: (id: number) => cms('DELETE', `/cms/redirects/${id}`),
-    onSuccess: () => {
-      setMsg({ ok: true, text: t('cms.seo.removed') });
+    mutationFn: (r: Redirect) => cms('DELETE', `/cms/redirects/${String(r.id)}`),
+    onSuccess: (_, r) => {
+      toast({
+        text: t('cms.seo.removed'),
+        undo: async () => {
+          await cms('POST', '/cms/redirects', { from: r.from, to: r.to, note: r.note });
+          await qc.invalidateQueries({ queryKey: cmsKeys.redirects });
+          return `${t('cms.seo.added')} ${r.from} → ${r.to}`;
+        },
+      });
       void qc.invalidateQueries({ queryKey: cmsKeys.redirects });
     },
     onError: fail,
@@ -67,7 +78,7 @@ export function SeoPage({ user }: { user: Principal }) {
     mutationFn: () => cms<SitemapStatus>('POST', '/cms/sitemap/rebuild'),
     onSuccess: (s) => {
       qc.setQueryData(cmsKeys.sitemap, s);
-      setMsg({ ok: true, text: t('cms.seo.rebuilt') });
+      toast({ text: t('cms.seo.rebuilt') });
     },
     onError: fail,
   });
@@ -77,85 +88,49 @@ export function SeoPage({ user }: { user: Principal }) {
     add.mutate();
   };
   const items = list.data?.items ?? [];
+  const card = (label: string, n: number | undefined, note: string, tone = '') => (
+    <li className="cms-side-card">
+      <span>{label}</span>
+      <b>{n === undefined ? '…' : num(n)}</b>
+      <small className={tone}>{note}</small>
+    </li>
+  );
   return (
-    <section className="panel">
+    <>
+      <div className="cms-site-head">
+        <h1 className="cms-title">{t('cms.nav.seo')}</h1>
+        <div className="cms-moves">
+          <a className="cms-btn" href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml ↗</a>
+          <button type="button" className="cms-btn" disabled={rebuild.isPending} onClick={() => { rebuild.mutate(); }}>{t('cms.seo.rebuild')}</button>
+        </div>
+      </div>
       <QueryError error={list.error ?? sitemap.error} />
-      {msg && (
-        <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>
-          {msg.text}
-        </p>
-      )}
-      <h3>{t('cms.seo.sitemap')}</h3>
-      {sitemap.data && (
-        <p>
-          {t('cms.seo.sitemapUrls')} <b>{sitemap.data.urls}</b> · {t('cms.seo.builtAt')} {when(sitemap.data.builtAt)} ·{' '}
-          <a href="/sitemap.xml" target="_blank" rel="noopener">
-            sitemap.xml
-          </a>
-        </p>
-      )}
-      <button type="button" className="btn light sm" disabled={rebuild.isPending} onClick={() => { rebuild.mutate(); }}>
-        {t('cms.seo.rebuild')}
-      </button>
-
-      <h3>{t('cms.seo.redirects')}</h3>
-      <p className="muted">{t('cms.seo.redirectsNote')}</p>
-      <form className="cms-redirect-form" onSubmit={submit}>
-        <label>
-          {t('cms.seo.from')}
-          <input required value={from} placeholder="/kohne/unvan" onChange={(e) => { setFrom(e.target.value); }} />
-        </label>
-        <label>
-          {t('cms.seo.to')}
-          <input required value={to} placeholder="/ashiq/…" onChange={(e) => { setTo(e.target.value); }} />
-        </label>
-        <label>
-          {t('cms.seo.note')}
-          <input value={note} maxLength={300} onChange={(e) => { setNote(e.target.value); }} />
-        </label>
-        <button type="submit" className="btn sm" disabled={add.isPending}>
-          {t('cms.seo.add')}
-        </button>
-      </form>
-      {items.length === 0 && !list.isLoading && <p className="muted">{t('cms.seo.none')}</p>}
+      <ul className="cms-seo-cards">
+        {card(t('cms.seo.map'), sitemap.data?.urls, sitemap.data ? `${t('cms.seo.updated')}: ${ago(sitemap.data.builtAt, new Date()).text}` : '', 'ok')}
+        {card(t('cms.seo.auto'), sitemap.data?.auto, t('cms.seo.autoNote'), 'warn')}
+        {card(t('cms.seo.redirectsShort'), list.data ? items.length : undefined, t('cms.seo.bySlug'))}
+      </ul>
       {items.length > 0 && (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.seo.redirects')}>
-          <table className="t">
+        <div className="cms-side-card cms-team" tabIndex={0} role="region" aria-label={t('cms.seo.redirects')}>
+          <table>
             <thead>
               <tr>
                 <th scope="col">{t('cms.seo.from')}</th>
                 <th scope="col">{t('cms.seo.to')}</th>
-                <th scope="col">{t('cms.seo.note')}</th>
+                <th scope="col">{t('cms.seo.reason')}</th>
                 <th scope="col">{t('cms.seo.who')}</th>
-                <th scope="col">{t('cms.col.actions')}</th>
+                <th scope="col"><span className="sr-only">{t('cms.col.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
               {items.map((r) => (
                 <tr key={r.id}>
+                  <td><code>{r.from}</code></td>
+                  <td><code>{r.to}</code></td>
+                  <td>{r.note?.startsWith('slug: ') ? t('cms.seo.slugChanged') : r.note}</td>
+                  <td>{personName(r.actorEmail)} · <time dateTime={r.createdAt} title={when(r.createdAt)}>{ago(r.createdAt, new Date()).text}</time></td>
                   <td>
-                    <code>{r.from}</code>
-                  </td>
-                  <td>
-                    <code>{r.to}</code>
-                  </td>
-                  <td>{r.note}</td>
-                  <td>
-                    {r.actorEmail}
-                    <br />
-                    <span className="muted">{when(r.createdAt)}</span>
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="btn light sm cms-danger"
-                      disabled={remove.isPending}
-                      onClick={() => {
-                        if (window.confirm(t('cms.seo.confirmRemove'))) remove.mutate(r.id);
-                      }}
-                    >
-                      {t('cms.seo.remove')}
-                    </button>
+                    <button type="button" className="cms-btn plain" aria-label={`${t('cms.seo.remove')}: ${r.from}`} disabled={remove.isPending} onClick={() => { remove.mutate(r); }}>✕</button>
                   </td>
                 </tr>
               ))}
@@ -163,6 +138,26 @@ export function SeoPage({ user }: { user: Principal }) {
           </table>
         </div>
       )}
-    </section>
+      <form className="cms-side-card form cms-seo-form" onSubmit={submit}>
+        <h2>{t('cms.seo.new')}</h2>
+        <div className="cms-two">
+          <label>
+            {t('cms.seo.from')}
+            <input required value={from} placeholder="/kohne" onChange={(e) => { setFrom(e.target.value); }} />
+          </label>
+          <label>
+            {t('cms.seo.to')}
+            <input required value={to} placeholder="/yeni" onChange={(e) => { setTo(e.target.value); }} />
+          </label>
+        </div>
+        <label>
+          {t('cms.seo.reason')}
+          <input value={note} maxLength={300} onChange={(e) => { setNote(e.target.value); }} />
+        </label>
+        {msg && <p className="err" role="alert">{msg}</p>}
+        <button className="cms-btn dark" disabled={add.isPending}>{t('cms.seo.add')}</button>
+        <p className="muted">{t('cms.seo.redirectsNote')}</p>
+      </form>
+    </>
   );
 }

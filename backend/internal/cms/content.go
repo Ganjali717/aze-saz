@@ -704,7 +704,35 @@ func (s *Service) Featured(ctx context.Context, p Principal) (domain.Featured, e
 	if err := s.contentOK(); err != nil {
 		return domain.Featured{}, err
 	}
-	return s.content.Featured(ctx)
+	f, err := s.content.Featured(ctx)
+	if err != nil {
+		return domain.Featured{}, err
+	}
+	// Items that are gone (the samples the slots began with) are not offered
+	// again: saving the list then drops them.
+	refs := []domain.Ref{}
+	for _, id := range f.AshiqIDs {
+		refs = append(refs, domain.Ref{Kind: domain.KindAshiq, ID: id})
+	}
+	for _, id := range f.HavaIDs {
+		refs = append(refs, domain.Ref{Kind: domain.KindHava, ID: id})
+	}
+	if f.HavaOfWeek != nil {
+		refs = append(refs, domain.Ref{Kind: domain.KindHava, ID: f.HavaOfWeek.HavaID})
+	}
+	exists, err := s.content.Exists(ctx, refs)
+	if err != nil {
+		return domain.Featured{}, err
+	}
+	gone := func(k domain.Kind) func(string) bool {
+		return func(id string) bool { return !exists[domain.Ref{Kind: k, ID: id}] }
+	}
+	f.AshiqIDs = slices.DeleteFunc(slices.Clone(f.AshiqIDs), gone(domain.KindAshiq))
+	f.HavaIDs = slices.DeleteFunc(slices.Clone(f.HavaIDs), gone(domain.KindHava))
+	if f.HavaOfWeek != nil && gone(domain.KindHava)(f.HavaOfWeek.HavaID) {
+		f.HavaOfWeek = nil
+	}
+	return f, nil
 }
 
 // SetFeatured replaces the home page selection; every id must exist.

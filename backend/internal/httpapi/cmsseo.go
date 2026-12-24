@@ -54,6 +54,8 @@ type sitemapStatus struct {
 	URLs    int       `json:"urls"`
 	BuiltAt time.Time `json:"builtAt"`
 	URL     string    `json:"url"`
+	// Auto are pages whose description the site makes itself.
+	Auto int `json:"auto"`
 }
 
 func (a *api) cmsSitemap(w http.ResponseWriter, r *http.Request, p cms.Principal) {
@@ -80,5 +82,10 @@ func (a *api) sitemapAnswer(w http.ResponseWriter, r *http.Request, p cms.Princi
 			return
 		}
 	}
-	writeJSON(w, http.StatusOK, sitemapStatus{URLs: n, BuiltAt: at, URL: a.opts.BaseURL + "/sitemap.xml"})
+	auto, err := a.cms.AutoDescribed(r.Context())
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, sitemapStatus{URLs: n, BuiltAt: at, URL: a.opts.BaseURL + "/sitemap.xml", Auto: auto})
 }

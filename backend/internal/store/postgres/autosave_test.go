@@ -106,7 +106,7 @@ func TestSaveOverNewerState(t *testing.T) {
 	if vs, _ := svc.Versions(ctx, a, doc.Kind, doc.ID); len(vs) != len(after)+1 {
 		t.Error("another editor's autosave went into the same version")
 	}
-	log, err := repo.ListAudit(ctx, "ashiq", doc.ID, 0, 100)
+	log, err := repo.ListAudit(ctx, cms.AuditFilter{Kind: "ashiq", ID: doc.ID}, 100)
 	autos := 0
 	for _, e := range log {
 		if e.Action == "item_autosaved" {

@@ -1,117 +1,213 @@
-import { SiteSettingsForm } from './SiteSettingsForm';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { SiteBanner, SiteContacts, SiteSocial } from '../../api/site';
+import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { QueryError } from './QueryError';
 import { cms, cmsKeys, type Featured, type Principal } from './api';
-import { canPublish } from './model';
 import { errorText } from './errors';
+import { personName, when } from './hello';
+import { canPublish } from './model';
+import { QueryError } from './QueryError';
+import { RefChips } from './RefChips';
 import { useToast } from './toastContext';
 
-// «Ayarlar»: the home page selection (featured ashiqs, havas, hava of the
-// week). Order is the order of the lists; ↑/↓ move an entry.
+interface SiteSettings {
+  general: { topline: string | null; slogan: string | null };
+  contacts: SiteContacts;
+  socials: SiteSocial[];
+  banner: SiteBanner;
+  maintenance: { on: boolean; message: string | null };
+}
+interface Loaded {
+  value: SiteSettings;
+  updatedAt: string;
+  actorEmail: string;
+  networks: string[];
+}
+
+/** «Ayarlar» (mockup A17). Sign-in rules, limits and keys are not here on
+ * purpose: they live in the server's configuration. */
 export function SettingsPage({ user }: { user: Principal }) {
   const { t } = useI18n();
-  const q = useQuery({ queryKey: cmsKeys.featured, queryFn: () => cms<Featured>('GET', '/cms/featured') });
-  if (q.isError) return <QueryError error={q.error} />;
-  if (!q.data) return <p role="status">{t('page.loading')}</p>;
-  return (
-    <>
-      {user.role === 'super_admin' && <SiteSettingsForm />}
-      <FeaturedForm initial={q.data} editable={canPublish(user.role)} />
-    </>
-  );
+  const boss = user.role === 'super_admin';
+  const site = useQuery({ queryKey: cmsKeys.siteSettings, queryFn: () => cms<Loaded>('GET', '/cms/settings/site'), enabled: boss });
+  const featured = useQuery({ queryKey: cmsKeys.featured, queryFn: () => cms<Featured>('GET', '/cms/featured') });
+  const error = site.error ?? featured.error;
+  if (error) return <QueryError error={error} />;
+  if (!featured.data || (boss && !site.data)) return <p role="status">{t('page.loading')}</p>;
+  return <Form key={site.data?.updatedAt} loaded={site.data} featured={featured.data} editable={canPublish(user.role)} />;
 }
 
-function FeaturedForm({ initial, editable }: { initial: Featured; editable: boolean }) {
+function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featured; editable: boolean }) {
   const { t } = useI18n();
   const qc = useQueryClient();
-  const [f, setF] = useState<Featured>(initial);
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const toast = useToast();
+  const [v, setV] = useState(loaded?.value);
+  const [f, setF] = useState(featured);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const str = (s: string) => s || null;
+  const siteChanged = v !== loaded?.value;
+  const featuredChanged = f !== featured;
   const save = async () => {
-    setMsg(null);
+    setError('');
+    setBusy(true);
     try {
-      await cms('PUT', '/cms/featured', f);
-      await qc.invalidateQueries({ queryKey: cmsKeys.featured });
+      if (v && siteChanged) await cms('PUT', '/cms/settings/site', v);
+      if (featuredChanged) await cms('PUT', '/cms/featured', f);
+      await Promise.all([qc.invalidateQueries({ queryKey: cmsKeys.siteSettings }), qc.invalidateQueries({ queryKey: cmsKeys.featured }), qc.invalidateQueries({ queryKey: ['site'] })]);
       toast({ text: t('cms.saved') });
     } catch (e) {
-      setMsg({ ok: false, text: errorText(e, t) });
+      setError(errorText(e, t));
     }
+    setBusy(false);
+  };
+  const setSocial = (i: number, s: Partial<SiteSocial>) => {
+    if (v) setV({ ...v, socials: v.socials.map((x, j) => (j === i ? { ...x, ...s } : x)) });
   };
   return (
-    <div className="panel form">
-      <h2>{t('cms.featured.title')}</h2>
-      {!editable && <p className="note">{t('cms.readOnly')}</p>}
-      <IdList label={t('cms.featured.ashiqs')} ids={f.ashiqIds} editable={editable} onChange={(ids) => { setF({ ...f, ashiqIds: ids }); }} />
-      <IdList label={t('cms.featured.havas')} ids={f.havaIds} editable={editable} onChange={(ids) => { setF({ ...f, havaIds: ids }); }} />
-      <label>
-        {t('cms.featured.week')}
-        <input
-          value={f.havaOfWeek?.havaId ?? ''}
-          disabled={!editable}
-          onChange={(e) => { setF({ ...f, havaOfWeek: e.target.value ? { havaId: e.target.value, from: f.havaOfWeek?.from ?? null, to: f.havaOfWeek?.to ?? null } : null }); }}
-        />
-      </label>
-      {msg && <p className={msg.ok ? 'note' : 'note pom'}>{msg.text}</p>}
-      {editable && (
-        <button type="button" className="btn" onClick={() => void save()}>
-          {t('cms.save')}
-        </button>
-      )}
-    </div>
+    <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+      <div className="cms-site-head">
+        <div>
+          {loaded?.actorEmail && <p>{t('cms.site.updated')} {when(loaded.updatedAt)} · {personName(loaded.actorEmail)}</p>}
+          <h1 className="cms-title">{t('cms.nav.settings')}</h1>
+        </div>
+        <button className="cms-btn primary" disabled={busy || !(siteChanged || featuredChanged)}>{t('cms.save')}</button>
+        {error && <p className="cms-site-msg" role="alert">{error}</p>}
+      </div>
+      <div className="cms-me-grid cms-settings">
+        <div>
+          {v && loaded && (
+            <>
+              <section className="cms-side-card form" aria-labelledby="a-sayt">
+                <h2 id="a-sayt">{t('cms.set.site')}</h2>
+                <div className="cms-two">
+                  <label>
+                    {t('cms.set.slogan')}
+                    <input maxLength={80} value={v.general.slogan ?? ''} onChange={(e) => { setV({ ...v, general: { ...v.general, slogan: str(e.target.value) } }); }} />
+                  </label>
+                  <label>
+                    {t('cms.set.topline')}
+                    <input maxLength={80} value={v.general.topline ?? ''} onChange={(e) => { setV({ ...v, general: { ...v.general, topline: str(e.target.value) } }); }} />
+                  </label>
+                </div>
+                <p className="muted">{t('cms.set.empty')}</p>
+              </section>
+              <section className="cms-side-card form" aria-labelledby="a-elaqe">
+                <h2 id="a-elaqe">{t('cms.set.contacts')}</h2>
+                <div className="cms-two">
+                  <label>
+                    {t('form.contact.email')}
+                    <input type="email" value={v.contacts.email ?? ''} onChange={(e) => { setV({ ...v, contacts: { ...v.contacts, email: str(e.target.value) } }); }} />
+                  </label>
+                  <label>
+                    {t('form.contact.phone')}
+                    <input type="tel" value={v.contacts.phone ?? ''} onChange={(e) => { setV({ ...v, contacts: { ...v.contacts, phone: str(e.target.value) } }); }} />
+                  </label>
+                </div>
+                <label>
+                  {t('form.contact.address')}
+                  <input maxLength={200} value={v.contacts.address ?? ''} onChange={(e) => { setV({ ...v, contacts: { ...v.contacts, address: str(e.target.value) } }); }} />
+                </label>
+                <fieldset className="cms-buttons">
+                  <legend>{t('cms.site.socials')}</legend>
+                  {v.socials.map((s, i) => (
+                    <div key={i}>
+                      <label>
+                        {t('cms.site.network')} {i + 1}
+                        <select value={s.network} onChange={(e) => { setSocial(i, { network: e.target.value }); }}>
+                          {loaded.networks.map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                      <label>
+                        {t('cms.menus.to')} {i + 1}
+                        <input type="url" required value={s.url} placeholder="https://" onChange={(e) => { setSocial(i, { url: e.target.value }); }} />
+                      </label>
+                      <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${s.network}`} onClick={() => { setV({ ...v, socials: v.socials.filter((_, j) => j !== i) }); }}>✕</button>
+                    </div>
+                  ))}
+                  {v.socials.length < 10 && <button type="button" className="cms-btn" onClick={() => { setV({ ...v, socials: [...v.socials, { network: loaded.networks[0] ?? 'website', url: '' }] }); }}>+ {t('cms.site.addSocial')}</button>}
+                </fieldset>
+              </section>
+              <section className="cms-side-card form" aria-labelledby="a-elan">
+                <h2 id="a-elan">{t('cms.site.banner')}</h2>
+                <label className="chk">
+                  <input type="checkbox" checked={v.banner.active} onChange={(e) => { setV({ ...v, banner: { ...v.banner, active: e.target.checked } }); }} />
+                  {t('cms.site.bannerOn')}
+                </label>
+                <div className="cms-two">
+                  <label>
+                    {t('cms.site.bannerText')}
+                    <input maxLength={200} required={v.banner.active} value={v.banner.text} onChange={(e) => { setV({ ...v, banner: { ...v.banner, text: e.target.value } }); }} />
+                  </label>
+                  <label>
+                    {t('cms.site.bannerLink')}
+                    <input value={v.banner.link ?? ''} placeholder="/xeberler/… · https://…" onChange={(e) => { setV({ ...v, banner: { ...v.banner, link: str(e.target.value) } }); }} />
+                  </label>
+                  <label>
+                    {t('cms.site.bannerLevel')}
+                    <select value={v.banner.level} onChange={(e) => { setV({ ...v, banner: { ...v.banner, level: e.target.value === 'warning' ? 'warning' : 'info' } }); }}>
+                      <option value="info">{t('cms.site.levelInfo')}</option>
+                      <option value="warning">{t('cms.site.levelWarning')}</option>
+                    </select>
+                  </label>
+                  <label>
+                    {t('cms.site.bannerUntil')}
+                    <input type="datetime-local" value={v.banner.until ? toLocal(v.banner.until) : ''} onChange={(e) => { setV({ ...v, banner: { ...v.banner, until: e.target.value ? new Date(e.target.value).toISOString() : null } }); }} />
+                  </label>
+                </div>
+              </section>
+            </>
+          )}
+          <section className="cms-side-card form" aria-labelledby="a-secilmis">
+            <h2 id="a-secilmis">{t('cms.featured.title')}</h2>
+            {!editable && <p className="note">{t('cms.readOnly')}</p>}
+            <RefChips kind="ashiq" label={t('cms.featured.ashiqs')} ids={f.ashiqIds} disabled={!editable} onChange={(ashiqIds) => { setF({ ...f, ashiqIds }); }} />
+            <RefChips kind="hava" label={t('cms.featured.havas')} ids={f.havaIds} disabled={!editable} onChange={(havaIds) => { setF({ ...f, havaIds }); }} />
+            <RefChips kind="hava" one label={t('cms.featured.week')} ids={f.havaOfWeek ? [f.havaOfWeek.havaId] : []} disabled={!editable} onChange={([havaId]) => { setF({ ...f, havaOfWeek: havaId ? { havaId, from: f.havaOfWeek?.from ?? null, to: f.havaOfWeek?.to ?? null } : null }); }} />
+          </section>
+        </div>
+        <div>
+          <section className="cms-side-card">
+            <h2>{t('cms.set.security')}</h2>
+            <ul className="cms-set-list">
+              <li>✓ {t('cms.set.twoFactor')}</li>
+              <li>✓ {t('cms.set.scan')}</li>
+              <li>{t('cms.set.backup')}</li>
+            </ul>
+            <p className="muted">{t('cms.site.securityNote')}</p>
+          </section>
+          <section className="cms-side-card">
+            <h2>{t('cms.rail.media')}</h2>
+            <ul className="cms-set-list">
+              <li>{t('cms.set.youtube')}</li>
+              <li>{t('cms.set.maxFile')}</li>
+            </ul>
+            <Link className="cms-btn" to={`${paths.cms()}/media`}>{t('cms.set.library')} →</Link>
+          </section>
+          {v && (
+            <section className="cms-side-card form" aria-labelledby="a-texniki">
+              <h2 id="a-texniki">{t('cms.site.maintenance')}</h2>
+              <label className="chk">
+                <input type="checkbox" checked={v.maintenance.on} onChange={(e) => { setV({ ...v, maintenance: { ...v.maintenance, on: e.target.checked } }); }} />
+                {t('cms.site.maintenanceOn')}
+              </label>
+              {v.maintenance.on && <p className="cms-missing">{t('cms.site.maintenanceWarn')}</p>}
+              <label>
+                {t('cms.site.maintenanceMsg')}
+                <textarea rows={2} maxLength={300} value={v.maintenance.message ?? ''} onChange={(e) => { setV({ ...v, maintenance: { ...v.maintenance, message: str(e.target.value) } }); }} />
+              </label>
+            </section>
+          )}
+        </div>
+      </div>
+    </form>
   );
 }
 
-function IdList({ label, ids, editable, onChange }: { label: string; ids: string[]; editable: boolean; onChange: (ids: string[]) => void }) {
-  const { t } = useI18n();
-  const [add, setAdd] = useState('');
-  const move = (i: number, d: number) => {
-    const next = [...ids];
-    const [x] = next.splice(i, 1);
-    if (x === undefined) return;
-    next.splice(i + d, 0, x);
-    onChange(next);
-  };
-  return (
-    <fieldset>
-      <legend>{label}</legend>
-      <ol className="cms-order">
-        {ids.map((id, i) => (
-          <li key={id}>
-            <code>{id}</code>
-            {editable && (
-              <span>
-                <button type="button" className="btn light sm" disabled={i === 0} aria-label={t('cms.up')} onClick={() => { move(i, -1); }}>
-                  ↑
-                </button>
-                <button type="button" className="btn light sm" disabled={i === ids.length - 1} aria-label={t('cms.down')} onClick={() => { move(i, 1); }}>
-                  ↓
-                </button>
-                <button type="button" className="btn light sm" onClick={() => { onChange(ids.filter((x) => x !== id)); }}>
-                  {t('cms.remove')}
-                </button>
-              </span>
-            )}
-          </li>
-        ))}
-      </ol>
-      {editable && (
-        <div className="cms-rel">
-          <input aria-label={label} value={add} placeholder="id" onChange={(e) => { setAdd(e.target.value.trim()); }} />
-          <button
-            type="button"
-            className="btn light sm"
-            disabled={!add || ids.includes(add)}
-            onClick={() => {
-              onChange([...ids, add]);
-              setAdd('');
-            }}
-          >
-            {t('cms.add')}
-          </button>
-        </div>
-      )}
-    </fieldset>
-  );
+function toLocal(iso: string): string {
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
