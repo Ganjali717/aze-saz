@@ -22,7 +22,7 @@ test('every YouTube entry of the manifest has a card on /media', async ({ page }
 test('hava/goycegulu lists its recording and the card opens the player', async ({ page }) => {
   expect(goycegulu.length).toBeGreaterThan(0);
   await page.goto('/hava/goycegulu');
-  await page.getByRole('tab', { name: /^İfa variantları/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: /^İfa variantları/ })).toBeVisible();
   for (const v of goycegulu) await expect(page.getByRole('heading', { name: v.title, exact: true })).toBeVisible();
   await page.getByRole('heading', { name: goycegulu[0].title, exact: true }).getByRole('link').click();
   await expect(page).toHaveURL(/\/media\/.+-yt-[0-9a-f]{8}$/);
@@ -50,7 +50,6 @@ test('no request to YouTube before the click, the player after it', async ({ pag
   await page.goto('/media');
   await page.waitForLoadState('networkidle');
   await page.goto('/hava/goycegulu');
-  await page.getByRole('tab', { name: /^İfa variantları/ }).click();
   await page.getByRole('heading', { name: goycegulu[0].title, exact: true }).getByRole('link').click();
   await expect(page).toHaveURL(/\/media\//);
   // The header the server sends with this very page (EM 23.12), not the one
