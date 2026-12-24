@@ -45,6 +45,15 @@ function BuilderAt({ user }: { user: Principal }) {
   return <PageBuilder key={name} user={user} name={name} />;
 }
 
+/** /cms/items/… is the address of the API, and what people take from a log or
+ * a message; the page of a material is /cms/material/…. */
+function OldItemAddress() {
+  const { kind = '', id } = useParams();
+  const { search, hash } = useLocation();
+  const to = id ? `/${encodeURIComponent(kind)}/${encodeURIComponent(id)}` : '';
+  return <Navigate to={{ pathname: `${paths.cms()}/material${to}`, search: id ? search : kind ? `?kind=${encodeURIComponent(kind)}` : '', hash }} replace />;
+}
+
 // The editors' back office: its own frame (mockup V2Lovhe) — the navigation
 // rail and the page. No public header, topbar, mega menu or footer: /cms/* is
 // routed outside the site Layout.
@@ -188,7 +197,10 @@ function Shell({ user }: { user: Principal }) {
             <Route path="sehifeler/*" element={site(<BuilderAt user={user} />)} />
             <Route path="tema" element={site(<ThemeEditor user={user} />)} />
             <Route path="ayarlar" element={<SettingsPage user={user} />} />
-            <Route path="*" element={<Navigate to="panel" replace />} />
+            <Route path="items/:kind?" element={<OldItemAddress />} />
+            <Route path="items/:kind/:id" element={<OldItemAddress />} />
+            {/* An address of its own: a relative one is added to the unknown one, for ever. */}
+            <Route path="*" element={<Navigate to={`${paths.cms()}/panel`} replace />} />
           </Routes>
         </div>
       </main>
