@@ -1531,6 +1531,7 @@ table.diff th[scope='row'] {
 /* The breadcrumb link on the grey page: AA contrast. */
 .cms-root .crumbs a {
   color: var(--ink2);
+  text-decoration: underline;
 }
 .cms-list th.check {
   width: 52px;
