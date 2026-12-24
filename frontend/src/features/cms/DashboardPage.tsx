@@ -2,9 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { cms, cmsKeys, type AuditEntry, type Principal, type Workflow } from './api';
+import { cms, cmsKeys, type AuditEntry, type Note, type Principal, type Workflow } from './api';
 import { CmsIcon } from './CmsIcon';
-import { greeting, today, when } from './hello';
+import { ago, greeting, personName, today, when } from './hello';
 import { canEdit, canPublish } from './model';
 import { useActionLabel, useLabel } from './msg';
 import { errorText } from './errors';
@@ -35,8 +35,32 @@ export function DashboardPage({ user, onSearch }: { user: Principal; onSearch: (
         <p>{today(now)}</p>
         <h1 className="cms-title">{t(greeting(now.getHours()))}</h1>
       </div>
+      <Mentions />
       <Counters user={user} onSearch={onSearch} />
     </>
+  );
+}
+
+// Open comments that name the editor («@nigar.m»).
+function Mentions() {
+  const { t } = useI18n();
+  const q = useQuery({ queryKey: cmsKeys.mentions, queryFn: () => cms<{ items?: Note[] }>('GET', '/cms/mentions'), refetchInterval: 60_000 });
+  const items = q.data?.items ?? [];
+  if (items.length === 0) return null;
+  return (
+    <section className="panel cms-mentions" aria-label={t('cms.team.mentions')}>
+      <h3>{t('cms.team.mentions')}</h3>
+      <ul>
+        {items.map((c) => (
+          <li key={c.id}>
+            <Link to={`${paths.cms()}/material/${c.kind ?? ''}/${encodeURIComponent(c.itemId ?? '')}`}>
+              <b>{personName(c.authorEmail)}</b>: {c.body}
+            </Link>{' '}
+            <time dateTime={c.createdAt}>{ago(c.createdAt, new Date()).text}</time>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

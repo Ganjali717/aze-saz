@@ -7,7 +7,7 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel, useLabel } from './msg';
 import { useMeta, type Option } from '../../api/meta';
-import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
+import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemTeam, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
 import { Checklist } from './Checklist';
 import { EditorHead } from './EditorHead';
 import { EnumField, Field } from './fields';
@@ -22,6 +22,9 @@ import { errorText } from './errors';
 import { useToast } from './toastContext';
 import type { RichNode } from '../../api/types';
 import { useDraft } from './useDraft';
+import { Here, TeamPanel } from './TeamPanel';
+import { PlanPanel } from './PlanPanel';
+import { AssigneePick } from './AssigneePick';
 import { ClashPanel } from './SaveState';
 import { useMove } from './useMove';
 
@@ -112,6 +115,14 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
       setActing(false);
     }
   };
+
+  // Comments, the plan and who else is here: asked again while the item is open.
+  const team = useQuery({
+    queryKey: cmsKeys.team(doc.kind, doc.id),
+    queryFn: () => cms<ItemTeam>('GET', `/cms/items/${doc.kind}/${encodeURIComponent(doc.id)}/team`),
+    enabled: !create,
+    refetchInterval: 20_000,
+  });
 
   const moveItem = useMove();
   const move = (to: Workflow) =>
@@ -220,6 +231,8 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
         </p>
       )}
       {state.clash && <ClashPanel clash={state.clash} mine={state.draft} user={user} onSettle={(w) => void store.settle(w)} />}
+      <Here emails={team.data?.here ?? []} />
+      {!create && doc.workflow === 'approved' && doc.nextStates?.includes('published') && <PlanPanel kind={doc.kind} id={doc.id} plan={team.data?.plan ?? null} />}
       {!editable && <p className="note">{t('cms.readOnly')}</p>}
       <div className={previewOn ? 'cms-desk with-preview' : 'cms-desk'}>
         <div className="cms-sheet-body form">
@@ -291,6 +304,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
           <details className="cms-more" open data-field="editorial">
             <summary>{t('cms.editorial')}</summary>
             <div className="form">
+            {!create && <AssigneePick kind={doc.kind} id={doc.id} value={doc.work?.assignee ?? null} disabled={!editable} />}
             <label>
               {t('cms.sourceStatus')}
               <select className="sel" value={ed.sourceStatus} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceStatus: e.target.value }); }}>
@@ -332,6 +346,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
               store.edit((d) => ({ ...d, seo: v }));
             }}
           />
+          {!create && team.data && <TeamPanel kind={doc.kind} id={doc.id} user={user} team={team.data} />}
           {!create && (
             <Versions
               kind={doc.kind}

@@ -383,6 +383,12 @@ func (s *Service) Transition(ctx context.Context, p Principal, kind domain.Kind,
 		EntityKind: string(kind), EntityID: id, Diff: map[string]any{"workflow": []any{doc.Workflow, to}}}); err != nil {
 		return ItemDoc{}, err
 	}
+	// A plan is for the stage it was made in: published or sent back, it ends.
+	if s.team != nil {
+		if err := s.team.DropPlan(ctx, domain.Ref{Kind: kind, ID: id}); err != nil {
+			return ItemDoc{}, err
+		}
+	}
 	if err := s.snapshot(ctx, p, &doc, kind, id, "workflow:"+string(to)); err != nil {
 		return ItemDoc{}, err
 	}

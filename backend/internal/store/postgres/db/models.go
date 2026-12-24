@@ -132,11 +132,34 @@ type Item struct {
 	Rich          []byte
 }
 
+type ItemComment struct {
+	ID          string
+	Kind        string
+	ItemID      string
+	ParentID    *string
+	AuthorID    *string
+	AuthorEmail string
+	Field       string
+	Quote       string
+	Body        string
+	Mentions    []string
+	ResolvedAt  *time.Time
+	ResolvedBy  string
+	CreatedAt   time.Time
+}
+
 type ItemField struct {
 	Kind   string
 	ItemID string
 	Field  string
 	Value  string
+}
+
+type ItemPlan struct {
+	Kind      string
+	ID        string
+	PublishAt time.Time
+	UserID    string
 }
 
 type ItemSeo struct {

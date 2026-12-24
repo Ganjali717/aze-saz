@@ -353,3 +353,45 @@ for (const kind of KINDS.filter((k) => !NO_PAGE.includes(k))) {
     expect(errors).toEqual([]);
   });
 }
+
+test('comments, the hour of publishing and the words that changed', async () => {
+  await page.goto('/cms/yeni/news');
+  const form = page.locator('form.cms-editor');
+  await form.getByLabel('Ünvan adı (slug)').fill(`${RUN}-komanda`);
+  await form.getByLabel('Başlıq', { exact: true }).fill('Komanda sınağı');
+  await page.getByRole('button', { name: 'Qaralama yarat' }).click();
+  await expect(page).toHaveURL(/material\/news\//);
+
+  const team = page.getByRole('region', { name: 'Şərhlər' });
+  await team.getByRole('textbox', { name: 'Yeni şərh' }).fill('Mənbə lazımdır');
+  await team.getByRole('button', { name: 'Göndər' }).click();
+  await expect(team.locator('.body')).toHaveText('Mənbə lazımdır');
+  await team.getByRole('button', { name: 'Cavab yaz' }).click();
+  await team.getByRole('textbox', { name: 'Cavab yaz' }).fill('Əlavə olundu');
+  await team.getByRole('button', { name: 'Göndər' }).first().click();
+  await expect(team.locator('.body')).toHaveText(['Mənbə lazımdır', 'Əlavə olundu']);
+  await team.getByRole('button', { name: 'Həll olundu' }).click();
+  await expect(team.getByRole('button', { name: 'Bağlanmış şərhlər (1)' })).toBeVisible();
+
+  await form.getByLabel('Başlıq', { exact: true }).fill('Komanda böyük sınağı');
+  await page.getByRole('button', { name: 'Yadda saxla', exact: true }).click();
+  await expect(page.locator('.cms-save')).toContainText('Yadda saxlanıldı');
+  await page.getByRole('button', { name: /^№1 / }).click();
+  await expect(page.locator('.cms-version ins')).toHaveText('böyük ');
+
+  // Complete, then through the stages to «approved».
+  await form.getByLabel('Tarix: Naməlum').check();
+  await page.getByRole('textbox', { name: 'Mətn', exact: true }).click();
+  await page.keyboard.type('Xəbərin mətni');
+  await form.getByLabel(/^Kateqoriya/).fill('Tədbir');
+  await form.getByLabel(/^Mənbələr/).fill('src-1');
+  await form.locator('[data-field=rights] select').selectOption('open');
+  for (const step of ['Redaktəyə götür →', 'Yoxlamaya göndər →', 'Təsdiqlə →']) await page.getByRole('button', { name: step }).click();
+  const plan = page.getByRole('region', { name: 'Dərc vaxtı' });
+  await plan.getByRole('button', { name: 'Vaxta görə dərc et' }).click();
+  await expect(plan).toContainText('avtomatik dərc olunacaq');
+  await page.reload();
+  await expect(plan).toContainText('avtomatik dərc olunacaq');
+  await plan.getByRole('button', { name: 'Vaxtı ləğv et' }).click();
+  await expect(plan.getByLabel('Dərc vaxtı')).toBeVisible();
+});

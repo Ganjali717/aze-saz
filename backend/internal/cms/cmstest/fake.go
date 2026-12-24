@@ -34,6 +34,8 @@ type Repo struct {
 	redirects map[string]cms.Redirect
 	settings  map[string]cms.Setting
 	work      map[string]cms.Work
+	comments  []comment
+	plans     map[domain.Ref]cms.Plan
 	views     map[string][]cms.View
 }
 

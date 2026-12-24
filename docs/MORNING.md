@@ -250,6 +250,8 @@ Ctrl K и сообщения (на макете нарисовано тольк�
 
 **C3, раскладка редактора (23.12).** Шапка с готовностью и следующим этапом, чек-лист и живой предпросмотр страницы сайта: [телефон, 1440](screens/cms-v2/c3-v2redaktor-1440.webp), [компьютер, 1440](screens/cms-v2/c3-v2redaktor-komputer-1440.webp), [390](screens/cms-v2/c3-v2redaktor-390.webp).
 
+**C3, работа вместе (23.12).** Комментарии с «@именем» и ответами, кто ещё открыл материал, ответственный, публикация по времени, версии с изменёнными словами: [комментарии](screens/cms-v2/c3-serhler-1440.webp), [время](screens/cms-v2/c3-derc-vaxti-1440.webp).
+
 **C5, большие файлы (23.12).** Загрузка частями до 2 ГБ с продолжением: [1440](screens/cms-v2/c5-yarimciq-1440.webp), [390](screens/cms-v2/c5-yarimciq-390.webp). Включается переменной `S3_QUARANTINE_BUCKET` — шаги в PROGRESS.md.
 
 Выбор файла, единый на всём сайте: [пусто](screens/cms-v2/filedrop-bos-1440.webp), [файл над зоной](screens/cms-v2/filedrop-ustunde-1440.webp), [ошибка](screens/cms-v2/filedrop-xeta-1440.webp), [выбран](screens/cms-v2/filedrop-secilib-1440.webp), [390](screens/cms-v2/filedrop-secilib-390.webp).

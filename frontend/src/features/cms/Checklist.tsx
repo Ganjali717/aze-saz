@@ -1,16 +1,8 @@
 import { useState } from 'react';
 import { useI18n } from '../../i18n/context';
 import type { Readiness } from './api';
+import { goTo } from './goTo';
 import { useFieldLabel } from './msg';
-
-// Opens what hides the field and puts the cursor into it.
-function goTo(name: string) {
-  const box = document.querySelector<HTMLElement>(`.cms-editor [data-field="${CSS.escape(name)}"]`) ?? document.querySelector<HTMLElement>('.cms-editor [data-field="editorial"]');
-  if (!box) return;
-  box.closest('details')?.setAttribute('open', '');
-  box.scrollIntoView({ block: 'center' });
-  box.querySelector<HTMLElement>('input, textarea, select, [contenteditable=true], button')?.focus({ preventScroll: true });
-}
 
 /** What is still to do (mockup V2Redaktor): required fields block the
  * publishing, recommended ones only count in the percentage. */

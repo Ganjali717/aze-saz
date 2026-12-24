@@ -2389,3 +2389,144 @@ a.cms-btn {
     margin-left: 0;
   }
 }
+
+/* Comments, presence, planned publishing. */
+.cms-here {
+  margin: 0;
+  color: var(--ok);
+  font-size: 13px;
+}
+.cms-plan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+  align-items: center;
+  padding: var(--sp-12) var(--sp-18);
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  background: var(--cms-warn-bg);
+}
+.cms-plan p {
+  margin: 0;
+}
+.cms-plan input {
+  min-height: 42px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+}
+.cms-team ul {
+  display: grid;
+  gap: var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-team li {
+  padding: var(--sp-12) var(--sp-14);
+  border-radius: 12px;
+  background: var(--parch);
+}
+.cms-team li li {
+  margin-top: var(--sp-8);
+  padding: var(--sp-8) 0 0 var(--sp-14);
+  border-left: 2px solid var(--line);
+  border-radius: 0;
+}
+.cms-team li p {
+  margin: 0;
+}
+.cms-team .who {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cms-team .body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.cms-team .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-14);
+  font-size: 13px;
+}
+.cms-team i {
+  margin-left: var(--sp-6);
+}
+.cms-write {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
+  margin: var(--sp-12) 0;
+}
+.cms-write textarea {
+  width: 100%;
+  min-height: 72px;
+}
+.cms-team .names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-6);
+}
+.cms-team .names li {
+  padding: 0;
+  background: none;
+}
+.cms-team .names button {
+  min-height: 32px;
+  padding: 0 var(--sp-10);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--cms-card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.diff .words {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diff del {
+  background: var(--cms-warn-bg);
+  color: var(--cms-warn-ink);
+}
+.diff ins {
+  background: var(--parch);
+  color: var(--ok);
+  font-weight: 600;
+  text-decoration: underline;
+}
+.cms-team .linkish {
+  min-height: 32px;
+  padding: var(--sp-4) 0;
+  border: 0;
+  background: none;
+  color: var(--teal);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.cms-team h3 {
+  margin: 0 0 var(--sp-12);
+  font-size: 20px;
+}
+.cms-team h3 .tag {
+  font-family: var(--sans);
+  font-size: 13px;
+}
+.cms-mentions ul {
+  display: grid;
+  gap: var(--sp-10);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-mentions time {
+  color: var(--muted);
+  font-size: 13px;
+}

@@ -9,6 +9,7 @@ async function stub(page: Page, jobs: string[] = []) {
     if (p === '/cms/session') return route.fulfill({ json: session });
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
+    if (p.endsWith('/team')) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     if (p === '/cms/import') return route.fulfill({ json: { rows: [{ line: 2, kind: 'poem', id: 'a', title: 'Nümunə', status: 'create', changes: [] }], total: 1 } });
     if (p === '/cms/items/media/m1') {
       return route.fulfill({

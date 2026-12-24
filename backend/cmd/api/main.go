@@ -133,6 +133,7 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	}
 	if cmsSvc != nil {
 		go housekeeping(ctx, cmsSvc, logger)
+		go publishing(ctx, cmsSvc, logger)
 	}
 	ms, err := openMedia(cfg, pool, logger)
 	if err != nil {
@@ -279,6 +280,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetViews(repo)
+	svc.SetTeamwork(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
 }
@@ -311,6 +313,24 @@ func housekeeping(ctx context.Context, svc *cms.Service, logger *slog.Logger) {
 			}
 		}
 		runs++
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+	}
+}
+
+// publishing sends out the planned items, every minute.
+func publishing(ctx context.Context, svc *cms.Service, logger *slog.Logger) {
+	tick := time.NewTicker(time.Minute)
+	defer tick.Stop()
+	for {
+		if n, err := svc.PublishDue(ctx); err != nil {
+			logger.Warn("planned publishing failed", "err", err)
+		} else if n > 0 {
+			logger.Info("planned items published", "count", n)
+		}
 		select {
 		case <-ctx.Done():
 			return

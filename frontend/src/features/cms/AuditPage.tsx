@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
-import { useActionLabel } from './msg';
+import { useActionLabel, usePartLabel } from './msg';
+import { wordDiff } from './wordDiff';
 import { cms, type AuditEntry, type Principal } from './api';
 import { when } from './hello';
 
@@ -76,6 +77,7 @@ function show(v: unknown) {
 // Was / became per field. Values are shown as text, never as HTML.
 export function DiffView({ diff }: { diff?: Record<string, unknown> }) {
   const { t } = useI18n();
+  const partLabel = usePartLabel();
   if (!diff || Object.keys(diff).length === 0) return null;
   return (
     <table className="t diff">
@@ -91,9 +93,21 @@ export function DiffView({ diff }: { diff?: Record<string, unknown> }) {
           const pair = Array.isArray(v) && v.length === 2 ? v : [undefined, v];
           return (
             <tr key={k}>
-              <th scope="row">{k}</th>
-              <td>{show(pair[0])}</td>
-              <td>{show(pair[1])}</td>
+              <th scope="row">{partLabel(k.includes('.') || k === 'relations' ? k : `fields.${k}`)}</th>
+              {typeof pair[0] === 'string' && typeof pair[1] === 'string' ? (
+                <td colSpan={2} className="words">
+                  {wordDiff(pair[0], pair[1]).map((p, i) =>
+                    p.kind === 'same' ? p.text : p.kind === 'old' ? <del key={i}>{p.text}</del> : <ins key={i}>{p.text}</ins>,
+                  )}
+                </td>
+              ) : k === 'rich' ? (
+                <td colSpan={2}>{t('cms.diff.format')}</td>
+              ) : (
+                <>
+                  <td>{show(pair[0])}</td>
+                  <td>{show(pair[1])}</td>
+                </>
+              )}
             </tr>
           );
         })}
