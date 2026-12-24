@@ -83,11 +83,9 @@ func (s *Store) Images() store.Collection[domain.Image]             { return s.i
 // Relations returns matching relations in their stored order.
 func (s *Store) Relations(_ context.Context, q store.RelationQuery) ([]domain.Relation, error) {
 	out := []domain.Relation{}
+	from, to := q.Ends()
 	for _, r := range s.relations {
-		if q.From != nil && r.From != *q.From {
-			continue
-		}
-		if q.To != nil && r.To != *q.To {
+		if !from.Admits(r.From) || !to.Admits(r.To) {
 			continue
 		}
 		if len(q.Types) > 0 && !slices.Contains(q.Types, r.Type) {
@@ -96,6 +94,44 @@ func (s *Store) Relations(_ context.Context, q store.RelationQuery) ([]domain.Re
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+// Totals counts the visible items of each kind.
+func (s *Store) Totals(_ context.Context, kinds []domain.Kind, v store.Visibility) (map[domain.Kind]int, error) {
+	count := map[domain.Kind]func(store.Visibility) int{
+		domain.KindAshiq:       s.ashiqs.total,
+		domain.KindHava:        s.havas.total,
+		domain.KindPoem:        s.poems.total,
+		domain.KindPublication: s.publications.total,
+		domain.KindMedia:       s.media.total,
+		domain.KindNotation:    s.notations.total,
+		domain.KindPlace:       s.places.total,
+		domain.KindArchive:     s.archive.total,
+		domain.KindLesson:      s.lessons.total,
+		domain.KindNews:        s.news.total,
+		domain.KindPage:        s.pages.total,
+		domain.KindSource:      s.sources.total,
+		domain.KindGlossary:    s.glossary.total,
+		domain.KindInstrument:  s.instruments.total,
+		domain.KindImage:       s.images.total,
+	}
+	out := make(map[domain.Kind]int, len(kinds))
+	for _, k := range kinds {
+		if f, ok := count[k]; ok {
+			out[k] = f(v)
+		}
+	}
+	return out, nil
+}
+
+// PlaceTree returns every visible place without its texts and envelope.
+func (s *Store) PlaceTree(ctx context.Context, v store.Visibility) ([]store.PlaceNode, error) {
+	p, err := s.places.List(ctx, store.Query{Visibility: v})
+	out := make([]store.PlaceNode, len(p.Items))
+	for i, x := range p.Items {
+		out[i] = store.PlaceNode{ID: x.ID, Slug: x.Slug, Name: x.Name, Level: x.Level, ParentID: x.ParentID}
+	}
+	return out, err
 }
 
 // Taxonomies returns the terms of one list ordered by Order, "Digər" last.

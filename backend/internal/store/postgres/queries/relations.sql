@@ -1,9 +1,10 @@
 -- name: Relations :many
--- Empty from/to kind and an empty type list match anything.
+-- Empty from/to kind and an empty type list match anything; the ids are all
+-- of one kind.
 SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years
 FROM relations
-WHERE (@from_kind::text = '' OR (from_kind = @from_kind AND from_id = @from_id::text))
-  AND (@to_kind::text = '' OR (to_kind = @to_kind AND to_id = @to_id::text))
+WHERE (@from_kind::text = '' OR (from_kind = @from_kind AND from_id = ANY(@from_ids::text[])))
+  AND (@to_kind::text = '' OR (to_kind = @to_kind AND to_id = ANY(@to_ids::text[])))
   AND (cardinality(@types::text[]) = 0 OR type = ANY(@types::text[]))
 ORDER BY position;
 

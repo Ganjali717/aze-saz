@@ -6,6 +6,11 @@ SELECT sqlc.embed(i), sqlc.embed(t)
 FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'place' AND i.id = ANY(@ids::text[]);
 
+-- name: PlaceTree :many
+SELECT i.id, i.slug::text AS slug, t.name, t.level, t.parent_id
+FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
+WHERE i.kind = 'place' AND i.workflow = ANY(@workflows::text[]);
+
 -- name: UpsertPlace :exec
 INSERT INTO places (id, name, historical_name, modern_name, level, parent_id, map_x, map_y, alt_names, lat, lon)
 VALUES (@id, @name, @historical_name, @modern_name, @level, @parent_id, @map_x, @map_y, @alt_names, @lat, @lon)

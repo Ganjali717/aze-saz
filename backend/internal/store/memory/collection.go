@@ -191,3 +191,14 @@ func (c *collection[T]) Neighbours(_ context.Context, slug string, v store.Visib
 	n := len(vis)
 	return vis[(pos-1+n)%n].item, vis[(pos+1)%n].item, nil
 }
+
+// total counts the visible items.
+func (c *collection[T]) total(v store.Visibility) int {
+	n := 0
+	for _, e := range c.entries {
+		if visible(e.ed, v) {
+			n++
+		}
+	}
+	return n
+}
