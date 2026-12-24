@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"slices"
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -32,7 +33,7 @@ func TestLineageBuilder(t *testing.T) {
 		}
 		return d.ID
 	}
-	src := save(domain.KindSource, map[string]any{"title": "Kitab"})
+	src := save(domain.KindSource, map[string]any{"slug": "lb-kitab", "title": "Kitab"})
 	ashiq := func(slug, name, bio string) string {
 		return save(domain.KindAshiq, map[string]any{"slug": slug, "displayName": name, "role": "ustad", "bio": bio})
 	}
@@ -183,7 +184,8 @@ func TestLineageBuilder(t *testing.T) {
 	}
 
 	// A rejected suggestion does not come back.
-	if err := svc.DropLink(ctx, editor, doc().Links[0].ID); err != nil {
+	links := doc().Links
+	if err := svc.DropLink(ctx, editor, links[slices.IndexFunc(links, func(l cms.LineageLink) bool { return l.From == a })].ID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.PublishLineage(ctx, boss); err != nil {

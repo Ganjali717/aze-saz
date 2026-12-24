@@ -553,9 +553,11 @@ func (s *Service) RestoreLineage(ctx context.Context, p Principal, n int) error 
 	if err != nil {
 		return err
 	}
+	// By who is linked, not by id: a changed link keeps its id with others.
+	key := func(r domain.Relation) string { return string(r.Type) + " " + r.From.ID + " " + r.To.ID }
 	want := map[string]domain.Relation{}
 	for _, r := range v.Links {
-		want[r.ID] = r
+		want[key(r)] = r
 	}
 	put := func(l LineageLink, state string) error {
 		l.ID, l.State, l.ActorEmail = "", state, p.Email
@@ -563,8 +565,9 @@ func (s *Service) RestoreLineage(ctx context.Context, p Principal, n int) error 
 		return err
 	}
 	for _, r := range rels {
-		w, ok := want[r.ID]
-		delete(want, r.ID)
+		w, ok := want[key(r)]
+		delete(want, key(r))
+		w.ID = r.ID
 		a, _ := json.Marshal(r)
 		b, _ := json.Marshal(w)
 		if !ok {
@@ -577,7 +580,7 @@ func (s *Service) RestoreLineage(ctx context.Context, p Principal, n int) error 
 		}
 	}
 	for _, r := range v.Links {
-		if _, ok := want[r.ID]; !ok {
+		if _, ok := want[key(r)]; !ok {
 			continue
 		}
 		have, err := s.content.Exists(ctx, []domain.Ref{r.From, r.To})

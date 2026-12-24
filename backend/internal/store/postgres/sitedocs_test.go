@@ -60,11 +60,11 @@ func TestSiteBuilder(t *testing.T) {
 		t.Fatal(err)
 	}
 	for items, ok := range map[string]bool{`"` + elesger.ID + `"`: true, `"` + poem.ID + `"`: false, `"` + elesger.ID + `","` + elesger.ID + `"`: false} {
-		if _, err := svc.SaveSiteDraft(ctx, admin, "page:havas", page(main+`,{"id":"a","type":"lineage","items":[`+items+`]}`), 0); (err == nil) != ok {
+		if _, err := svc.SaveSiteDraft(ctx, admin, "page:lineage-test", page(main+`,{"id":"a","type":"lineage","items":[`+items+`]}`), 0); (err == nil) != ok {
 			t.Errorf("lineage with %s: %v", items, err)
 		}
 	}
-	if err := svc.DropSiteDraft(ctx, admin, "page:havas"); err != nil {
+	if err := svc.DropSiteDraft(ctx, admin, "page:lineage-test"); err != nil {
 		t.Fatal(err)
 	}
 	// Text without any formatting is a text too.
