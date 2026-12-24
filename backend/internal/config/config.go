@@ -63,6 +63,9 @@ type Config struct {
 	// TurnstileSecret is the Cloudflare Turnstile secret for the public
 	// forms (development: Cloudflare's documented test secret). Never logged.
 	TurnstileSecret string // TURNSTILE_SECRET
+	// TurnstileSiteKey is the public half of the same widget: GET /config
+	// gives it to every browser.
+	TurnstileSiteKey string // TURNSTILE_SITEKEY
 	// Local test users (api dev users), development only; generated into
 	// .env by scripts/dev-env.*, never committed.
 	DevDemoPassword   string // DEV_DEMO_PASSWORD
@@ -167,6 +170,11 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	cfg.DevDemoPassword = valueOr(lookup, "DEV_DEMO_PASSWORD", "")
 	cfg.DevDemoTOTPSecret = valueOr(lookup, "DEV_DEMO_TOTP_SECRET", "")
 	cfg.TurnstileSecret = valueOr(lookup, "TURNSTILE_SECRET", "")
+	cfg.TurnstileSiteKey = strings.TrimSpace(valueOr(lookup, "TURNSTILE_SITEKEY", ""))
+	// The two look alike, and this one is public.
+	if cfg.TurnstileSiteKey != "" && cfg.TurnstileSiteKey == cfg.TurnstileSecret {
+		return Config{}, errors.New("config: TURNSTILE_SITEKEY holds the secret key; it must be the public site key")
+	}
 	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
 	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")
 	cfg.S3AccessKey = valueOr(lookup, "S3_ACCESS_KEY_ID", "")

@@ -121,6 +121,7 @@ export const queries = {
       enabled: q.trim().length >= 2,
       staleTime: 5 * 60_000,
     }),
+  config: () => queryOptions({ queryKey: ['config'], queryFn: ({ signal }) => apiGet<{ turnstileSiteKey: string }>('/config', signal) }),
   lineage: () => queryOptions({ queryKey: ['lineage'], queryFn: ({ signal }) => apiGet<Lineage>('/lineage', signal) }),
   instrument: (slug: string) =>
     queryOptions({

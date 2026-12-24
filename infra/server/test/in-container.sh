@@ -84,6 +84,12 @@ ok "gate refuses a shell command"       grep -q "only 'deploy" <<<"$out"
 out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 'deploy nothex a b' 2>&1 || true)
 ok "gate passes deploy, script validates" grep -q "git sha must be 40 hex" <<<"$out"
 
+key=0x4AAAAAAA_test-Key
+out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 "deploy nothex a b $key" 2>&1 || true)
+ok "gate passes the site key on"        grep -q "git sha must be 40 hex" <<<"$out"
+out=$(ssh -n -i /tmp/ci-staging -o BatchMode=yes -o StrictHostKeyChecking=no deploy@127.0.0.1 "deploy nothex a b $key more" 2>&1 || true)
+ok "gate refuses a sixth word"          grep -q "^gate: usage: deploy" <<<"$out"
+
 echo "== ClamAV helper (85-clamav)"
 ok "scan dirs for the worker (65532, 770)" test "$(stat -c '%u %a' /srv/goyce-scan/staging/in)" = "65532 770"
 ok "helper and units installed"         test -x /usr/local/sbin/goyce-clamscan -a -f /etc/systemd/system/goyce-clamscan@.path -a -f /etc/systemd/system/goyce-freshclam.timer

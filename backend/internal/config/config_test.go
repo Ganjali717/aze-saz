@@ -135,3 +135,21 @@ func TestDSNFromDBVars(t *testing.T) {
 		t.Fatalf("explicit DSN lost: %s", cfg.DatabaseURL)
 	}
 }
+
+// The site key is public, so the secret must never stand in its place.
+func TestTurnstileKeys(t *testing.T) {
+	env := func(site, secret string) func(string) (string, bool) {
+		m := map[string]string{"TURNSTILE_SITEKEY": site, "TURNSTILE_SECRET": secret}
+		return func(k string) (string, bool) { v, ok := m[k]; return v, ok }
+	}
+	c, err := FromLookup(env(" 0xSITE ", "0xSECRET"))
+	if err != nil || c.TurnstileSiteKey != "0xSITE" {
+		t.Fatalf("%q %v", c.TurnstileSiteKey, err)
+	}
+	if _, err := FromLookup(env("0xSECRET", "0xSECRET")); err == nil || strings.Contains(err.Error(), "0xSECRET") {
+		t.Fatalf("the secret as the site key: %v", err)
+	}
+	if c, err := FromLookup(env("", "")); err != nil || c.TurnstileSiteKey != "" {
+		t.Fatalf("without keys: %v", err)
+	}
+}

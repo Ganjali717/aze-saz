@@ -2,7 +2,7 @@
 # Forced command of the CI deploy keys (~deploy/.ssh/authorized_keys):
 #   command="/usr/local/sbin/goyce-deploy-gate <env>",restrict ssh-ed25519 ...
 # The key decides the environment; the client may only ask for:
-#   deploy <git-sha> <api-digest> <worker-digest>
+#   deploy <git-sha> <api-digest> <worker-digest> [turnstile-site-key]
 #   status
 # Managed by infra/server/modules/80-deploy.sh.
 set -euo pipefail
@@ -11,8 +11,8 @@ env=${1:?environment}
 read -r -a cmd <<<"${SSH_ORIGINAL_COMMAND:-}"
 case "${cmd[0]:-}" in
   deploy)
-    [[ ${#cmd[@]} == 4 ]] || { echo "gate: usage: deploy <git-sha> <api-digest> <worker-digest>" >&2; exit 2; }
-    exec /usr/local/sbin/goyce-deploy "$env" "${cmd[1]}" "${cmd[2]}" "${cmd[3]}" ;;
+    [[ ${#cmd[@]} == 4 || ${#cmd[@]} == 5 ]] || { echo "gate: usage: deploy <git-sha> <api-digest> <worker-digest> [turnstile-site-key]" >&2; exit 2; }
+    exec /usr/local/sbin/goyce-deploy "$env" "${cmd[@]:1}" ;;
   status)
     exec /usr/local/sbin/goyce-deploy "$env" status ;;
   *)

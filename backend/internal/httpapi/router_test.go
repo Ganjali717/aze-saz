@@ -325,3 +325,20 @@ func TestRecoverPanics(t *testing.T) {
 		t.Fatalf("status = %d %s", rec.Code, rec.Body)
 	}
 }
+
+// The public settings of the environment: the site key and nothing of the
+// secret, also when there is none.
+func TestConfig(t *testing.T) {
+	for _, key := range []string{"", "0x4AAAAAAA_test-Key"} {
+		h := newTestAPI(t, func(o *Options) {
+			o.Env, o.TurnstileSiteKey, o.Turnstile = config.EnvProduction, key, TurnstileHTTP{Secret: "very-secret"}
+		})
+		rec := get(h, "/api/v1/config")
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"turnstileSiteKey":"`+key+`"}` {
+			t.Errorf("%q: %d %s", key, rec.Code, rec.Body)
+		}
+	}
+	if rec := get(newTestAPI(t, nil), "/api/v1/config?x=1"); rec.Code != http.StatusBadRequest {
+		t.Errorf("unknown parameter: %d", rec.Code)
+	}
+}

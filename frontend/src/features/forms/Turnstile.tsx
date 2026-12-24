@@ -1,8 +1,11 @@
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
+import { queries } from '../../api/queries';
 
 // Cloudflare Turnstile widget (SECURITY.md §5a). The script loads only on
-// the two form pages. The site key comes from VITE_TURNSTILE_SITEKEY
-// (development: Cloudflare's documented test key, which always passes).
+// the two form pages. The site key comes from the server (GET /config), so one
+// image serves every environment. VITE_TURNSTILE_SITEKEY stands in for it in
+// development (Cloudflare's documented test key, which always passes).
 interface TurnstileAPI {
   render: (el: HTMLElement, opts: { sitekey: string; callback: (token: string) => void; 'expired-callback': () => void; language?: string }) => string;
   remove: (id: string) => void;
@@ -33,10 +36,13 @@ function load(): Promise<void> {
   return loading;
 }
 
-const siteKey = (import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) ?? '';
+const builtIn = (import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) ?? '';
 
 export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
+  const config = useQuery(queries.config());
+  // Wait for the answer: the widget must not start with another key.
+  const siteKey = config.isPending ? '' : config.data?.turnstileSiteKey || builtIn;
   useEffect(() => {
     if (!siteKey || import.meta.env.MODE === 'test') return;
     let id = '';
@@ -51,6 +57,6 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
       live = false;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [onToken]);
+  }, [onToken, siteKey]);
   return <div ref={box} className="turnstile" />;
 }

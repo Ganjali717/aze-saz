@@ -58,6 +58,26 @@ paths:
                 $ref: '#/components/schemas/Meta'
         '400': &id001
           $ref: '#/components/responses/BadRequest'
+  /config:
+    get:
+      operationId: config
+      summary: Public settings of the environment the site runs in. turnstileSiteKey is "" when the forms have no check.
+      tags:
+      - system
+      parameters: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  turnstileSiteKey:
+                    type: string
+                required:
+                - turnstileSiteKey
+        '400': *id001
   /site:
     get:
       operationId: site

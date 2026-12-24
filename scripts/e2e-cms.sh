@@ -28,6 +28,8 @@ if [ -n "${S3_ENDPOINT:-}" ]; then "$work/api" storage init; export E2E_S3=1; fi
 # The public forms ask Cloudflare. Its documented test keys always pass, but
 # the check itself needs the network: without it that test is skipped.
 export TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+# The site takes the public half from GET /config, as on staging.
+export TURNSTILE_SITEKEY=1x00000000000000000000AA
 if curl -fsS -m 10 -d "secret=$TURNSTILE_SECRET&response=XXXX.DUMMY.TOKEN.XXXX" https://challenges.cloudflare.com/turnstile/v0/siteverify 2>/dev/null | grep -q '"success": *true'; then
 	export E2E_FORMS=1
 else

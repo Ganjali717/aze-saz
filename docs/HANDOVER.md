@@ -78,7 +78,7 @@ sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create --email <а
 - [ ] Правило удаления для карантина и CORS бакета для адреса сайта.
 - [ ] ClamAV: `StreamMaxLength`, `MaxFileSize`, `MaxScanSize` — 512 МБ. Иначе большие файлы останутся «Yoxlanılır».
 - [ ] Caddy: тело запроса до 90 МБ для `POST /api/v1/submissions`.
-- [ ] Ключи Turnstile для настоящего домена. Без них формы сайта отвечают ошибкой.
+- [ ] Ключи Turnstile для настоящего домена (`docs/infra/runbook-i2.md`, §7). Без них формы сайта отвечают ошибкой.
 - [ ] CSP в Caddy: разрешить `frame-src https://www.youtube-nocookie.com`, если Caddy ставит свою политику.
 - [ ] Миграции до 00028: деплой применяет их сам.
 - [ ] DNS и домен.
