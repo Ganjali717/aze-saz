@@ -88,7 +88,9 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await ask.getByLabel('Qeyd (səhifə, izah)').fill('s. 5');
     await shot(page, `c3-metn-hasiye-${String(width)}`);
     await axe(page);
-    await ask.getByRole('button', { name: 'Əlavə et' }).click();
+    // The text has the focus at once: the next key must not be lost.
+    const back = await ask.getByRole('button', { name: 'Əlavə et' }).evaluate((b) => { (b as HTMLElement).click(); return document.activeElement?.getAttribute('aria-label'); });
+    expect(back).toBe('Mətn');
     await expect(text.locator('.cms-rich-note')).toHaveCount(1);
     await page.keyboard.press('Enter');
     await page.keyboard.type('/foto');
