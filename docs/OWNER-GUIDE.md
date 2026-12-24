@@ -196,6 +196,21 @@ Tərcümə yoxdursa, ziyarətçi azərbaycanca mətni görür. Şeirlərin mətn
 
 **Texniki işlər rejimi** saytı ziyarətçilər üçün bağlayır, panel isə işləyir. İşiniz bitəndə söndürməyi unutmayın.
 
+**3D sazın kökləri.** Hər kökün adını və simlərin aralığını burada yazın. Redaksiya dəqiqləşdirəndən sonra «Redaksiya təsdiqləyib» seçin: saytdakı «dəqiqləşdiriləcək» yazısı itəcək.
+
+**Ustad — şəyird şəcərəsi.** Mənbəsi təsdiqlənməmiş əlaqələr saytda qırıq xətlə görünür. İstəsəniz, onları burada gizlədin.
+
+### Şəcərə
+
+«Materiallar» → «Şəcərə» bölməsində kimin kimdən öyrəndiyini göstərirsiniz.
+
+1. Aşığı o birinin üzərinə gətirin: gətirdiyiniz ustad, altdakı şəyird olur. Siçansız da olar: aşığı seçin, «Şəyird əlavə et» düyməsini basın.
+2. Mənbəni seçin, onsuz əlaqə saxlanılmır. Səhifəni və illəri də yaza bilərsiniz.
+3. «Saytda necə görünəcək» düyməsi ilə baxın.
+4. «Dərc et» düyməsini basın. Ona qədər dəyişikliklər saytda görünmür.
+
+«Təkliflər» hissəsində aşıqların mətnlərindən tapılmış əlaqələr var. Mətni oxuyun, sonra qəbul və ya rədd edin. Səhv dərc etmisinizsə, «Versiyalar» hissəsində köhnə vəziyyəti qaytarın və yenidən dərc edin.
+
 ## 14. Paneldən nə etmək olmur
 
 - Portalın adını, loqotipini və brauzer ikonunu dəyişmək: bunu tərtibatçı edir.
