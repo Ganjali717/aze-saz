@@ -78,7 +78,7 @@ func (s *Service) checkSiteDoc(ctx context.Context, key string, raw json.RawMess
 		if err := strictDecode(raw, &p); err != nil {
 			return nil, err
 		}
-		if err := s.checkPage(ctx, key, &p); err != nil {
+		if err := s.checkPage(ctx, key, &p, final); err != nil {
 			return nil, err
 		}
 		v = p

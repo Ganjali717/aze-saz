@@ -158,12 +158,10 @@ describe('CMS', () => {
     const adminS = { user: { ...session.user, role: 'super_admin' } };
     mockApi({
       '/cms/session': adminS,
-      '/cms/settings/menu': { value: {}, updatedAt: '0001-01-01T00:00:00Z', actorEmail: '' },
-      '/cms/settings/topbar': { value: { links: [{ label: { az: 'Festival' }, to: 'https://festival.example.az' }] }, updatedAt: '2026-12-22T08:00:00Z', actorEmail: 'a@test.az' },
+      '/cms/site/topbar': { doc: { key: 'topbar', draft: null, live: { links: [{ label: { az: 'Festival' }, to: 'https://festival.example.az' }] }, rev: 1, published: 1 }, versions: [] },
     });
-    renderWithApp(cmsRoutes, { route: '/cms/menyu' });
-    expect(await screen.findByRole('heading', { name: 'Menyu, alt və üst zolaq' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('tab', { name: 'Üst zolaq' }));
+    renderWithApp(cmsRoutes, { route: '/cms/ust-zolaq' });
+    expect(await screen.findByRole('heading', { name: 'Üst zolaq', level: 1 })).toBeTruthy();
     expect(await screen.findByDisplayValue('https://festival.example.az')).toBeTruthy();
     expect(screen.getByDisplayValue('Festival')).toBeTruthy();
   });

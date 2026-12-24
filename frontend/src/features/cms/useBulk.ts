@@ -72,7 +72,9 @@ export function useBulk() {
   const toast = useToast();
   return async (items: readonly ItemSummary[], action: BulkAction, text: (n: string) => string): Promise<Failure[]> => {
     const res = await send(items, action);
-    await qc.invalidateQueries({ queryKey: ['cms'] });
+    // Not awaited: the choice is cleared at once, not after the list has come
+    // again, when somebody may have chosen the next items already.
+    void qc.invalidateQueries({ queryKey: ['cms'] });
     const [only] = res.done;
     if (res.done.length > 0) {
       const one = res.done.length === 1 && items.find((x) => x.kind === only?.kind && x.id === only.id);

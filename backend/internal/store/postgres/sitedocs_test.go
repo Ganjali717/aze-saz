@@ -53,6 +53,25 @@ func TestSiteBuilder(t *testing.T) {
 	if _, err := svc.SaveSiteDraft(ctx, admin, "page:ashiqs", page(`{"id":"a","type":"saz"}`), 0); !errors.As(err, new(cms.ValidationError)) {
 		t.Errorf("a list page without its list: %v", err)
 	}
+	// Text without any formatting is a text too.
+	plain, err := svc.SaveSiteDraft(ctx, admin, "page:poems", page(main+`,{"id":"a","type":"text","rich":{"az":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Sadə mətn"}]}]}}}`), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.PublishSiteDoc(ctx, admin, "page:poems", plain); err != nil {
+		t.Fatalf("plain text: %v", err)
+	}
+	if p, err := svc.PublicPage(ctx, "page:poems"); err != nil || !strings.Contains(string(p.Blocks[1].Rich["az"]), "Sadə mətn") {
+		t.Fatalf("%v %+v", err, p)
+	}
+	// A block may stay unfinished in a draft, but not on the site.
+	half, err := svc.SaveSiteDraft(ctx, admin, "page:havas", page(main+`,{"id":"a","type":"quote"}`), 0)
+	if err != nil {
+		t.Fatalf("unfinished draft: %v", err)
+	}
+	if _, err := svc.PublishSiteDoc(ctx, admin, "page:havas", half); !errors.As(err, new(cms.ValidationError)) {
+		t.Errorf("an empty quote is published: %v", err)
+	}
 	line := `{"id":"l","type":"line","lines":[{"text":"Bir misra","poemId":"` + poem.ID + `"}]}`
 	rev, err := svc.SaveSiteDraft(ctx, admin, "page:ashiqs", page(main+","+line), 0)
 	if err != nil {

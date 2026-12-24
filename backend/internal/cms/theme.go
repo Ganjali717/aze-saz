@@ -57,9 +57,9 @@ var ThemePairs = []ThemePair{
 	{"ink", "paper", 4.5}, {"ink", "parch", 4.5}, {"ink", "parch2", 4.5},
 	{"ink2", "paper", 4.5}, {"ink2", "parch", 4.5},
 	{"muted", "paper", 4.5}, {"muted", "parch", 4.5}, {"muted", "parch2", 4.5},
-	{"link", "paper", 4.5}, {"link", "parch", 4.5}, {"link", "card", 4.5}, {"ink", "card", 4.5}, {"muted", "card", 4.5}, {"ok", "card", 4.5}, {"teal", "paper", 4.5}, {"ok", "paper", 4.5},
+	{"link", "paper", 4.5}, {"link", "parch", 4.5}, {"link", "card", 4.5}, {"ink", "card", 4.5}, {"muted", "card", 4.5}, {"ok", "card", 4.5}, {"ok", "paper", 4.5},
 	{"on", "pom", 4.5}, {"on", "pom2", 4.5}, {"on", "night", 4.5}, {"on", "teal", 4.5}, {"on", "teal2", 4.5},
-	{"gold2", "night", 4.5}, {"gold2", "teal", 4.5}, {"night", "gold2", 4.5},
+	{"gold2", "night", 4.5}, {"gold2", "teal", 4.5}, {"night", "gold2", 4.5}, {"night", "gold", 4.5},
 }
 
 var hexRe = regexp.MustCompile(`^#[0-9a-f]{6}$`)

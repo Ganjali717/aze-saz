@@ -544,7 +544,7 @@
   background: var(--parch2);
   font-family: var(--serif);
   font-weight: 700;
-  color: var(--teal);
+  color: var(--ink2);
 }
 @media (max-width: 560px) {
   .sbox-in select {

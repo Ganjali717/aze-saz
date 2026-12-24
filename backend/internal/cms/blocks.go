@@ -93,8 +93,9 @@ func (b *Block) has() map[string]bool {
 
 const maxBlocks = 60
 
-// checkPage validates a page and normalises its texts.
-func (s *Service) checkPage(ctx context.Context, key string, d *PageDoc) error {
+// checkPage validates a page and normalises its texts. A draft may have
+// blocks that are not filled in yet, and so may a hidden block.
+func (s *Service) checkPage(ctx context.Context, key string, d *PageDoc, final bool) error {
 	own := strings.HasPrefix(key, "page:s/")
 	if own != (d.Title != nil) {
 		return ValidationError{"title is required"}
@@ -124,7 +125,7 @@ func (s *Service) checkPage(ctx context.Context, key string, d *PageDoc) error {
 		}
 		ids[b.ID] = true
 		types[b.Type]++
-		r, err := s.checkBlock(ctx, fmt.Sprintf("blocks[%d]", i), b)
+		r, err := s.checkBlock(ctx, fmt.Sprintf("blocks[%d]", i), b, final)
 		if err != nil {
 			return err
 		}
@@ -156,7 +157,7 @@ func (s *Service) checkPage(ctx context.Context, key string, d *PageDoc) error {
 	return nil
 }
 
-func (s *Service) checkBlock(ctx context.Context, f string, b *Block) ([]domain.Ref, error) {
+func (s *Service) checkBlock(ctx context.Context, f string, b *Block, final bool) ([]domain.Ref, error) {
 	t, ok := blockTypes[b.Type]
 	if !ok {
 		return nil, ValidationError{"unknown block"}
@@ -168,7 +169,7 @@ func (s *Service) checkBlock(ctx context.Context, f string, b *Block) ([]domain.
 		}
 	}
 	for _, name := range t.needs {
-		if !has[name] {
+		if final && !b.Hidden && !has[name] {
 			return nil, ValidationError{fmt.Sprintf("%s.%s is required", f, name)}
 		}
 	}
@@ -238,22 +239,28 @@ func (s *Service) checkBlock(ctx context.Context, f string, b *Block) ([]domain.
 		if err := json.Unmarshal(raw, &v); err != nil {
 			return nil, errRich
 		}
-		doc, _, r, err := normRich(v)
+		doc, text, r, err := normRich(v)
 		if err != nil {
 			return nil, err
 		}
+		var keep any = doc
 		if doc == nil {
-			delete(b.Rich, lang)
-			continue
+			if text == "" {
+				delete(b.Rich, lang)
+				continue
+			}
+			// Paragraphs without formatting: an item keeps them in its
+			// plain field, a block has none.
+			keep = v
 		}
-		clean, err := json.Marshal(doc)
+		clean, err := json.Marshal(keep)
 		if err != nil {
 			return nil, err
 		}
 		b.Rich[lang] = clean
 		refs = append(refs, r...)
 	}
-	if b.Type == "text" && b.Rich["az"] == nil {
+	if final && !b.Hidden && b.Type == "text" && b.Rich["az"] == nil {
 		return nil, ValidationError{f + ".rich is required"}
 	}
 	return refs, nil

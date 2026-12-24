@@ -60,7 +60,7 @@ func (a *api) site(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, err)
 		return
 	}
-	w.Header().Set("Cache-Control", "public, max-age=30")
+	w.Header().Set("Cache-Control", revalidate)
 	writeJSON(w, http.StatusOK, doc)
 }
 

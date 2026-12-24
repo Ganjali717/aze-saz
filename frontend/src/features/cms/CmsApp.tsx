@@ -1,9 +1,8 @@
-import { NavEditor } from './NavEditor';
 import { DashboardPage, type Dash } from './DashboardPage';
 import { SeoPage } from './SeoPage';
 import { TrashPage } from './TrashPage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { ApiError } from '../../api/client';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -21,10 +20,23 @@ import { UsersPage } from './UsersPage';
 import { CmsRail } from './CmsRail';
 import { CmsSearch } from './CmsSearch';
 import { NAV, entryOf, flat, navFor } from './sections';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import './cms.css';
 import { ToastProvider } from './Toasts';
+
+// The site builder is a chunk of its own: most editors never open it.
+const MenusScreen = lazy(() => import('./site/MenusScreen').then((m) => ({ default: m.MenusScreen })));
+const PageBuilder = lazy(() => import('./site/PageBuilder').then((m) => ({ default: m.PageBuilder })));
+const PagesScreen = lazy(() => import('./site/PagesScreen').then((m) => ({ default: m.PagesScreen })));
+const ThemeEditor = lazy(() => import('./site/ThemeEditor').then((m) => ({ default: m.ThemeEditor })));
+const site = (screen: ReactNode) => <Suspense fallback={null}>{screen}</Suspense>;
+
+// /cms/sehifeler/ashiqs, /cms/sehifeler/s/fond.
+function BuilderAt({ user }: { user: Principal }) {
+  const name = useParams()['*'] ?? '';
+  return <PageBuilder key={name} user={user} name={name} />;
+}
 
 // The editors' back office: its own frame (mockup V2Lovhe) — the navigation
 // rail and the page. No public header, topbar, mega menu or footer: /cms/* is
@@ -112,7 +124,7 @@ function Shell({ user }: { user: Principal }) {
     </nav>
   );
   // These screens draw their own heading.
-  const ownHead = segment === 'panel' || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
+  const ownHead = segment === 'panel' || ['menyu', 'futer', 'ust-zolaq', 'ana-sehife', 'tema'].includes(segment) || pathname.startsWith(`${paths.cms()}/sehifeler/`) || segment === 'media' || pathname === `${paths.cms()}/material` || pathname === `${paths.cms()}/yeni` || /\/(material|yeni)\/[^/]+/.test(pathname);
   return (
     <div className={`cms-root${phone ? ' phone' : ''}`}>
       <a className="skip-link" href="#cms-main">
@@ -132,7 +144,7 @@ function Shell({ user }: { user: Principal }) {
       <main id="cms-main" className="cms-main" tabIndex={-1}>
         <div className="cms-content">
           {section && !ownHead && <h1 className="cms-title">{t(section.label)}</h1>}
-          {!ownHead && tabs}
+          {(!ownHead || current?.id === 'menyu') && tabs}
           <Routes>
             <Route index element={<Navigate to="panel" replace />} />
             <Route path="panel" element={<DashboardPage user={user} onSearch={search} />} />
@@ -147,7 +159,13 @@ function Shell({ user }: { user: Principal }) {
             <Route path="audit" element={<AuditPage user={user} />} />
             <Route path="zibil" element={<TrashPage user={user} />} />
             <Route path="seo" element={<SeoPage user={user} />} />
-            <Route path="menyu" element={<NavEditor user={user} />} />
+            <Route path="menyu" element={site(<MenusScreen user={user} what="menu" />)} />
+            <Route path="futer" element={site(<MenusScreen user={user} what="footer" />)} />
+            <Route path="ust-zolaq" element={site(<MenusScreen user={user} what="topbar" />)} />
+            <Route path="ana-sehife" element={site(<PageBuilder user={user} name="home" />)} />
+            <Route path="sehifeler" element={site(<PagesScreen user={user} />)} />
+            <Route path="sehifeler/*" element={site(<BuilderAt user={user} />)} />
+            <Route path="tema" element={site(<ThemeEditor user={user} />)} />
             <Route path="ayarlar" element={<SettingsPage user={user} />} />
             <Route path="*" element={<Navigate to="panel" replace />} />
           </Routes>

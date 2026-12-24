@@ -217,12 +217,12 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
       <p className="cms-rich-foot" role="status">
         {slash && found.length > 0 ? `${t('cms.rich.add')}: ${t(name(found[active]?.key ?? ''))}` : t('cms.rich.words').replace('{n}', String(on.count))}
       </p>
-      {ask && <AskDialog what={ask} href={on.href} onClose={() => { setAsk(null); editor.commands.focus(); }} editor={editor} />}
+      {ask && <AskDialog what={ask} href={on.href} onClose={() => { setAsk(null); editor.view.focus(); }} editor={editor} />}
     </div>
   );
 }
 
-function AskDialog({ what, href, editor, onClose }: { what: Exclude<Ask, null>; href: string; editor: Editor; onClose: () => void }) {
+function AskDialog({ what, href, editor, onClose: closed }: { what: Exclude<Ask, null>; href: string; editor: Editor; onClose: () => void }) {
   const { t } = useI18n();
   const box = useRef<HTMLDialogElement>(null);
   const [url, setUrl] = useState(href);
@@ -232,6 +232,12 @@ function AskDialog({ what, href, editor, onClose }: { what: Exclude<Ask, null>; 
   useEffect(() => {
     if (box.current && !box.current.open) box.current.showModal();
   }, []);
+  // The text has the focus again before the next key: the command focus()
+  // waits a frame, and an open modal dialog would refuse it.
+  const onClose = () => {
+    box.current?.close();
+    closed();
+  };
   const media = (id: string) => {
     editor.chain().insertContent({ type: 'media', attrs: { id } }).run();
     onClose();
@@ -251,7 +257,7 @@ function AskDialog({ what, href, editor, onClose }: { what: Exclude<Ask, null>; 
   // A portal is not needed: a modal dialog is in the top layer. Its keys and
   // submits must not reach the item's form around it.
   return (
-    <dialog ref={box} className="cms-ask form" aria-label={t(name(what))} onClose={onClose} onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); if (what === 'link') link(); } }}>
+    <dialog ref={box} className="cms-ask form" aria-label={t(name(what))} onClose={closed} onKeyDown={(e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) { e.preventDefault(); if (what === 'link') link(); } }}>
       <h2>{t(name(what))}</h2>
       {what === 'image' && <ItemPicker kind="media" label={t('cms.rich.pickImage')} only={(x) => x.detail.mediaKind === 'image'} onPick={(x) => { media(x.id); }} />}
       {what === 'media' && <ItemPicker kind="media" label={t('cms.rich.pickMedia')} only={(x) => ['audio', 'video'].includes(x.detail.mediaKind ?? '')} onPick={(x) => { media(x.id); }} />}

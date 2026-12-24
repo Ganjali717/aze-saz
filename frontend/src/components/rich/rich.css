@@ -32,7 +32,7 @@
   margin-bottom: var(--sp-6);
 }
 .rich a:not(.rich-link) {
-  color: var(--teal);
+  color: var(--ink2);
   text-decoration: underline;
   text-decoration-color: var(--gold);
   text-underline-offset: 3px;
