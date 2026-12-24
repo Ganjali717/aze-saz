@@ -2,7 +2,7 @@
 // chunk index.html preloads) exceeds the budget from ARCHITECTURE §13.
 // Lazy route chunks are not counted: they load after the first render.
 // Run after `vite build`.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -23,6 +23,16 @@ for (const file of new Set(scripts)) {
   console.log(`${kb.toFixed(1).padStart(7)} KB gz  ${file}`);
 }
 console.log(`${total.toFixed(1).padStart(7)} KB gz  initial JS (budget ${BUDGET_KB} KB)`);
+// The 3D saz with three.js: a file of its own, loaded on demand (EM 24.12).
+const SAZ_KB = 150;
+const saz = readdirSync(`${dist}assets`).filter((f) => /^(Saz3D|three)[-.].*\.js$/.test(f));
+if (saz.length !== 1) throw new Error(`one file of the 3D saz expected: ${saz.join(', ')}`);
+const sazKb = gzipSync(readFileSync(`${dist}assets/${saz[0]}`), { level: 9 }).length / 1024;
+console.log(`${sazKb.toFixed(1).padStart(7)} KB gz  ${saz[0]} (on demand, budget ${SAZ_KB} KB)`);
+if (sazKb > SAZ_KB || scripts.some((f) => f.includes('Saz3D'))) {
+  console.error('the 3D saz is over its budget or in the initial JS');
+  process.exit(1);
+}
 if (total > BUDGET_KB) {
   console.error(`initial JS is over budget by ${(total - BUDGET_KB).toFixed(1)} KB`);
   process.exit(1);

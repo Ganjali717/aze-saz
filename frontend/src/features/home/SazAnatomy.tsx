@@ -1,22 +1,12 @@
 import sazUrl from '@assets/saz.webp';
 import { useQuery } from '@tanstack/react-query';
-import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react';
+import type { Saz3D } from '../saz3d/Saz3D';
 import { Link } from 'react-router-dom';
 import { queries } from '../../api/queries';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-
-// Hotspot positions on assets/saz.webp, in % of the image box. Layout data
-// for this one picture (from prototype v2), not facts: part names and
-// descriptions come from GET /instruments/saz.
-const HOTSPOTS: Record<string, { x: number; y: number }> = {
-  qulaq: { x: 62, y: 11 },
-  perde: { x: 66, y: 30 },
-  qol: { x: 66, y: 46 },
-  qapaq: { x: 74, y: 76 },
-  canaq: { x: 28, y: 84 },
-  xerek: { x: 79, y: 91 },
-};
+import { hasWebGL, HOTSPOTS, isPart, isWeak } from '../saz3d/parts';
 
 function useSaz() {
   return useQuery(queries.instrument('saz'));
@@ -24,13 +14,36 @@ function useSaz() {
 
 // «Saz necə qurulub?»: parts as a tab list (arrow keys move between them),
 // numbered hotspots on the picture select the same part. Hidden when the
-// instrument or its parts are missing.
-export function SazAnatomy() {
+// instrument or its parts are missing. `model`: the picture can be changed
+// for the 3D model, which loads on demand (EM 24.12).
+export function SazAnatomy({ model = false }: { model?: boolean }) {
   const { t } = useI18n();
   const saz = useSaz();
   const [selected, setSelected] = useState(0);
+  const [asked, setAsked] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
+  const [Model, setModel] = useState<ComponentType<Parameters<typeof Saz3D>[0]> | null>(null);
+  const [state, setState] = useState<'picture' | 'loading' | 'failed'>('picture');
+
+  const back = (failed: boolean) => {
+    setModel(null);
+    setState(failed ? 'failed' : 'picture');
+  };
+  const open = () => {
+    if (isWeak(navigator) || !hasWebGL()) {
+      back(true);
+      return;
+    }
+    setState('loading');
+    import('../saz3d/Saz3D').then(
+      (m) => {
+        setModel(() => m.Saz3D);
+        setState('picture');
+      },
+      () => { back(true); },
+    );
+  };
 
   // Reserve the block's height while loading (no layout shift).
   if (saz.isPending) return <div className="anat-placeholder" aria-hidden="true" />;
@@ -42,6 +55,7 @@ export function SazAnatomy() {
   const select = (i: number, focus = false) => {
     const n = (i + parts.length) % parts.length;
     setSelected(n);
+    setAsked((x) => x + 1);
     if (focus) tabs.current[n]?.focus();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -90,29 +104,41 @@ export function SazAnatomy() {
             ))}
           </div>
           <div className="anat-fig">
-            <div className="anat-in">
-              <img src={sazUrl} alt={t('home.sazAlt')} width={158} height={640} loading="lazy" />
-              {parts.map((p, i) => {
-                const pos = HOTSPOTS[p.key];
-                return (
-                  pos && (
-                    <button
-                      key={p.key}
-                      type="button"
-                      tabIndex={-1}
-                      aria-hidden="true"
-                      className={i === selected ? 'hs on' : 'hs'}
-                      style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-                      onClick={() => {
-                        select(i);
-                      }}
-                    >
-                      {i + 1}
-                    </button>
-                  )
-                );
-              })}
-            </div>
+            {Model ? (
+              <Model parts={parts} selected={selected} asked={asked} onSelect={(i) => { select(i); }} onFail={() => { back(true); }} />
+            ) : (
+              <div className="anat-in">
+                <img src={sazUrl} alt={t('home.sazAlt')} width={158} height={640} loading="lazy" />
+                {parts.map((p, i) => {
+                  const pos = isPart(p.key) ? HOTSPOTS[p.key] : undefined;
+                  return (
+                    pos && (
+                      <button
+                        key={p.key}
+                        type="button"
+                        tabIndex={-1}
+                        aria-hidden="true"
+                        className={i === selected ? 'hs on' : 'hs'}
+                        style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+                        onClick={() => {
+                          select(i);
+                        }}
+                      >
+                        {i + 1}
+                      </button>
+                    )
+                  );
+                })}
+              </div>
+            )}
+            {model && (
+              <div className="anat-switch">
+                <button type="button" className="btn light sm" disabled={state === 'loading'} onClick={() => { if (Model) back(false); else open(); }}>
+                  {t(state === 'loading' ? 'page.loading' : Model ? 'home.saz.2d' : 'home.saz.3d')}
+                </button>
+                <p role="status">{state === 'failed' ? t('home.saz.3d.failed') : Model ? t('home.saz.3d.hint') : ''}</p>
+              </div>
+            )}
           </div>
           <div className="part-info" id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${current.key}`}>
             <p className="eyebrow eyebrow--gold">

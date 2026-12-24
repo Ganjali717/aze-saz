@@ -661,6 +661,38 @@
   color: var(--night);
   box-shadow: 0 0 0 10px color-mix(in srgb, var(--gold) 27%, transparent);
 }
+.saz3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.saz3d canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.saz3d canvas:active { cursor: grabbing; }
+.saz3d .hs { transform: translate(-50%, -50%); }
+.anat-fig:has(+ *) { position: relative; }
+.anat-switch {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: center;
+  padding-top: var(--sp-14);
+  text-align: center;
+}
+.anat-switch p {
+  min-height: 1.5em;
+  margin: 0;
+  color: var(--ink2);
+  font-size: 0.8125rem;
+}
+.anat:has(.anat-switch) .anat-fig { margin-bottom: var(--sp-100); }
 .part-info {
   min-height: 280px;
   padding: var(--sp-28);

@@ -1,0 +1,62 @@
+// What the picture and the 3D model of the saz know about its parts, by the
+// key of GET /instruments/saz. Layout, not facts: names and descriptions come
+// from the API. No three.js here: the page reads this file too.
+
+export const PARTS = ['qulaq', 'qol', 'perde', 'canaq', 'qapaq', 'xerek'] as const;
+export type PartKey = (typeof PARTS)[number];
+export const isPart = (key: string): key is PartKey => (PARTS as readonly string[]).includes(key);
+
+/** Points on assets/saz.webp, in % of the image box. */
+export const HOTSPOTS: Record<PartKey, { x: number; y: number }> = {
+  qulaq: { x: 62, y: 11 },
+  perde: { x: 66, y: 30 },
+  qol: { x: 66, y: 46 },
+  qapaq: { x: 74, y: 76 },
+  canaq: { x: 28, y: 84 },
+  xerek: { x: 79, y: 91 },
+};
+
+type Point = readonly [x: number, y: number, z: number];
+
+export interface View {
+  /** Where the number of the part is, on its surface. */
+  mark: Point;
+  /** Where that surface faces; none: seen from everywhere. */
+  faces?: Point;
+  /** What the camera looks at, from how far, from which side (0: the front;
+   * radians) and from how high above. */
+  look: Point;
+  far: number;
+  side: number;
+  above: number;
+}
+
+/** The model is 10 units tall and stands on y = 0, its strings towards +z. */
+export const VIEWS: Record<PartKey, View> = {
+  qulaq: { mark: [0.1, 9.05, 0.1], look: [0, 8.9, 0], far: 6.5, side: 0.35, above: 0.1 },
+  qol: { mark: [0, 4.75, 0.06], faces: [0, 0, 1], look: [0, 5.8, 0], far: 10, side: 0.75, above: 0.05 },
+  perde: { mark: [0, 6.6, 0.06], faces: [0, 0, 1], look: [0, 6, 0], far: 6, side: 0.25, above: 0.15 },
+  canaq: { mark: [-1.02, 1.15, -0.5], faces: [-1, 0, -0.1], look: [0, 1.7, -0.3], far: 9, side: -2.35, above: 0.15 },
+  qapaq: { mark: [0.4, 2, 0.1], faces: [0, 0, 1], look: [0, 1.9, 0], far: 9, side: 0, above: 0.05 },
+  xerek: { mark: [0.02, 0.78, 0.24], faces: [0, 0, 1], look: [0, 0.9, 0.1], far: 5, side: 0.45, above: 0.4 },
+};
+
+export const WHOLE = { look: [0, 5, 0] as Point, far: 20.5, side: -0.45, above: 0.05 };
+
+/** Old and small devices keep the picture: the model would be slow there. */
+export function isWeak(nav: { deviceMemory?: number; hardwareConcurrency?: number; connection?: { saveData?: boolean } }): boolean {
+  if (nav.connection?.saveData) return true;
+  return (nav.deviceMemory ?? 8) <= 2 && (nav.hardwareConcurrency ?? 8) <= 4;
+}
+
+/** Asked on a canvas of its own: three.js writes an error to the console when
+ * there is no WebGL. */
+export function hasWebGL(): boolean {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return gl !== null;
+  } catch {
+    return false;
+  }
+}
