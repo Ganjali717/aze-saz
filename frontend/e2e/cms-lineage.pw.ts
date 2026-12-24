@@ -18,15 +18,18 @@ const middle = async (of: ReturnType<Page['locator']>) => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
+const nodeOf = (page: Page) => (n: number) => page.getByRole('treeitem', { name: new RegExp(`Nümunə aşıq ${String(n)}\\b`) });
+const dragOn = (page: Page) => async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+};
+
 test('by the mouse: one onto another makes a link, onto an empty place fixes the row', async ({ page }) => {
   await open(page, 1440);
-  const node = (n: number) => page.getByRole('treeitem', { name: new RegExp(`Nümunə aşıq ${String(n)}\\b`) });
-  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 4 });
-    await page.mouse.move(to.x, to.y, { steps: 4 });
-  };
+  const node = nodeOf(page);
+  const drag = dragOn(page);
   await drag(await middle(node(3)), await middle(node(4)));
   await expect(page.locator('.cms-tree-ghost')).toContainText('Nümunə aşıq 3 — Nümunə aşıq 4');
   await page.screenshot({ path: `${shots}/c13-secere-surukle-1440.png` });
@@ -43,7 +46,10 @@ test('by the mouse: one onto another makes a link, onto an empty place fixes the
   await form.getByRole('button', { name: 'Yadda saxla' }).click();
   expect((await post).postDataJSON()).toEqual({ id: '', type: 'teacher_of', from: 'ashiq-3', to: 'ashiq-4', sourceId: 'source-1', page: 's. 40', status: 'checking', note: null, years: null });
 
-  // From the list of those without links.
+  // From the list of those without links. The saved form closes first and the
+  // page scrolls back: the places are measured after that.
+  await expect(page.getByText('Qaralama saxlanıldı')).toBeVisible();
+  await expect(form).toHaveCount(0);
   await drag(await middle(page.getByRole('button', { name: /^Nümunə aşıq 6/ })), await middle(node(1)));
   await page.mouse.up();
   await expect(form.getByText('Nümunə aşıq 6')).toBeVisible();
@@ -82,6 +88,40 @@ test('a slow answer does not close the form opened meanwhile', async ({ page }) 
   answer();
   await expect(page.getByText('Qaralama saxlanıldı')).toBeVisible();
   await expect(form.getByLabel('Səhifə')).toHaveValue('s. 5');
+});
+
+test('an answer that comes during a drag moves nothing under the pointer', async ({ page }) => {
+  await open(page, 1440);
+  let answer = () => {};
+  const held = new Promise<void>((ok) => { answer = ok; });
+  await page.route('**/cms/lineage/links', async (r) => { await held; await r.fulfill({ json: { id: 'd9' } }); });
+  const node = nodeOf(page);
+  const drag = dragOn(page);
+  await drag(await middle(node(3)), await middle(node(4)));
+  await page.mouse.up();
+  const form = page.getByRole('form', { name: 'Əlaqə əlavə et' });
+  await form.getByRole('combobox', { name: 'Mənbə *' }).fill('kitab');
+  await form.getByRole('option', { name: /Nümunə kitab/ }).click();
+  await form.getByRole('button', { name: 'Yadda saxla' }).click();
+
+  // As far down as the tree is still seen: without the form the page would
+  // end above this place, and that is the jump.
+  const scroll = () => page.evaluate(() => document.scrollingElement?.scrollTop ?? 0);
+  await page.evaluate(() => { document.scrollingElement?.scrollTo(0, 250); });
+  await expect.poll(scroll).toBe(250);
+  const at = await middle(node(2));
+  await drag(await middle(node(4)), at);
+  const answered = page.waitForResponse('**/cms/lineage/links');
+  answer();
+  await answered;
+  await page.waitForTimeout(300); // what would have moved, has moved
+  expect(await scroll()).toBe(250);
+  expect(await middle(node(2))).toEqual(at);
+  await expect(page.locator('.cms-tree-ghost')).toContainText('Nümunə aşıq 4 — Nümunə aşıq 2');
+  await page.mouse.up();
+  // The new link stays open when the earlier answer is taken in.
+  await expect(page.getByText('Qaralama saxlanıldı')).toBeVisible();
+  await expect(form.locator('.cms-tree-end b')).toHaveText(['Nümunə aşıq 4', 'Nümunə aşıq 2']);
 });
 
 test('publishing waits for what is still being saved', async ({ page }) => {

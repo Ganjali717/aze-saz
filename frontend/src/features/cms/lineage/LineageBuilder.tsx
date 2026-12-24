@@ -61,6 +61,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [sure, setSure] = useState(false);
   const live = useRef<Drag | null>(null);
+  const waiting = useRef<(() => void)[]>([]);
   const root = useRef<HTMLDivElement>(null);
   const zoom = STEPS[step] ?? 1;
 
@@ -77,7 +78,15 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
 
   const current = useRef(form);
   useEffect(() => { current.current = form; });
-  const refresh = () => qc.invalidateQueries({ queryKey: KEY });
+  // Nothing moves under a drag: an answer that comes meanwhile is shown after
+  // it. A form that closes makes the page shorter, and the tree would jump
+  // away from the pointer.
+  const still = () => new Promise<void>((ok) => { if (live.current) waiting.current.push(ok); else ok(); });
+  const refresh = async () => {
+    await still();
+    await qc.invalidateQueries({ queryKey: KEY });
+    await still();
+  };
   // One after another: publishing waits for what is still being saved, and no
   // button has to go off (and lose a key press) in the meantime.
   const act = useMutation({
@@ -138,6 +147,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
   const latest = useRef(drop);
   useEffect(() => { latest.current = drop; });
   useEffect(() => {
+    const release = () => { waiting.current.splice(0).forEach((ok) => { ok(); }); };
     const move = (e: PointerEvent) => {
       const g = live.current;
       if (!g) return;
@@ -152,6 +162,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
       live.current = null;
       setDrag(null);
       if (g?.moved && e.type === 'pointerup') latest.current(g, e);
+      release();
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -160,6 +171,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+      release();
     };
   }, []);
 
