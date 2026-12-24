@@ -478,6 +478,7 @@ NS зоны (выданы Cloudflare 21.12.2026, прописаны у реги�
 ⚠️ Если DS уже стоит у регистратора: **никогда** не выключать DNSSEC в Cloudflare и не менять NS, пока DS не удалён у регистратора и не прошло 48 ч — иначе домен перестанет резолвиться.
 
 ### 13.6. Порядок I2 после Active
+Пошагово, с командами: **`runbook-i2.md`** (24.12). Токен `goyce-cf-config` по решению EM лежит на сервере (`/etc/goyce/cloudflare.env`, 600 root, `goyce-set-secret cloudflare`), правила применяет `goyce-cf rules apply` на сервере; срок 90 дней.
 1. `deploy-cloudflare-config.yml` — dry run → проверить вывод → apply.
 2. **Ganjali создаёт два пустых Worker'а** `goyce-media` и `goyce-media-staging` в дашборде (Workers → Create → Hello World) — токен Editor создавать их не может (13.9). Бакеты R2 уже созданы до Active (13.2, сделано 21.12.2026); после Active — custom domain `cdn.*`, R2-токены на сервер; секреты Worker → `deploy-worker.yml` на staging → тесты с подписанной ссылкой → prod.
 3. На сервере (I1 выполнен): `create-tunnel.sh` → compose с `cloudflared` и `caddy` (заглушка `/api/v1/health`).
