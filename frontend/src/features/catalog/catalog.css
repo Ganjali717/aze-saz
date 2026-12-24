@@ -388,6 +388,14 @@
 .text-card,
 .clip,
 .sheet,
+/* A list of hundreds: a row is laid out when it comes near. */
+.books.long > .book-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 170px;
+}
+@media (max-width: 767px) {
+  .books.long > .book-row { contain-intrinsic-size: auto 217px; }
+}
 .book-row { position: relative; }
 .person :is(h2, h3, h4),
 .clip :is(h2, h3, h4) {
