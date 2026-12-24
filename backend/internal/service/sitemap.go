@@ -20,7 +20,7 @@ type SitemapURL struct {
 var staticPaths = []string{
 	"/", "/ashiqlar", "/ashiqlar/ustad-sagird", "/ashiq-aletleri", "/havalar", "/notlar",
 	"/seirler", "/kitabxana", "/media", "/arxiv", "/goyce", "/goyce/rayonlar",
-	"/goyce/fotolar", "/tedris", "/xeberler",
+	"/goyce/fotolar", "/gorme-rejimi", "/tedris", "/xeberler",
 }
 
 // pagePaths maps editorial text pages to their portal URL; it mirrors

@@ -77,9 +77,10 @@
   --veil: color-mix(in srgb, var(--night) 68%, transparent);
   --r: 14px;
   /* Layout */
-  --wrap: 1240px;
-  --pad: 28px;
+  --wrap: 1280px;
+  --pad: 32px;
   --hdr-h: 76px;
+  --head-h: calc(var(--hdr-h) + 18px); /* with the band under it */
   --shadow-pop: 0 24px 50px -20px var(--shade);
   /* Breakpoints (CSS variables cannot be used in @media; keep in sync):
      1240 — desktop nav collapses to the burger menu

@@ -3,37 +3,38 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { brand } from '../../config/brand';
 import { features } from '../../config/features';
+import { mockApi } from '../../test/mockApi';
 import { renderWithApp } from '../../test/render';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { Topbar } from './Topbar';
 
 describe('Topbar', () => {
-  it('shows the TZ v2 portal name (brand.fullName) and the utility links', () => {
+  it('is there only with links of the editors', async () => {
+    mockApi({});
+    const { unmount } = renderWithApp(<Topbar />);
+    expect(document.querySelector('.topbar')).toBeNull();
+    unmount();
+    mockApi({ '/site': { maintenance: { on: false }, extra: { topbar: { links: [{ label: { az: 'Festival' }, to: '/xeberler' }] } } } });
     renderWithApp(<Topbar />);
+    expect((await screen.findByRole('link', { name: 'Festival' })).getAttribute('href')).toBe('/xeberler');
     expect(screen.getByText(brand.fullName)).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Redaksiya girişi' }).getAttribute('href')).toBe('/cms/login');
-  });
-
-  it('offers only the languages enabled by the feature flag', () => {
-    renderWithApp(<Topbar />);
-    const group = screen.getByRole('group', { name: 'Dil seçimi' });
-    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(
-      features.languages.map((l) => l.toUpperCase()),
-    );
-    expect(within(group).queryByRole('button', { name: 'RU' })).toBeNull();
   });
 });
 
 describe('Header', () => {
-  it('is one row: brand, navigation, search and editor buttons (prototype v2)', () => {
+  it('is one row: brand, navigation, search, vision mode, language', () => {
     renderWithApp(<Header />);
-    expect(screen.getByRole('link', { name: 'Redaktor girişi' }).getAttribute('href')).toBe('/cms/login');
+    expect(screen.getByRole('button', { name: 'Görmə rejimi: kontrast, rəng, şrift' }).getAttribute('aria-expanded')).toBe('false');
+    // Without recordings there is no radio.
+    expect(screen.queryByRole('button', { name: 'Göyçə radiosu' })).toBeNull();
+    const langs = screen.getByRole('group', { name: 'Dil seçimi' });
+    expect(within(langs).getAllByRole('button').map((b) => b.textContent)).toEqual(features.languages.map((l) => l.toUpperCase()));
     expect(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }).getAttribute('title')).toBe('Axtarış (Ctrl+K)');
     // No permanent search box in the header: the overlay is the search.
     expect(screen.queryByRole('searchbox')).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
-    expect(within(nav).getByRole('link', { name: 'Haqqında' }).textContent).toBe('Haqqında');
+    expect(within(nav).getAllByRole('link').filter((a) => a.closest('.nav-item') && !a.closest('.mega')).map((a) => a.textContent)).toEqual(['Aşıqlar', 'Havalar', 'Şeirlər', 'Elmi irs', 'Arxiv', 'Göyçə', 'Tədris', 'Xəbərlər']);
   });
 
   it.each([
@@ -71,7 +72,7 @@ describe('Header', () => {
     renderWithApp(<Header />, { route: '/hava/goyce-gulu' });
     const nav = screen.getByRole('navigation', { name: 'Əsas menyu' });
     const current = within(nav).getAllByRole('link').filter((a) => a.getAttribute('aria-current') === 'true');
-    expect(current.map((a) => a.textContent)).toEqual(['Havalar▼']);
+    expect(current.map((a) => a.textContent)).toEqual(['Havalar']);
   });
 
   it('has no active section on the home page', () => {

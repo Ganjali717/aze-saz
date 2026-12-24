@@ -77,6 +77,9 @@ export function MobileNav({
         <Link to={paths.about('elaqe')} onClick={onClose}>
           {t('top.contact')}
         </Link>
+        <Link to={paths.vision()} onClick={onClose}>
+          {t('vis.title')}
+        </Link>
         <Link to={paths.cmsLogin()} onClick={onClose}>
           {t('top.cms')}
         </Link>

@@ -1,15 +1,20 @@
 import { useSite } from '../../api/site';
+import { RadioButton } from '../../features/radio/RadioButton';
+import { VisionButton } from '../../features/vision/VisionButton';
 import { applyMenu } from '../../features/nav/applyMenu';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import { useMeta } from '../../api/meta';
 import { paths } from '../../app/paths';
 import { buildNav, sectionFor } from '../../features/nav/navModel';
 import { SearchOverlay } from '../../features/search/SearchOverlay';
 import { useI18n } from '../../i18n/context';
 import { BrandLink } from './BrandLink';
+import { LangSwitch } from './LangSwitch';
 import { MainNav } from './MainNav';
 import { MobileNav } from './MobileNav';
+import { TabBar } from './TabBar';
 
 // «/» opens the search unless the user is typing somewhere.
 function typing(target: EventTarget | null): boolean {
@@ -17,8 +22,10 @@ function typing(target: EventTarget | null): boolean {
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
 }
 
-// One row as in prototype v2: brand · main navigation · search and editor
-// entry. Below 1240px the navigation moves into the menu (burger).
+// The «Naxış» header of the mockups: brand · navigation · search, radio,
+// vision mode, language; under it the band of buta and rhombus. Dark on the
+// home page. Below 1240px the navigation is in the menu; a phone has the bar
+// at the bottom.
 export function Header() {
   const { t, lang } = useI18n();
   const meta = useMeta();
@@ -61,15 +68,16 @@ export function Header() {
   }, []);
 
   return (
-    <header className="site-header">
+    <header className={pathname === paths.home() ? 'site-header site-header--night' : 'site-header'}>
       <div className="wrap hdr">
         <BrandLink />
-        <MainNav nav={nav} active={active} />
+        {/* «Haqqında» is in the footer and the phone menu, as in the mockups. */}
+        <MainNav nav={nav.filter((s) => s.id !== 'about')} active={active} />
         <div className="hdr-actions">
           <button
             ref={searchRef}
             type="button"
-            className="icon-btn"
+            className="icon-btn hdr-search"
             title={t('search.title')}
             aria-label={t('search.title')}
             aria-haspopup="dialog"
@@ -83,12 +91,9 @@ export function Header() {
               <path d="M20 20l-4-4" />
             </svg>
           </button>
-          <Link className="icon-btn" to={paths.cmsLogin()} title={t('header.cms')} aria-label={t('header.cms')}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <circle cx="12" cy="8" r="4" />
-              <path d="M4 21c1-4 4-6 8-6s7 2 8 6" />
-            </svg>
-          </Link>
+          <RadioButton />
+          <VisionButton />
+          <LangSwitch />
           <button
             ref={burgerRef}
             type="button"
@@ -107,8 +112,10 @@ export function Header() {
           </button>
         </div>
       </div>
+      <div className="band" aria-hidden="true" />
       <MobileNav nav={nav} active={active} open={menuOpen} onClose={closeMenu} />
       <SearchOverlay open={searchOpen} onClose={closeSearch} />
+      {createPortal(<TabBar active={pathname === paths.home() ? 'home' : active} menuOpen={menuOpen} onSearch={() => { setSearchOpen(true); }} onMenu={() => { setOpenedAt(pathname); }} />, document.body)}
     </header>
   );
 }

@@ -138,7 +138,7 @@ p {
 .skip-link {
   position: absolute;
   left: 12px;
-  top: -60px;
+  top: -160px;
   z-index: 200;
   padding: var(--sp-10) var(--sp-16);
   border-radius: 999px;
