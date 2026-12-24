@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiGet } from '../../api/client';
 import type { MediaCard } from '../../api/types';
@@ -18,7 +18,13 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
   const [failed, setFailed] = useState(0);
-  const q = useQuery({ queryKey: ['radio'], queryFn: () => apiGet<{ items: MediaCard[] }>('/media?kind=audio&limit=100'), staleTime: 10 * 60_000 });
+  // The page itself comes first: the radio looks for recordings after it.
+  const [rested, setRested] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setRested(true); }, 1500);
+    return () => { window.clearTimeout(timer); };
+  }, []);
+  const q = useQuery({ enabled: rested, queryKey: ['radio'], queryFn: () => apiGet<{ items: MediaCard[] }>('/media?kind=audio&limit=100'), staleTime: 10 * 60_000 });
   const [seed] = useState(() => Math.random());
   const list = useMemo(() => {
     // Open audio with a file of our own.

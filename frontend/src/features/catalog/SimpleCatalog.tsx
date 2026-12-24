@@ -39,6 +39,7 @@ export function SimpleCatalog<T>({
     <CatalogShell
       head={head}
       total={list.isSuccess ? list.total : undefined}
+      waiting={list.isPending}
       quick={first && quickOf(first.key, list.facets[first.key], first.label, values[first.key])}
       values={values}
       onQuick={set}

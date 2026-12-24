@@ -90,6 +90,7 @@
 .catalog {
   padding-block: var(--sp-36) var(--sp-60);
 }
+.catalog-wait { height: 100vh; }
 .section-pad {
   padding-top: var(--sp-36);
   padding-bottom: var(--sp-60);
@@ -249,7 +250,7 @@
   margin: 0 0 var(--sp-8);
   font-family: var(--sans);
   font-size: 0.6875rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -674,7 +675,7 @@
   margin: 0 0 var(--sp-8);
   font-family: var(--sans);
   font-size: 0.6875rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
@@ -857,7 +858,7 @@
   margin: 0;
   font-family: var(--sans);
   font-size: 0.9375rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 @media (prefers-reduced-motion: reduce) {
   .filter-panel {
@@ -993,7 +994,7 @@
 }
 .date {
   font-size: 0.6875rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--gold2);

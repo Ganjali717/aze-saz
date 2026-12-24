@@ -710,7 +710,7 @@ table.diff th[scope='row'] {
 }
 .form legend {
   margin-bottom: var(--sp-6);
-  font-weight: 800;
+  font-weight: 700;
 }
 .form label {
   display: grid;
