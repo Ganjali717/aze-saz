@@ -13,7 +13,7 @@ export const ru: Partial<Messages> = {
   'top.langLabel': 'Выбор языка',
   'header.home': 'Главная',
   'header.menu': 'Меню',
-  'header.menuOpen': 'Открыть меню',
+  'header.menuOpen': 'Меню: открыть',
   'header.menuClose': 'Закрыть меню',
   'header.navLabel': 'Главное меню',
   'vis.title': 'Режим для слабовидящих',

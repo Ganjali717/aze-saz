@@ -66,7 +66,7 @@ describe('critical paths', () => {
       '/ashiqs?letter=%C6%8F&limit=24': page([ashiqCard('numune-asiq-1', 'Nümunə aşıq 1')], { facets: { letter: [{ value: 'Ə', count: 1 }] } }),
     });
     start('/');
-    await userEvent.click(await screen.findByRole('button', { name: 'Menyunu aç' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Menyu: aç' }));
     const menu = screen.getByRole('dialog', { name: 'Menyu' });
     await userEvent.click(within(menu).getByText('Aşıqlar', { selector: 'summary' }));
     await userEvent.click(within(menu).getByRole('link', { name: 'Aşıqların siyahısı' }));

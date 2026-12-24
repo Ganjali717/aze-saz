@@ -2,12 +2,17 @@ package export
 
 import (
 	"bytes"
+	"compress/zlib"
+	"crypto/sha256"
 	"flag"
 	"fmt"
+	"io"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -131,10 +136,38 @@ func readPart(t *testing.T, f *excelize.File, name string) string {
 	return string(b.([]byte))
 }
 
+var (
+	streamRe = regexp.MustCompile(`(?s)stream\r?\n(.*?)\r?\nendstream`)
+	lengthRe = regexp.MustCompile(`/Length1? \d+`)
+)
+
+// unpacked is what a PDF says, whatever version of Go has compressed it: the
+// drawing of the pages in words, fonts and pictures by their sums.
+func unpacked(t *testing.T, pdf []byte) []byte {
+	t.Helper()
+	body, _, _ := bytes.Cut(pdf, []byte("\nxref")) // offsets of the objects
+	body = streamRe.ReplaceAllFunc(body, func(m []byte) []byte {
+		data := streamRe.FindSubmatch(m)[1]
+		if z, err := zlib.NewReader(bytes.NewReader(data)); err == nil {
+			if data, err = io.ReadAll(z); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if utf8.Valid(data) && !bytes.ContainsRune(data, 0) {
+			return data
+		}
+		return fmt.Appendf(nil, "%d bytes, %x", len(data), sha256.Sum256(data))
+	})
+	return lengthRe.ReplaceAll(body, []byte("/Length"))
+}
+
 func TestPDF(t *testing.T) {
 	b := write(t, PDF, sample(70))
-	golden(t, "list.pdf", b)
-	if n := bytes.Count(b, []byte("/Type /Page\n")); n != 4 && n < 3 {
+	if *update {
+		golden(t, "list.pdf", b) // to look at
+	}
+	golden(t, "list.pdf.txt", unpacked(t, b))
+	if n := len(regexp.MustCompile(`/Type /Page\b`).FindAll(b, -1)); n != 4 {
 		t.Errorf("%d pages", n)
 	}
 }
