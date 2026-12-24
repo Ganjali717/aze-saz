@@ -58,7 +58,7 @@ ssh goyce-prod 'sudo /usr/local/sbin/goyce-cf rules apply'    # применит
 - заголовки для `cdn.*`;
 - **301 `www` → apex**;
 - настройки зоны: SSL Full (strict), HTTPS всегда, TLS ≥ 1.2;
-- Bot Fight Mode.
+- Bot Fight Mode **не включается** (решение EM 24.12, DECISIONS); включить можно только явно: `BOT_FIGHT=1`.
 
 Повторный запуск безопасен.
 
