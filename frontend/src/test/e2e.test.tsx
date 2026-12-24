@@ -71,7 +71,7 @@ describe('critical paths', () => {
     const menu = screen.getByRole('dialog', { name: 'Menyu' });
     await userEvent.click(within(menu).getByText('Aşıqlar', { selector: 'summary' }));
     await userEvent.click(within(menu).getByRole('link', { name: 'Aşıqların siyahısı' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Aşıqlar ensiklopediyası' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Göyçə aşıqları' })).toBeTruthy();
     await screen.findAllByRole('article');
     await userEvent.click(screen.getByRole('button', { name: 'Ə (1)' }));
     await vi.waitFor(() => {

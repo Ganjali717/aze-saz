@@ -9,26 +9,25 @@ export interface Crumb {
   to?: string;
 }
 
-// Section header with breadcrumbs (prototype `.phead`). Also sets the
-// page's <head> (title = heading, plus `head` overrides: description,
-// JSON-LD), so every page with a header gets SEO tags.
-export function PageHead({
-  crumbs,
-  eyebrow,
-  title,
-  head,
-  children,
-}: {
+export interface PageHeadProps {
   crumbs: Crumb[];
-  eyebrow: string;
+  eyebrow: ReactNode;
   title: string;
   head?: Omit<HeadOptions, 'title'>;
   children?: ReactNode;
-}) {
+}
+
+// The dark head of a page (mockups S01–S24): breadcrumbs, a line with a
+// buta, the title, and butas scattered on the right. Also sets the page's
+// <head> (title = heading, plus `head` overrides: description, JSON-LD).
+export function PageHead({ crumbs, eyebrow, title, head, children }: PageHeadProps) {
   const { t } = useI18n();
   useHead({ title, ...head });
   return (
     <div className="phead dots">
+      <span className="phead-butas" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((i) => <i key={i} className="buta" />)}
+      </span>
       <div className="wrap">
         <nav className="crumbs" aria-label={t('common.breadcrumbs')}>
           <ol>
@@ -37,16 +36,17 @@ export function PageHead({
             </li>
             {crumbs.map((c, i) => (
               <li key={`${String(i)}-${c.label}`}>
-                {c.to && i < crumbs.length - 1 ? (
-                  <Link to={c.to}>{c.label}</Link>
-                ) : (
-                  <span aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c.label}</span>
-                )}
+                {c.to && i < crumbs.length - 1 ? <Link to={c.to}>{c.label}</Link> : <span aria-current={i === crumbs.length - 1 ? 'page' : undefined}>{c.label}</span>}
               </li>
             ))}
           </ol>
         </nav>
-        {eyebrow && <p className="eyebrow eyebrow--gold">{eyebrow}</p>}
+        {eyebrow && (
+          <p className="eyebrow eyebrow--gold">
+            <i className="buta" aria-hidden="true" />
+            {eyebrow}
+          </p>
+        )}
         <h1>{title}</h1>
         {children}
       </div>

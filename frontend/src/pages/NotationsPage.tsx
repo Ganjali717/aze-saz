@@ -1,12 +1,11 @@
 import type { Notation } from '../api/types';
 import { paths } from '../app/paths';
-import { PageHead } from '../components/ui/PageHead';
 import { useCatalog } from '../features/catalog/api';
 import { CatalogShell } from '../features/catalog/CatalogShell';
 import { FacetGroup } from '../features/catalog/FacetGroup';
 import { ListBody } from '../features/catalog/ListBody';
 import { useListParams } from '../features/catalog/useListParams';
-import { NotationRows } from '../features/havas/HavaTabs';
+import { NotationCards } from '../features/havas/NotationCards';
 import { useI18n } from '../i18n/context';
 import { useNames } from '../lib/names';
 import '../features/catalog/catalog.css';
@@ -20,15 +19,13 @@ export function NotationsPage() {
   const list = useCatalog<Notation>('/notations', values);
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('havas.title'), to: paths.havas() }, { label: t('notations.title') }]} eyebrow={t('notations.eyebrow')} title={t('notations.title')} head={{ description: t('notations.lead') }}>
-        <p className="phead-lead">{t('notations.lead')}</p>
-      </PageHead>
       <CatalogShell
+        head={{ crumbs: [{ label: t('nav.havas'), to: paths.havas() }, { label: t('notations.title') }], eyebrow: t('notations.eyebrow'), title: t('notations.title'), lead: t('notations.lead') }}
+        total={list.isSuccess ? list.total : undefined}
         search={{ value: values.q, placeholder: t('notations.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
         facets={<FacetGroup title={t('poems.hava')} values={list.facets.hava ?? []} selected={values.hava} label={names.hava} onChange={(v) => { set('hava', v); }} />}
         active={active}
         onReset={reset}
-        summary={list.isSuccess ? `${t('list.total')}: ${list.total}` : null}
       >
         <ListBody
           loading={list.isPending}
@@ -40,9 +37,9 @@ export function NotationsPage() {
           loadingMore={list.isFetchingNextPage}
           onMore={() => void list.fetchNextPage()}
           skeletons={3}
-          cols={2}
+          cols={4}
         >
-          <NotationRows items={list.items} showHava />
+          <NotationCards items={list.items} />
         </ListBody>
       </CatalogShell>
     </div>

@@ -26,7 +26,7 @@ function PlaceCard({ place, tone }: { place: Place; tone: ArtTone }) {
 const CARDS: Record<string, (x: unknown, tone: ArtTone) => ReactNode> = {
   ashiq: (x, tone) => <AshiqCard ashiq={x as Ashiq} tone={tone} />,
   hava: (x, tone) => <HavaCard hava={x as Hava} tone={tone} />,
-  poem: (x, tone) => <PoemCard poem={x as Poem} tone={tone} />,
+  poem: (x) => <PoemCard poem={x as Poem} />,
   publication: (x, tone) => <PublicationCard pub={x as Publication} tone={tone} />,
   media: (x, tone) => <MediaCard media={x as Media} tone={tone} />,
   archive: (x, tone) => <ArchiveCard item={x as ArchiveItem} tone={tone} />,

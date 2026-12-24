@@ -1,10 +1,10 @@
 import type { Poem } from '../../api/types';
-import { toneAt } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { useNames } from '../../lib/names';
 import { useCatalog } from '../catalog/api';
-import { CatalogShell } from '../catalog/CatalogShell';
+import { CatalogShell, ViewSwitch } from '../catalog/CatalogShell';
+import { quickOf } from '../catalog/quick';
 import { FacetGroup } from '../catalog/FacetGroup';
 import { ListBody } from '../catalog/ListBody';
 import { useListParams } from '../catalog/useListParams';
@@ -23,8 +23,8 @@ export function PoemList() {
 
   const cards = (items: Poem[]) => (
     <div className="grid g3">
-      {items.map((p, i) => (
-        <PoemCard key={p.id} poem={p} tone={toneAt(i)} />
+      {items.map((p) => (
+        <PoemCard key={p.id} poem={p} />
       ))}
     </div>
   );
@@ -53,15 +53,13 @@ export function PoemList() {
 
   return (
     <CatalogShell
+      head={{ crumbs: [{ label: t('nav.poems') }], eyebrow: t('poems.eyebrow'), title: t('poems.title'), lead: t('poems.lead'), noun: t('home.lead.poems') }}
+      total={list.isSuccess ? list.total : undefined}
+      quick={quickOf('genre', list.facets.genre, (v) => taxonomy('poem_genre', v), filters.genre)}
+      values={values}
+      onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
       search={{ value: filters.q, placeholder: t('poems.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
-      views={{
-        options: [
-          { id: undefined, label: t('poems.viewAll') },
-          { id: 'topic', label: t('nav.poems.byTopic') },
-        ],
-        current: view,
-        onChange: (v) => { set('view', v); },
-      }}
+      views={<ViewSwitch options={[{ id: undefined, label: t('poems.viewAll') }, { id: 'topic', label: t('nav.poems.byTopic') },]} current={view} onChange={(v) => { set('view', v); }} />}
       facets={
         <>
           <FacetGroup title={t('ashiqs.genre')} values={list.facets.genre ?? []} selected={filters.genre} label={(v) => taxonomy('poem_genre', v)} onChange={(v) => { set('genre', v); }} />
@@ -72,7 +70,6 @@ export function PoemList() {
       }
       active={active}
       onReset={reset}
-      summary={list.isSuccess ? `${t('list.total')}: ${list.total}` : null}
     >
       <ListBody
         loading={list.isPending}

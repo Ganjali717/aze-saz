@@ -1,7 +1,7 @@
 import type { News } from '../api/types';
-import { PageHead } from '../components/ui/PageHead';
 import { SimpleCatalog } from '../features/catalog/SimpleCatalog';
-import { NewsCard } from '../features/news/NewsCard';
+import { NewsTile } from '../features/news/NewsTile';
+import { toneAt } from '../components/ui/tone';
 import { useI18n } from '../i18n/context';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
@@ -11,17 +11,15 @@ export function NewsListPage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('news.title') }]} eyebrow={t('news.eyebrow')} title={t('news.title')} head={{ description: t('news.lead') }}>
-        <p className="phead-lead">{t('news.lead')}</p>
-      </PageHead>
       <SimpleCatalog<News>
+        head={{ crumbs: [{ label: t('news.title') }], eyebrow: t('news.eyebrow'), title: t('news.title'), lead: t('news.lead') }}
         path="/news"
         searchPlaceholder={t('news.searchPlaceholder')}
         facets={[{ key: 'category', title: t('lessons.category'), label: (v) => taxonomy('news_category', v) }]}
         render={(items) => (
           <div className="grid g3">
-            {items.map((n) => (
-              <NewsCard key={n.id} news={n} tone="parch" />
+            {items.map((n, i) => (
+              <NewsTile key={n.id} news={n} tone={toneAt(i)} />
             ))}
           </div>
         )}

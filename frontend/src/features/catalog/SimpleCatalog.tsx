@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { CatalogShell } from './CatalogShell';
+import { CatalogShell, type CatalogHead } from './CatalogShell';
 import { FacetGroup } from './FacetGroup';
 import { ListBody } from './ListBody';
 import { useCatalog } from './api';
+import { quickOf } from './quick';
 import { useListParams } from './useListParams';
-import { useI18n } from '../../i18n/context';
 
 export interface FacetDef {
   key: string;
@@ -17,31 +17,37 @@ export interface FacetDef {
 // T is the item type the caller's render() receives from the API page.
 // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-parameters
 export function SimpleCatalog<T>({
+  head,
   path,
   facets,
   searchPlaceholder,
   cols = 3,
   render,
 }: {
+  head: CatalogHead;
   path: string;
   facets: FacetDef[];
   searchPlaceholder: string;
   cols?: 2 | 3 | 4;
   render: (items: T[]) => ReactNode;
 }) {
-  const { t } = useI18n();
   const keys = ['q', ...facets.map((f) => f.key)];
   const { values, set, reset, active } = useListParams(keys);
+  const [first] = facets;
   const list = useCatalog<T>(path, values);
   return (
     <CatalogShell
+      head={head}
+      total={list.isSuccess ? list.total : undefined}
+      quick={first && quickOf(first.key, list.facets[first.key], first.label, values[first.key])}
+      values={values}
+      onQuick={set}
       search={{ value: values.q, placeholder: searchPlaceholder, onChange: (v) => { set('q', v); } }}
       facets={facets.map((f) => (
         <FacetGroup key={f.key} title={f.title} values={list.facets[f.key] ?? []} selected={values[f.key]} label={f.label} onChange={(v) => { set(f.key, v); }} />
       ))}
       active={active}
       onReset={reset}
-      summary={list.isSuccess ? `${t('list.total')}: ${list.total}` : null}
     >
       <ListBody
         loading={list.isPending}

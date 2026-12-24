@@ -1,5 +1,4 @@
 import type { Lesson } from '../api/types';
-import { PageHead } from '../components/ui/PageHead';
 import { toneAt } from '../components/ui/tone';
 import { SimpleCatalog } from '../features/catalog/SimpleCatalog';
 import { LessonCard } from '../features/lessons/LessonCard';
@@ -12,15 +11,13 @@ export function LessonsPage() {
   const { taxonomy } = useLabels();
   return (
     <div className="page">
-      <PageHead crumbs={[{ label: t('lessons.title') }]} eyebrow={t('lessons.eyebrow')} title={t('lessons.title')} head={{ description: t('lessons.lead') }}>
-        <p className="phead-lead">{t('lessons.lead')}</p>
-      </PageHead>
       <SimpleCatalog<Lesson>
+        head={{ crumbs: [{ label: t('lessons.title') }], eyebrow: t('lessons.eyebrow'), title: t('lessons.title'), lead: t('lessons.lead'), noun: t('noun.lessons') }}
         path="/lessons"
         searchPlaceholder={t('lessons.searchPlaceholder')}
         facets={[{ key: 'category', title: t('lessons.category'), label: (v) => taxonomy('lesson_category', v) }]}
         render={(items) => (
-          <div className="grid g3">
+          <div className="grid g4">
             {items.map((l, i) => (
               <LessonCard key={l.id} lesson={l} tone={toneAt(i)} />
             ))}

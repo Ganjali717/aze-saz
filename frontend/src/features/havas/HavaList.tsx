@@ -7,7 +7,8 @@ import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { useNames } from '../../lib/names';
 import { useCatalog } from '../catalog/api';
-import { CatalogShell } from '../catalog/CatalogShell';
+import { CatalogShell, ViewSwitch } from '../catalog/CatalogShell';
+import { quickOf } from '../catalog/quick';
 import { FacetGroup } from '../catalog/FacetGroup';
 import { ListBody } from '../catalog/ListBody';
 import { useListParams } from '../catalog/useListParams';
@@ -64,15 +65,13 @@ export function HavaList() {
 
   return (
     <CatalogShell
+      head={{ crumbs: [{ label: t('nav.havas') }], eyebrow: t('havas.eyebrow'), title: t('havas.title'), lead: t('havas.lead'), noun: t('home.lead.havas') }}
+      total={list.isSuccess ? list.total : undefined}
+      quick={[...quickOf('feature', list.facets.feature, (v) => option('havaFeatures', v), filters.feature, 3), ...quickOf('group', list.facets.group, (v) => v, filters.group, 3)]}
+      values={values}
+      onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
       search={{ value: filters.q, placeholder: t('havas.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
-      views={{
-        options: [
-          { id: undefined, label: t('havas.viewCards') },
-          { id: 'passport', label: t('nav.havas.passports') },
-        ],
-        current: view,
-        onChange: (v) => { set('view', v); },
-      }}
+      views={<ViewSwitch options={[{ id: undefined, label: t('havas.viewCards') }, { id: 'passport', label: t('nav.havas.passports') },]} current={view} onChange={(v) => { set('view', v); }} />}
       facets={
         <>
           <FacetGroup title={t('havas.group')} values={list.facets.group ?? []} selected={filters.group} label={(v) => v} onChange={(v) => { set('group', v); }} />
@@ -82,7 +81,6 @@ export function HavaList() {
       }
       active={active}
       onReset={reset}
-      summary={list.isSuccess ? `${t('list.total')}: ${list.total}` : null}
     >
       <ListBody
         loading={list.isPending}
@@ -97,7 +95,7 @@ export function HavaList() {
         {passport ? (
           <PassportTable items={list.items} />
         ) : (
-          <div className="grid g3">
+          <div className="grid g4">
             {list.items.map((h, i) => (
               <HavaCard key={h.id} hava={h} tone={toneAt(i + 1)} />
             ))}

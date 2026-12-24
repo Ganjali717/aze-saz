@@ -1,32 +1,26 @@
+import { Link } from 'react-router-dom';
 import type { AshiqCard as AshiqCardData } from '../../api/types';
 import { paths } from '../../app/paths';
-import { Card } from '../../components/ui/Card';
+import { CardMarks } from '../../components/ui/CardMarks';
+import { Medallion } from '../../components/ui/Medallion';
+import { useHeadingLevel } from '../../components/ui/headingLevel';
 import type { ArtTone } from '../../components/ui/tone';
-import { useI18n } from '../../i18n/context';
-import { useLabels } from '../../lib/labels';
 
-// Tags: period · place chain (village, rayon, mahal) · source status.
+// A person of mockup S01: the portrait (or the medallion), the name, and
+// under it the period and the village.
 export function AshiqCard({ ashiq, tone }: { ashiq: AshiqCardData; tone: ArtTone }) {
-  const { t } = useI18n();
-  const { option, taxonomy } = useLabels();
-  const place = ashiq.places.map((p) => p.name).join(', ') || t('meta.placeUnknown');
+  const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3' | 'h4';
+  const line = [ashiq.period, ashiq.places[0]?.name].filter(Boolean).join(' · ');
   return (
-    <Card
-      to={paths.ashiq(ashiq.slug)}
-      glyph={ashiq.glyph}
-      tone={tone}
-      tags={[ashiq.period ?? t('meta.periodUnknown'), place]}
-      status={ashiq.sourceStatus}
-      isSample={ashiq.isSample}
-      isDraft={ashiq.isDraft}
-      title={ashiq.displayName}
-      text={
-        <p>
-          {option('ashiqRoles', ashiq.role)}
-          {ashiq.genres.length > 0 && ` · ${ashiq.genres.map((g) => taxonomy('poem_genre', g)).join(', ')}`}
-        </p>
-      }
-      action={t('card.profile')}
-    />
+    <article className="person">
+      <Medallion image={ashiq.image} letter={ashiq.glyph} tone={tone} sizes="(max-width: 560px) 50vw, 240px" />
+      <Title>
+        <Link className="card-link" to={paths.ashiq(ashiq.slug)}>
+          {ashiq.displayName}
+        </Link>
+      </Title>
+      {line && <p>{line}</p>}
+      <CardMarks of={ashiq} />
+    </article>
   );
 }

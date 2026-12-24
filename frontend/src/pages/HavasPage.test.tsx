@@ -109,8 +109,7 @@ describe('NotationsPage', () => {
       '/notations?limit=24': page([{ ...havaCard('x', 'x'), id: 'n1', slug: 'n1', title: 'Not A', havaId: 'h', note: null, hava: { slug: 'goyce-gulu', name: 'Göyçə gülü' } }]),
     });
     const { unmount } = renderWithApp(<NotationsPage />, { route: '/notlar' });
-    expect(await screen.findByText('Not A')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Göyçə gülü' }).getAttribute('href')).toBe('/hava/goyce-gulu');
+    expect((await screen.findByRole('link', { name: 'Not A' })).getAttribute('href')).toBe('/hava/goyce-gulu#not');
     unmount();
     mockApi({ ...names, '/notations?limit=24': page([]) });
     renderWithApp(<NotationsPage />, { route: '/notlar' });

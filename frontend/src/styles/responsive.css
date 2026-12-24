@@ -20,6 +20,8 @@
   :where(a, button, summary, [role='tab'], [role='button']) {
     align-content: center;
   }
+  .pill,
+  .chip,
   .abc {
     min-width: 44px;
     min-height: 44px;
