@@ -16,6 +16,18 @@ export const HOTSPOTS: Record<PartKey, { x: number; y: number }> = {
   xerek: { x: 79, y: 91 },
 };
 
+/** The parts by the names of the pieces in assets/saz.glb. The strings and
+ * what holds them are none of the six. */
+const PIECES: [RegExp, PartKey][] = [
+  [/^(front|side)_(peg|coil)_\d+$/, 'qulaq'],
+  [/^(neck|cap|nut)$/, 'qol'],
+  [/^(frets|body_frets)$/, 'perde'],
+  [/^bowl$/, 'canaq'],
+  [/^(soundboard|inlay)$/, 'qapaq'],
+  [/^bridge$/, 'xerek'],
+];
+export const partOf = (piece: string): PartKey | undefined => PIECES.find(([name]) => name.test(piece))?.[1];
+
 type Point = readonly [x: number, y: number, z: number];
 
 export interface View {
@@ -33,12 +45,12 @@ export interface View {
 
 /** The model is 10 units tall and stands on y = 0, its strings towards +z. */
 export const VIEWS: Record<PartKey, View> = {
-  qulaq: { mark: [0.1, 9.05, 0.1], look: [0, 8.9, 0], far: 6.5, side: 0.35, above: 0.1 },
+  qulaq: { mark: [0.12, 8.95, 0.08], look: [0, 8.9, 0], far: 6, side: -0.55, above: 0.1 },
   qol: { mark: [0, 4.75, 0.06], faces: [0, 0, 1], look: [0, 5.8, 0], far: 10, side: 0.75, above: 0.05 },
   perde: { mark: [0, 6.6, 0.06], faces: [0, 0, 1], look: [0, 6, 0], far: 6, side: 0.25, above: 0.15 },
   canaq: { mark: [-1.02, 1.15, -0.5], faces: [-1, 0, -0.1], look: [0, 1.7, -0.3], far: 9, side: -2.35, above: 0.15 },
   qapaq: { mark: [0.4, 2, 0.1], faces: [0, 0, 1], look: [0, 1.9, 0], far: 9, side: 0, above: 0.05 },
-  xerek: { mark: [0.02, 0.78, 0.24], faces: [0, 0, 1], look: [0, 0.9, 0.1], far: 5, side: 0.45, above: 0.4 },
+  xerek: { mark: [0.42, 0.7, 0.1], faces: [0, 0, 1], look: [0, 0.9, 0.1], far: 5, side: 0.45, above: 0.4 },
 };
 
 export const WHOLE = { look: [0, 5, 0] as Point, far: 20.5, side: -0.45, above: 0.05 };

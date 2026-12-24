@@ -2,6 +2,7 @@ import sazUrl from '@assets/saz.webp';
 import { useQuery } from '@tanstack/react-query';
 import { useId, useRef, useState, type ComponentType, type KeyboardEvent } from 'react';
 import type { Saz3D } from '../saz3d/Saz3D';
+import type { Saz } from '../saz3d/model';
 import { Link } from 'react-router-dom';
 import { queries } from '../../api/queries';
 import { paths } from '../../app/paths';
@@ -23,7 +24,7 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
   const [asked, setAsked] = useState(0);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const base = useId();
-  const [Model, setModel] = useState<ComponentType<Parameters<typeof Saz3D>[0]> | null>(null);
+  const [Model, setModel] = useState<{ View: ComponentType<Parameters<typeof Saz3D>[0]>; saz: Saz } | null>(null);
   const [state, setState] = useState<'picture' | 'loading' | 'failed'>('picture');
 
   const back = (failed: boolean) => {
@@ -36,13 +37,12 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
       return;
     }
     setState('loading');
-    import('../saz3d/Saz3D').then(
-      (m) => {
-        setModel(() => m.Saz3D);
+    import('../saz3d/view3d')
+      .then(async (m) => {
+        setModel({ View: m.Saz3D, saz: await m.loadSaz() });
         setState('picture');
-      },
-      () => { back(true); },
-    );
+      })
+      .catch(() => { back(true); });
   };
 
   // Reserve the block's height while loading (no layout shift).
@@ -105,7 +105,7 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
           </div>
           <div className="anat-fig">
             {Model ? (
-              <Model parts={parts} selected={selected} asked={asked} onSelect={(i) => { select(i); }} onFail={() => { back(true); }} />
+              <Model.View saz={Model.saz} parts={parts} selected={selected} asked={asked} onSelect={(i) => { select(i); }} onFail={() => { back(true); }} />
             ) : (
               <div className="anat-in">
                 <img src={sazUrl} alt={t('home.sazAlt')} width={158} height={640} loading="lazy" />

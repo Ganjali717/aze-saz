@@ -29,7 +29,7 @@ for (const width of [1440, 390]) {
     await page.goto('/ashiq-aletleri/saz');
     await page.waitForLoadState('networkidle');
     await expect(page.getByAltText('Saz — Azərbaycan aşıq sazı')).toBeVisible();
-    expect(files.filter((f) => f.includes('Saz3D'))).toEqual([]); // nothing before it is asked for
+    expect(files.filter((f) => /view3d|\.glb/.test(f))).toEqual([]); // nothing before it is asked for
 
     await page.getByRole('button', { name: '3D-də bax' }).click();
     const model = page.getByRole('img', { name: /^Sazın 3D modeli/ });

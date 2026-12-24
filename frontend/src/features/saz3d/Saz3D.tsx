@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { InstrumentPart } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import { isPart, PARTS, type PartKey } from './parts';
+import type { Saz } from './model';
 import { openStage, type Stage } from './stage';
 
 /** Standing still: asked of the system or of the vision mode of the site. */
@@ -9,7 +10,7 @@ const isStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matc
 
 /** The 3D saz in place of the picture. This file and three.js load only after
  * «3D-də bax». */
-export function Saz3D({ parts, selected, asked, onSelect, onFail }: { parts: InstrumentPart[]; selected: number; /** How many times a part was chosen: the same one again counts. */ asked: number; onSelect: (i: number) => void; onFail: () => void }) {
+export function Saz3D({ saz, parts, selected, asked, onSelect, onFail }: { /** Read beforehand (loadSaz), so that the picture stays till it is here. */ saz: Saz; parts: InstrumentPart[]; selected: number; /** How many times a part was chosen: the same one again counts. */ asked: number; onSelect: (i: number) => void; onFail: () => void }) {
   const { t } = useI18n();
   const canvas = useRef<HTMLCanvasElement>(null);
   const marks = useRef<Partial<Record<PartKey, HTMLButtonElement | null>>>({});
@@ -29,7 +30,7 @@ export function Saz3D({ parts, selected, asked, onSelect, onFail }: { parts: Ins
       return getComputedStyle(el).color;
     };
     try {
-      stage.current = openStage(el, {
+      stage.current = openStage(el, saz, {
         light: { wood: colour('--gold'), small: colour('--pom') },
         still: isStill(),
         onPick: (part) => {
@@ -55,7 +56,7 @@ export function Saz3D({ parts, selected, asked, onSelect, onFail }: { parts: Ins
       stage.current?.dispose();
       stage.current = null;
     };
-  }, []);
+  }, [saz]);
 
   useEffect(() => {
     // The whole saz first; the camera goes to a part once one is chosen.
