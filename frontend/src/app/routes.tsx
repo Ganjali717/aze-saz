@@ -31,6 +31,7 @@ import {
   PoemsPage,
   PublicationPage,
   SearchPage,
+  VisionPage,
   CmsPage,
 } from './lazyPages';
 
@@ -51,6 +52,7 @@ export const routes: RouteObject[] = [
     element: <Layout />,
     children: [
       { index: true, element: <Built name="home"><HomePage /></Built> },
+      { path: 'gorme-rejimi', element: <VisionPage /> },
       { path: 'ashiqlar', element: <Built name="ashiqs"><AshiqsPage /></Built> },
       { path: 'ashiqlar/ustad-sagird', element: <Built name="lineage"><LineagePage /></Built> },
       { path: 'ashiq/:slug', element: <AshiqPage /> },

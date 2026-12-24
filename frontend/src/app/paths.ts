@@ -42,6 +42,7 @@ export const paths = {
   news: (q?: Query) => withQuery('/xeberler', q),
   newsItem: (slug: string) => `/xeberler/${slug}`,
   about: (page: AboutPage) => `/haqqinda/${page}`,
+  vision: () => '/gorme-rejimi',
   search: (q?: Query) => withQuery('/axtaris', q),
   // CMS (M3): /cms/login is the editors' entry; the CMS chunk arrives in M3.
   cms: () => '/cms',

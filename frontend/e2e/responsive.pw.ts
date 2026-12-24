@@ -46,14 +46,14 @@ test.describe('overlays at 320 px', () => {
   test.use({ viewport: { width: 320, height: 640 } });
   test('mobile menu', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Menyunu aç' }).click();
+    await page.getByRole('button', { name: 'Menyu', exact: true }).click();
     const report = await audit(page, true);
     expect.soft(report.overflowX).toBeLessThanOrEqual(0);
     expect.soft(report.small).toEqual([]);
   });
   test('search overlay fills the screen', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Axtarış (Ctrl+K)' }).click();
+    await page.getByRole('button', { name: 'Axtarış', exact: true }).click();
     // Measure after the opening scale animation has finished.
     await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
     const box = await page.getByRole('dialog', { name: 'Axtarış' }).boundingBox();

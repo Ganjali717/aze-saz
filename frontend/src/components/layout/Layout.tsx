@@ -1,7 +1,10 @@
-import { Suspense } from 'react';
+import { Suspense, useLayoutEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
+import { RadioProvider } from '../../features/radio/radio';
+import { applyVision, useVision } from '../../features/vision/vision';
+import '../../features/vision/vision.css';
 import { ErrorBoundary } from './ErrorBoundary';
 import { useSite } from '../../api/site';
 import { Footer } from './Footer';
@@ -16,8 +19,13 @@ export function Layout() {
   const site = useSite();
   // Maintenance closes the public pages; the CMS stays open for editors.
   const closed = site?.maintenance.on === true && pathname !== '/cms' && !pathname.startsWith('/cms/');
+  const vision = useVision();
+  useLayoutEffect(() => {
+    applyVision(vision);
+    return () => { applyVision(null); };
+  }, [vision]);
   return (
-    <>
+    <RadioProvider>
       <a className="skip-link" href="#main">
         {t('header.skip')}
       </a>
@@ -39,6 +47,6 @@ export function Layout() {
         )}
       </main>
       <Footer />
-    </>
+    </RadioProvider>
   );
 }

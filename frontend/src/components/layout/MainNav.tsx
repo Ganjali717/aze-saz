@@ -6,7 +6,7 @@ import { NavTo, SubLink } from './SubLink';
 
 const NO_HOVER = '(hover: none)';
 
-// Desktop navigation (≥1240px), as in prototype v2: sections with ▼ open a
+// Desktop navigation (≥1240px), as in prototype v2: sections open a
 // mega menu on hover and on keyboard focus; «Haqqında» is a plain link.
 // On touch screens (no hover, e.g. a tablet in landscape) the first tap on
 // a section opens its menu and the second follows the link; a tap outside
@@ -53,11 +53,6 @@ export function MainNav({ nav, active }: { nav: NavSection[]; active: string | n
                 }}
               >
                 {s.text ?? t(s.label)}
-                {mega && (
-                  <span className="chev" aria-hidden="true">
-                    ▼
-                  </span>
-                )}
               </NavTo>
               {mega && (
                 <div className="mega">

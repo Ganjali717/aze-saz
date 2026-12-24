@@ -59,6 +59,9 @@ export function audit(page: Page, minTarget: boolean): Promise<LayoutReport> {
       for (let j = i + 1; j < targets.length; j++) {
         const a = targets[i];
         const b = targets[j];
+        // The bar at the bottom of a phone lies over the page at every scroll
+        // position: what is under it now is scrolled out from under it.
+        if ((a.closest('.tabbar') === null) !== (b.closest('.tabbar') === null)) continue;
         if (a.contains(b) || b.contains(a) || (a.tagName === 'LABEL' && a.contains(b))) continue;
         const hit = rects[i].some((ra) =>
           rects[j].some((rb) => {
