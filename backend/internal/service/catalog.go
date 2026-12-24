@@ -85,12 +85,12 @@ func all[T any](ctx context.Context, c store.Collection[T], filters map[string]s
 
 // --- shared expansion helpers ------------------------------------------------
 
-func (c *Catalog) places(ctx context.Context) (map[string]domain.Place, error) {
-	items, err := all(ctx, c.s.Places(), nil)
+func (c *Catalog) places(ctx context.Context) (map[string]store.PlaceNode, error) {
+	items, err := c.s.PlaceTree(ctx, pub)
 	if err != nil {
 		return nil, err
 	}
-	m := make(map[string]domain.Place, len(items))
+	m := make(map[string]store.PlaceNode, len(items))
 	for _, p := range items {
 		m[p.ID] = p
 	}
@@ -99,7 +99,7 @@ func (c *Catalog) places(ctx context.Context) (map[string]domain.Place, error) {
 
 // chain returns the place and its visible ancestors, village first; a
 // skipped level (no rayon) simply does not appear: "Kənd A, Göyçə".
-func chain(places map[string]domain.Place, id *string) []PlaceRef {
+func chain(places map[string]store.PlaceNode, id *string) []PlaceRef {
 	out := []PlaceRef{}
 	for seen := map[string]bool{}; id != nil && !seen[*id]; {
 		seen[*id] = true
@@ -117,37 +117,79 @@ func (c *Catalog) relations(ctx context.Context, from, to *domain.Ref, types ...
 	return c.s.Relations(ctx, store.RelationQuery{From: from, To: to, Types: types})
 }
 
+// relationsOfAll is relations for many items of one kind, by their id: those
+// that start at them (from) or lead to them. The order within an item is the
+// order of relations.
+func (c *Catalog) relationsOfAll(ctx context.Context, kind domain.Kind, ids []string, from bool, types ...domain.RelationType) (map[string][]domain.Relation, error) {
+	out := make(map[string][]domain.Relation, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	q := store.RelationQuery{ToAny: store.Refs{Kind: kind, IDs: ids}, Types: types}
+	if from {
+		q.FromAny, q.ToAny = q.ToAny, store.Refs{}
+	}
+	rels, err := c.s.Relations(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rels {
+		id := r.To.ID
+		if from {
+			id = r.From.ID
+		}
+		out[id] = append(out[id], r)
+	}
+	return out, nil
+}
+
+// visibleByID fetches the visible items at the other end of rels, by id.
+func visibleByID[T any](ctx context.Context, c store.Collection[T], rels map[string][]domain.Relation, useFrom bool, id func(T) string) (map[string]T, error) {
+	var ids []string
+	seen := map[string]bool{}
+	for _, list := range rels {
+		for _, other := range idsOf(list, useFrom) {
+			if !seen[other] {
+				seen[other] = true
+				ids = append(ids, other)
+			}
+		}
+	}
+	items, err := c.ByIDs(ctx, ids, pub)
+	out := make(map[string]T, len(items))
+	for _, x := range items {
+		out[id(x)] = x
+	}
+	return out, err
+}
+
+func ashiqID(a domain.Ashiq) string { return a.ID }
+func havaID(h domain.Hava) string   { return h.ID }
+
+func idList[T any](items []T, id func(T) string) []string {
+	out := make([]string, len(items))
+	for i, x := range items {
+		out[i] = id(x)
+	}
+	return out
+}
+
 func ref(k domain.Kind, id string) *domain.Ref { return &domain.Ref{Kind: k, ID: id} }
 
 func ashiqRef(a domain.Ashiq) AshiqRef {
 	return AshiqRef{Slug: a.Slug, DisplayName: a.DisplayName, Glyph: a.Glyph, SourceStatus: a.SourceStatus, IsSample: a.IsSample}
 }
 
-// linkedAshiqs resolves the given side of rels to visible ashiqs, keeping the
+// linked lists the visible ashiqs at the given end of rels, keeping the
 // relation type and status.
-func (c *Catalog) linkedAshiqs(ctx context.Context, rels []domain.Relation, useFrom bool) ([]LinkedAshiq, error) {
-	ids := make([]string, len(rels))
-	for i, r := range rels {
-		ids[i] = r.To.ID
-		if useFrom {
-			ids[i] = r.From.ID
-		}
-	}
-	items, err := c.s.Ashiqs().ByIDs(ctx, ids, pub)
-	if err != nil {
-		return nil, err
-	}
-	byID := map[string]domain.Ashiq{}
-	for _, a := range items {
-		byID[a.ID] = a
-	}
+func linked(rels []domain.Relation, useFrom bool, byID map[string]domain.Ashiq) []LinkedAshiq {
 	out := []LinkedAshiq{}
-	for i, r := range rels {
-		if a, ok := byID[ids[i]]; ok {
-			out = append(out, LinkedAshiq{AshiqRef: ashiqRef(a), Relation: r.Type, RelationStatus: r.Status})
+	for i, id := range idsOf(rels, useFrom) {
+		if a, ok := byID[id]; ok {
+			out = append(out, LinkedAshiq{AshiqRef: ashiqRef(a), Relation: rels[i].Type, RelationStatus: rels[i].Status})
 		}
 	}
-	return out, nil
+	return out
 }
 
 func (c *Catalog) sources(ctx context.Context, ids []string) ([]domain.Source, error) {
@@ -163,11 +205,6 @@ func idsOf(rels []domain.Relation, useFrom bool) []string {
 		}
 	}
 	return out
-}
-
-func countVisible[T any](ctx context.Context, c store.Collection[T], ids []string) (int, error) {
-	items, err := c.ByIDs(ctx, ids, pub)
-	return len(items), err
 }
 
 func named(slug, title string) *NamedRef {
@@ -193,7 +230,7 @@ func (c *Catalog) Ashiqs(ctx context.Context, p ListParams) (List[AshiqCard], er
 	})
 }
 
-func cards(items []domain.Ashiq, places map[string]domain.Place) []AshiqCard {
+func cards(items []domain.Ashiq, places map[string]store.PlaceNode) []AshiqCard {
 	out := make([]AshiqCard, len(items))
 	for i, a := range items {
 		out[i] = AshiqCard{Ashiq: a, Places: chain(places, a.PlaceID)}
@@ -220,59 +257,45 @@ func (c *Catalog) Ashiq(ctx context.Context, slug string) (AshiqDetail, error) {
 		return AshiqDetail{}, err
 	}
 
-	steps := []struct {
-		dst     *[]LinkedAshiq
-		from    *domain.Ref
-		to      *domain.Ref
-		t       domain.RelationType
-		useFrom bool
-	}{
-		{&d.Teachers, nil, me, domain.RelTeacherOf, true},
-		{&d.Students, me, nil, domain.RelTeacherOf, false},
+	from, err := c.relations(ctx, me, nil)
+	if err != nil {
+		return AshiqDetail{}, err
 	}
-	for _, s := range steps {
-		rels, err := c.relations(ctx, s.from, s.to, s.t)
-		if err != nil {
-			return AshiqDetail{}, err
-		}
-		if *s.dst, err = c.linkedAshiqs(ctx, rels, s.useFrom); err != nil {
-			return AshiqDetail{}, err
-		}
+	to, err := c.relations(ctx, nil, me)
+	if err != nil {
+		return AshiqDetail{}, err
 	}
-	family := []LinkedAshiq{}
-	for _, useFrom := range []bool{true, false} {
-		from, to := me, (*domain.Ref)(nil)
-		if useFrom {
-			from, to = nil, me
-		}
-		rels, err := c.relations(ctx, from, to, domain.RelFamilyOf)
-		if err != nil {
-			return AshiqDetail{}, err
-		}
-		linked, err := c.linkedAshiqs(ctx, rels, useFrom)
-		if err != nil {
-			return AshiqDetail{}, err
-		}
-		family = append(family, linked...)
+	teachers, students := ofType(to, domain.RelTeacherOf), ofType(from, domain.RelTeacherOf)
+	familyTo, familyFrom := ofType(to, domain.RelFamilyOf), ofType(from, domain.RelFamilyOf)
+	ids := slices.Concat(idsOf(teachers, true), idsOf(students, false), idsOf(familyTo, true), idsOf(familyFrom, false))
+	people, err := c.s.Ashiqs().ByIDs(ctx, ids, pub)
+	if err != nil {
+		return AshiqDetail{}, err
 	}
-	d.Family = family
-	if d.Instruments, err = c.instrumentsOf(ctx, me); err != nil {
+	byID := make(map[string]domain.Ashiq, len(people))
+	for _, p := range people {
+		byID[p.ID] = p
+	}
+	d.Teachers, d.Students = linked(teachers, true, byID), linked(students, false, byID)
+	d.Family = append(linked(familyTo, true, byID), linked(familyFrom, false, byID)...)
+	if d.Instruments, err = c.instruments(ctx, ofType(from, domain.RelPlays, domain.RelPlayedOn)); err != nil {
 		return AshiqDetail{}, err
 	}
 
-	poems, err := c.AshiqPoems(ctx, slug)
+	poems, err := c.s.Poems().ByIDs(ctx, idsOf(ofType(from, domain.RelAuthorOf), false), pub)
 	if err != nil {
 		return AshiqDetail{}, err
 	}
-	havas, err := c.AshiqHavas(ctx, slug)
+	havas, err := c.linkedHavas(ctx, ofType(from, domain.AshiqHavaTypes...))
 	if err != nil {
 		return AshiqDetail{}, err
 	}
-	media, err := c.AshiqMedia(ctx, slug)
+	about := ofType(to, domain.RelAbout)
+	media, err := c.s.Media().ByIDs(ctx, mediaOf(ofType(from, domain.RelParticipant), about), pub)
 	if err != nil {
 		return AshiqDetail{}, err
 	}
-	pubs, err := c.AshiqPublications(ctx, slug)
+	pubs, err := c.s.Publications().ByIDs(ctx, idsOf(about, true), pub)
 	if err != nil {
 		return AshiqDetail{}, err
 	}
@@ -287,11 +310,38 @@ func (c *Catalog) Ashiq(ctx context.Context, slug string) (AshiqDetail, error) {
 	return d, nil
 }
 
+// ofType keeps the relations of the given types, in their order.
+func ofType(rels []domain.Relation, types ...domain.RelationType) []domain.Relation {
+	var out []domain.Relation
+	for _, r := range rels {
+		if slices.Contains(types, r.Type) {
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
+// mediaOf lists the recordings somebody takes part in, then the ones about
+// them, each once.
+func mediaOf(participant, about []domain.Relation) []string {
+	ids := idsOf(participant, false)
+	for _, r := range about {
+		if r.From.Kind == domain.KindMedia && !slices.Contains(ids, r.From.ID) {
+			ids = append(ids, r.From.ID)
+		}
+	}
+	return ids
+}
+
 func (c *Catalog) instrumentsOf(ctx context.Context, from *domain.Ref) ([]NamedRef, error) {
 	rels, err := c.relations(ctx, from, nil, domain.RelPlays, domain.RelPlayedOn)
 	if err != nil {
 		return nil, err
 	}
+	return c.instruments(ctx, rels)
+}
+
+func (c *Catalog) instruments(ctx context.Context, rels []domain.Relation) ([]NamedRef, error) {
 	items, err := c.s.Instruments().ByIDs(ctx, idsOf(rels, false), pub)
 	out := make([]NamedRef, len(items))
 	for i, x := range items {
@@ -300,7 +350,7 @@ func (c *Catalog) instrumentsOf(ctx context.Context, from *domain.Ref) ([]NamedR
 	return out, err
 }
 
-func (c *Catalog) ashiqID(ctx context.Context, slug string) (*domain.Ref, error) {
+func (c *Catalog) ashiqOf(ctx context.Context, slug string) (*domain.Ref, error) {
 	a, err := c.s.Ashiqs().BySlug(ctx, slug, pub)
 	if err != nil {
 		return nil, mapErr(err)
@@ -310,7 +360,7 @@ func (c *Catalog) ashiqID(ctx context.Context, slug string) (*domain.Ref, error)
 
 // AshiqPoems lists the poems the ashiq authored.
 func (c *Catalog) AshiqPoems(ctx context.Context, slug string) ([]PoemCard, error) {
-	me, err := c.ashiqID(ctx, slug)
+	me, err := c.ashiqOf(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -328,7 +378,7 @@ func (c *Catalog) AshiqPoems(ctx context.Context, slug string) ([]PoemCard, erro
 // AshiqHavas lists the ashiq's havas with the type of each link: created,
 // performed and attributed stay distinct.
 func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, error) {
-	me, err := c.ashiqID(ctx, slug)
+	me, err := c.ashiqOf(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -336,6 +386,10 @@ func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, er
 	if err != nil {
 		return nil, err
 	}
+	return c.linkedHavas(ctx, rels)
+}
+
+func (c *Catalog) linkedHavas(ctx context.Context, rels []domain.Relation) ([]LinkedHava, error) {
 	havas, err := c.s.Havas().ByIDs(ctx, idsOf(rels, false), pub)
 	if err != nil {
 		return nil, err
@@ -356,7 +410,7 @@ func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, er
 // AshiqMedia lists the recordings the ashiq takes part in and those about
 // the ashiq (a documentary, a broadcast).
 func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, error) {
-	me, err := c.ashiqID(ctx, slug)
+	me, err := c.ashiqOf(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -368,13 +422,7 @@ func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, err
 	if err != nil {
 		return nil, err
 	}
-	ids := idsOf(rels, false)
-	for _, r := range about {
-		if r.From.Kind == domain.KindMedia && !slices.Contains(ids, r.From.ID) {
-			ids = append(ids, r.From.ID)
-		}
-	}
-	items, err := c.s.Media().ByIDs(ctx, ids, pub)
+	items, err := c.s.Media().ByIDs(ctx, mediaOf(rels, about), pub)
 	if err != nil {
 		return nil, err
 	}
@@ -383,7 +431,7 @@ func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, err
 
 // AshiqPublications lists publications about the ashiq.
 func (c *Catalog) AshiqPublications(ctx context.Context, slug string) ([]domain.Publication, error) {
-	me, err := c.ashiqID(ctx, slug)
+	me, err := c.ashiqOf(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -465,17 +513,17 @@ func (c *Catalog) Havas(ctx context.Context, p ListParams) (List[HavaCard], erro
 }
 
 func (c *Catalog) havaCards(ctx context.Context, items []domain.Hava) ([]HavaCard, error) {
+	rels, err := c.relationsOfAll(ctx, domain.KindHava, idList(items, havaID), false, domain.AshiqHavaTypes...)
+	if err != nil {
+		return nil, err
+	}
+	ashiqs, err := visibleByID(ctx, c.s.Ashiqs(), rels, true, ashiqID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]HavaCard, len(items))
 	for i, h := range items {
-		rels, err := c.relations(ctx, nil, ref(domain.KindHava, h.ID), domain.AshiqHavaTypes...)
-		if err != nil {
-			return nil, err
-		}
-		linked, err := c.linkedAshiqs(ctx, rels, true)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = HavaCard{Hava: h, Ashiqs: linked}
+		out[i] = HavaCard{Hava: h, Ashiqs: linked(rels[h.ID], true, ashiqs)}
 	}
 	return out, nil
 }
@@ -508,19 +556,23 @@ func (c *Catalog) Hava(ctx context.Context, slug string) (HavaDetail, error) {
 	if prev.Slug != "" {
 		d.Prev, d.Next = &HavaRef{Slug: prev.Slug, Name: prev.Name}, &HavaRef{Slug: next.Slug, Name: next.Name}
 	}
-	rec, err := c.HavaRecordings(ctx, slug)
+	to, err := c.relations(ctx, nil, me, domain.RelRecordingOf, domain.RelAbout)
 	if err != nil {
 		return HavaDetail{}, err
 	}
-	nots, err := c.HavaNotations(ctx, slug)
+	rec, err := c.s.Media().ByIDs(ctx, idsOf(ofType(to, domain.RelRecordingOf), true), pub)
 	if err != nil {
 		return HavaDetail{}, err
 	}
-	poems, err := c.HavaPoems(ctx, slug)
+	nots, err := all(ctx, c.s.Notations(), map[string]string{store.FieldHava: h.Slug})
 	if err != nil {
 		return HavaDetail{}, err
 	}
-	pubs, err := c.publicationsAbout(ctx, me)
+	poems, err := all(ctx, c.s.Poems(), map[string]string{store.FieldHava: h.Slug})
+	if err != nil {
+		return HavaDetail{}, err
+	}
+	pubs, err := c.s.Publications().ByIDs(ctx, idsOf(ofType(to, domain.RelAbout), true), pub)
 	if err != nil {
 		return HavaDetail{}, err
 	}
@@ -612,28 +664,39 @@ func (c *Catalog) Poems(ctx context.Context, p ListParams) (List[PoemCard], erro
 }
 
 func (c *Catalog) poemCards(ctx context.Context, items []domain.Poem) ([]PoemCard, error) {
+	ids := idList(items, func(p domain.Poem) string { return p.ID })
+	authors, err := c.relationsOfAll(ctx, domain.KindPoem, ids, false, domain.RelAuthorOf)
+	if err != nil {
+		return nil, err
+	}
+	tunes, err := c.relationsOfAll(ctx, domain.KindPoem, ids, true, domain.RelSungTo)
+	if err != nil {
+		return nil, err
+	}
+	ashiqs, err := visibleByID(ctx, c.s.Ashiqs(), authors, true, ashiqID)
+	if err != nil {
+		return nil, err
+	}
+	havas, err := visibleByID(ctx, c.s.Havas(), tunes, false, havaID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]PoemCard, len(items))
 	for i, p := range items {
 		out[i] = PoemCard{Poem: p}
-		me := ref(domain.KindPoem, p.ID)
-		authors, err := c.relations(ctx, nil, me, domain.RelAuthorOf)
-		if err != nil {
-			return nil, err
+		// The first visible one of each.
+		for _, r := range authors[p.ID] {
+			if a, ok := ashiqs[r.From.ID]; ok {
+				author := ashiqRef(a)
+				out[i].Author = &author
+				break
+			}
 		}
-		if as, err := c.s.Ashiqs().ByIDs(ctx, idsOf(authors, true), pub); err != nil {
-			return nil, err
-		} else if len(as) > 0 {
-			r := ashiqRef(as[0])
-			out[i].Author = &r
-		}
-		tunes, err := c.relations(ctx, me, nil, domain.RelSungTo)
-		if err != nil {
-			return nil, err
-		}
-		if hs, err := c.s.Havas().ByIDs(ctx, idsOf(tunes, false), pub); err != nil {
-			return nil, err
-		} else if len(hs) > 0 {
-			out[i].Hava = &HavaRef{Slug: hs[0].Slug, Name: hs[0].Name}
+		for _, r := range tunes[p.ID] {
+			if h, ok := havas[r.To.ID]; ok {
+				out[i].Hava = &HavaRef{Slug: h.Slug, Name: h.Name}
+				break
+			}
 		}
 	}
 	return out, nil
@@ -709,36 +772,40 @@ func (c *Catalog) Media(ctx context.Context, p ListParams) (List[MediaCard], err
 }
 
 func (c *Catalog) mediaCards(ctx context.Context, items []domain.MediaAsset) ([]MediaCard, error) {
+	ids := idList(items, func(m domain.MediaAsset) string { return m.ID })
+	people, err := c.relationsOfAll(ctx, domain.KindMedia, ids, false, domain.RelParticipant)
+	if err != nil {
+		return nil, err
+	}
+	tunes, err := c.relationsOfAll(ctx, domain.KindMedia, ids, true, domain.RelRecordingOf)
+	if err != nil {
+		return nil, err
+	}
+	ashiqs, err := visibleByID(ctx, c.s.Ashiqs(), people, true, ashiqID)
+	if err != nil {
+		return nil, err
+	}
+	havas, err := visibleByID(ctx, c.s.Havas(), tunes, false, havaID)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]MediaCard, len(items))
 	for i, m := range items {
-		me := ref(domain.KindMedia, m.ID)
-		people, err := c.relations(ctx, nil, me, domain.RelParticipant)
-		if err != nil {
-			return nil, err
-		}
-		as, err := c.s.Ashiqs().ByIDs(ctx, idsOf(people, true), pub)
-		if err != nil {
-			return nil, err
-		}
-		tunes, err := c.relations(ctx, me, nil, domain.RelRecordingOf)
-		if err != nil {
-			return nil, err
-		}
-		hs, err := c.s.Havas().ByIDs(ctx, idsOf(tunes, false), pub)
-		if err != nil {
-			return nil, err
-		}
 		// YouTube only for open material and only while the video is
 		// available (EM 2026-12-22).
 		if m.YouTube != nil && (m.Rights != domain.RightsOpen || m.YouTube.Unavailable) {
 			m.YouTube = nil
 		}
 		out[i] = MediaCard{MediaAsset: m, Ashiqs: []AshiqRef{}, Havas: []HavaRef{}}
-		for _, a := range as {
-			out[i].Ashiqs = append(out[i].Ashiqs, ashiqRef(a))
+		for _, r := range people[m.ID] {
+			if a, ok := ashiqs[r.From.ID]; ok {
+				out[i].Ashiqs = append(out[i].Ashiqs, ashiqRef(a))
+			}
 		}
-		for _, h := range hs {
-			out[i].Havas = append(out[i].Havas, HavaRef{Slug: h.Slug, Name: h.Name})
+		for _, r := range tunes[m.ID] {
+			if h, ok := havas[r.To.ID]; ok {
+				out[i].Havas = append(out[i].Havas, HavaRef{Slug: h.Slug, Name: h.Name})
+			}
 		}
 	}
 	if c.files != nil && len(items) > 0 {
@@ -773,15 +840,19 @@ func (c *Catalog) Notations(ctx context.Context, p ListParams) (List[NotationCar
 }
 
 func (c *Catalog) notationCards(ctx context.Context, items []domain.Notation) ([]NotationCard, error) {
+	hs, err := c.s.Havas().ByIDs(ctx, idList(items, func(n domain.Notation) string { return n.HavaID }), pub)
+	if err != nil {
+		return nil, err
+	}
+	havas := make(map[string]HavaRef, len(hs))
+	for _, h := range hs {
+		havas[h.ID] = HavaRef{Slug: h.Slug, Name: h.Name}
+	}
 	out := make([]NotationCard, len(items))
 	for i, n := range items {
 		out[i] = NotationCard{Notation: n}
-		hs, err := c.s.Havas().ByIDs(ctx, []string{n.HavaID}, pub)
-		if err != nil {
-			return nil, err
-		}
-		if len(hs) > 0 {
-			out[i].Hava = &HavaRef{Slug: hs[0].Slug, Name: hs[0].Name}
+		if h, ok := havas[n.HavaID]; ok {
+			out[i].Hava = &h
 		}
 	}
 	return out, nil

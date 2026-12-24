@@ -1,7 +1,7 @@
 -- Generic queries over the items index. Filters are "field=value" keys that
 -- must all exist in item_fields (field names never contain "=", and the
 -- primary key rules out duplicates, so a count equal to the number of keys
--- means every filter matched). Patterns are LIKE patterns over search_norm
+-- means every filter matched). Without filters item_fields is not read. Patterns are LIKE patterns over search_norm
 -- that must all match. Ordering is (sort_key, id) in byte order (COLLATE "C").
 
 -- name: ListItemIDs :many
@@ -10,9 +10,9 @@ FROM items i
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
-  AND cardinality(@filter_keys::text[]) = (
+  AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[])))
   AND (sqlc.arg(has_after)::boolean IS FALSE
        OR (i.sort_key, i.id) > (sqlc.arg(after_key)::text COLLATE "C", sqlc.arg(after_id)::text COLLATE "C"))
 ORDER BY i.sort_key, i.id
@@ -24,9 +24,15 @@ FROM items i
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
-  AND cardinality(@filter_keys::text[]) = (
+  AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]));
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[])));
+
+-- name: CountByKind :many
+SELECT kind, count(*)::integer AS n
+FROM items
+WHERE kind = ANY(@kinds::text[]) AND workflow = ANY(@workflows::text[])
+GROUP BY kind;
 
 -- name: FacetCounts :many
 -- Value counts of one field among matching items; the caller passes every
@@ -37,9 +43,9 @@ JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = @facet
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
   AND i.search_norm LIKE ALL (@patterns::text[])
-  AND cardinality(@filter_keys::text[]) = (
+  AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[]))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY(@filter_keys::text[])))
 GROUP BY v.value
 ORDER BY n DESC, v.value;
 

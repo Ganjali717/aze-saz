@@ -36,6 +36,43 @@ func (q *Queries) ClearSampleFeatured(ctx context.Context, ids []string) error {
 	return err
 }
 
+const countByKind = `-- name: CountByKind :many
+SELECT kind, count(*)::integer AS n
+FROM items
+WHERE kind = ANY($1::text[]) AND workflow = ANY($2::text[])
+GROUP BY kind
+`
+
+type CountByKindParams struct {
+	Kinds     []string
+	Workflows []string
+}
+
+type CountByKindRow struct {
+	Kind string
+	N    int32
+}
+
+func (q *Queries) CountByKind(ctx context.Context, arg CountByKindParams) ([]CountByKindRow, error) {
+	rows, err := q.db.Query(ctx, countByKind, arg.Kinds, arg.Workflows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountByKindRow{}
+	for rows.Next() {
+		var i CountByKindRow
+		if err := rows.Scan(&i.Kind, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const countItemFields = `-- name: CountItemFields :one
 SELECT count(*)::integer FROM item_fields WHERE kind = $1 AND item_id = $2
 `
@@ -58,9 +95,9 @@ FROM items i
 WHERE i.kind = $1
   AND i.workflow = ANY($2::text[])
   AND i.search_norm LIKE ALL ($3::text[])
-  AND cardinality($4::text[]) = (
+  AND (cardinality($4::text[]) = 0 OR cardinality($4::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[]))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[])))
 `
 
 type CountItemsParams struct {
@@ -208,9 +245,9 @@ JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = $1
 WHERE i.kind = $2
   AND i.workflow = ANY($3::text[])
   AND i.search_norm LIKE ALL ($4::text[])
-  AND cardinality($5::text[]) = (
+  AND (cardinality($5::text[]) = 0 OR cardinality($5::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($5::text[]))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($5::text[])))
 GROUP BY v.value
 ORDER BY n DESC, v.value
 `
@@ -459,9 +496,9 @@ FROM items i
 WHERE i.kind = $1
   AND i.workflow = ANY($2::text[])
   AND i.search_norm LIKE ALL ($3::text[])
-  AND cardinality($4::text[]) = (
+  AND (cardinality($4::text[]) = 0 OR cardinality($4::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[]))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[])))
   AND ($5::boolean IS FALSE
        OR (i.sort_key, i.id) > ($6::text COLLATE "C", $7::text COLLATE "C"))
 ORDER BY i.sort_key, i.id
@@ -487,7 +524,7 @@ type ListItemIDsRow struct {
 // Generic queries over the items index. Filters are "field=value" keys that
 // must all exist in item_fields (field names never contain "=", and the
 // primary key rules out duplicates, so a count equal to the number of keys
-// means every filter matched). Patterns are LIKE patterns over search_norm
+// means every filter matched). Without filters item_fields is not read. Patterns are LIKE patterns over search_norm
 // that must all match. Ordering is (sort_key, id) in byte order (COLLATE "C").
 func (q *Queries) ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error) {
 	rows, err := q.db.Query(ctx, listItemIDs,

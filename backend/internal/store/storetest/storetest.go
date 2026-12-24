@@ -3,6 +3,7 @@ package storetest
 import (
 	"context"
 	"errors"
+	"reflect"
 	"slices"
 	"testing"
 
@@ -224,6 +225,81 @@ func Run(t *testing.T, open Open) {
 		}
 		if want := []domain.RelationType{domain.RelAttributed, domain.RelPerformed}; !slices.Equal(types, want) {
 			t.Fatalf("types = %v, want %v", types, want)
+		}
+	})
+
+	t.Run("relations of many items are those of each, in the same order", func(t *testing.T) {
+		havas, err := s.Havas().List(ctx, store.Query{Visibility: store.AllStates})
+		if err != nil {
+			t.Fatal(err)
+		}
+		all, err := s.Relations(ctx, store.RelationQuery{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var ids []string
+		want := map[string][]string{}
+		n := 0
+		for _, h := range havas.Items {
+			ids = append(ids, h.ID)
+			one, err := s.Relations(ctx, store.RelationQuery{To: &domain.Ref{Kind: domain.KindHava, ID: h.ID}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, r := range one {
+				want[h.ID] = append(want[h.ID], r.ID)
+				n++
+			}
+		}
+		many, err := s.Relations(ctx, store.RelationQuery{ToAny: store.Refs{Kind: domain.KindHava, IDs: ids}})
+		if err != nil || len(many) != n || n == 0 {
+			t.Fatalf("%d relations, want %d: %v", len(many), n, err)
+		}
+		got := map[string][]string{}
+		for _, r := range many {
+			got[r.To.ID] = append(got[r.To.ID], r.ID)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("got %v, want %v", got, want)
+		}
+		none, err := s.Relations(ctx, store.RelationQuery{ToAny: store.Refs{Kind: domain.KindHava}})
+		if err != nil || len(none) != 0 || len(all) == 0 {
+			t.Errorf("no ids: %d relations of %d, %v", len(none), len(all), err)
+		}
+	})
+
+	t.Run("totals and the tree of places agree with the lists", func(t *testing.T) {
+		for _, v := range []store.Visibility{store.PublicOnly, store.AllStates, store.Preview} {
+			got, err := s.Totals(ctx, []domain.Kind{domain.KindAshiq, domain.KindPlace, domain.KindLesson}, v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ashiqs, err1 := s.Ashiqs().List(ctx, store.Query{Visibility: v, Limit: 1})
+			places, err2 := s.Places().List(ctx, store.Query{Visibility: v})
+			lessons, err3 := s.Lessons().List(ctx, store.Query{Visibility: v})
+			if err := errors.Join(err1, err2, err3); err != nil {
+				t.Fatal(err)
+			}
+			want := map[domain.Kind]int{domain.KindAshiq: ashiqs.Total, domain.KindPlace: places.Total, domain.KindLesson: lessons.Total}
+			if !reflect.DeepEqual(got, want) || places.Total != len(places.Items) {
+				t.Errorf("visibility %d: totals %v, want %v", v, got, want)
+			}
+			tree, err := s.PlaceTree(ctx, v)
+			if err != nil {
+				t.Fatal(err)
+			}
+			nodes := map[string]store.PlaceNode{}
+			for _, n := range tree {
+				nodes[n.ID] = n
+			}
+			for _, p := range places.Items {
+				if n := (store.PlaceNode{ID: p.ID, Slug: p.Slug, Name: p.Name, Level: p.Level, ParentID: p.ParentID}); !reflect.DeepEqual(nodes[p.ID], n) {
+					t.Errorf("node %+v, want %+v", nodes[p.ID], n)
+				}
+			}
+			if len(nodes) != len(places.Items) {
+				t.Errorf("%d nodes of %d places", len(nodes), len(places.Items))
+			}
 		}
 	})
 

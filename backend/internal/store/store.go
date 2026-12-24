@@ -105,9 +105,46 @@ type Collection[T any] interface {
 
 // RelationQuery selects relations; empty fields match anything.
 type RelationQuery struct {
-	From  *domain.Ref
-	To    *domain.Ref
-	Types []domain.RelationType
+	From *domain.Ref
+	To   *domain.Ref
+	// FromAny and ToAny select the relations of many items of one kind at
+	// once: a list needs one query for all its cards.
+	FromAny Refs
+	ToAny   Refs
+	Types   []domain.RelationType
+}
+
+// PlaceNode is a place in the tree of places.
+type PlaceNode struct {
+	ID       string
+	Slug     string
+	Name     string
+	Level    domain.PlaceLevel
+	ParentID *string
+}
+
+// Refs names items of one kind; the zero value matches anything, a kind
+// without ids nothing.
+type Refs struct {
+	Kind domain.Kind
+	IDs  []string
+}
+
+// Ends returns both ends of q as refs, one item or many.
+func (q RelationQuery) Ends() (from, to Refs) {
+	from, to = q.FromAny, q.ToAny
+	if q.From != nil {
+		from = Refs{Kind: q.From.Kind, IDs: []string{q.From.ID}}
+	}
+	if q.To != nil {
+		to = Refs{Kind: q.To.Kind, IDs: []string{q.To.ID}}
+	}
+	return from, to
+}
+
+// Admits reports whether r names ref.
+func (r Refs) Admits(ref domain.Ref) bool {
+	return r.Kind == "" || r.Kind == ref.Kind && slices.Contains(r.IDs, ref.ID)
 }
 
 // Store is the read side of the content store.
@@ -128,6 +165,11 @@ type Store interface {
 	Instruments() Collection[domain.Instrument]
 	Images() Collection[domain.Image]
 
+	// Totals counts the visible items of each kind; a kind without any is 0.
+	Totals(ctx context.Context, kinds []domain.Kind, v Visibility) (map[domain.Kind]int, error)
+	// PlaceTree returns what the chain «village, rayon, mahal» needs of every
+	// visible place.
+	PlaceTree(ctx context.Context, v Visibility) ([]PlaceNode, error)
 	Relations(ctx context.Context, q RelationQuery) ([]domain.Relation, error)
 	Taxonomies(ctx context.Context, kind domain.TaxonomyKind) ([]domain.Taxonomy, error)
 	Featured(ctx context.Context) (domain.Featured, error)

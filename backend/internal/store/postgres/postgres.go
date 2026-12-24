@@ -93,13 +93,8 @@ func relationOf(r db.RelationsRow) domain.Relation {
 
 // Relations returns matching relations in insertion order.
 func (s *Store) Relations(ctx context.Context, q store.RelationQuery) ([]domain.Relation, error) {
-	p := db.RelationsParams{Types: []string{}}
-	if q.From != nil {
-		p.FromKind, p.FromID = string(q.From.Kind), q.From.ID
-	}
-	if q.To != nil {
-		p.ToKind, p.ToID = string(q.To.Kind), q.To.ID
-	}
+	from, to := q.Ends()
+	p := db.RelationsParams{Types: []string{}, FromKind: string(from.Kind), FromIds: from.IDs, ToKind: string(to.Kind), ToIds: to.IDs}
 	for _, t := range q.Types {
 		p.Types = append(p.Types, string(t))
 	}
@@ -112,6 +107,32 @@ func (s *Store) Relations(ctx context.Context, q store.RelationQuery) ([]domain.
 		out[i] = relationOf(r)
 	}
 	return out, nil
+}
+
+// Totals counts the visible items of each kind in one query.
+func (s *Store) Totals(ctx context.Context, kinds []domain.Kind, v store.Visibility) (map[domain.Kind]int, error) {
+	names, out := make([]string, len(kinds)), make(map[domain.Kind]int, len(kinds))
+	for i, k := range kinds {
+		names[i], out[k] = string(k), 0
+	}
+	rows, err := s.q.CountByKind(ctx, db.CountByKindParams{Kinds: names, Workflows: workflows(v)})
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		out[domain.Kind(r.Kind)] = int(r.N)
+	}
+	return out, nil
+}
+
+// PlaceTree returns every visible place without its texts and envelope.
+func (s *Store) PlaceTree(ctx context.Context, v store.Visibility) ([]store.PlaceNode, error) {
+	rows, err := s.q.PlaceTree(ctx, workflows(v))
+	out := make([]store.PlaceNode, len(rows))
+	for i, r := range rows {
+		out[i] = store.PlaceNode{ID: r.ID, Slug: r.Slug, Name: r.Name, Level: domain.PlaceLevel(r.Level), ParentID: r.ParentID}
+	}
+	return out, err
 }
 
 // Taxonomies returns the terms of one list, "Digər" last.
