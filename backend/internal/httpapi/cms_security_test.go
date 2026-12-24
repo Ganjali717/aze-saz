@@ -284,6 +284,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"PUT /cms/items/{kind}/{id}/plan":                  cms.ActPublish,
 		"PUT /cms/comments/{id}":                           cms.ActRead,
 		"DELETE /cms/comments/{id}":                        cms.ActRead, // whose: TestComments
+		"GET /cms/titles":                                  cms.ActRead,
 		"GET /cms/mentions":                                cms.ActRead,
 		"GET /cms/views":                                   cms.ActRead,
 		"POST /cms/views":                                  cms.ActRead,

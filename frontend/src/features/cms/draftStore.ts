@@ -180,7 +180,11 @@ export class DraftStore {
         const sent = this.state.draft;
         this.since = Date.now();
         try {
-          const saved = await this.backend.put({ ...sent, ...(this.base.rev ? { rev: this.base.rev, auto } : {}) });
+          // The relations go only when they changed: a place has thousands.
+          const touched = changed(draftOf(this.base), sent);
+          const { relations, incoming, ...rest } = sent;
+          const body = { ...rest, ...(touched.includes('relations') ? { relations } : {}), ...(touched.includes('incoming') ? { incoming } : {}) };
+          const saved = await this.backend.put({ ...body, ...(this.base.rev ? { rev: this.base.rev, auto } : {}) });
           this.accept(sent, saved);
           return !this.state.dirty;
         } catch (err) {

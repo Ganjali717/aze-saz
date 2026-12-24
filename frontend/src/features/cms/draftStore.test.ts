@@ -17,7 +17,7 @@ function server(start: ItemDoc) {
   const put = (b: SaveBody) => {
     puts.push(b);
     if (b.rev !== cur.rev) return Promise.reject(new ApiError(409, 'stale', 'x'));
-    cur = { ...cur, rev: (cur.rev ?? 0) + 1, fields: { ...cur.fields, ...b.fields, updatedAt: String((cur.rev ?? 0) + 1) }, editorial: b.editorial ?? cur.editorial, relations: b.relations ?? [] };
+    cur = { ...cur, rev: (cur.rev ?? 0) + 1, fields: { ...cur.fields, ...b.fields, updatedAt: String((cur.rev ?? 0) + 1) }, editorial: b.editorial ?? cur.editorial, relations: b.relations ?? cur.relations };
     return Promise.resolve(cur);
   };
   return {

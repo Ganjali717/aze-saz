@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -84,4 +85,30 @@ func (a *api) cmsDone(w http.ResponseWriter, r *http.Request, err error) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// cmsTitles answers ?ref=ashiq:ashiq-x&ref=… with the names of the items.
+func (a *api) cmsTitles(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	type named struct {
+		domain.Ref
+		Title string `json:"title"`
+	}
+	var refs []domain.Ref
+	for _, x := range r.URL.Query()["ref"] {
+		if kind, id, ok := strings.Cut(x, ":"); ok {
+			refs = append(refs, domain.Ref{Kind: domain.Kind(kind), ID: id})
+		}
+	}
+	titles, err := a.cms.Titles(r.Context(), p, refs)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	out := []named{}
+	for _, ref := range refs {
+		if t, ok := titles[ref]; ok {
+			out = append(out, named{ref, t})
+		}
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": out})
 }

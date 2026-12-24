@@ -76,6 +76,12 @@ type Content interface {
 	Delete(ctx context.Context, kind domain.Kind, id string) error
 	// SetRelations replaces the relations that start at from.
 	SetRelations(ctx context.Context, from domain.Ref, rels []domain.Relation) error
+	// SetIncoming replaces the relations that end at to and start at
+	// another item. Every item whose relations change gets a new rev, so an
+	// editor who has it open does not undo the change.
+	SetIncoming(ctx context.Context, to domain.Ref, rels []domain.Relation) error
+	// Titles of items, for refs shown by name; a missing item has none.
+	Titles(ctx context.Context, refs []domain.Ref) (map[domain.Ref]string, error)
 	// Work is zero for an item nobody took yet. PutWork replaces it.
 	Work(ctx context.Context, kind domain.Kind, id string) (Work, error)
 	PutWork(ctx context.Context, kind domain.Kind, id string, w Work) error
@@ -185,6 +191,9 @@ type SaveInput struct {
 	Create bool
 	// Relations replaces the relations starting at the item; nil = unchanged.
 	Relations *[]domain.Relation
+	// Incoming replaces the relations of other items that end at this one
+	// (the author of a poem, the performers of a tune); nil = unchanged.
+	Incoming *[]domain.Relation
 	// Auto is a save nobody asked for: refused for a published item, whose
 	// text would change on the site while it is being typed.
 	Auto bool
@@ -262,6 +271,9 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 		doc.Workflow = old.Workflow
 		doc.Editorial.IsSample = old.Editorial.IsSample
 	}
+	if doc.Kind == domain.KindAshiq {
+		deriveName(fields, old)
+	}
 	fields["id"] = doc.ID
 	raw, err := json.Marshal(fields)
 	if err != nil {
@@ -269,6 +281,27 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 	}
 	doc.Fields, doc.UpdatedAt = raw, now
 	return doc, old, slug, nil
+}
+
+// deriveName fills what follows from an ashiq's name: the name without
+// «Aşıq» unless the editor gave another one, the letter of the alphabet
+// index and the initial of the medallion.
+func deriveName(fields map[string]any, old ItemDoc) {
+	bare := func(f map[string]any) string {
+		shown, _ := f["displayName"].(string)
+		shown = strings.TrimSpace(shown)
+		if rest, ok := strings.CutPrefix(shown, "Aşıq "); ok {
+			return strings.TrimSpace(rest)
+		}
+		return shown
+	}
+	var was map[string]any
+	_ = json.Unmarshal(old.Fields, &was) // none for a new item
+	name, _ := fields["name"].(string)
+	if name = strings.TrimSpace(name); name == "" || (was != nil && name == bare(was)) {
+		name = bare(fields)
+	}
+	fields["name"], fields["letter"], fields["glyph"] = name, search.Letter(name), search.Letter(name)
 }
 
 // save is SaveItem; action names the audit and version entry ("" = created or
@@ -287,11 +320,26 @@ func (s *Service) save(ctx context.Context, p Principal, in SaveInput, action st
 		if err := s.checkRelations(ctx, from, *in.Relations); err != nil {
 			return ItemDoc{}, err
 		}
+		if err := needSource(old.Relations, *in.Relations); err != nil {
+			return ItemDoc{}, err
+		}
+	}
+	if in.Incoming != nil {
+		if err := s.checkIncoming(ctx, from, *in.Incoming); err != nil {
+			return ItemDoc{}, err
+		}
+		if err := needSource(old.Relations, *in.Incoming); err != nil {
+			return ItemDoc{}, err
+		}
 	}
 	if err := s.content.Save(ctx, doc, create); err != nil {
 		return ItemDoc{}, err
 	}
 	relDiff, err := s.putRelations(ctx, from, old.Relations, in.Relations)
+	if err != nil {
+		return ItemDoc{}, err
+	}
+	incDiff, err := s.putIncoming(ctx, from, old.Relations, in.Incoming)
 	if err != nil {
 		return ItemDoc{}, err
 	}
@@ -314,6 +362,9 @@ func (s *Service) save(ctx context.Context, p Principal, in SaveInput, action st
 		}
 		if relDiff != nil {
 			diff["relations"] = relDiff
+		}
+		if incDiff != nil {
+			diff["incoming"] = incDiff
 		}
 		if err := s.slugMoved(ctx, p, doc.Kind, slugOf(old.Fields), slug); err != nil {
 			return ItemDoc{}, err
@@ -508,6 +559,97 @@ func (s *Service) putRelations(ctx context.Context, from domain.Ref, old []domai
 	return []any{len(was), len(now)}, nil
 }
 
+// checkIncoming completes the relations of other items that end at to.
+func (s *Service) checkIncoming(ctx context.Context, to domain.Ref, rels []domain.Relation) error {
+	if len(rels) > 5000 {
+		return ValidationError{"too many relations"}
+	}
+	var refs []domain.Ref
+	for i := range rels {
+		r := &rels[i]
+		r.To = to
+		if r.Status == "" {
+			r.Status = domain.SrcChecking
+		}
+		if r.From == to || !r.Valid() || !slices.Contains(domain.SourceStatuses, r.Status) {
+			return ValidationError{fmt.Sprintf("relation %d: %s %s→%s is not allowed", i+1, r.Type, r.From.Kind, r.To.Kind)}
+		}
+		if r.ID == "" {
+			r.ID = fmt.Sprintf("rel-%s-%s-%s-%s", r.From.ID, r.Type, to.Kind, to.ID)
+		}
+		refs = append(refs, r.From)
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	exists, err := s.content.Exists(ctx, refs)
+	if err != nil {
+		return err
+	}
+	for _, ref := range refs {
+		if !exists[ref] {
+			return ValidationError{fmt.Sprintf("no %s with id %s", ref.Kind, ref.ID)}
+		}
+	}
+	return nil
+}
+
+// needSource: a tune is tied to an ashiq only with a source (owner's rule).
+// Ties imported before the rule stay until an editor touches them.
+func needSource(old, rels []domain.Relation) error {
+	for i, r := range rels {
+		if !slices.Contains(domain.AshiqHavaTypes, r.Type) || (r.SourceID != nil && *r.SourceID != "") {
+			continue
+		}
+		if !slices.ContainsFunc(old, func(o domain.Relation) bool {
+			return o.ID == r.ID && o.Type == r.Type && (o.SourceID == nil || *o.SourceID == "")
+		}) {
+			return ValidationError{fmt.Sprintf("relation %d needs a source", i+1)}
+		}
+	}
+	return nil
+}
+
+func (s *Service) putIncoming(ctx context.Context, to domain.Ref, old []domain.Relation, rels *[]domain.Relation) (any, error) {
+	if rels == nil {
+		return nil, nil
+	}
+	var was []domain.Relation
+	for _, r := range old {
+		if r.To == to && r.From != to {
+			was = append(was, r)
+		}
+	}
+	byID := func(a, b domain.Relation) int { return cmp.Compare(a.ID, b.ID) }
+	now := slices.Clone(*rels)
+	slices.SortFunc(was, byID)
+	slices.SortFunc(now, byID)
+	if len(was) == len(now) && (len(now) == 0 || reflect.DeepEqual(was, now)) {
+		return nil, nil
+	}
+	if err := s.content.SetIncoming(ctx, to, now); err != nil {
+		return nil, err
+	}
+	return []any{len(was), len(now)}, nil
+}
+
+// MaxTitles is how many names one request asks for.
+const MaxTitles = 200
+
+// Titles returns the names of items, so that the editor never shows an id.
+func (s *Service) Titles(ctx context.Context, p Principal, refs []domain.Ref) (map[domain.Ref]string, error) {
+	if err := s.contentOK(); err != nil {
+		return nil, err
+	}
+	if err := Require(p, ActRead); err != nil {
+		return nil, err
+	}
+	if len(refs) > MaxTitles {
+		return nil, ValidationError{fmt.Sprintf("at most %d items at once", MaxTitles)}
+	}
+	return s.content.Titles(ctx, refs)
+}
+
 // SetRelations replaces the relations starting at an item. Every relation
 // must fit its type (Relation.Valid) and point at existing items.
 func (s *Service) SetRelations(ctx context.Context, p Principal, kind domain.Kind, id string, rels []domain.Relation) (ItemDoc, error) {
@@ -523,6 +665,9 @@ func (s *Service) SetRelations(ctx context.Context, p Principal, kind domain.Kin
 	}
 	from := domain.Ref{Kind: kind, ID: id}
 	if err := s.checkRelations(ctx, from, rels); err != nil {
+		return ItemDoc{}, err
+	}
+	if err := needSource(old.Relations, rels); err != nil {
 		return ItemDoc{}, err
 	}
 	if err := s.content.SetRelations(ctx, from, rels); err != nil {

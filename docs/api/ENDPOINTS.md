@@ -211,6 +211,8 @@ Every CMS route except the sign-in answers 401 without a session; mutating route
 ## M3 extended — versions and trash
 
 - `GET /cms/items/{kind}/{id}/preview` — the item as its public page gets it, in any state, for the editor's live preview (any CMS role). Linked items that are not public stay out. The URL works only with a CMS session.
+- `PUT /cms/items/{kind}/{id}` takes `incoming` next to `relations`: the relations of other items that end at this one (the author of a poem); absent = unchanged. Every item whose relations change gets a new `rev`. A new `created`, `performed` or `attributed` relation needs `sourceId`.
+- `GET /cms/titles?ref=ashiq:ashiq-x&ref=…` — names of up to 200 items.
 - `GET /cms/items/{kind}/{id}/team` — comments, the hour of publishing and the other editors who have the item open (asking marks the caller as present for 45 s). `POST …/comments {body, field?, quote?, parentId?}`: «@name» in the text names a colleague by the part of the e-mail before the @; `GET /cms/mentions` lists the open comments that name the caller. `PUT /cms/comments/{id} {resolved}`, `DELETE /cms/comments/{id}` (own, or super_admin).
 - `PUT /cms/items/{kind}/{id}/plan {at}` (`publish`; null cancels): an approved, complete item is published at that hour, within a minute, in the name of the editor who planned it. Losing the right to publish or moving the item drops the plan.
 - `GET /cms/items/{kind}/{id}/versions` — every saved state (create, save, workflow, relations, restore), newest first. The first change of an item that existed before history adds its previous state as `baseline`.

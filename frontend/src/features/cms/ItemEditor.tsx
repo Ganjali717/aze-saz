@@ -2,18 +2,19 @@ import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
-import { useActionLabel, useFieldLabel, useLabel } from './msg';
-import { useMeta, type Option } from '../../api/meta';
-import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemTeam, type ItemSummary, type Principal, type Relation, type Workflow } from './api';
+import { useActionLabel, useFieldLabel } from './msg';
+import { useMeta } from '../../api/meta';
+import { cms, cmsKeys, type AuditEntry, type Editorial, type ItemDoc, type ItemTeam, type Principal, type Workflow } from './api';
 import { Checklist } from './Checklist';
 import { EditorHead } from './EditorHead';
-import { EnumField, Field } from './fields';
-import { lines } from './lines';
+import { Field, ItemField } from './fields';
+import { RefChips } from './RefChips';
+import { RelationsPanel } from './RelationsPanel';
 import { useMediaQuery } from '../../lib/useMediaQuery';
-import { LONG_FIELDS, READONLY_FIELDS, ENUM_FIELDS, UNKNOWN_FIELDS, RICH_FIELDS, RELATION_TYPES, canEdit, newFields, type Kind } from './model';
+import { LONG_FIELDS, READONLY_FIELDS, DERIVED, UNKNOWN_FIELDS, RICH_FIELDS, canEdit, newFields, type Kind } from './model';
 import { DiffView } from './AuditPage';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
@@ -32,6 +33,7 @@ const RichEditor = lazy(() => import('./rich/RichEditor'));
 const LivePreview = lazy(() => import('./LivePreview'));
 
 // The field that names an item: the big heading of the editor.
+const BLOCKS = new Set(['meta', 'facts', 'lists', 'parts', 'steps', 'chapters', 'genres', 'features']);
 const NAME_FIELDS = ['displayName', 'title', 'name', 'term'];
 
 // Editor of one item: typed fields, the editorial envelope (sourceStatus,
@@ -66,7 +68,6 @@ export function ItemEditor({ user, create = false }: { user: Principal; create?:
 
 function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: boolean }) {
   const { t } = useI18n();
-  const lbl = useLabel();
   const fieldLabel = useFieldLabel();
   const meta = useMeta();
   const toast = useToast();
@@ -74,12 +75,10 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
   const navigate = useNavigate();
   const editable = canEdit(user.role, doc.kind);
   const { store, state, save } = useDraft(doc, user, create);
-  const { fields, editorial: ed, seo, relations: rels } = state.draft;
+  const { fields, editorial: ed, seo, relations: rels, incoming } = state.draft;
   const { dirty } = state;
-  const incoming = doc.relations.filter((r) => !(r.from.kind === doc.kind && r.from.id === doc.id));
 
   const setEd = (e: Editorial) => { store.edit((d) => ({ ...d, editorial: e })); };
-  const setRels = (r: Relation[]) => { store.edit((d) => ({ ...d, relations: r })); };
   const setField = (k: string, v: unknown) => {
     store.edit((d) => ({
       ...d,
@@ -154,25 +153,20 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
   const [chosen, setPreviewOn] = useState<boolean | null>(null);
   const previewOn = hasPage && !create && (chosen ?? wide);
   const richField = RICH_FIELDS[doc.kind as Kind];
-  const enumField = ENUM_FIELDS[doc.kind as Kind];
-  const enumOptions: Option[] = enumField?.meta
-    ? (meta.data?.[enumField.meta] ?? [])
-    : (enumField?.values ?? []).map((v) => ({ value: v.value, label: lbl(v.key, v.value) }));
-
   // A value that came from the server is drawn in a new input.
   const at = (k: string) => `${k}:${String(state.epochs[`fields.${k}`] ?? 0)}`;
   const nameField = NAME_FIELDS.find((k) => k in doc.fields) ?? 'title';
-  const keys = Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && !['youtube', 'rich', nameField].includes(k));
+  const keys = Object.keys(doc.fields).filter((k) => !READONLY_FIELDS.has(k) && !['youtube', 'rich', nameField, ...(DERIVED[doc.kind as Kind] ?? [])].includes(k));
   // The text first, as on the page; short facts in two columns under it.
   const text = keys.filter((k) => k === richField || LONG_FIELDS.has(k) || k === 'text');
-  const facts = keys.filter((k) => !text.includes(k));
+  if (richField) text.sort((a, b) => Number(b === richField) - Number(a === richField));
+  const wideOnes = keys.filter((k) => !text.includes(k) && BLOCKS.has(k) && (k !== 'chapters' || fields.isEpic === true));
+  const facts = keys.filter((k) => !text.includes(k) && !BLOCKS.has(k));
   const title = typeof fields[nameField] === 'string' ? fields[nameField] : '';
 
   const input = (k: string) => (
     <div key={at(k)} data-field={k}>
-      {k === enumField?.field ? (
-        <EnumField name={k} value={fields[k]} options={enumOptions} onChange={(v) => { setField(k, v); }} />
-      ) : k === richField ? (
+      {k === richField ? (
         <Suspense key={at('rich')} fallback={<p role="status">{t('page.loading')}</p>}>
           <RichEditor
             label={fieldLabel(k)}
@@ -196,7 +190,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
           </label>
         </div>
       ) : (
-        <Field name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
+        <ItemField kind={doc.kind} name={k} value={fields[k]} onChange={(v) => { setField(k, v); }} />
       )}
     </div>
   );
@@ -252,54 +246,20 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             </label>
             {text.map(input)}
             <div className="cms-facts">{facts.map(input)}</div>
+            {wideOnes.map(input)}
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>
           {!create && doc.kind === 'media' && <div data-field="file"><MediaFilePanel id={doc.id} user={user} /></div>}
           {!create && (
-            <fieldset disabled={!editable} className="cms-rels" data-field="ashiqId">
-              <legend>{t('cms.relations')}</legend>
-              {rels.map((r, i) => (
-                <div className="cms-rel" key={i}>
-                  <select className="sel" aria-label={t('cms.rel.type')} value={r.type} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, type: e.target.value } : x))); }}>
-                    {RELATION_TYPES.map((rt) => (
-                      <option key={rt} value={rt}>
-                        {lbl(`cms.relt.${rt}`, rt)}
-                      </option>
-                    ))}
-                  </select>
-                  <input aria-label={t('cms.rel.toKind')} value={r.to.kind} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, kind: e.target.value } } : x))); }} />
-                  <input aria-label={t('cms.rel.toId')} value={r.to.id} onChange={(e) => { setRels(rels.map((x, j) => (j === i ? { ...x, to: { ...x.to, id: e.target.value } } : x))); }} />
-                  <button type="button" className="btn light sm" onClick={() => { setRels(rels.filter((_, j) => j !== i)); }}>
-                    {t('cms.remove')}
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                className="btn light sm"
-                onClick={() => {
-                  setRels([...rels, { id: '', type: RELATION_TYPES[0] ?? 'about', from: { kind: doc.kind, id: doc.id }, to: { kind: 'ashiq', id: '' }, sourceId: null, status: 'checking', note: null }]);
-                }}
-              >
-                {t('cms.addRelation')}
-              </button>
-              <RelationSearch />
-              {incoming.length > 0 && (
-                <details>
-                  <summary>{t('cms.incoming')} ({incoming.length})</summary>
-                  <ul>
-                    {incoming.map((r) => (
-                      <li key={r.id}>
-                        <Link to={`${paths.cms()}/material/${r.from.kind}/${encodeURIComponent(r.from.id)}`}>
-                          {r.from.kind}/{r.from.id}
-                        </Link>{' '}
-                        — {lbl(`cms.relt.${r.type}`, r.type)}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </fieldset>
+            <RelationsPanel
+              kind={doc.kind}
+              id={doc.id}
+              own={rels}
+              incoming={incoming}
+              disabled={!editable}
+              onOwn={(r) => { store.edit((d) => ({ ...d, relations: r })); }}
+              onIncoming={(r) => { store.edit((d) => ({ ...d, incoming: r })); }}
+            />
           )}
           <details className="cms-more" open data-field="editorial">
             <summary>{t('cms.editorial')}</summary>
@@ -325,10 +285,9 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
                 ))}
               </select>
             </label>
-            <label data-field="sources">
-              {t('cms.sourceIds')}
-              <textarea rows={3} value={ed.sourceIds.join('\n')} disabled={!editable} onChange={(e) => { setEd({ ...ed, sourceIds: lines(e.target.value) }); }} />
-            </label>
+            <div data-field="sources">
+              <RefChips kind="source" label={fieldLabel('sources')} ids={ed.sourceIds} disabled={!editable} onChange={(ids) => { setEd({ ...ed, sourceIds: ids }); }} />
+            </div>
             <label>
               {t('cms.editorNote')}
               <textarea rows={8} value={ed.editorNote ?? ''} disabled={!editable} onChange={(e) => { setEd({ ...ed, editorNote: e.target.value || null }); }} />
@@ -371,34 +330,6 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
         )}
       </div>
     </form>
-  );
-}
-
-// Finds ids for the relation editor.
-function RelationSearch() {
-  const { t } = useI18n();
-  const [q, setQ] = useState('');
-  const res = useQuery({
-    queryKey: cmsKeys.items({ q, rel: '1' }),
-    queryFn: () => cms<{ items: ItemSummary[] }>('GET', `/cms/items?q=${encodeURIComponent(q)}&limit=10`),
-    enabled: q.length >= 2,
-  });
-  return (
-    <div className="cms-relsearch">
-      <label>
-        {t('cms.findId')}
-        <input type="search" value={q} onChange={(e) => { setQ(e.target.value.toLowerCase()); }} />
-      </label>
-      {res.data && (
-        <ul>
-          {res.data.items.map((it) => (
-            <li key={it.kind + it.id}>
-              <code>{it.kind}</code> <code>{it.id}</code> — {it.title}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
   );
 }
 

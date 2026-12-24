@@ -82,6 +82,15 @@ func (s *Store) Glossary() store.Collection[domain.GlossaryTerm]    { return s.g
 func (s *Store) Images() store.Collection[domain.Image]             { return s.images }
 func (s *Store) Instruments() store.Collection[domain.Instrument]   { return s.instruments }
 
+func relationOf(r db.RelationsRow) domain.Relation {
+	return domain.Relation{
+		ID: r.ID, Type: domain.RelationType(r.Type),
+		From:     domain.Ref{Kind: domain.Kind(r.FromKind), ID: r.FromID},
+		To:       domain.Ref{Kind: domain.Kind(r.ToKind), ID: r.ToID},
+		SourceID: r.SourceID, Status: domain.SourceStatus(r.Status), Note: r.Note,
+	}
+}
+
 // Relations returns matching relations in insertion order.
 func (s *Store) Relations(ctx context.Context, q store.RelationQuery) ([]domain.Relation, error) {
 	p := db.RelationsParams{Types: []string{}}
@@ -100,12 +109,7 @@ func (s *Store) Relations(ctx context.Context, q store.RelationQuery) ([]domain.
 	}
 	out := make([]domain.Relation, len(rows))
 	for i, r := range rows {
-		out[i] = domain.Relation{
-			ID: r.ID, Type: domain.RelationType(r.Type),
-			From:     domain.Ref{Kind: domain.Kind(r.FromKind), ID: r.FromID},
-			To:       domain.Ref{Kind: domain.Kind(r.ToKind), ID: r.ToID},
-			SourceID: r.SourceID, Status: domain.SourceStatus(r.Status), Note: r.Note,
-		}
+		out[i] = relationOf(r)
 	}
 	return out, nil
 }

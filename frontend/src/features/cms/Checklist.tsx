@@ -26,7 +26,7 @@ export function Checklist({ readiness: r }: { readiness: Readiness }) {
         {all && r.missingRecommended.map((n) => chip(n, false))}
         {r.missingRecommended.length > 0 && (
           <li>
-            <button type="button" className="more" aria-expanded={all} onClick={() => { setAll(!all); }}>
+            <button type="button" className="rest" aria-expanded={all} onClick={() => { setAll(!all); }}>
               {t(all ? 'cms.check.less' : 'cms.check.more').replace('{n}', String(r.missingRecommended.length))}
             </button>
           </li>
