@@ -317,7 +317,7 @@
 @media (hover: hover) {
   .doors a:hover,
   .tunes a:hover { transform: translateY(-2px); }
-  .gsearch-cols a:hover,
+  .gsearch-cols a:hover { text-decoration: underline; }
   .disc-in a:hover { background: var(--pom2); }
 }
 @media (max-width: 1023px) {
