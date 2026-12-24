@@ -3171,6 +3171,18 @@ paths:
       security:
       - session: []
       parameters:
+      - name: actor
+        in: query
+        schema:
+          type: string
+      - name: group
+        in: query
+        schema:
+          type: string
+      - name: since
+        in: query
+        schema:
+          type: string
       - name: kind
         in: query
         schema:

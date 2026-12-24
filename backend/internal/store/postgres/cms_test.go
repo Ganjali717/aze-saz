@@ -103,7 +103,7 @@ func TestCMSOnPostgres(t *testing.T) {
 		t.Fatal("taken slug accepted")
 	}
 
-	entries, err := svc.AuditLog(ctx, p, "", "", 0)
+	entries, err := svc.AuditLog(ctx, p, cms.AuditFilter{Kind: "", ID: ""})
 	if err != nil {
 		t.Fatal(err)
 	}

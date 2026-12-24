@@ -43,10 +43,19 @@ func (s *Service) SetSettingsStore(st SettingsStore) {
 // maintenance mode of the portal. Login policy, CSP, CORS, rate limits and
 // secrets are deliberately not here: they stay in env and code.
 type SiteSettings struct {
+	General     General     `json:"general"`
 	Contacts    Contacts    `json:"contacts"`
 	Socials     []Social    `json:"socials"`
 	Banner      Banner      `json:"banner"`
 	Maintenance Maintenance `json:"maintenance"`
+}
+
+// General are short texts of the frame; empty keeps the built-in ones. The
+// name of the portal is not here: it is part of the search titles, the
+// manifest and the icons made with the site.
+type General struct {
+	Topline *string `json:"topline"` // the strip above the header
+	Slogan  *string `json:"slogan"`  // under the name
 }
 
 // Contacts fill the «Kontaktlar» panel of the «Əlaqə» page.
@@ -104,6 +113,13 @@ func (v *SiteSettings) normalize() error {
 			} else {
 				*p = &t
 			}
+		}
+	}
+	trim(&v.General.Topline)
+	trim(&v.General.Slogan)
+	for _, x := range []*string{v.General.Topline, v.General.Slogan} {
+		if x != nil && !plain(*x, 80) {
+			return ValidationError{"general: up to 80 characters, no < >"}
 		}
 	}
 	trim(&v.Contacts.Email)
@@ -251,6 +267,7 @@ func (s *Service) SetSiteSettings(ctx context.Context, p Principal, v SiteSettin
 // PublicSite is what the public site reads from GET /site: contacts,
 // socials, the banner while it is active, and maintenance mode.
 type PublicSite struct {
+	General     General     `json:"general"`
 	Contacts    Contacts    `json:"contacts"`
 	Socials     []Social    `json:"socials"`
 	Banner      *Banner     `json:"banner"`
@@ -297,7 +314,7 @@ func (s *Service) Public(ctx context.Context) (PublicSite, error) {
 		if _, err := s.readSetting(ctx, "site", &v); err != nil {
 			return empty, err
 		}
-		doc := PublicSite{Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
+		doc := PublicSite{General: v.General, Contacts: v.Contacts, Socials: v.Socials, Maintenance: v.Maintenance, Extra: map[string]json.RawMessage{}, Pages: map[string]*L10n{}}
 		if v.Banner.Active {
 			b := v.Banner
 			doc.Banner = &b
@@ -454,7 +471,7 @@ func (s *Service) Dashboard(ctx context.Context, p Principal) (Dashboard, error)
 		d.YouTubeBroken = s.youtubeBroken()
 	}
 	if Can(p.Role, ActAudit) {
-		a, err := s.acc.ListAudit(ctx, "", "", 0, 8)
+		a, err := s.acc.ListAudit(ctx, AuditFilter{}, 8)
 		if err != nil {
 			return Dashboard{}, err
 		}

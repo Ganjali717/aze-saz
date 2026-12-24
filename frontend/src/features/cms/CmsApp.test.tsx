@@ -95,8 +95,8 @@ describe('CMS', () => {
     vi.stubGlobal('confirm', () => true);
     renderWithApp(cmsRoutes, { route: '/cms/zibil' });
     const row = (await screen.findByText('Aşıq x')).closest('tr') as HTMLElement;
-    expect(within(row).queryByRole('button', { name: 'Həmişəlik sil' })).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Bərpa et' }));
+    expect(within(row).queryByRole('button', { name: /^Həmişəlik sil/ })).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: 'Bərpa et: Aşıq x' }));
     expect(await screen.findByText('Bərpa olundu: Aşıq x')).toBeTruthy();
     expect(calls).toContain('/cms/trash/ashiq/ashiq-x/restore');
   });

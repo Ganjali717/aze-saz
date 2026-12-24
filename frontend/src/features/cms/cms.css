@@ -3765,3 +3765,87 @@ a.cms-btn {
   border-color: var(--pom);
   color: var(--pom);
 }
+
+/* ---------- Journal, trash, SEO, settings (A14–A17) ---------- */
+.cms-audit-filters {
+  margin: 0 0 var(--sp-16);
+}
+.cms-journal {
+  margin: 0 0 var(--sp-16);
+  padding: 0;
+  border: 1px solid var(--cms-line2);
+  border-radius: 16px;
+  background: var(--cms-card);
+  list-style: none;
+}
+.cms-journal li + li {
+  border-top: 1px solid var(--cms-line);
+}
+.cms-journal li > div:first-child {
+  display: grid;
+  grid-template-columns: 150px 170px minmax(0, 1fr) auto;
+  gap: var(--sp-14);
+  align-items: center;
+  min-height: 48px;
+  padding: var(--sp-4) var(--sp-18);
+}
+.cms-journal time,
+.cms-journal small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.cms-journal span {
+  overflow-wrap: anywhere;
+}
+.cms-journal-more {
+  padding: 0 var(--sp-18) var(--sp-16);
+  overflow-x: auto;
+}
+.cms-left {
+  display: block;
+  color: var(--muted);
+}
+.cms-seo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: var(--sp-14);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-seo-cards li {
+  display: grid;
+  gap: var(--sp-6);
+}
+.cms-seo-cards b {
+  font-size: 28px;
+}
+.cms-seo-cards .ok {
+  color: var(--ok);
+}
+.cms-seo-cards .warn {
+  color: var(--cms-gold-ink);
+}
+.cms-seo-form {
+  margin-top: var(--sp-18);
+}
+.cms-settings > div > section + section {
+  margin-top: 0;
+}
+.cms-set-list {
+  display: grid;
+  gap: var(--sp-8);
+  margin: var(--sp-12) 0;
+  padding: 0;
+  list-style: none;
+}
+@media (max-width: 767px) {
+  .cms-journal li > div:first-child {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 var(--sp-10);
+    padding: var(--sp-10) var(--sp-14);
+  }
+  .cms-journal li > div:first-child > span {
+    grid-column: 1;
+  }
+}

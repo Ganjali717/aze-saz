@@ -1,27 +1,53 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { cms, cmsKeys, type AuditEntry, type EditorsInfo, type ItemDoc, type Principal } from './api';
+import { DiffView } from './DiffView';
+import { errorText } from './errors';
+import { personName, when } from './hello';
+import { grouped } from './journal';
+import { Choices, Menu } from './Menu';
+import { useActionLabel } from './msg';
 import { QueryError } from './QueryError';
-import { useActionLabel, usePartLabel } from './msg';
-import { wordDiff } from './wordDiff';
-import { cms, type AuditEntry, type Principal } from './api';
-import { when } from './hello';
+import { useToast } from './toastContext';
+import { useTitles } from './useTitles';
+import type { Version } from './Versions';
 
-// «Audit tarixçəsi»: append-only journal, newest first, with diffs.
+const GROUPS = ['text', 'publish', 'media', 'team', 'site'] as const;
+const DAYS = { today: 0, week: 7, month: 30 } as const;
+const NOT_ITEMS = ['user', 'submission', 'featured', 'site', 'settings', 'upload', 'folder'];
+
+/** «Audit tarixçəsi» (mockup A15): who did what, what differed, and the way
+ * back to any state of a material. */
 export function AuditPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const act = useActionLabel();
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
+  const [actor, setActor] = useState('');
+  const [group, setGroup] = useState('');
+  const [days, setDays] = useState('');
+  const [open, setOpen] = useState<number | null>(null);
+  const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000, enabled: allowed });
+  const since = () => {
+    if (!days) return '';
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - DAYS[days as keyof typeof DAYS]);
+    return d.toISOString();
+  };
   const q = useInfiniteQuery({
-    queryKey: ['cms', 'audit', 'all'],
+    queryKey: ['cms', 'audit', 'all', actor, group, days],
     initialPageParam: 0,
-    queryFn: ({ pageParam }) => cms<{ items: AuditEntry[] }>('GET', `/cms/audit${pageParam ? `?before=${String(pageParam)}` : ''}`),
+    queryFn: ({ pageParam }) => cms<{ items: AuditEntry[] }>('GET', `/cms/audit?${new URLSearchParams({ actor, group, since: since(), before: pageParam ? String(pageParam) : '' }).toString()}`),
     getNextPageParam: (last) => (last.items.length === 100 ? last.items[last.items.length - 1]?.id : undefined),
     enabled: allowed,
   });
-  if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const isItem = (e: AuditEntry) => Boolean(e.entityKind && e.entityId && !NOT_ITEMS.includes(e.entityKind));
+  const title = useTitles(items.filter(isItem).map((e) => `${e.entityKind ?? ''}:${e.entityId ?? ''}`));
+  if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const exportJSON = () => {
     const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -30,88 +56,105 @@ export function AuditPage({ user }: { user: Principal }) {
     a.click();
     URL.revokeObjectURL(a.href);
   };
+  const filter = (label: string, value: string, options: { value: string; label: string }[], set: (v: string) => void) => (
+    <Menu label={value ? `${label}: ${options.find((x) => x.value === value)?.label ?? value}` : label} active={value !== ''}>
+      <Choices value={value} options={[{ value: '', label: t('cms.filter.all') }, ...options]} onChoose={set} />
+    </Menu>
+  );
+  const what = (e: AuditEntry) => {
+    const name = isItem(e) ? title(e.entityKind ?? '', e.entityId ?? '') : undefined;
+    const say = act(e.action).toLocaleLowerCase('az');
+    return name ? `«${name}» — ${say}` : `${act(e.action)}${isItem(e) ? ` · ${t('cms.audit.gone')}` : ''}`;
+  };
+  const who = (e: AuditEntry) => (!e.actor || e.actor === 'system' ? t('cms.audit.system') : e.actor === user.email ? t('cms.list.you') : e.actor === 'cli' ? 'CLI' : personName(e.actor));
   return (
-    <div className="panel">
+    <>
+      <div className="cms-site-head">
+        <div>
+          <p>{t('cms.audit.note')}</p>
+          <h1 className="cms-title">{t('cms.nav.audit')}</h1>
+        </div>
+        <button type="button" className="cms-btn" onClick={exportJSON} disabled={items.length === 0}>⬇ {t('cms.export')}</button>
+      </div>
+      <div className="cms-moves cms-audit-filters">
+        {filter(t('cms.team.person'), actor, (people.data?.editors ?? []).map((p) => ({ value: p.email, label: personName(p.email) })), setActor)}
+        {filter(t('cms.team.action'), group, GROUPS.map((g) => ({ value: g, label: t(`cms.audit.g.${g}`) })), setGroup)}
+        {filter(t('cms.audit.date'), days, (Object.keys(DAYS) as (keyof typeof DAYS)[]).map((d) => ({ value: d, label: t(`cms.audit.d.${d}`) })), setDays)}
+      </div>
       <QueryError error={q.error} />
-      <div className="cms-bar">
-        <span />
-        <button type="button" className="btn light sm" onClick={exportJSON} disabled={items.length === 0}>
-          {t('cms.export')}
-        </button>
-      </div>
-      <div className="audit audit--page">
-        {items.map((e) => (
-          <details key={e.id}>
-            <summary>
-              <time dateTime={e.at}>{when(e.at)}</time> · <b>{e.actor || <span className="nil">—</span>}</b> · {act(e.action)}
-              {/* Plain text here: a link inside <summary> is nested
-                  interactive content (audit A-003); it is in the body. */}
-              {e.entityId ? (
-                ` · ${e.entityId}`
-              ) : null}
-            </summary>
-            {e.entityKind && e.entityId && e.entityKind !== 'user' && e.entityKind !== 'submission' && e.entityKind !== 'featured' && (
-              <p>
-                <Link to={`${paths.cms()}/material/${e.entityKind}/${encodeURIComponent(e.entityId)}`}>{e.entityId}</Link>
-              </p>
-            )}
-            <DiffView diff={e.diff} />
-          </details>
-        ))}
-        {q.isSuccess && items.length === 0 && <p className="muted">{t('cms.noHistory')}</p>}
-      </div>
-      {q.hasNextPage && (
-        <button type="button" className="btn light sm" onClick={() => void q.fetchNextPage()}>
-          {t('cms.more')}
-        </button>
-      )}
-    </div>
+      <ul className="cms-journal">
+        {grouped(items).map((e) => {
+          const has = isItem(e) || Object.keys(e.diff ?? {}).length > 0;
+          return (
+            <li key={e.id}>
+              <div>
+                <time dateTime={e.at}>{when(e.at)}</time>
+                <b title={e.actor}>{who(e)}</b>
+                <span>
+                  {what(e)}
+                  {e.times > 1 && <small> × {e.times}</small>}
+                </span>
+                {has && (
+                  <button type="button" className="cms-btn plain" aria-expanded={open === e.id} aria-label={`${t('cms.audit.diff')}: ${what(e)}, ${when(e.at)}`} onClick={() => { setOpen(open === e.id ? null : e.id); }}>
+                    {t('cms.audit.diff')}
+                  </button>
+                )}
+              </div>
+              {open === e.id && <Details e={e} item={isItem(e)} title={title(e.entityKind ?? '', e.entityId ?? '')} />}
+            </li>
+          );
+        })}
+      </ul>
+      {q.isSuccess && items.length === 0 && <p className="cms-side-card muted">{t('cms.noHistory')}</p>}
+      {q.hasNextPage && <button type="button" className="cms-btn" onClick={() => void q.fetchNextPage()}>{t('cms.more')}</button>}
+    </>
   );
 }
 
-function show(v: unknown) {
-  if (v === null || v === undefined) return '—';
-  return typeof v === 'string' ? v : JSON.stringify(v);
-}
-
-// Was / became per field. Values are shown as text, never as HTML.
-export function DiffView({ diff }: { diff?: Record<string, unknown> }) {
+function Details({ e, item, title }: { e: AuditEntry; item: boolean; title?: string }) {
   const { t } = useI18n();
-  const partLabel = usePartLabel();
-  if (!diff || Object.keys(diff).length === 0) return null;
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState('');
+  const kind = e.entityKind ?? '';
+  const id = e.entityId ?? '';
+  // Every save is a version and a line of the journal, written together: the
+  // state after this line is the last version not younger than it.
+  const versions = useQuery({ queryKey: cmsKeys.versions(kind, id), queryFn: () => cms<{ items: Version[] }>('GET', `/cms/items/${kind}/${encodeURIComponent(id)}/versions`), enabled: item && title !== undefined });
+  const at = new Date(e.at).getTime() + 1500;
+  const list = versions.data?.items ?? [];
+  const then = list.find((v) => new Date(v.savedAt).getTime() <= at);
+  const newest = then !== undefined && then === list[0];
+  const restore = async () => {
+    if (!then) return;
+    setAsking(false);
+    try {
+      await cms<ItemDoc>('POST', `/cms/items/${kind}/${encodeURIComponent(id)}/versions/${String(then.n)}/restore`);
+      await qc.invalidateQueries({ queryKey: ['cms'] });
+      toast({ text: t('cms.audit.restored').replace('{title}', title ?? '') });
+    } catch (err) {
+      setError(errorText(err, t));
+    }
+  };
   return (
-    <table className="t diff">
-      <thead>
-        <tr>
-          <th scope="col">{t('cms.diff.field')}</th>
-          <th scope="col">{t('cms.diff.was')}</th>
-          <th scope="col">{t('cms.diff.now')}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {Object.entries(diff).map(([k, v]) => {
-          const pair = Array.isArray(v) && v.length === 2 ? v : [undefined, v];
-          return (
-            <tr key={k}>
-              <th scope="row">{partLabel(k.includes('.') || k === 'relations' ? k : `fields.${k}`)}</th>
-              {typeof pair[0] === 'string' && typeof pair[1] === 'string' ? (
-                <td colSpan={2} className="words">
-                  {wordDiff(pair[0], pair[1]).map((p, i) =>
-                    p.kind === 'same' ? p.text : p.kind === 'old' ? <del key={i}>{p.text}</del> : <ins key={i}>{p.text}</ins>,
-                  )}
-                </td>
-              ) : k === 'rich' ? (
-                <td colSpan={2}>{t('cms.diff.format')}</td>
-              ) : (
-                <>
-                  <td>{show(pair[0])}</td>
-                  <td>{show(pair[1])}</td>
-                </>
-              )}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="cms-journal-more">
+      <DiffView diff={e.diff} />
+      {error && <p className="cms-site-msg" role="alert">{error}</p>}
+      {item && title !== undefined && (
+        <p>
+          <Link className="cms-btn" to={`${paths.cms()}/material/${kind}/${encodeURIComponent(id)}`}>{t('cms.audit.open')} →</Link>{' '}
+          {then && !newest && !asking && <button type="button" className="cms-btn" onClick={() => { setAsking(true); }}>↺ {t('cms.audit.restore')}</button>}
+          {newest && <span className="muted">{t('cms.audit.current')}</span>}
+        </p>
+      )}
+      {asking && (
+        <p className="cms-site-msg" role="alert">
+          {t('cms.audit.ask').replace('{when}', when(e.at))}{' '}
+          <button type="button" autoFocus className="cms-btn primary" onClick={() => void restore()}>{t('cms.yes')}</button>{' '}
+          <button type="button" className="cms-btn" onClick={() => { setAsking(false); }}>{t('cms.cancel')}</button>
+        </p>
+      )}
+    </div>
   );
 }

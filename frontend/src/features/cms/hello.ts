@@ -68,3 +68,7 @@ export function personName(email: string): string {
   const up = (s: string) => s.charAt(0).toUpperCase();
   return b ? `${up(a)}${a.slice(1)} ${up(b)}.` : `${up(a)}${a.slice(1)}`;
 }
+
+const TRASH_DAYS = 30; // backend cms.TrashTTL
+/** Days until a deleted item is gone for good. */
+export const daysLeft = (deletedAt: string, now: Date): number => Math.max(0, TRASH_DAYS - Math.floor((now.getTime() - new Date(deletedAt).getTime()) / 86_400_000));

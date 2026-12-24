@@ -15,7 +15,7 @@ import { RefChips } from './RefChips';
 import { RelationsPanel } from './RelationsPanel';
 import { useMediaQuery } from '../../lib/useMediaQuery';
 import { LONG_FIELDS, READONLY_FIELDS, DERIVED, UNKNOWN_FIELDS, RICH_FIELDS, canEdit, newFields, type Kind } from './model';
-import { DiffView } from './AuditPage';
+import { DiffView } from './DiffView';
 import { MediaFilePanel } from './MediaFilePanel';
 import { YouTubeSource } from './YouTubeSource';
 import { when } from './hello';

@@ -3,8 +3,10 @@ package cms
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -409,4 +411,45 @@ func (s *Service) SEOFor(ctx context.Context, kind domain.Kind, slug string) (SE
 	}
 	v, ok := m[string(kind)+"/"+slug]
 	return v, ok
+}
+
+// noPage are the kinds without a page of their own.
+var noPage = []domain.Kind{domain.KindSource, domain.KindGlossary, domain.KindNotation, domain.KindImage}
+
+// AutoDescribed counts the published pages without a description of their
+// own: the site makes one from the text.
+func (s *Service) AutoDescribed(ctx context.Context) (int, error) {
+	if s.seo == nil || s.settings == nil {
+		return 0, nil
+	}
+	counts, err := s.settings.WorkflowCounts(ctx)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for k, by := range counts {
+		if !slices.Contains(noPage, k) {
+			n += by[domain.WfPublished]
+		}
+	}
+	own, err := s.seo.AllSEO(ctx)
+	if err != nil {
+		return 0, err
+	}
+	for _, e := range own {
+		if e.SEO.Description == nil || slices.Contains(noPage, e.Kind) {
+			continue
+		}
+		doc, err := s.content.Get(ctx, e.Kind, e.ID)
+		if errors.Is(err, ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return 0, err
+		}
+		if doc.Workflow == domain.WfPublished {
+			n--
+		}
+	}
+	return n, nil
 }

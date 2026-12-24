@@ -627,7 +627,16 @@ func (a *api) cmsSetFeatured(w http.ResponseWriter, r *http.Request, p cms.Princ
 func (a *api) cmsAudit(w http.ResponseWriter, r *http.Request, p cms.Principal) {
 	q := r.URL.Query()
 	before, _ := strconv.ParseInt(q.Get("before"), 10, 64)
-	entries, err := a.cms.AuditLog(r.Context(), p, q.Get("kind"), q.Get("id"), before)
+	f := cms.AuditFilter{Kind: q.Get("kind"), ID: q.Get("id"), BeforeID: before, Actor: q.Get("actor"), Group: q.Get("group")}
+	if v := q.Get("since"); v != "" {
+		t, err := time.Parse(time.RFC3339, v)
+		if err != nil {
+			a.cmsFail(w, r, cms.ValidationError{Msg: "invalid query"})
+			return
+		}
+		f.Since = &t
+	}
+	entries, err := a.cms.AuditLog(r.Context(), p, f)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return

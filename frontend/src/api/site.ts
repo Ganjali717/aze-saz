@@ -22,6 +22,8 @@ export interface SiteBanner {
 }
 
 export interface Site {
+  /** Short texts of the frame; null: the built-in ones. */
+  general?: { topline: string | null; slogan: string | null };
   contacts: SiteContacts;
   socials: SiteSocial[];
   banner: SiteBanner | null;

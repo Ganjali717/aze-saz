@@ -95,6 +95,9 @@ SELECT id, at, actor_email, action, entity_kind, entity_id, diff
 FROM audit_log
 WHERE (@entity_kind::text = '' OR (entity_kind = @entity_kind AND entity_id = @entity_id::text))
   AND (@before_id::bigint = 0 OR id < @before_id)
+  AND (@actor::text = '' OR actor_email = @actor)
+  AND (@group_name::text = '' OR action LIKE ANY(@patterns::text[]))
+  AND (sqlc.narg(since)::timestamptz IS NULL OR at >= sqlc.narg(since))
 ORDER BY id DESC
 LIMIT @lim;
 

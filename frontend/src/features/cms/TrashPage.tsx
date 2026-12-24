@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
-import { when } from './hello';
+import { ago, daysLeft, personName, when } from './hello';
 import { errorText } from './errors';
 import { useToast } from './toastContext';
 
@@ -51,62 +49,54 @@ export function TrashPage({ user }: { user: Principal }) {
     },
     onError: (err) => { setMsg({ ok: false, text: errorText(err, t) }); },
   });
+  const [asked, setAsked] = useState<TrashEntry | null>(null);
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const items = q.data?.items ?? [];
   return (
-    <section className="panel">
+    <>
+      <div className="cms-site-head">
+        <div>
+          <p>{t('cms.trash.days30')}</p>
+          <h1 className="cms-title">{t('cms.nav.trash')}</h1>
+        </div>
+        {msg && <p className="cms-site-msg" role="alert">{msg.text}</p>}
+        {asked && (
+          <p className="cms-site-msg" role="alert">
+            «{asked.title}»: {t('cms.trash.confirmPurge')}{' '}
+            <button type="button" autoFocus className="cms-btn primary" onClick={() => { act.mutate({ e: asked, purge: true }); setAsked(null); }}>{t('cms.yes')}</button>{' '}
+            <button type="button" className="cms-btn" onClick={() => { setAsked(null); }}>{t('cms.cancel')}</button>
+          </p>
+        )}
+      </div>
       <QueryError error={q.error} />
-      <p className="muted">{t('cms.trash.note')}</p>
-      {msg && (
-        <p className={msg.ok ? 'ok' : 'err'} role={msg.ok ? 'status' : 'alert'}>
-          {msg.text}
-        </p>
-      )}
-      {items.length === 0 && !q.isLoading && <p className="muted">{t('cms.trash.empty')}</p>}
+      {items.length === 0 && !q.isLoading && <p className="cms-side-card muted">{t('cms.trash.empty')}</p>}
       {items.length > 0 && (
-        <div className="table-wrap" tabIndex={0} role="region" aria-label={t('cms.nav.trash')}>
-          <table className="t">
+        <div className="cms-side-card cms-team" tabIndex={0} role="region" aria-label={t('cms.nav.trash')}>
+          <table>
             <thead>
               <tr>
                 <th scope="col">{t('cms.col.material')}</th>
                 <th scope="col">{t('cms.col.type')}</th>
-                <th scope="col">{t('cms.trash.when')}</th>
                 <th scope="col">{t('cms.trash.who')}</th>
-                <th scope="col">
-                  {t('cms.col.actions')}
-                </th>
+                <th scope="col">{t('cms.trash.when')}</th>
+                <th scope="col"><span className="sr-only">{t('cms.col.actions')}</span></th>
               </tr>
             </thead>
             <tbody>
               {items.map((e) => (
                 <tr key={e.kind + e.id}>
-                  <td>
-                    <b>{e.title}</b>
-                  </td>
+                  <td><b>{e.title}</b></td>
                   <td>{lbl(`cms.kind.${e.kind}`, e.kind)}</td>
-                  <td>{when(e.deletedAt)}</td>
-                  <td>{e.actorEmail}</td>
-                  <td className="cms-row-actions">
-                    <button
-                      type="button"
-                      className="btn light sm"
-                      disabled={act.isPending}
-                      onClick={() => { act.mutate({ e, purge: false }); }}
-                    >
-                      {t('cms.trash.restore')}
-                    </button>
-                    {user.role === 'super_admin' && (
-                      <button
-                        type="button"
-                        className="btn light sm cms-danger"
-                        disabled={act.isPending}
-                        onClick={() => {
-                          if (window.confirm(t('cms.trash.confirmPurge'))) act.mutate({ e, purge: true });
-                        }}
-                      >
-                        {t('cms.trash.purge')}
-                      </button>
-                    )}
+                  <td>{e.actorEmail === user.email ? t('cms.list.you') : personName(e.actorEmail)}</td>
+                  <td>
+                    <time dateTime={e.deletedAt} title={when(e.deletedAt)}>{ago(e.deletedAt, new Date()).text}</time>
+                    <small className="cms-left">{t('cms.trash.left').replace('{n}', String(daysLeft(e.deletedAt, new Date())))}</small>
+                  </td>
+                  <td>
+                    <span className="cms-moves">
+                      <button type="button" className="cms-btn" aria-label={`${t('cms.trash.restore')}: ${e.title}`} disabled={act.isPending} onClick={() => { act.mutate({ e, purge: false }); }}>{t('cms.trash.restore')}</button>
+                      {user.role === 'super_admin' && <button type="button" className="cms-btn plain" aria-label={`${t('cms.trash.purge')}: ${e.title}`} disabled={act.isPending} onClick={() => { setAsked(e); }}>{t('cms.trash.purge')}</button>}
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -114,9 +104,7 @@ export function TrashPage({ user }: { user: Principal }) {
           </table>
         </div>
       )}
-      <p>
-        <Link to={`${paths.cms()}/material`}>← {t('cms.nav.material')}</Link>
-      </p>
-    </section>
+      <p className="note">{t('cms.trash.note')}</p>
+    </>
   );
 }

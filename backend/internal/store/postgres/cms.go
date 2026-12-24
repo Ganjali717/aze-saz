@@ -228,8 +228,9 @@ func deref(s *string) string {
 	return *s
 }
 
-func (c *CMS) ListAudit(ctx context.Context, kind, id string, before int64, limit int) ([]cms.AuditEntry, error) {
-	rows, err := c.q.ListAudit(ctx, db.ListAuditParams{EntityKind: kind, EntityID: id, BeforeID: before, Lim: int32(min(limit, 500))}) // #nosec G115 -- clamped
+func (c *CMS) ListAudit(ctx context.Context, f cms.AuditFilter, limit int) ([]cms.AuditEntry, error) {
+	rows, err := c.q.ListAudit(ctx, db.ListAuditParams{EntityKind: f.Kind, EntityID: f.ID, BeforeID: f.BeforeID, Actor: f.Actor,
+		GroupName: f.Group, Patterns: append([]string{}, cms.AuditGroups[f.Group]...), Since: f.Since, Lim: int32(min(limit, 500))}) // #nosec G115 -- clamped
 	if err != nil {
 		return nil, err
 	}
