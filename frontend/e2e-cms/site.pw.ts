@@ -97,7 +97,7 @@ test('a list page keeps its list among the blocks', async () => {
   await page.getByLabel('Mətn *').fill('Ustadlar haqqında');
   await publish();
   await visitor.goto('/ashiqlar');
-  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Aşıqlar ensiklopediyası');
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText('Göyçə aşıqları');
   await expect(visitor.getByText('«Ustadlar haqqında»')).toBeVisible();
   await choose(/Standarta qaytar/);
   await expect(status()).toHaveText('Standart görünüş');
