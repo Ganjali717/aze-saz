@@ -8,12 +8,14 @@ interface Props {
   digits: string[];
   onChange: (digits: string[]) => void;
   invalid: boolean;
+  /** Other fields come first: the boxes do not take the focus. */
+  quiet?: boolean;
 }
 
 // Six boxes for the authenticator code (mockup A01). Typing moves on,
 // Backspace goes back, the arrows move, and a whole code can be pasted or
 // filled in by the phone (one-time-code) into any box.
-export function CodeInput({ digits, onChange, invalid }: Props) {
+export function CodeInput({ digits, onChange, invalid, quiet = false }: Props) {
   const { t } = useI18n();
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const focus = (i: number) => {
@@ -63,7 +65,7 @@ export function CodeInput({ digits, onChange, invalid }: Props) {
           aria-describedby={invalid ? 'cms-login-error' : undefined}
           inputMode="numeric"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          autoFocus={i === 0}
+          autoFocus={i === 0 && !quiet}
           value={d}
           onFocus={(e) => { e.target.select(); }}
           // The new digit is what was typed besides the old one; a phone's

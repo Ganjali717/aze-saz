@@ -257,6 +257,9 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/items/{kind}/{id}/translations":         "/cms/items/ashiq/ashiq-x/translations",
 		"/cms/items/{kind}/{id}/translations/{lang}":  "/cms/items/ashiq/ashiq-x/translations/en",
 		"/cms/comments/{id}":                          "/cms/comments/00000000-0000-4000-8000-000000000099",
+		"/cms/users/{id}/avatar":                      "/cms/users/00000000-0000-4000-8000-000000000099/avatar",
+		"/cms/invites/{id}":                           "/cms/invites/00000000-0000-4000-8000-000000000099",
+		"/cms/me/sessions/{id}":                       "/cms/me/sessions/00000000-0000-4000-8000-000000000099",
 		"/cms/views/{id}":                             "/cms/views/00000000-0000-4000-8000-000000000099",
 	}
 	// What each route needs; "" = any signed-in editor.
@@ -337,6 +340,16 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/media/{id}/usage":                        cms.ActRead,
 		"GET /cms/media/{id}/thumb":                        cms.ActRead,
 		"GET /cms/media/{id}/original":                     cms.ActRestrictedURL,
+		"GET /cms/users/{id}/avatar":                       cms.ActRead,
+		"GET /cms/invites":                                 cms.ActUsers,
+		"DELETE /cms/invites/{id}":                         cms.ActUsers,
+		"POST /cms/links":                                  cms.ActUsers,
+		"GET /cms/me":                                      "", // the editor's own: TestTeam
+		"PUT /cms/me":                                      "",
+		"POST /cms/me/password":                            "",
+		"PUT /cms/me/avatar":                               "",
+		"DELETE /cms/me/avatar":                            "",
+		"DELETE /cms/me/sessions/{id}":                     "",
 		"POST /cms/logout":                                 "",
 	}
 	sessions := map[cms.Role][2]string{}

@@ -89,6 +89,18 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/audit", handler: (*api).cmsAudit},
 	{Method: "GET", Pattern: "/cms/users", handler: (*api).cmsUsers},
 	{Method: "PUT", Pattern: "/cms/users/{id}", handler: (*api).cmsUpdateUser},
+	{Method: "GET", Pattern: "/cms/users/{id}/avatar", handler: (*api).cmsAvatar},
+	{Method: "GET", Pattern: "/cms/invites", handler: (*api).cmsInvites},
+	{Method: "DELETE", Pattern: "/cms/invites/{id}", handler: (*api).cmsDropInvite},
+	{Method: "POST", Pattern: "/cms/links", handler: (*api).cmsNewLink},
+	{Method: "POST", Pattern: "/cms/link/open", open: true, handler: (*api).cmsOpenLink},
+	{Method: "POST", Pattern: "/cms/link/use", open: true, handler: (*api).cmsUseLink},
+	{Method: "GET", Pattern: "/cms/me", handler: (*api).cmsMe},
+	{Method: "PUT", Pattern: "/cms/me", handler: (*api).cmsSetMe},
+	{Method: "POST", Pattern: "/cms/me/password", handler: (*api).cmsMyPassword},
+	{Method: "PUT", Pattern: "/cms/me/avatar", handler: (*api).cmsSetAvatar},
+	{Method: "DELETE", Pattern: "/cms/me/avatar", handler: (*api).cmsDropAvatar},
+	{Method: "DELETE", Pattern: "/cms/me/sessions/{id}", handler: (*api).cmsEndSession},
 	{Method: "GET", Pattern: "/cms/submissions", handler: (*api).cmsSubmissions},
 	{Method: "PUT", Pattern: "/cms/submissions/{id}", handler: (*api).cmsSetSubmission},
 	{Method: "POST", Pattern: "/cms/media/drop", handler: (*api).cmsMediaDrop},
@@ -292,6 +304,7 @@ func (a *api) cmsLogin(w http.ResponseWriter, r *http.Request, _ cms.Principal) 
 		a.cmsFail(w, r, err)
 		return
 	}
+	a.cms.NameSession(r.Context(), res.Principal, r.UserAgent())
 	// A fresh token on every sign-in (rotation); the old cookie, if any, is replaced.
 	http.SetCookie(w, &http.Cookie{
 		Name: a.cookieName(), Value: res.Token, Path: "/", Expires: res.Expires,

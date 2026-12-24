@@ -39,6 +39,8 @@ export interface Person {
   id: string;
   email: string;
   role?: Role;
+  name?: string;
+  avatar?: boolean;
 }
 
 export interface EditorsInfo {
@@ -136,6 +138,8 @@ export interface Submission {
 export interface UserInfo {
   id: string;
   email: string;
+  name?: string;
+  avatar?: boolean;
   role: Role;
   active: boolean;
   lockedUntil?: string;
@@ -168,15 +172,17 @@ interface ErrorEnvelope {
 const KEEPALIVE_MAX = 60_000;
 
 export async function cms<T>(method: string, path: string, body?: unknown, opts: { keepalive?: boolean } = {}): Promise<T> {
-  const text = body === undefined ? undefined : JSON.stringify(body);
+  // A picture goes as it is, everything else as JSON.
+  const file = body instanceof Blob ? body : undefined;
+  const text = body === undefined || file ? undefined : JSON.stringify(body);
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (body !== undefined) headers['Content-Type'] = file?.type ?? 'application/json';
   if (method !== 'GET') headers['X-CSRF-Token'] = csrf;
   const res = await fetch(`/api/v1${path}`, {
     method,
     headers,
     credentials: 'same-origin',
-    body: text,
+    body: file ?? text,
     keepalive: opts.keepalive === true && new Blob([text ?? '']).size < KEEPALIVE_MAX,
   });
   if (res.status === 204) return undefined as T;

@@ -15,6 +15,8 @@
   --cms-ok-bg: #dfeadf;
   --cms-row-hover: #fffaf0;
   --cms-shadow-deep: #000a;
+  --cms-qr-paper: #fff; /* scanners need the two */
+  --cms-qr-ink: #000;
 }
 /* The softer palette of the site (owner, 23.12). */
 .cms-root,
@@ -3495,4 +3497,162 @@ a.cms-btn {
   width: 24px;
   height: 24px;
   margin: 0;
+}
+
+/* ---------- The team, the profile, links (A12, A18) ---------- */
+.cms-avatar {
+  flex: none;
+  overflow: hidden;
+}
+.cms-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cms-team {
+  position: relative; /* holds the hidden headings inside its scroll */
+  margin-top: var(--sp-18);
+  overflow-x: auto;
+}
+.cms-team table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.cms-team th,
+.cms-team td {
+  padding: var(--sp-10) var(--sp-12);
+  border-bottom: 1px solid var(--cms-line);
+  text-align: left;
+}
+.cms-team tr:last-child > * {
+  border-bottom: 0;
+}
+.cms-team thead th {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cms-team tbody th {
+  font-weight: 500;
+}
+.cms-team .cms-tag {
+  white-space: nowrap;
+}
+.cms-person {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+}
+.cms-person small {
+  display: block;
+  color: var(--muted);
+}
+.cms-invite {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+}
+.cms-invite h2 {
+  grid-column: 1 / -1;
+}
+.cms-invite + .cms-link-card,
+.cms-link-card {
+  margin-top: var(--sp-16);
+}
+.cms-link-card > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-10);
+}
+.cms-link-card input {
+  flex: 1 1 260px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 var(--sp-14);
+  border: 1px solid var(--cms-field-line);
+  border-radius: 10px;
+  background: var(--parch);
+  color: var(--ink);
+  font: 13px ui-monospace, monospace;
+}
+.cms-me-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-18);
+}
+.cms-me-grid > div {
+  display: grid;
+  gap: var(--sp-18);
+  align-content: start;
+}
+@media (min-width: 1000px) {
+  .cms-me-grid {
+    grid-template-columns: minmax(0, 1fr) 400px;
+  }
+}
+.cms-me-picture {
+  display: flex;
+  gap: var(--sp-14);
+  align-items: center;
+}
+.cms-me-picture .cms-avatar {
+  width: 72px;
+  height: 72px;
+  font-size: 22px;
+}
+.cms-me-on {
+  color: var(--ok);
+}
+.cms-two {
+  align-items: start;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--sp-14);
+}
+.cms-two small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.cms-btn.dark {
+  background: var(--night);
+  color: var(--cms-on);
+}
+.cms-devices {
+  margin: var(--sp-10) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-devices li {
+  display: flex;
+  gap: var(--sp-10);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.cms-join-done {
+  display: grid;
+  gap: var(--sp-14);
+  justify-items: start;
+}
+.cms-join-qr {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-18);
+  align-items: center;
+}
+.cms-join-qr > div {
+  flex: 1 1 180px;
+}
+.cms-join-qr svg {
+  width: 168px;
+  height: 168px;
+  border-radius: 12px;
+  background: var(--cms-qr-paper);
+  fill: var(--cms-qr-ink);
+}
+.cms-join-qr code {
+  overflow-wrap: anywhere;
 }

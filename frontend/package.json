@@ -41,7 +41,8 @@
     "hls.js": "1.7.5",
     "react": "18.3.1",
     "react-dom": "18.3.1",
-    "react-router-dom": "7.18.8"
+    "react-router-dom": "7.18.8",
+    "uqr": "0.1.3"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

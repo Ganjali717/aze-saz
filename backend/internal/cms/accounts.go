@@ -72,6 +72,8 @@ type UserInfo struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	LastLoginAt *time.Time `json:"lastLoginAt,omitempty"`
 	IsDemo      bool       `json:"isDemo,omitempty"`
+	Name        string     `json:"name"`
+	Avatar      bool       `json:"avatar"`
 }
 
 // SessionRow is a stored session joined with its user.
@@ -156,6 +158,7 @@ type Service struct {
 	trans     TranslationStore // nil: no translations
 	library   Library          // nil: no media library
 	docs      SiteDocStore     // nil: no site builder
+	people    TeamStore        // nil: no profiles and links
 	hist      History          // nil: no versions, delete is final (M3)
 	seo       SEOStore         // nil: no SEO overrides and redirects
 	redirects *redirectCache
@@ -500,7 +503,11 @@ func (s *Service) Users(ctx context.Context, p Principal) ([]UserInfo, error) {
 	if err := Require(p, ActUsers); err != nil {
 		return nil, err
 	}
-	return s.acc.ListUsers(ctx)
+	list, err := s.acc.ListUsers(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.named(ctx, list)
 }
 
 // AuditLog lists journal entries, newest first.
