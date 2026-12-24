@@ -1441,7 +1441,7 @@ table.diff th[scope='row'] {
 .cms-tiles .art { gap: var(--sp-6); align-content: center; justify-items: center; }
 .cms-tiles .art > .icon { margin: 0; }
 .cms-saz { display: grid; grid-template-columns: 2fr repeat(3, minmax(72px, 1fr)); gap: var(--sp-10); align-items: end; }
-.cms-saz .check { grid-column: 1 / -2; }
+.form .cms-saz .check { display: flex; align-items: center; min-height: 44px; grid-column: 1 / -2; }
 .cms-saz > button { justify-self: end; }
 @media (max-width: 767px) {
   .cms-saz { grid-template-columns: repeat(3, minmax(0, 1fr)); }

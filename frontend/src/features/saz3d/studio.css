@@ -111,7 +111,7 @@
 @media (max-width: 767px) {
   .saz-view { height: 460px; }
   .saz-studio.with-side { grid-template-columns: minmax(0, 1fr); }
-  .full .saz-side { grid-column: 1; grid-row: auto; max-height: 30dvh; }
+  .full .saz-side { grid-column: 1; grid-row: auto; max-height: 30dvh; margin-top: var(--sp-12); }
   .full .saz-views { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
   .full .saz-views > * { flex: none; }
 }
@@ -122,6 +122,15 @@
     color: var(--ink2);
     font-size: 0.8125rem;
   }
+}
+/* A wide screen: the saz stands to its full height, the hands' panel beside. */
+@media (min-width: 1024px) and (min-height: 501px) {
+  .saz-studio.full.playing,
+  .saz-studio.full.playing.with-side { grid-template-rows: auto auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) 440px; }
+  .full.playing .saz-view { grid-column: 1; grid-row: 1 / -1; }
+  .full.playing .saz-bar,
+  .full.playing .saz-play { grid-column: 2; grid-row: auto; }
+  .full.playing .saz-side { grid-column: 2; grid-row: auto; margin-top: var(--sp-16); }
 }
 /* A phone on its side: little height, so the controls stand beside. */
 @media (max-height: 500px) {

@@ -173,7 +173,7 @@ export function SazStudio({ model, parts, selected, asked, onSelect, onFail, onB
           {play.now && !play.now.confirmed && <p className="saz-note">{t('saz.unconfirmed')}</p>}
           <div className="saz-views" role="group" aria-label={t('saz.strings')}>
             {COURSES.map((c) => (
-              <button key={c} type="button" className="chip saz-string" onClick={() => { play.pluck(c, c === 0 ? play.fret : 0); }}>{t(STRINGS[c] ?? STRINGS[0])}</button>
+              <button key={c} type="button" className="chip saz-string" onClick={() => { play.pluck(c, c === 0 ? play.fret : 0); }}>{t(STRINGS[c])}</button>
             ))}
             <button type="button" className="btn gold sm" onClick={play.strum}>{t('saz.strum')}</button>
           </div>
@@ -188,7 +188,7 @@ export function SazStudio({ model, parts, selected, asked, onSelect, onFail, onB
           </div>
         </section>
       )}
-      <p className="sr-only" role="status">{play.on && play.note ? `${t(STRINGS[play.note.course] ?? STRINGS[0])}, ${fretName(play.note.fret)}, ${play.note.name}` : ''}</p>
+      <p className="sr-only" role="status">{play.on && play.note ? `${t(STRINGS[play.note.course])}, ${fretName(play.note.fret)}, ${play.note.name}` : ''}</p>
       {full && side && <aside className="saz-side" aria-label={t('saz.panel')}>{panel}</aside>}
     </div>
   );
