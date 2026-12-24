@@ -2,10 +2,14 @@ package cms
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 )
 
 // Submission is a public form entry (SECURITY.md §5a).
@@ -21,6 +25,27 @@ type Submission struct {
 	Status       string    `json:"status"`
 	CreatedAt    time.Time `json:"createdAt"`
 	UpdatedAt    time.Time `json:"updatedAt"`
+	// Files the sender attached: drafts of the media library.
+	Files []SubmissionFile `json:"files"`
+	// DraftKind and DraftID name the draft an editor made of it.
+	DraftKind string `json:"draftKind,omitempty"`
+	DraftID   string `json:"draftId,omitempty"`
+}
+
+// SubmissionFile is an attached file with the state of its check.
+type SubmissionFile struct {
+	MediaID string `json:"mediaId"`
+	Name    string `json:"name"`
+	Kind    string `json:"kind"`
+	Status  string `json:"status"` // queued, processing, scanning, ready, failed
+	Scan    string `json:"scan"`   // clean, too_large
+}
+
+// InboxFiles is what an inbox with files needs besides (PostgreSQL).
+type InboxFiles interface {
+	Submission(ctx context.Context, id string) (Submission, error) // ErrNotFound
+	AddSubmissionFile(ctx context.Context, id, mediaID, name string) error
+	SetSubmissionDraft(ctx context.Context, id, kind, draftID string) error
 }
 
 // Form names and inbox statuses.
@@ -29,8 +54,8 @@ const (
 	FormContact  = "contact"
 )
 
-// SubmissionStatuses: yeni, baxılır, qəbul, rədd.
-var SubmissionStatuses = []string{"yeni", "baxilir", "qebul", "redd"}
+// SubmissionStatuses: yeni, baxılır, cavablandı, qəbul, rədd.
+var SubmissionStatuses = []string{"yeni", "baxilir", "cavab", "qebul", "redd"}
 
 // Retention of submissions (SECURITY.md §5a).
 const Retention = 365 * 24 * time.Hour
@@ -85,15 +110,87 @@ func ValidateSubmission(s Submission) error {
 
 // Submit stores a validated public entry (no session; anti-spam is checked
 // by the HTTP layer before this).
-func (s *Service) Submit(ctx context.Context, sub Submission) error {
+func (s *Service) Submit(ctx context.Context, sub Submission) (string, error) {
 	if s.inbox == nil {
-		return ErrUnavailable
+		return "", ErrUnavailable
 	}
 	if err := ValidateSubmission(sub); err != nil {
-		return err
+		return "", err
 	}
-	_, err := s.inbox.AddSubmission(ctx, sub)
-	return err
+	return s.inbox.AddSubmission(ctx, sub)
+}
+
+// visitor is who a file from the site is saved by: it can make drafts of
+// media and nothing else.
+var visitor = Principal{Email: "sayt", Role: RoleMediaArchivist}
+
+// AttachFile makes the media draft of a sent file. Its rights are unknown,
+// so it is not public whatever happens next.
+func (s *Service) AttachFile(ctx context.Context, submissionID, name string, typ media.Type) (string, error) {
+	in, ok := s.inbox.(InboxFiles)
+	if !ok {
+		return "", ErrUnavailable
+	}
+	doc, err := s.DraftFromFile(ctx, visitor, name, typ)
+	if err != nil {
+		return "", err
+	}
+	if r := []rune(name); len(r) > 255 {
+		name = string(r[:255])
+	}
+	return doc.ID, in.AddSubmissionFile(ctx, submissionID, doc.ID, name)
+}
+
+// draftKinds are what an entry can become.
+var draftKinds = []domain.Kind{domain.KindAshiq, domain.KindHava, domain.KindPoem, domain.KindPublication, domain.KindArchive, domain.KindNews, domain.KindMedia}
+
+// DraftFromSubmission makes a draft of an entry: its subject is the title
+// and what the sender wrote is a comment for the team. The address of the
+// sender stays in the inbox.
+func (s *Service) DraftFromSubmission(ctx context.Context, p Principal, id string, kind domain.Kind) (ItemDoc, error) {
+	if err := Require(p, ActSubmissions); err != nil {
+		return ItemDoc{}, err
+	}
+	in, ok := s.inbox.(InboxFiles)
+	if !ok {
+		return ItemDoc{}, ErrUnavailable
+	}
+	if !slices.Contains(draftKinds, kind) {
+		return ItemDoc{}, ValidationError{"unknown kind"}
+	}
+	sub, err := in.Submission(ctx, id)
+	if err != nil {
+		return ItemDoc{}, err
+	}
+	if sub.DraftID != "" {
+		return ItemDoc{}, ErrConflict
+	}
+	title := sub.Subject
+	if title == "" {
+		title = sub.MaterialType
+	}
+	if title == "" {
+		title = "Adsız müraciət"
+	}
+	doc, err := s.newDraft(ctx, p, kind, title, func(f map[string]any) {
+		if kind == domain.KindMedia {
+			f["kind"] = domain.MediaDocument
+		}
+	})
+	if err != nil {
+		return ItemDoc{}, err
+	}
+	if s.team != nil {
+		text := []rune(sub.Name + " (saytdan):\n" + sub.Message)
+		if _, err := s.AddComment(ctx, p, domain.Ref{Kind: kind, ID: doc.ID}, Comment{Body: string(text[:min(len(text), maxComment)])}); err != nil {
+			return ItemDoc{}, err
+		}
+	}
+	if err := in.SetSubmissionDraft(ctx, id, string(kind), doc.ID); err != nil {
+		return ItemDoc{}, err
+	}
+	return doc, s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: "submission_draft",
+		EntityKind: "submission", EntityID: id, Diff: map[string]any{"draft": string(kind) + "/" + doc.ID}})
 }
 
 // Submissions lists the inbox.
@@ -127,8 +224,45 @@ func (s *Service) SetSubmissionStatus(ctx context.Context, p Principal, id, stat
 	if err := s.inbox.SetSubmissionStatus(ctx, id, status); err != nil {
 		return err
 	}
+	if status == "redd" {
+		if err := s.dropFiles(ctx, p, id); err != nil {
+			return err
+		}
+	}
 	return s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: "submission_status",
 		EntityKind: "submission", EntityID: id, Diff: map[string]any{"status": status}})
+}
+
+// dropFiles puts the files of a rejected entry into the trash, where they
+// can be brought back like anything else. Whoever may reject an entry may do
+// this for its files, and only for those nobody has worked on.
+func (s *Service) dropFiles(ctx context.Context, p Principal, id string) error {
+	in, ok := s.inbox.(InboxFiles)
+	if !ok || s.hist == nil {
+		return nil
+	}
+	sub, err := in.Submission(ctx, id)
+	if err != nil {
+		return err
+	}
+	mover := p
+	mover.Role = RoleScienceEditor
+	for _, f := range sub.Files {
+		doc, err := s.content.Get(ctx, domain.KindMedia, f.MediaID)
+		if errors.Is(err, ErrNotFound) {
+			continue // in the trash already
+		}
+		if err != nil {
+			return err
+		}
+		if doc.Workflow != domain.WfDraft {
+			continue
+		}
+		if err := s.Delete(ctx, mover, domain.KindMedia, f.MediaID); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // CleanupSubmissions deletes entries older than the retention period and

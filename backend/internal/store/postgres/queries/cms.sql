@@ -104,7 +104,7 @@ VALUES (@form, @name, @email, @subject, @material_type, @message, @consent)
 RETURNING id;
 
 -- name: ListSubmissions :many
-SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at
+SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
 FROM submissions
 WHERE (@form::text = '' OR form = @form) AND (@status::text = '' OR status = @status)
 ORDER BY created_at DESC
@@ -112,6 +112,24 @@ LIMIT 200;
 
 -- name: SetSubmissionStatus :execrows
 UPDATE submissions SET status = @status, updated_at = now() WHERE id = @id;
+
+-- name: SubmissionByID :one
+SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
+FROM submissions WHERE id = @id;
+
+-- name: SetSubmissionDraft :execrows
+UPDATE submissions SET draft_kind = @kind, draft_id = @draft_id, status = 'qebul', updated_at = now() WHERE id = @id;
+
+-- name: AddSubmissionFile :exec
+INSERT INTO submission_files (submission_id, media_id, name) VALUES (@submission_id, @media_id, @name);
+
+-- name: SubmissionFiles :many
+SELECT f.submission_id, f.media_id, f.name, m.media_kind, COALESCE(j.status, '')::text AS status, COALESCE(j.scan, '')::text AS scan
+FROM submission_files f
+JOIN media_assets m ON m.id = f.media_id
+LEFT JOIN media_jobs j ON j.media_id = f.media_id
+WHERE f.submission_id = ANY(@ids::uuid[])
+ORDER BY f.name;
 
 -- name: DeleteOldSubmissions :execrows
 DELETE FROM submissions WHERE created_at < @before;

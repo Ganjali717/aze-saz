@@ -165,7 +165,7 @@ export const sidesOf = (kind: string): RelationSide[] => [
 export const NEEDS_SOURCE = new Set(['created', 'performed', 'attributed']);
 
 export const ROLES: Role[] = ['super_admin', 'science_editor', 'content_editor', 'media_archivist'];
-export const SUBMISSION_STATUSES = ['yeni', 'baxilir', 'qebul', 'redd'];
+export const SUBMISSION_STATUSES = ['yeni', 'baxilir', 'cavab', 'qebul', 'redd'];
 
 /** Dates that may be marked «naməlum» (cms.UnknownFields on the server). */
 export const UNKNOWN_FIELDS: Partial<Record<Kind, readonly string[]>> = {

@@ -10,6 +10,21 @@ import (
 	"time"
 )
 
+const addSubmissionFile = `-- name: AddSubmissionFile :exec
+INSERT INTO submission_files (submission_id, media_id, name) VALUES ($1, $2, $3)
+`
+
+type AddSubmissionFileParams struct {
+	SubmissionID string
+	MediaID      string
+	Name         string
+}
+
+func (q *Queries) AddSubmissionFile(ctx context.Context, arg AddSubmissionFileParams) error {
+	_, err := q.db.Exec(ctx, addSubmissionFile, arg.SubmissionID, arg.MediaID, arg.Name)
+	return err
+}
+
 const addView = `-- name: AddView :one
 INSERT INTO cms_views (user_id, name, query) VALUES ($1, $2, $3) RETURNING id
 `
@@ -615,7 +630,7 @@ func (q *Queries) ListAudit(ctx context.Context, arg ListAuditParams) ([]ListAud
 }
 
 const listSubmissions = `-- name: ListSubmissions :many
-SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at
+SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
 FROM submissions
 WHERE ($1::text = '' OR form = $1) AND ($2::text = '' OR status = $2)
 ORDER BY created_at DESC
@@ -638,6 +653,8 @@ type ListSubmissionsRow struct {
 	Status       string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	DraftKind    *string
+	DraftID      *string
 }
 
 func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams) ([]ListSubmissionsRow, error) {
@@ -660,6 +677,8 @@ func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DraftKind,
+			&i.DraftID,
 		); err != nil {
 			return nil, err
 		}
@@ -869,6 +888,24 @@ func (q *Queries) SessionByToken(ctx context.Context, tokenHash []byte) (Session
 	return i, err
 }
 
+const setSubmissionDraft = `-- name: SetSubmissionDraft :execrows
+UPDATE submissions SET draft_kind = $1, draft_id = $2, status = 'qebul', updated_at = now() WHERE id = $3
+`
+
+type SetSubmissionDraftParams struct {
+	Kind    *string
+	DraftID *string
+	ID      string
+}
+
+func (q *Queries) SetSubmissionDraft(ctx context.Context, arg SetSubmissionDraftParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setSubmissionDraft, arg.Kind, arg.DraftID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setSubmissionStatus = `-- name: SetSubmissionStatus :execrows
 UPDATE submissions SET status = $1, updated_at = now() WHERE id = $2
 `
@@ -943,6 +980,91 @@ func (q *Queries) SetWorkflow(ctx context.Context, arg SetWorkflowParams) (int64
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const submissionByID = `-- name: SubmissionByID :one
+SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
+FROM submissions WHERE id = $1
+`
+
+type SubmissionByIDRow struct {
+	ID           string
+	Form         string
+	Name         string
+	Email        string
+	Subject      string
+	MaterialType string
+	Message      string
+	Status       string
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	DraftKind    *string
+	DraftID      *string
+}
+
+func (q *Queries) SubmissionByID(ctx context.Context, id string) (SubmissionByIDRow, error) {
+	row := q.db.QueryRow(ctx, submissionByID, id)
+	var i SubmissionByIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.Form,
+		&i.Name,
+		&i.Email,
+		&i.Subject,
+		&i.MaterialType,
+		&i.Message,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DraftKind,
+		&i.DraftID,
+	)
+	return i, err
+}
+
+const submissionFiles = `-- name: SubmissionFiles :many
+SELECT f.submission_id, f.media_id, f.name, m.media_kind, COALESCE(j.status, '')::text AS status, COALESCE(j.scan, '')::text AS scan
+FROM submission_files f
+JOIN media_assets m ON m.id = f.media_id
+LEFT JOIN media_jobs j ON j.media_id = f.media_id
+WHERE f.submission_id = ANY($1::uuid[])
+ORDER BY f.name
+`
+
+type SubmissionFilesRow struct {
+	SubmissionID string
+	MediaID      string
+	Name         string
+	MediaKind    string
+	Status       string
+	Scan         string
+}
+
+func (q *Queries) SubmissionFiles(ctx context.Context, ids []string) ([]SubmissionFilesRow, error) {
+	rows, err := q.db.Query(ctx, submissionFiles, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SubmissionFilesRow{}
+	for rows.Next() {
+		var i SubmissionFilesRow
+		if err := rows.Scan(
+			&i.SubmissionID,
+			&i.MediaID,
+			&i.Name,
+			&i.MediaKind,
+			&i.Status,
+			&i.Scan,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const throttleByIP = `-- name: ThrottleByIP :one

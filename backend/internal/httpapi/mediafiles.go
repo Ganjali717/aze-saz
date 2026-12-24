@@ -142,38 +142,43 @@ func (a *api) receiveFile(w http.ResponseWriter, r *http.Request, m *MediaOption
 			break
 		}
 	}
-	if err := os.MkdirAll(m.Quarantine, 0o750); err != nil {
+	name, err = m.quarantine(part)
+	if err != nil {
+		var mbe *http.MaxBytesError
+		if errors.As(err, &mbe) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "the file is larger than 2 GB")
+			return "", "", false
+		}
 		a.cmsFail(w, r, err)
 		return "", "", false
 	}
-	// The server names the file; the original name is metadata only.
+	return name, uploadName(part.FileName()), true
+}
+
+// quarantine writes a file under a name of its own; the sender's name is
+// metadata only. After an error nothing is left.
+func (m *MediaOptions) quarantine(from io.Reader) (string, error) {
+	if err := os.MkdirAll(m.Quarantine, 0o750); err != nil {
+		return "", err
+	}
 	rnd := make([]byte, 16)
 	_, _ = rand.Read(rnd)
-	name = "up-" + hex.EncodeToString(rnd)
+	name := "up-" + hex.EncodeToString(rnd)
 	root, err := os.OpenRoot(m.Quarantine)
 	if err != nil {
-		a.cmsFail(w, r, err)
-		return "", "", false
+		return "", err
 	}
 	defer func() { _ = root.Close() }()
 	f, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
-		a.cmsFail(w, r, err)
-		return "", "", false
+		return "", err
 	}
-	_, cerr := io.Copy(f, part)
-	ferr := f.Close()
-	if cerr != nil || ferr != nil {
+	_, cerr := io.Copy(f, from)
+	if err := errors.Join(cerr, f.Close()); err != nil {
 		_ = root.Remove(name)
-		var mbe *http.MaxBytesError
-		if errors.As(cerr, &mbe) {
-			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "the file is larger than 2 GB")
-			return "", "", false
-		}
-		a.cmsFail(w, r, errors.Join(cerr, ferr))
-		return "", "", false
+		return "", err
 	}
-	return name, uploadName(part.FileName()), true
+	return name, nil
 }
 
 // discard removes a file of the quarantine; os.Root keeps the name inside it.

@@ -428,6 +428,14 @@ type Submission struct {
 	Status       string
 	CreatedAt    time.Time
 	UpdatedAt    time.Time
+	DraftKind    *string
+	DraftID      *string
+}
+
+type SubmissionFile struct {
+	SubmissionID string
+	MediaID      string
+	Name         string
 }
 
 type Taxonomy struct {

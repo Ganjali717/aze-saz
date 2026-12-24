@@ -1466,5 +1466,10 @@
     "text": "phead pattern",
     "reason": "code",
     "note": "CSS classes; the star pattern gave way to dots (owner, 23.12)"
+  },
+  {
+    "text": "⬆ Faylı bura sürüşdürün və ya seçmək üçün klikləyin",
+    "reason": "decision",
+    "note": "one FileDrop everywhere (EM 23.12)"
   }
 ]

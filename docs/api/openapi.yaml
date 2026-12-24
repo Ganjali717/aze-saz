@@ -2369,6 +2369,33 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/submissions/{id}/draft:
+    post:
+      operationId: cmsSubmissionDraft
+      summary: Makes a draft of an entry, what the sender wrote becomes a comment
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch
@@ -3290,6 +3317,21 @@ paths:
           application/json:
             schema:
               type: object
+          multipart/form-data:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data:
+                  type: string
+                  description: The entry as JSON, the first part.
+                file:
+                  type: array
+                  maxItems: 5
+                  description: Audio, video, pictures or PDF, 90 MB together.
+                  items:
+                    type: string
+                    format: binary
       responses:
         '202':
           description: OK

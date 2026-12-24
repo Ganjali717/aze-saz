@@ -12,6 +12,8 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 )
 
 // The team on PostgreSQL: an editor comes by a link with an app set up, a
@@ -178,4 +180,40 @@ func TestTeam(t *testing.T) {
 	token, _ = svc.NewLink(ctx, boss, cms.LinkPassword, "", "", "", nigar.UserID)
 	now = now.Add(cms.LinkTTL)
 	bad("expired", svc.UseLink(ctx, token, "", pw, code(next.Secret)))
+}
+
+// An entry with a file on PostgreSQL: the file with its state, the draft
+// once, and the trash when it is refused.
+func TestSubmissionDraft(t *testing.T) {
+	svc, repo := cmsService(t)
+	svc.SetHistory(repo)
+	svc.SetTeamwork(repo)
+	ctx := context.Background()
+	uid, err := repo.CreateUser(ctx, "red@test.az", "$argon2id$x", []byte("x"), cms.RoleContentEditor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ed := cms.Principal{UserID: uid, Email: "red@test.az", Role: cms.RoleContentEditor}
+	id, err := svc.Submit(ctx, cms.Submission{Form: cms.FormMaterial, Name: "Elçin", Email: "e@example.az", Subject: "Qədim foto", Message: "Kənd toyu", Consent: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mediaID, err := svc.AttachFile(ctx, id, "toy 1960.jpg", media.TypeImage)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := svc.DraftFromSubmission(ctx, ed, id, domain.KindArchive)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, err := svc.Submissions(ctx, ed, "", "qebul")
+	if err != nil || len(list) != 1 || len(list[0].Files) != 1 || list[0].Files[0].MediaID != mediaID || list[0].Files[0].Kind != "image" || list[0].DraftID != doc.ID {
+		t.Fatalf("%v %+v", err, list)
+	}
+	if err := svc.SetSubmissionStatus(ctx, ed, id, "redd"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Get(ctx, domain.KindMedia, mediaID); !errors.Is(err, cms.ErrNotFound) {
+		t.Errorf("the file is still in the library: %v", err)
+	}
 }

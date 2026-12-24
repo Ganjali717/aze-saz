@@ -116,7 +116,7 @@ func TestCMSOnPostgres(t *testing.T) {
 			t.Errorf("audit lacks %s", a)
 		}
 	}
-	if err := svc.Submit(ctx, cms.Submission{Form: cms.FormContact, Name: "A", Email: "a@b.az", Message: "m", Consent: true}); err != nil {
+	if _, err := svc.Submit(ctx, cms.Submission{Form: cms.FormContact, Name: "A", Email: "a@b.az", Message: "m", Consent: true}); err != nil {
 		t.Fatal(err)
 	}
 	subs, err := svc.Submissions(ctx, p, "", "yeni")

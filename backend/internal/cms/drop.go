@@ -37,6 +37,11 @@ func (s *Service) DraftFromFile(ctx context.Context, p Principal, name string, t
 		_, n := utf8.DecodeLastRuneInString(title)
 		title = title[:len(title)-n]
 	}
+	return s.newDraft(ctx, p, domain.KindMedia, title, func(f map[string]any) { f["kind"] = kind })
+}
+
+// newDraft saves an empty item with a title, under the first free address.
+func (s *Service) newDraft(ctx context.Context, p Principal, kind domain.Kind, title string, set func(map[string]any)) (ItemDoc, error) {
 	base := search.Slug(title)
 	if len(base) > 80 {
 		base = strings.Trim(base[:80], "-")
@@ -49,13 +54,14 @@ func (s *Service) DraftFromFile(ctx context.Context, p Principal, name string, t
 		if i > 1 {
 			slug = fmt.Sprintf("%s-%d", base, i)
 		}
-		f := emptyFields(domain.KindMedia)
-		f["slug"], f["title"], f["kind"] = slug, title, kind
+		f := emptyFields(kind)
+		f["slug"], f[titleField(kind)] = slug, title
+		set(f)
 		raw, err := json.Marshal(f)
 		if err != nil {
 			return ItemDoc{}, err
 		}
-		doc, err := s.Save(ctx, p, ItemDoc{Kind: domain.KindMedia, Fields: raw,
+		doc, err := s.Save(ctx, p, ItemDoc{Kind: kind, Fields: raw,
 			Editorial: EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsUnknown, SourceIDs: []string{}}}, true)
 		if errors.Is(err, ErrConflict) && i < 50 {
 			continue // another file with this name

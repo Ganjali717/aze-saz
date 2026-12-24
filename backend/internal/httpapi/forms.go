@@ -4,12 +4,16 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/media"
 )
 
 // Turnstile verifies a Cloudflare Turnstile token on the server.
@@ -82,8 +86,7 @@ func (a *api) registerForms() {
 	for _, rt := range FormRoutes {
 		handle := rt.handler
 		h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			r.Body = http.MaxBytesReader(w, r.Body, maxFormBody)
-			handle(a, w, r)
+			handle(a, w, r) // sets its own limit of the body
 		})
 		a.mux.Handle(rt.Method+" "+apiPrefix+rt.Pattern, noStore(lim.middleware(h)))
 	}
@@ -103,6 +106,103 @@ type formBody struct {
 func (a *api) submitMaterial(w http.ResponseWriter, r *http.Request) {
 	a.submit(w, r, cms.FormMaterial)
 }
+
+// Files of «Material təqdim et»: a few, small enough for one request.
+const (
+	maxFormFiles    = 5
+	maxFormFileSize = 90 << 20 // all together, with the text
+	formUploadTime  = 20 * time.Minute
+)
+
+// receiveForm reads the entry and, of a multipart request, leaves the reader
+// at its files. The text comes first: files are read only after the
+// anti-spam check.
+func (a *api) receiveForm(w http.ResponseWriter, r *http.Request) (in formBody, files *multipart.Reader, err error) {
+	if !strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
+		r.Body = http.MaxBytesReader(w, r.Body, maxFormBody)
+		return in, nil, decodeStrict(r, &in)
+	}
+	rc := http.NewResponseController(w)
+	until := time.Now().Add(formUploadTime)
+	if err := errors.Join(rc.SetReadDeadline(until), rc.SetWriteDeadline(until.Add(time.Minute))); err != nil && !errors.Is(err, http.ErrNotSupported) {
+		return in, nil, err
+	}
+	r.Body = http.MaxBytesReader(w, r.Body, maxFormFileSize)
+	mr, err := r.MultipartReader()
+	if err != nil {
+		return in, nil, cms.ValidationError{Msg: "invalid JSON body"}
+	}
+	part, err := mr.NextPart()
+	if err != nil || part.FormName() != "data" {
+		return in, nil, cms.ValidationError{Msg: "invalid JSON body"}
+	}
+	dec := json.NewDecoder(io.LimitReader(part, maxFormBody))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&in); err != nil {
+		return in, nil, cms.ValidationError{Msg: "invalid JSON body"}
+	}
+	return in, mr, nil
+}
+
+type sentFile struct {
+	name, orig string
+	typ        media.Type
+}
+
+// receiveFiles puts the files of an entry into the quarantine. All of them
+// or none: the sender is told what is wrong and nothing is left behind.
+func (a *api) receiveFiles(mr *multipart.Reader) (files []sentFile, err error) {
+	m := a.opts.Media
+	defer func() {
+		if err != nil {
+			for _, f := range files {
+				m.discard(f.name)
+			}
+			files = nil
+		}
+	}()
+	for {
+		part, err := mr.NextPart()
+		if errors.Is(err, io.EOF) {
+			return files, nil
+		}
+		if err != nil {
+			return files, sizeError(err)
+		}
+		if part.FormName() != "file" || part.FileName() == "" {
+			continue
+		}
+		if m == nil {
+			return files, errNoMedia
+		}
+		if len(files) == maxFormFiles {
+			return files, cms.ValidationError{Msg: "files: up to 5"}
+		}
+		name, err := m.quarantine(part)
+		if err != nil {
+			return files, sizeError(err)
+		}
+		files = append(files, sentFile{name: name, orig: uploadName(part.FileName())})
+		typ, _, err := media.Detect(filepath.Join(m.Quarantine, name))
+		if errors.Is(err, media.ErrUnsupported) {
+			err = cms.ErrFileType
+		}
+		if err != nil {
+			return files, err
+		}
+		files[len(files)-1].typ = typ
+	}
+}
+
+var errNoMedia = errors.New("the media pipeline is not configured")
+
+func sizeError(err error) error {
+	var mbe *http.MaxBytesError
+	if errors.As(err, &mbe) {
+		return errTooLarge
+	}
+	return err
+}
 func (a *api) submitContact(w http.ResponseWriter, r *http.Request) { a.submit(w, r, cms.FormContact) }
 
 func (a *api) submit(w http.ResponseWriter, r *http.Request, form string) {
@@ -114,8 +214,8 @@ func (a *api) submit(w http.ResponseWriter, r *http.Request, form string) {
 		writeBadOrigin(w, a.opts.BaseURL)
 		return
 	}
-	var in formBody
-	if err := decodeStrict(r, &in); err != nil {
+	in, mr, err := a.receiveForm(w, r)
+	if err != nil {
 		if errors.Is(err, errTooLarge) {
 			writeError(w, http.StatusRequestEntityTooLarge, "too_large", "request body is too large")
 			return
@@ -137,10 +237,42 @@ func (a *api) submit(w http.ResponseWriter, r *http.Request, form string) {
 		writeJSON(w, http.StatusAccepted, map[string]string{"status": "received"})
 		return
 	}
-	err = a.cms.Submit(r.Context(), cms.Submission{
+	entry := cms.Submission{
 		Form: form, Name: strings.TrimSpace(in.Name), Email: strings.TrimSpace(in.Email), Subject: strings.TrimSpace(in.Subject),
 		MaterialType: strings.TrimSpace(in.MaterialType), Message: strings.TrimSpace(in.Message), Consent: in.Consent,
-	})
+	}
+	// Checked before the files are read: nothing is stored for a bad entry.
+	if err := cms.ValidateSubmission(entry); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	var files []sentFile
+	if mr != nil && form == cms.FormMaterial {
+		if files, err = a.receiveFiles(mr); err != nil {
+			if errors.Is(err, errNoMedia) {
+				writeError(w, http.StatusServiceUnavailable, "media_unavailable", "files cannot be taken now")
+				return
+			}
+			a.bodyFail(w, r, err)
+			return
+		}
+	}
+	id, err := a.cms.Submit(r.Context(), entry)
+	for i, f := range files {
+		var mediaID string
+		if err == nil {
+			mediaID, err = a.cms.AttachFile(r.Context(), id, f.orig, f.typ)
+		}
+		if err == nil {
+			err = a.opts.Media.Enqueue(r.Context(), mediaID, f.name, f.orig)
+		}
+		if err != nil {
+			for _, x := range files[i:] {
+				a.opts.Media.discard(x.name)
+			}
+			break
+		}
+	}
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return

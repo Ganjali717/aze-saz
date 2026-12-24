@@ -133,6 +133,9 @@ export interface Submission {
   message: string;
   status: string;
   createdAt: string;
+  files: { mediaId: string; name: string; kind: string; status: string; scan: string }[];
+  draftKind?: string;
+  draftId?: string;
 }
 
 export interface UserInfo {

@@ -103,6 +103,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "DELETE", Pattern: "/cms/me/sessions/{id}", handler: (*api).cmsEndSession},
 	{Method: "GET", Pattern: "/cms/submissions", handler: (*api).cmsSubmissions},
 	{Method: "PUT", Pattern: "/cms/submissions/{id}", handler: (*api).cmsSetSubmission},
+	{Method: "POST", Pattern: "/cms/submissions/{id}/draft", handler: (*api).cmsSubmissionDraft},
 	{Method: "POST", Pattern: "/cms/media/drop", handler: (*api).cmsMediaDrop},
 	{Method: "POST", Pattern: "/cms/media/{id}/file", handler: (*api).cmsMediaUpload},
 	{Method: "GET", Pattern: "/cms/uploads", handler: (*api).cmsUploads},
@@ -673,6 +674,22 @@ func (a *api) cmsSubmissions(w http.ResponseWriter, r *http.Request, p cms.Princ
 		subs = []cms.Submission{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"items": subs})
+}
+
+func (a *api) cmsSubmissionDraft(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		Kind domain.Kind `json:"kind"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	doc, err := a.cms.DraftFromSubmission(r.Context(), p, r.PathValue("id"), in.Kind)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, doc)
 }
 
 func (a *api) cmsSetSubmission(w http.ResponseWriter, r *http.Request, p cms.Principal) {
