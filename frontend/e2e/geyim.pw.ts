@@ -7,6 +7,7 @@ test.use({ launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-s
 
 for (const width of [1440, 390]) {
   test(`the dress of the ashiq ${String(width)}: pieces, the saz in hand, 3D`, async ({ page }) => {
+    test.setTimeout(120_000); // WebGL without a graphics card
     const bad: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') bad.push(m.text()); });
     page.on('pageerror', (e) => bad.push(e.message));

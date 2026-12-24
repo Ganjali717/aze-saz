@@ -692,6 +692,7 @@
   color: var(--ink2);
   font-size: 0.9375rem;
 }
+.anat-fig.studio { height: auto; }
 .anat:has(.anat-switch) .anat-fig { margin-bottom: var(--sp-100); }
 .part-info {
   min-height: 280px;

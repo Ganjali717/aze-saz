@@ -1,0 +1,138 @@
+.saz-studio {
+  position: relative;
+  width: 100%;
+  color: var(--ink);
+}
+.saz-view {
+  position: relative;
+  height: 560px;
+  border-radius: 18px;
+  transition: background-color 0.3s;
+}
+.evening .saz-view { background: radial-gradient(circle at 50% 45%, var(--teal), var(--night)); }
+/* The numbers of the parts would lie under the hand that plays. */
+.playing .hs { display: none; }
+.saz-tools {
+  position: absolute;
+  z-index: 3;
+  top: var(--sp-10);
+  right: var(--sp-10);
+  display: grid;
+  gap: var(--sp-6);
+}
+.saz-tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+}
+.saz-tool[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.saz-bar,
+.saz-play {
+  display: grid;
+  gap: var(--sp-12);
+  padding-top: var(--sp-14);
+}
+.saz-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+  justify-content: center;
+}
+.saz-views .chip,
+.saz-views .btn { min-height: 44px; }
+.saz-play > p,
+.saz-hint p,
+.saz-note { margin: 0; color: var(--ink2); font-size: 0.9375rem; }
+.saz-note { text-align: center; }
+.saz-hint {
+  display: flex;
+  gap: var(--sp-10);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: var(--sp-10) var(--sp-10) var(--sp-10) var(--sp-16);
+  border: 1px solid var(--gold);
+  border-radius: 14px;
+  background: var(--gold-tint);
+}
+.saz-hint p { color: var(--ink); }
+.saz-frets {
+  display: flex;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  overflow-x: auto;
+}
+.saz-frets button {
+  flex: 1 0 44px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font-weight: 600;
+}
+.saz-frets button[aria-pressed='true'] { border-color: var(--pom); background: var(--pom); color: var(--on); }
+.saz-volume {
+  display: flex;
+  gap: var(--sp-12);
+  align-items: center;
+  justify-content: center;
+}
+.saz-volume input { width: min(260px, 60vw); height: 44px; accent-color: var(--pom); }
+.saz-turn { display: none; }
+
+/* The whole screen: the saz, the controls under it, the parts beside. */
+.saz-studio.full {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 0 var(--sp-20);
+  padding: var(--sp-16);
+  padding: max(var(--sp-16), env(safe-area-inset-top)) max(var(--sp-16), env(safe-area-inset-right)) max(var(--sp-12), env(safe-area-inset-bottom)) max(var(--sp-16), env(safe-area-inset-left));
+  background: var(--paper);
+  overflow: hidden;
+}
+.saz-studio.layer {
+  position: fixed;
+  z-index: 200;
+  inset: 0;
+}
+.saz-studio.with-side { grid-template-columns: minmax(0, 1fr) 320px; }
+.full .saz-view { height: auto; min-height: 0; }
+.full .saz-side { grid-column: 2; grid-row: 1 / -1; overflow-y: auto; }
+.saz-side { display: grid; gap: var(--sp-16); align-content: start; }
+.saz-side .part-info { min-height: 0; padding: var(--sp-20); }
+.saz-side .part-info h3 { font-size: 1.75rem; }
+@media (max-width: 767px) {
+  .saz-view { height: 460px; }
+  .saz-studio.with-side { grid-template-columns: minmax(0, 1fr); }
+  .full .saz-side { grid-column: 1; grid-row: auto; max-height: 30dvh; }
+  .full .saz-views { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; }
+  .full .saz-views > * { flex: none; }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .full .saz-turn {
+    display: block;
+    margin: 0;
+    color: var(--ink2);
+    font-size: 0.8125rem;
+  }
+}
+/* A phone on its side: little height, so the controls stand beside. */
+@media (max-height: 500px) {
+  .saz-studio.full,
+  .saz-studio.full.with-side { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .full .saz-view { grid-row: 1 / -1; }
+  .full .saz-bar { grid-column: 2; padding-top: 0; }
+  .full .saz-play { grid-column: 2; align-content: start; overflow-y: auto; }
+  .full .saz-side { display: none; }
+}
+@media (hover: hover) {
+  .saz-tool:hover,
+  .saz-frets button:hover { border-color: var(--gold); }
+}
