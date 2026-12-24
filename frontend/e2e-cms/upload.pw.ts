@@ -65,6 +65,25 @@ test('a lost part is sent again, a reload goes on where it stopped', async () =>
   await expect(page.getByText('virus yoxlaması gözlənilir')).toBeVisible({ timeout: 20_000 });
 });
 
+test('a small file goes to the server in one piece', async () => {
+  await page.goto('/cms/yeni');
+  const parts: string[] = [];
+  const watch = (r: { url: () => string }) => { if (isPart(new URL(r.url()))) parts.push(r.url()); };
+  page.on('request', watch);
+  // A real picture, one pixel: the server looks at what is inside.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+  await zone().locator('input[type=file]').setInputFiles([
+    { name: 'kicik.png', mimeType: 'image/png', buffer: png },
+    { name: 'yalan.png', mimeType: 'image/png', buffer: Buffer.from('MZ not a picture') },
+  ]);
+  await expect(zone()).toContainText('1 qaralama yaradıldı.', { timeout: 30_000 });
+  await expect(zone().getByRole('listitem').filter({ hasText: 'yalan.png' })).toContainText('Bu fayl növü qəbul olunmur');
+  page.off('request', watch);
+  expect(parts).toEqual([]);
+  await zone().getByRole('link', { name: 'kicik.png' }).click();
+  await expect(page).toHaveURL(/\/cms\/material\/media\//);
+});
+
 test('cancelled by hand: nothing is left', async () => {
   await page.goto('/cms/yeni');
   await page.route(isPart, (route) => (route.request().url().includes('partNumber=3') ? undefined : route.continue()));

@@ -111,44 +111,36 @@
   padding: 0;
   border: 0;
 }
-/* The radio button is the pill itself, its words lie on it. */
+/* The label is the pill; the radio button covers it, itself unseen. */
 .choice label {
   position: relative;
   display: inline-flex;
   align-items: center;
   min-height: 44px;
   padding: 0 var(--sp-16);
-  font-size: 0.875rem;
-}
-.choice input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  margin: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card);
-  color: var(--ink);
-  appearance: none;
+  font-size: 0.875rem;
 }
-.choice span {
-  position: relative;
-  color: var(--ink);
-  pointer-events: none;
-}
-.choice input:checked {
+.choice label:has(input:checked) {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--night);
-}
-.choice input:checked + span {
-  color: var(--night);
   font-weight: 600;
 }
-.choice input:focus-visible {
+.choice label:has(input:focus-visible) {
   outline: 2px solid var(--teal);
   outline-offset: 2px;
+}
+.choice input {
+  position: absolute;
+  inset: -1px; /* over the border as well: 44 px to touch */
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  margin: 0;
+  outline: none;
+  appearance: none;
 }
 .pform-error {
   margin: 0;
