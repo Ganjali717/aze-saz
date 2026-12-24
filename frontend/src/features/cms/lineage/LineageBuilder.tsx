@@ -78,7 +78,10 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
   const current = useRef(form);
   useEffect(() => { current.current = form; });
   const refresh = () => qc.invalidateQueries({ queryKey: KEY });
+  // One after another: publishing waits for what is still being saved, and no
+  // button has to go off (and lose a key press) in the meantime.
   const act = useMutation({
+    scope: { id: 'lineage' },
     mutationFn: ({ method, path, body }: { method: 'POST' | 'PUT' | 'DELETE'; path: string; body?: object; done?: (r: unknown) => string }) => cms<unknown>(method, `/cms/lineage${path}`, body),
     onSuccess: async (r, v) => {
       await refresh();
@@ -87,6 +90,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
     onError: (e) => { toast({ text: errorText(e, t), error: true }); },
   });
   const save = useMutation({
+    scope: { id: 'lineage' },
     mutationFn: ({ f }: { f: LinkForm; of: LinkForm | null }) => cms('POST', '/cms/lineage/links', { id: f.id, type: f.type, from: f.from, to: f.to, sourceId: f.sourceId, page: f.page || null, status: f.status, note: f.note || null, years: f.years || null }),
     onSuccess: async (_r, { f, of }) => {
       await refresh();
@@ -184,7 +188,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
         <div className="cms-head-actions">
           <button type="button" className="cms-btn" onClick={() => { setPreview(true); }}><Icon of={Eye} side="before" />{t('cms.tree.preview')}</button>
           {canPublish(user.role) && (
-            <button type="button" className="cms-btn primary" disabled={act.isPending || bad.length > 0 || (changes.length === 0 && !d.pinsChanged)} onClick={() => { setSure(true); }}>
+            <button type="button" className="cms-btn primary" disabled={bad.length > 0 || (changes.length === 0 && !d.pinsChanged)} onClick={() => { setSure(true); }}>
               <Icon of={Check} side="before" />{t('cms.tree.publish')}{changes.length > 0 && ` (${String(changes.length)})`}
             </button>
           )}

@@ -84,6 +84,24 @@ test('a slow answer does not close the form opened meanwhile', async ({ page }) 
   await expect(form.getByLabel('Səhifə')).toHaveValue('s. 5');
 });
 
+test('publishing waits for what is still being saved', async ({ page }) => {
+  await open(page, 1440);
+  let answer = () => {};
+  const held = new Promise<void>((ok) => { answer = ok; });
+  const order: string[] = [];
+  await page.route('**/cms/lineage/pins', async (r) => { await held; order.push('pins'); await r.fulfill({ status: 204 }); });
+  page.on('request', (r) => { if (r.url().endsWith('/lineage/publish')) order.push('publish'); });
+  await page.getByRole('treeitem', { name: /Nümunə aşıq 2\b/ }).press('Enter');
+  await page.getByRole('button', { name: 'Aşağı' }).press('Enter');
+  await page.getByRole('button', { name: /^Dərc et/ }).press('Enter');
+  await page.getByRole('button', { name: 'Bəli, dərc et' }).press('Enter');
+  await page.waitForTimeout(500); // time enough to overtake, were it possible
+  expect(order).toEqual([]);
+  answer();
+  await expect(page.getByText('Şəcərə dərc olundu')).toBeVisible();
+  expect(order).toEqual(['pins', 'publish']);
+});
+
 test('by the keyboard alone: choose, add a pupil, move, publish', async ({ page }) => {
   await open(page, 1440);
   const one = page.getByRole('treeitem', { name: /Nümunə aşıq 1\b/ });
@@ -109,8 +127,6 @@ test('by the keyboard alone: choose, add a pupil, move, publish', async ({ page 
   await page.getByRole('button', { name: 'Aşağı' }).press('Enter');
   expect(Object.keys(((await put).postDataJSON() as { pins: object }).pins)).toEqual(['ashiq-2']);
 
-  // Off while the row before it is being saved.
-  await expect(page.getByRole('button', { name: /^Dərc et/ })).toBeEnabled();
   await page.getByRole('button', { name: /^Dərc et/ }).press('Enter');
   await expect(page.getByRole('button', { name: 'Bəli, dərc et' })).toBeFocused();
   const publish = sent(page, 'POST', '/publish');
