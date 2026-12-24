@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import instruments from '../../../../backend/internal/seed/data/instruments.json';
-import { hasWebGL, HOTSPOTS, isPart, isWeak, PARTS, VIEWS } from './parts';
+import { readFileSync } from 'node:fs';
+import { hasWebGL, HOTSPOTS, isPart, isWeak, partOf, PARTS, VIEWS } from './parts';
 
 describe('the parts of the saz', () => {
   it('are the parts the API has, each with a place on the picture and on the model', () => {
@@ -18,6 +19,14 @@ describe('the parts of the saz', () => {
     expect(height('qulaq')).toBeGreaterThan(height('perde'));
     expect(height('perde')).toBeGreaterThan(height('qapaq'));
     expect(height('qapaq')).toBeGreaterThan(height('xerek'));
+  });
+  it('are all in the model, and only its strings and their holder are none of them', () => {
+    const file = readFileSync('../assets/saz.glb');
+    const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString('utf8')) as { nodes: { name: string; mesh?: number }[] };
+    const pieces = json.nodes.filter((n) => n.mesh !== undefined).map((n) => n.name);
+    expect(pieces.filter((n) => !partOf(n)).sort()).toEqual(['holder', 'strings']);
+    expect([...new Set(pieces.map(partOf).filter(Boolean))].sort()).toEqual([...PARTS].sort());
+    expect(pieces.filter((n) => n.includes('_peg_'))).toHaveLength(9);
   });
   it('knows no other part', () => {
     expect(isPart('qol')).toBe(true);

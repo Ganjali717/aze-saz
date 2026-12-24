@@ -151,6 +151,9 @@ func TestGzip(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(d, "assets", "big-1.js"), []byte(big), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(d, "assets", "saz-1.glb"), []byte(big), 0o600); err != nil {
+		t.Fatal(err)
+	}
 	s, err := New(d, "https://example.az", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -180,6 +183,10 @@ func TestGzip(t *testing.T) {
 	}
 	if rec := req("/assets/big-1.js", "gzip;q=0"); rec.Header().Get("Content-Encoding") != "" {
 		t.Error("gzip;q=0 must not be gzipped")
+	}
+	// The model of the saz: its numbers compress by half.
+	if rec := req("/assets/saz-1.glb", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Content-Type") != "model/gltf-binary" {
+		t.Errorf("glb: %v", rec.Header())
 	}
 	if rec := req("/", "gzip"); rec.Header().Get("Content-Encoding") != "gzip" || rec.Header().Get("Vary") != "Accept-Encoding" {
 		t.Errorf("html not gzipped: %v", rec.Header())

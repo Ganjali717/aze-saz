@@ -1,6 +1,6 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { buildSaz } from './model';
+import type { Saz } from './model';
 import { PARTS, VIEWS, WHOLE, type PartKey } from './parts';
 
 export interface Stage {
@@ -25,12 +25,11 @@ const MOVE_MS = 900;
 
 /** Draws a frame only when something has changed: a model that nobody turns
  * costs nothing. */
-export function openStage(canvas: HTMLCanvasElement, o: Options): Stage {
+export function openStage(canvas: HTMLCanvasElement, saz: Saz, o: Options): Stage {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new Scene();
   const camera = new PerspectiveCamera(30, 1, 0.1, 80);
-  const saz = buildSaz();
   scene.add(saz.group, new HemisphereLight('#fff6e6', '#8a7358', 2.1));
   const sun = new DirectionalLight('#fff1d6', 2.4);
   sun.position.set(4, 9, 8);
@@ -131,7 +130,7 @@ export function openStage(canvas: HTMLCanvasElement, o: Options): Stage {
     const box = canvas.getBoundingClientRect();
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2(((e.clientX - box.left) / box.width) * 2 - 1, 1 - ((e.clientY - box.top) / box.height) * 2), camera);
-    const hit = ray.intersectObjects(saz.group.children).find((h) => typeof h.object.userData.part === 'string');
+    const hit = ray.intersectObjects(saz.group.children, true).find((h) => typeof h.object.userData.part === 'string');
     if (hit) o.onPick(hit.object.userData.part as PartKey);
   };
   const onLost = (e: Event) => {
@@ -144,16 +143,19 @@ export function openStage(canvas: HTMLCanvasElement, o: Options): Stage {
   canvas.addEventListener('webglcontextlost', onLost);
 
   // Under a light on a pale part its own colour would drown the highlight.
-  const own = Object.fromEntries(PARTS.map((k) => [k, saz.materials[k].color.clone()])) as Record<PartKey, Color>;
+  const own = new Map(PARTS.flatMap((k) => saz.materials[k].map((m) => [m, m.color.clone()] as const)));
   const lit = { wood: new Color(o.light.wood), small: new Color(o.light.small) };
   const WOOD: readonly PartKey[] = ['qol', 'canaq', 'qapaq'];
   return {
     show: (part, go) => {
       for (const k of PARTS) {
         const isWood = WOOD.includes(k);
-        saz.materials[k].emissive.copy(isWood ? lit.wood : lit.small);
-        saz.materials[k].color.copy(own[k]).multiplyScalar(k === part && !isWood ? 0.3 : 1);
-        saz.materials[k].emissiveIntensity = k === part ? (isWood ? 0.22 : 0.9) : 0;
+        for (const m of saz.materials[k]) {
+          m.emissive.copy(isWood ? lit.wood : lit.small);
+          const was = own.get(m);
+          if (was) m.color.copy(was).multiplyScalar(k === part && !isWood ? 0.3 : 1);
+          m.emissiveIntensity = k === part ? (isWood ? 0.22 : 0.9) : 0;
+        }
       }
       if (part && go) goTo(VIEWS[part]);
       ask();
