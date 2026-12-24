@@ -122,3 +122,45 @@ func TestDashboard(t *testing.T) {
 		t.Fatalf("admin dashboard: %+v %v", d, err)
 	}
 }
+
+// The tunings of the playable saz: the defaults say they are not confirmed,
+// wrong steps are refused, and what is saved is what the site gets.
+func TestSazTunings(t *testing.T) {
+	svc, ctx := settingsEnv(t)
+	pub, err := svc.Public(ctx)
+	if err != nil || len(pub.Saz.Tunings) != 3 || pub.Saz.Base != 57 {
+		t.Fatalf("defaults: %+v %v", pub, err)
+	}
+	for _, x := range pub.Saz.Tunings {
+		if x.Confirmed {
+			t.Errorf("%s: a default cannot be confirmed", x.Name)
+		}
+	}
+	one := func(name string, steps ...int) cms.SazTuning {
+		x := cms.SazTuning{Name: name}
+		copy(x.Steps[:], steps)
+		return x
+	}
+	var ve cms.ValidationError
+	for _, bad := range []cms.Saz{
+		{Base: 20, Tunings: []cms.SazTuning{one("Ayaq")}},
+		{Base: 90, Tunings: []cms.SazTuning{one("Ayaq")}},
+		{Base: 57, Tunings: []cms.SazTuning{}},
+		{Base: 57, Tunings: []cms.SazTuning{one(" ")}},
+		{Base: 57, Tunings: []cms.SazTuning{one("Ayaq"), one("Ayaq")}},
+		{Base: 57, Tunings: []cms.SazTuning{one("Ayaq", 0, -25, 0)}},
+	} {
+		if _, err := svc.SetSiteSettings(ctx, admin, cms.SiteSettings{Saz: bad}); !errors.As(err, &ve) {
+			t.Errorf("accepted %+v: %v", bad, err)
+		}
+	}
+	in := one("Baş pərdə", 0, -4, -9)
+	in.Confirmed = true
+	if _, err := svc.SetSiteSettings(ctx, admin, cms.SiteSettings{Saz: cms.Saz{Base: 60, Tunings: []cms.SazTuning{in}}}); err != nil {
+		t.Fatal(err)
+	}
+	pub, err = svc.Public(ctx)
+	if err != nil || pub.Saz.Base != 60 || len(pub.Saz.Tunings) != 1 || pub.Saz.Tunings[0] != in {
+		t.Fatalf("public: %+v %v", pub.Saz, err)
+	}
+}

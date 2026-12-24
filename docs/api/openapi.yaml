@@ -61,7 +61,7 @@ paths:
   /site:
     get:
       operationId: site
-      summary: 'Public site settings: contacts, socials, active banner, maintenance mode, menus, home blocks, UI text overrides.'
+      summary: 'Public site settings: contacts, socials, active banner, maintenance mode, the tunings of the 3D saz (saz.base: MIDI number of the open first course; steps in semitones; confirmed by the editors or not), menus, home blocks, UI text overrides.'
       tags:
       - system
       parameters: []
@@ -3117,7 +3117,7 @@ paths:
   /cms/settings/site:
     get:
       operationId: cmsSiteSettings
-      summary: Contacts, socials, banner, maintenance (super_admin).
+      summary: Contacts, socials, banner, maintenance, tunings of the 3D saz (super_admin).
       tags:
       - cms
       security:

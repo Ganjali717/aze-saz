@@ -21,7 +21,20 @@ export interface SiteBanner {
   until: string | null;
 }
 
+/** Steps: semitones from the first course to each of the three. */
+export interface SazTuning {
+  name: string;
+  steps: [number, number, number];
+  confirmed: boolean;
+}
+export interface SazSettings {
+  /** MIDI number of the open first course. */
+  base: number;
+  tunings: SazTuning[];
+}
+
 export interface Site {
+  saz?: SazSettings;
   /** Short texts of the frame; null: the built-in ones. */
   general?: { topline: string | null; slogan: string | null };
   contacts: SiteContacts;

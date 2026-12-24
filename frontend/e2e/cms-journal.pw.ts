@@ -40,9 +40,16 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('link', { name: 'Nümunə hava' })).toBeVisible(); // a name, not an id
     await expect(page.getByRole('button', { name: 'Yadda saxla' })).toBeDisabled();
     await done('ayarlar');
+    const saz = page.getByRole('region', { name: '3D sazın kökləri' });
+    await saz.scrollIntoViewIfNeeded();
+    await saz.screenshot({ path: `${process.env.SHOTS_DIR ?? 'test-results'}/s17-ayarlar-saz-${String(width)}.png` });
+    await saz.getByRole('group', { name: 'Ayaq' }).getByLabel('3-cü sim').fill('-9');
+    await saz.getByRole('group', { name: 'Ayaq' }).getByLabel('Redaksiya təsdiqləyib').check();
     await page.getByLabel('Şüar').fill('Söz və saz');
     const put = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/settings/site'));
     await page.getByRole('button', { name: 'Yadda saxla' }).click();
-    expect(((await put).postDataJSON() as { general: { slogan: string } }).general.slogan).toBe('Söz və saz');
+    const body = (await put).postDataJSON() as { general: { slogan: string }; saz: { tunings: object[] } };
+    expect(body.general.slogan).toBe('Söz və saz');
+    expect(body.saz.tunings[0]).toEqual({ name: 'Ayaq', steps: [0, -5, -9], confirmed: true });
   });
 }

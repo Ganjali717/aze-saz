@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { SiteBanner, SiteContacts, SiteSocial } from '../../api/site';
+import type { SazSettings, SiteBanner, SiteContacts, SiteSocial } from '../../api/site';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type Featured, type Principal } from './api';
@@ -20,6 +20,7 @@ interface SiteSettings {
   socials: SiteSocial[];
   banner: SiteBanner;
   maintenance: { on: boolean; message: string | null };
+  saz: SazSettings;
 }
 interface Loaded {
   value: SiteSettings;
@@ -96,6 +97,7 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
                 </div>
                 <p className="muted">{t('cms.set.empty')}</p>
               </section>
+              <SazCard value={v.saz} onChange={(saz) => { setV({ ...v, saz }); }} />
               <section className="cms-side-card form" aria-labelledby="a-elaqe">
                 <h2 id="a-elaqe">{t('cms.set.contacts')}</h2>
                 <div className="cms-two">
@@ -211,4 +213,41 @@ function toLocal(iso: string): string {
   const d = new Date(iso);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/** The tunings of the playable 3D saz: semitones from the first course. */
+function SazCard({ value, onChange }: { value: SazSettings; onChange: (v: SazSettings) => void }) {
+  const { t } = useI18n();
+  const set = (i: number, x: Partial<SazSettings['tunings'][number]>) => { onChange({ ...value, tunings: value.tunings.map((y, j) => (j === i ? { ...y, ...x } : y)) }); };
+  return (
+    <section className="cms-side-card form" aria-labelledby="a-saz">
+      <h2 id="a-saz">{t('cms.saz.title')}</h2>
+      <p className="muted">{t('cms.saz.note')}</p>
+      <label>
+        {t('cms.saz.base')}
+        <input type="number" min={40} max={76} required value={value.base} onChange={(e) => { onChange({ ...value, base: Number(e.target.value) }); }} />
+      </label>
+      {value.tunings.map((x, i) => (
+        <fieldset key={i} className="cms-buttons cms-saz">
+          <legend>{x.name || t('cms.saz.new')}</legend>
+          <label>
+            {t('cms.saz.name')}
+            <input required maxLength={40} value={x.name} onChange={(e) => { set(i, { name: e.target.value }); }} />
+          </label>
+          {x.steps.map((n, c) => (
+            <label key={c}>
+              {t((['saz.string1', 'saz.string2', 'saz.string3'] as const)[c] ?? 'saz.string1')}
+              <input type="number" min={-24} max={24} required value={n} onChange={(e) => { const steps: [number, number, number] = [...x.steps]; steps[c] = Number(e.target.value); set(i, { steps }); }} />
+            </label>
+          ))}
+          <label className="check">
+            <input type="checkbox" checked={x.confirmed} onChange={(e) => { set(i, { confirmed: e.target.checked }); }} />
+            {t('cms.saz.confirmed')}
+          </label>
+          {value.tunings.length > 1 && <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${x.name}`} onClick={() => { onChange({ ...value, tunings: value.tunings.filter((_, j) => j !== i) }); }}><Icon of={X} /></button>}
+        </fieldset>
+      ))}
+      {value.tunings.length < 12 && <button type="button" className="cms-btn" onClick={() => { onChange({ ...value, tunings: [...value.tunings, { name: '', steps: [0, 0, 0], confirmed: false }] }); }}>+ {t('cms.saz.add')}</button>}
+    </section>
+  );
 }

@@ -7,6 +7,7 @@ import { loadModel } from './model';
 import { partOf, PARTS } from './parts';
 
 export { Model3D } from './Model3D';
+export { SazStudio } from './SazStudio';
 
 /** The models of the owner (assets/, 24.12). */
 export const loadSaz = () => loadModel(sazUrl, 1.05, PARTS, partOf);

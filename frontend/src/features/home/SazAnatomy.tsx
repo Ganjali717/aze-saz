@@ -6,7 +6,7 @@ import { queries } from '../../api/queries';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { ModelSwitch, PartPicture, PartTabs } from '../saz3d/PartTabs';
-import { HOTSPOTS, SAZ } from '../saz3d/parts';
+import { HOTSPOTS } from '../saz3d/parts';
 import { useModel } from '../saz3d/useModel';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowRight } from '../../components/ui/icons';
@@ -39,6 +39,32 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
     setAsked((x) => x + 1);
   };
 
+  const tabs = (id: string) => <PartTabs base={id} label={t('home.saz.title')} parts={parts} selected={selected} onSelect={select} />;
+  const info = (id: string) => (
+    <div className="part-info" id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${current.key}`}>
+      <p className="eyebrow eyebrow--gold">
+        {t('home.saz.part')} {selected + 1} / {parts.length}
+      </p>
+      <h3>{current.name}</h3>
+      <p>{current.description ?? t('home.saz.noDescription')}</p>
+      <div className="actions">
+        <Link className="btn gold sm" to={paths.lessons({ category: 'sazin-esaslari' })}>
+          {t('home.saz.lesson')}<Icon of={ArrowRight} size={16} side="after" />
+        </Link>
+        <button
+          type="button"
+          className="btn ghost sm"
+          onClick={() => {
+            select(selected + 1);
+          }}
+        >
+          {t('home.saz.next')}<Icon of={ArrowRight} size={16} side="after" />
+        </button>
+      </div>
+      <p className="part-note">{t('home.saz.note')}</p>
+    </div>
+  );
+
   return (
     <section className="blk blk--flush" aria-labelledby="home-saz">
       <div className="wrap">
@@ -50,39 +76,18 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
           <p>{t('home.saz.text')}</p>
         </div>
         <div className="anat">
-          <PartTabs base={base} label={t('home.saz.title')} parts={parts} selected={selected} onSelect={select} />
-          <div className="anat-fig">
+          {tabs(base)}
+          <div className={open ? 'anat-fig studio' : 'anat-fig'}>
             {open ? (
-              <open.View model={open.model} setup={SAZ} label={t('home.saz.3d.label')} parts={parts} selected={selected} asked={asked} onSelect={select} onFail={() => { back(true); }} />
+              <open.Studio model={open.model} parts={parts} selected={selected} asked={asked} onSelect={select} onFail={() => { back(true); }} onBack={() => { back(); }} panel={<>{tabs(`${base}-full`)}{info(`${base}-full`)}</>} />
             ) : (
               <PartPicture parts={parts} marks={HOTSPOTS} selected={selected} onSelect={select}>
                 <img src={sazUrl} alt={t('home.sazAlt')} width={158} height={640} loading="lazy" />
               </PartPicture>
             )}
-            {model && <ModelSwitch open={open !== null} state={state} onOpen={() => { start(); }} onBack={() => { back(); }} />}
+            {model && !open && <ModelSwitch open={false} state={state} onOpen={() => { start(); }} onBack={() => { back(); }} />}
           </div>
-          <div className="part-info" id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${current.key}`}>
-            <p className="eyebrow eyebrow--gold">
-              {t('home.saz.part')} {selected + 1} / {parts.length}
-            </p>
-            <h3>{current.name}</h3>
-            <p>{current.description ?? t('home.saz.noDescription')}</p>
-            <div className="actions">
-              <Link className="btn gold sm" to={paths.lessons({ category: 'sazin-esaslari' })}>
-                {t('home.saz.lesson')}<Icon of={ArrowRight} size={16} side="after" />
-              </Link>
-              <button
-                type="button"
-                className="btn ghost sm"
-                onClick={() => {
-                  select(selected + 1);
-                }}
-              >
-                {t('home.saz.next')}<Icon of={ArrowRight} size={16} side="after" />
-              </button>
-            </div>
-            <p className="part-note">{t('home.saz.note')}</p>
-          </div>
+          {info(base)}
         </div>
       </div>
     </section>
