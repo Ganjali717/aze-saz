@@ -43,7 +43,7 @@ func TestWebHeadSEOOverride(t *testing.T) {
 		}
 		return cms.SEO{}, false
 	}
-	site, err := openWeb(d, "https://goycheashig.az", service.NewCatalog(memory.New(data)), seoFor)
+	site, err := openWeb(d, "https://goycheashig.az", service.NewCatalog(memory.New(data)), seoFor, func(context.Context, string) (string, string, error) { return "", "", service.ErrNotFound })
 	if err != nil {
 		t.Fatal(err)
 	}

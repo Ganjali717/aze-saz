@@ -229,6 +229,13 @@ func (s *Service) Doc(ctx context.Context, p Principal, key string) (Setting, er
 	if err := Require(p, ActSettings); err != nil {
 		return Setting{}, err
 	}
+	if s.docs != nil {
+		d, err := s.docs.SiteDoc(ctx, key)
+		if err == ErrNotFound {
+			return Setting{Value: json.RawMessage(`{}`)}, nil
+		}
+		return Setting{Value: orEmptyObject(d.Live), UpdatedAt: d.UpdatedAt, ActorEmail: d.ActorEmail}, err
+	}
 	st, err := s.settings.Setting(ctx, key)
 	if err == ErrNotFound {
 		return Setting{Value: json.RawMessage(`{}`)}, nil
@@ -251,6 +258,21 @@ func (s *Service) SetDoc(ctx context.Context, p Principal, key string, raw json.
 	v, err := check(raw)
 	if err != nil {
 		return Setting{}, err
+	}
+	if s.docs != nil {
+		// The same as a draft published at once: it has its version too.
+		d, err := s.docs.SiteDoc(ctx, key)
+		if err != nil && err != ErrNotFound {
+			return Setting{}, err
+		}
+		rev, err := s.docs.PutSiteDraft(ctx, key, raw, d.Rev, p.Email, s.now())
+		if err != nil {
+			return Setting{}, err
+		}
+		if _, err := s.publishSite(ctx, p, key, raw, d.Live, rev, ""); err != nil {
+			return Setting{}, err
+		}
+		return s.Doc(ctx, p, key)
 	}
 	var old json.RawMessage = json.RawMessage(`{}`)
 	if st, err := s.settings.Setting(ctx, key); err == nil {
