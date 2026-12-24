@@ -26,6 +26,9 @@ type Repo interface {
 	// SetScan records the verdict on the original: ScanClean, ScanTooLarge
 	// or "" (not scanned).
 	SetScan(ctx context.Context, mediaID, verdict string) error
+	// InUse returns those of the keys that other media items list in the
+	// bucket: the same file uploaded twice is stored once.
+	InUse(ctx context.Context, bucket string, keys []string, exceptID string) (map[string]bool, error)
 }
 
 // Scanner checks a file kept without re-encoding (ClamAV).
@@ -132,16 +135,9 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 			return Result{}, err
 		}
 	}
-	probe := Probe{}
-	if typ != TypePDF {
-		if probe, err = ProbeFile(ctx, src); err != nil {
-			return Result{}, err
-		}
-		if (typ == TypeAudio && format == "ogg" || typ == TypeVideo) && probe.HasVideo {
-			typ = TypeVideo
-		} else if typ == TypeVideo && !probe.HasVideo {
-			typ = TypeAudio
-		}
+	typ, probe, err := p.probe(ctx, src, typ, format)
+	if err != nil {
+		return Result{}, err
 	}
 	hash, err := fileHash(src)
 	if err != nil {
@@ -149,65 +145,98 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 	}
 	prefix := "m/" + hash[:16]
 	web := WebBucket(p.Buckets, rights)
-	var files []domain.MediaFile
-	put := func(bucket, key, path, role, variant string, f domain.MediaFile) error {
-		ct := mime.TypeByExtension(filepath.Ext(path))
-		switch filepath.Ext(path) {
-		case ".m3u8":
-			ct = "application/vnd.apple.mpegurl"
-		case ".ts":
-			ct = "video/mp2t"
-		case ".avif":
-			ct = "image/avif"
-		case ".m4a":
-			ct = "audio/mp4"
-		}
-		if ct == "" {
-			ct = "application/octet-stream"
-		}
-		size, err := putFile(ctx, p.Store, bucket, key, path, ct)
-		if err != nil {
-			return err
-		}
-		if role == "" {
-			return nil // a part of a set (an HLS segment): not listed
-		}
-		f.Role, f.Variant, f.Bucket, f.Key, f.Mime, f.Bytes = role, variant, bucket, key, ct, size
-		files = append(files, f)
-		return nil
-	}
-
+	set := &fileSet{p: p}
 	// The original always goes to the masters bucket, under a content key.
-	if err := put(p.Buckets.Masters, prefix+"/original."+format, src, "original", "", domain.MediaFile{DurationSec: probe.Duration}); err != nil {
+	if err := set.put(ctx, p.Buckets.Masters, prefix+"/original."+format, src, "original", "", domain.MediaFile{DurationSec: probe.Duration}); err != nil {
 		return Result{}, err
 	}
 
-	switch typ {
-	case TypePDF:
-		// Scanned above, before the original was stored.
-	case TypeAudio:
-		if web == "" {
-			break
+	if web != "" && typ != TypePDF {
+		if err := p.webVersions(ctx, set, web, prefix, src, work, typ, probe); err != nil {
+			return Result{}, err
 		}
+	}
+	files := set.files
+	for i := range files {
+		files[i].MediaID = mediaID
+	}
+	if err := p.Repo.ReplaceFiles(ctx, mediaID, files); err != nil {
+		return Result{}, err
+	}
+	p.Logger.InfoContext(ctx, "media processed", "media", mediaID, "type", typ, "files", len(files))
+	return Result{Type: typ, Files: files}, nil
+}
+
+// probe asks ffprobe what a file really holds.
+func (p *Pipeline) probe(ctx context.Context, src string, typ Type, format string) (Type, Probe, error) {
+	if typ == TypePDF {
+		return typ, Probe{}, nil
+	}
+	probe, err := ProbeFile(ctx, src)
+	if err != nil {
+		return typ, probe, err
+	}
+	if (typ == TypeAudio && format == "ogg" || typ == TypeVideo) && probe.HasVideo {
+		typ = TypeVideo
+	} else if typ == TypeVideo && !probe.HasVideo {
+		typ = TypeAudio
+	}
+	return typ, probe, nil
+}
+
+// fileSet stores files and keeps the list of them.
+type fileSet struct {
+	p     *Pipeline
+	files []domain.MediaFile
+}
+
+func (s *fileSet) put(ctx context.Context, bucket, key, path, role, variant string, f domain.MediaFile) error {
+	ct := mime.TypeByExtension(filepath.Ext(path))
+	switch filepath.Ext(path) {
+	case ".m3u8":
+		ct = "application/vnd.apple.mpegurl"
+	case ".ts":
+		ct = "video/mp2t"
+	case ".avif":
+		ct = "image/avif"
+	case ".m4a":
+		ct = "audio/mp4"
+	}
+	if ct == "" {
+		ct = "application/octet-stream"
+	}
+	size, err := putFile(ctx, s.p.Store, bucket, key, path, ct)
+	if err != nil {
+		return err
+	}
+	if role == "" {
+		return nil // a part of a set (an HLS segment): not listed
+	}
+	f.Role, f.Variant, f.Bucket, f.Key, f.Mime, f.Bytes = role, variant, bucket, key, ct, size
+	s.files = append(s.files, f)
+	return nil
+}
+
+// webVersions makes what visitors get from an original.
+func (p *Pipeline) webVersions(ctx context.Context, set *fileSet, web, prefix, src, work string, typ Type, probe Probe) error {
+	switch typ {
+	case TypeAudio:
 		out := filepath.Join(work, "audio.m4a")
 		if err := Audio(ctx, src, out); err != nil {
-			return Result{}, err
+			return err
 		}
 		peaks, err := Peaks(ctx, out, 400)
 		if err != nil {
-			return Result{}, err
+			return err
 		}
-		if err := put(web, prefix+"/audio.m4a", out, "audio", "", domain.MediaFile{DurationSec: probe.Duration, Peaks: peaks}); err != nil {
-			return Result{}, err
+		if err := set.put(ctx, web, prefix+"/audio.m4a", out, "audio", "", domain.MediaFile{DurationSec: probe.Duration, Peaks: peaks}); err != nil {
+			return err
 		}
 	case TypeVideo:
-		if web == "" {
-			break
-		}
 		dir := filepath.Join(work, "hls")
 		made, err := HLS(ctx, src, dir, probe.Height, probe.HasAudio)
 		if err != nil {
-			return Result{}, err
+			return err
 		}
 		err = filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 			if err != nil || d.IsDir() {
@@ -217,25 +246,22 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 			key := prefix + "/hls/" + filepath.ToSlash(rel)
 			if rel == "master.m3u8" {
 				top := made[len(made)-1]
-				return put(web, key, path, "hls", "", domain.MediaFile{DurationSec: probe.Duration, Width: top.Height * 16 / 9, Height: top.Height})
+				return set.put(ctx, web, key, path, "hls", "", domain.MediaFile{DurationSec: probe.Duration, Width: top.Height * 16 / 9, Height: top.Height})
 			}
-			return put(web, key, path, "", "", domain.MediaFile{})
+			return set.put(ctx, web, key, path, "", "", domain.MediaFile{})
 		})
 		if err != nil {
-			return Result{}, err
+			return err
 		}
 		poster := filepath.Join(work, "poster.webp")
 		if err := Poster(ctx, src, poster, probe.Duration); err != nil {
-			return Result{}, err
+			return err
 		}
 		w, h, _ := ImageSize(ctx, poster)
-		if err := put(web, prefix+"/poster.webp", poster, "poster", "", domain.MediaFile{Width: w, Height: h}); err != nil {
-			return Result{}, err
+		if err := set.put(ctx, web, prefix+"/poster.webp", poster, "poster", "", domain.MediaFile{Width: w, Height: h}); err != nil {
+			return err
 		}
 	case TypeImage:
-		if web == "" {
-			break
-		}
 		for _, w := range ImageWidths {
 			if probe.Width > 0 && w > probe.Width && w != ImageWidths[0] {
 				continue
@@ -243,24 +269,17 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 			wp := filepath.Join(work, fmt.Sprintf("%d.webp", w))
 			av := filepath.Join(work, fmt.Sprintf("%d.avif", w))
 			if err := Image(ctx, src, wp, av, w); err != nil {
-				return Result{}, err
+				return err
 			}
 			for _, f := range []string{wp, av} {
 				iw, ih, _ := ImageSize(ctx, f)
-				if err := put(web, fmt.Sprintf("%s/img-%s", prefix, filepath.Base(f)), f, "image", filepath.Base(f), domain.MediaFile{Width: iw, Height: ih}); err != nil {
-					return Result{}, err
+				if err := set.put(ctx, web, fmt.Sprintf("%s/img-%s", prefix, filepath.Base(f)), f, "image", filepath.Base(f), domain.MediaFile{Width: iw, Height: ih}); err != nil {
+					return err
 				}
 			}
 		}
 	}
-	for i := range files {
-		files[i].MediaID = mediaID
-	}
-	if err := p.Repo.ReplaceFiles(ctx, mediaID, files); err != nil {
-		return Result{}, err
-	}
-	p.Logger.InfoContext(ctx, "media processed", "media", mediaID, "type", typ, "files", len(files))
-	return Result{Type: typ, Files: files}, nil
+	return nil
 }
 
 // scan asks the virus scanner. A file over its limit passes only when the

@@ -348,6 +348,7 @@ func (s *Service) save(ctx context.Context, p Principal, in SaveInput, action st
 	if err != nil {
 		return ItemDoc{}, err
 	}
+	s.queueRights(ctx, old, doc)
 	s.queuePoster(ctx, old, doc)
 	seoDiff, err := s.putSEO(ctx, doc, old.SEO)
 	if err != nil {

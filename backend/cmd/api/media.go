@@ -203,7 +203,18 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 	if n, err := m.repo.ResetStale(ctx, time.Now().Add(-30*time.Minute)); err == nil && n > 0 {
 		logger.Info("media jobs requeued", "count", n)
 	}
+	var looked time.Time
 	for {
+		// Every change of rights is found here, also one that did not go
+		// through the editor (CSV, an import) or was made before.
+		if time.Since(looked) > 30*time.Second {
+			looked = time.Now()
+			if n, err := m.repo.QueueRights(ctx, "", m.pipeline.Buckets); err != nil {
+				logger.Warn("media rights", "err", err)
+			} else if n > 0 {
+				logger.Info("media files do not fit the rights: queued", "count", n)
+			}
+		}
 		id, qname, orig, ok, err := m.repo.Claim(ctx)
 		if err != nil {
 			logger.Warn("media queue", "err", err)
@@ -212,11 +223,8 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 			it, err := m.item(ctx, id)
 			switch {
 			case err != nil:
-			case qname == "": // no upload: the cover of a YouTube video
-				var files map[string][]domain.MediaFile
-				if files, err = m.repo.Files(ctx, []string{id}); err == nil {
-					err = m.pipeline.YouTubePoster(ctx, it, files[id], media.NewYouTubeThumbs())
-				}
+			case qname == "": // no upload: the rights changed, or a YouTube video has no cover
+				err = m.fileless(ctx, it)
 			default:
 				_, err = m.pipeline.Process(ctx, id, it.Rights, qname, orig)
 			}
@@ -243,6 +251,27 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 		case <-time.After(3 * time.Second):
 		}
 	}
+}
+
+// fileless handles a job without an upload.
+func (m *mediaStack) fileless(ctx context.Context, it domain.MediaAsset) error {
+	files, err := m.repo.Files(ctx, []string{it.ID})
+	if err != nil {
+		return err
+	}
+	have := files[it.ID]
+	if err := m.pipeline.FitRights(ctx, it, have); err != nil || it.YouTube == nil || it.Rights != domain.RightsOpen {
+		return err
+	}
+	for _, f := range have {
+		if media.IsYouTubePoster(f) && f.Variant == it.YouTube.ID && f.Bucket == m.pipeline.Buckets.Public {
+			return nil
+		}
+	}
+	if files, err = m.repo.Files(ctx, []string{it.ID}); err != nil {
+		return err
+	}
+	return m.pipeline.YouTubePoster(ctx, it, files[it.ID], media.NewYouTubeThumbs())
 }
 
 // queuePosters queues the covers of items that play from YouTube and have

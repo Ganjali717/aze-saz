@@ -194,6 +194,7 @@ type Service struct {
 	youtube   YouTubeLookup // nil: no oEmbed metadata
 	// posterQueue queues the cover of a YouTube video; nil: not mirrored.
 	posterQueue func(ctx context.Context, mediaID, videoID string) error
+	rightsQueue func(ctx context.Context, mediaID string) error // nil: no media
 	ytState
 }
 
