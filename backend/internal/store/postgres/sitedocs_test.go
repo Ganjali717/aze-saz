@@ -55,7 +55,7 @@ func TestSiteBuilder(t *testing.T) {
 	}
 	// In the middle of the lineage stands one ashiq, nobody else.
 	elesger, err := svc.Save(ctx, admin, cms.ItemDoc{Kind: domain.KindAshiq, Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{}},
-		Fields: []byte(`{"slug":"sb-a","displayName":"Aşıq"}`)}, true)
+		Fields: []byte(`{"slug":"sb-a","displayName":"Aşıq","role":"ustad"}`)}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,6 +63,9 @@ func TestSiteBuilder(t *testing.T) {
 		if _, err := svc.SaveSiteDraft(ctx, admin, "page:havas", page(main+`,{"id":"a","type":"lineage","items":[`+items+`]}`), 0); (err == nil) != ok {
 			t.Errorf("lineage with %s: %v", items, err)
 		}
+	}
+	if err := svc.DropSiteDraft(ctx, admin, "page:havas"); err != nil {
+		t.Fatal(err)
 	}
 	// Text without any formatting is a text too.
 	plain, err := svc.SaveSiteDraft(ctx, admin, "page:poems", page(main+`,{"id":"a","type":"text","rich":{"az":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Sadə mətn"}]}]}}}`), 0)
