@@ -466,7 +466,7 @@ test('a translation goes to the site only when it is ready', async () => {
   await expect(page.locator('.cms-tr-state')).toContainText('Hazır');
   await expect.poll(site).toBe('Test news');
   await page.goto('/cms/tercume');
-  await page.getByLabel('Növ').selectOption('news');
+  await page.getByRole('combobox', { name: /^Növ/ }).selectOption('news');
   await expect(page.getByRole('row', { name: /Sınaq news 2/ }).first()).toContainText('Hazır');
 });
 
