@@ -1,6 +1,7 @@
 package postgres
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -117,10 +118,18 @@ func (c *CMS) fill(ctx context.Context, items []cms.ItemSummary) error {
 		}
 	}
 	var withFile []string
+	failed := map[string]string{}
 	if ids := byKind[domain.KindMedia]; len(ids) > 0 {
 		var err error
 		if withFile, err = c.q.MediaWithFile(ctx, ids); err != nil {
 			return err
+		}
+		rows, err := c.q.FailedMediaJobs(ctx, ids)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			failed[r.MediaID] = cmp.Or(r.Error, "failed")
 		}
 	}
 	for i := range items {
@@ -138,7 +147,7 @@ func (c *CMS) fill(ctx context.Context, items []cms.ItemSummary) error {
 			it.Detail = cms.Detail{Level: str("level")}
 		case domain.KindMedia:
 			sec, _ := l.fields["durationSec"].(float64)
-			it.Detail = cms.Detail{MediaKind: str("kind"), DurationSec: int(sec), YouTube: l.fields["youtube"] != nil}
+			it.Detail = cms.Detail{MediaKind: str("kind"), DurationSec: int(sec), YouTube: l.fields["youtube"] != nil, FileError: failed[it.ID]}
 		}
 	}
 	return nil

@@ -15,7 +15,8 @@ const all = [
   row('media', 'numune-4', 'Nümunə səs', { workflow: 'published', filled: 100, missingRequired: [], missingRecommended: [], assignee: me, updatedAt: '2026-12-22T01:00:00Z', detail: { mediaKind: 'audio', durationSec: 134 } }),
   row('place', 'numune-5', 'Nümunə kənd', { workflow: 'published', filled: 90, assignee: ramil, detail: { level: 'kend' }, tags: ['yoxla'] }),
   row('media', 'numune-6', 'Nümunə video', { filled: 40, detail: { mediaKind: 'video', youtube: true } }),
-  ...Array.from({ length: TOTAL - 6 }, (_, i) => row('publication', `nesr-${String(i + 1)}`, `Nümunə nəşr ${String(i + 1)}`)),
+  row('media', 'numune-xeta', 'Nümunə itmiş fayl', { workflow: 'draft', detail: { mediaKind: 'video', fileError: 'the uploaded file is gone' } }),
+  ...Array.from({ length: TOTAL - 7 }, (_, i) => row('publication', `nesr-${String(i + 1)}`, `Nümunə nəşr ${String(i + 1)}`)),
 ];
 const counts = { ashiq: 51, hava: 35, poem: 195, publication: 342, media: 28, place: 138, news: 5, source: 484 };
 
@@ -48,6 +49,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await expect(page.locator('.cms-page-head p')).toHaveText('1\u00a0278 material');
     await expect(page.locator('.cms-list tbody tr').nth(2).locator('small')).toHaveText('Nümunə aşıq · qoşma');
     await expect(page.locator('.cms-list tbody tr').nth(3).locator('small')).toHaveText('audio · 2:14');
+    await expect(page.locator('.cms-list tbody tr').nth(6).locator('small')).toHaveText('video · xəta — faylı yenidən yükləyin');
     await expect(page.locator('.cms-list tbody tr').nth(0).locator('time')).toHaveText('12 dəq');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     await axe(page);
@@ -67,7 +69,7 @@ test('1278 rows: every row is reachable and the page stays small', async ({ page
   await page.setViewportSize({ width: 1440, height: 900 });
   await stub(page);
   await page.goto('/cms/material');
-  const last = page.getByRole('link', { name: `Nümunə nəşr ${String(TOTAL - 6)}`, exact: true });
+  const last = page.getByRole('link', { name: `Nümunə nəşr ${String(TOTAL - 7)}`, exact: true });
   let most = 0;
   await expect(async () => {
     await page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); });

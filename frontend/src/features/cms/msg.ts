@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { az, type MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
 
@@ -11,10 +12,10 @@ export function msgKey(key: string): MessageKey | null {
 // the raw value.
 export function useLabel() {
   const { t } = useI18n();
-  return (key: string, raw: string) => {
+  return useCallback((key: string, raw: string) => {
     const m = msgKey(key);
     return m ? t(m) : raw;
-  };
+  }, [t]);
 }
 
 // useFieldLabel: the Azerbaijani label of an item field (cms.f.*); an unknown

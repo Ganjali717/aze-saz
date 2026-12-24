@@ -3,6 +3,7 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -79,6 +80,16 @@ func TestUploadsAndScan(t *testing.T) {
 	job, _, err := jobs.JobOf(ctx, doc.ID)
 	if w, _ := jobs.Waiting(ctx, doc.ID); err != nil || job.Scan != media.ScanTooLarge || w != "" {
 		t.Errorf("%v %+v, waiting %q", err, job, w)
+	}
+	// A lost upload is seen in the list, not only in the item.
+	if err := jobs.SetJob(ctx, doc.ID, "failed", "the uploaded file is gone", "", "saz.mp4"); err != nil {
+		t.Fatal(err)
+	}
+	page, err := svc.List(ctx, cms.Principal{Role: cms.RoleSuperAdmin}, cms.ListParams{Kind: domain.KindMedia})
+	if err != nil || len(page.Items) == 0 || !slices.ContainsFunc(page.Items, func(x cms.ItemSummary) bool {
+		return x.ID == doc.ID && x.Detail.FileError == "the uploaded file is gone"
+	}) {
+		t.Errorf("list: %v %+v", err, page.Items)
 	}
 	// A deleted item takes its upload with it.
 	if err := repo.Delete(ctx, domain.KindMedia, doc.ID); err != nil {

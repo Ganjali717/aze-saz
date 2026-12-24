@@ -41,6 +41,8 @@ type Detail struct {
 	MediaKind   string `json:"mediaKind,omitempty"`
 	DurationSec int    `json:"durationSec,omitempty"`
 	YouTube     bool   `json:"youtube,omitempty"`
+	// FileError: why the last upload of a media item came to nothing.
+	FileError string `json:"fileError,omitempty"`
 }
 
 // Person is an editor as other editors see them.

@@ -32,7 +32,7 @@ export interface ItemSummary extends Readiness {
   updatedAt: string;
   assignee: Person | null;
   tags: string[];
-  detail: { author?: string; genre?: string; level?: string; mediaKind?: string; durationSec?: number; youtube?: boolean };
+  detail: { author?: string; genre?: string; level?: string; mediaKind?: string; durationSec?: number; youtube?: boolean; fileError?: string };
 }
 
 export interface Person {

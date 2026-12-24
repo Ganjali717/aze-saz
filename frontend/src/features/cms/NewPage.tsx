@@ -6,6 +6,7 @@ import { FileDrop, type FileEntry } from '../../components/ui/FileDrop';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type Principal } from './api';
 import { errorText } from './errors';
+import { useLabel } from './msg';
 import { canEdit, type Kind } from './model';
 import { sendMedia } from './partsUpload';
 import { UnfinishedUploads } from './UnfinishedUploads';
@@ -37,6 +38,7 @@ interface Sent extends FileEntry {
 // each. Files go one after another; a failed one does not stop the rest.
 export function NewPage({ user }: { user: Principal }) {
   const { t } = useI18n();
+  const lbl = useLabel();
   const qc = useQueryClient();
   const { hash } = useLocation();
   const drop = useRef<HTMLElement>(null);
@@ -63,17 +65,17 @@ export function NewPage({ user }: { user: Principal }) {
     const timer = window.setInterval(() => {
       for (const line of checking.split('\n')) {
         const [id = '', item = ''] = line.split(' ');
-        cms<{ job?: { status: string } }>('GET', `/cms/media/${encodeURIComponent(item)}/job`).then(
+        cms<{ job?: { status: string; error?: string } }>('GET', `/cms/media/${encodeURIComponent(item)}/job`).then(
           ({ job }) => {
             if (job?.status === 'ready') change(id, { status: 'ready' });
-            if (job?.status === 'failed') change(id, { status: 'error', error: t('cms.new.failed') });
+            if (job?.status === 'failed') change(id, { status: 'error', error: job.error ? lbl(`cms.jobError.${job.error}`, t('cms.new.failed')) : t('cms.new.failed') });
           },
           () => undefined,
         );
       }
     }, 3000);
     return () => { window.clearInterval(timer); };
-  }, [checking, t]);
+  }, [checking, t, lbl]);
 
   const add = (chosen: File[]) => {
     const entries = chosen.map((file) => {
