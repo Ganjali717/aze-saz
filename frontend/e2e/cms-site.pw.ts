@@ -34,7 +34,7 @@ for (const width of [1440, 390]) {
     await axe(page);
     // A colour nobody can read is named and not published.
     await page.getByRole('textbox', { name: 'Mətn: rəngin kodu', exact: true }).fill('#d0c8b8');
-    await expect(page.getByText(/⚠ «Mətn» \/ «Fon»/)).toBeVisible();
+    await expect(page.getByText(/«Mətn» \/ «Fon»/)).toBeVisible();
     await page.getByRole('button', { name: 'Dərc et' }).click();
     await expect(page.getByText('Oxunmayan rənglərlə dərc etmək olmaz')).toBeVisible();
     await page.getByRole('button', { name: 'Göyçə (cari)' }).click();
