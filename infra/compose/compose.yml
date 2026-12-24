@@ -149,6 +149,8 @@ services:
       <<: *app-env
       GOMEMLIMIT: ${API_GOMEMLIMIT:?}
       MEDIA_WORKER: "off"
+      # Public; goyce-deploy writes it into the release's images.<sha>.env.
+      TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
     volumes:
       - media:/var/lib/goyce
     tmpfs: [/tmp]

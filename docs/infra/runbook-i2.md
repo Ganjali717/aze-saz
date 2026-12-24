@@ -106,11 +106,27 @@ Cloudflare → **Turnstile → Add widget**:
 ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret staging TURNSTILE_SECRET
 ssh -t goyce-prod sudo /usr/local/sbin/goyce-set-secret prod TURNSTILE_SECRET
 ```
-**Site key** (публичный) нужен фронтенду при сборке (`VITE_TURNSTILE_SITEKEY`). Его кладём в GitHub Variables:
+**Site key** (публичный) в образ не вшивается: один образ годится и для staging, и для prod. Он лежит в GitHub Variables, деплой передаёт его на сервер, а сайт берёт у api (`GET /api/v1/config`):
 ```bash
 gh variable set TURNSTILE_SITEKEY --repo Ganjali717/aze-saz --body '<site key>'
 ```
-⚠️ Сейчас production-образ собирается **без** site key (`docker/prod.Dockerfile` и `ci.yml` его не передают): формы на staging и prod не покажут Turnstile. Это правка Developer (build-arg из `vars.TURNSTILE_SITEKEY`), вопрос к EM.
+Нужны разные ключи — задайте переменную ещё и в окружении, она главнее: добавьте `--env staging` или `--env production`.
+
+**Один раз после мержа** обновите скрипты сервера: старый `goyce-deploy-gate` ключ не принимает.
+1. Дождитесь, пока закончится `deploy-staging`. Он пройдёт без ключа, с предупреждением «the server's deploy scripts are old».
+2. Обновите сервер:
+   ```bash
+   ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && sudo infra/server/bootstrap.sh | tail -3'
+   ```
+3. Actions → последний `deploy-staging` → **Re-run all jobs**.
+
+Проверка: ответ содержит ваш ключ, а на `/haqqinda/elaqe` виден виджет.
+```bash
+curl -s https://staging.goycheashig.az/api/v1/config        # {"turnstileSiteKey":"0x4AAA…"}
+```
+Пустая строка — ключ не дошёл: смотрите предупреждения в логе деплоя. Если staging закрыт Access, откройте этот адрес в браузере.
+
+Новый ключ: поменяйте переменную и повторите последний деплой. Уже открытые страницы возьмут его после обновления. Если api не стартует с ошибкой «TURNSTILE_SITEKEY holds the secret key», в переменную попал секретный ключ: сразу замените секрет в Cloudflare, переменные GitHub видны в логах.
 
 ## 8. Staging по https
 `BASE_URL` (`infra/compose/env/staging.env`) и `STAGING_HOST` (`/etc/goyce/edge.env`) уже `https://staging.goycheashig.az` / `staging.goycheashig.az` — менять ничего не нужно. После шагов 3–7:

@@ -45,6 +45,19 @@ func (a *api) meta(w http.ResponseWriter, r *http.Request) {
 	writeItem(w, r, m, err)
 }
 
+// clientConfig is what the site needs to know of the environment it runs in:
+// one image serves staging and production. Public values only.
+type clientConfig struct {
+	TurnstileSiteKey string `json:"turnstileSiteKey"`
+}
+
+func (a *api) config(w http.ResponseWriter, r *http.Request) {
+	if !noParams(w, r) {
+		return
+	}
+	writeItem(w, r, clientConfig{TurnstileSiteKey: a.opts.TurnstileSiteKey}, nil)
+}
+
 func (a *api) home(w http.ResponseWriter, r *http.Request) {
 	if !noParams(w, r) {
 		return

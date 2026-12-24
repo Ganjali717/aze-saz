@@ -1,6 +1,6 @@
 #!/bin/bash
 # Deploys one environment from public GHCR by digest (PLAN §8.3).
-#   goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest>
+#   goyce-deploy <prod|staging> <git-sha> <api-digest> <worker-digest> [turnstile-site-key]
 #   goyce-deploy <prod|staging> status
 # Runs as user deploy (docker group), also by hand: sudo -u deploy /usr/local/sbin/goyce-deploy ...
 # Steps: lock → release (compose files of that exact commit) → pull by digest →
@@ -109,12 +109,14 @@ if [[ "${2:-}" == status ]]; then
   exit 0
 fi
 
-[[ $# == 4 ]] || die "usage: goyce-deploy $ENV <git-sha> <api-digest> <worker-digest>"
-SHA=$2 API_DIGEST=$3 WORKER_DIGEST=$4
+[[ $# == 4 || $# == 5 ]] || die "usage: goyce-deploy $ENV <git-sha> <api-digest> <worker-digest> [turnstile-site-key]"
+SHA=$2 API_DIGEST=$3 WORKER_DIGEST=$4 SITEKEY=${5:-}
 [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || die "git sha must be 40 hex characters"
 for d in "$API_DIGEST" "$WORKER_DIGEST"; do
   [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || die "digest must be sha256:<64 hex>"
 done
+# Public (the browser gets it), but it goes into an env file: no other characters.
+[[ -z "$SITEKEY" || "$SITEKEY" =~ ^[0-9A-Za-z_-]{10,100}$ ]] || die "bad Turnstile site key"
 
 exec 9>"/opt/goyce/deploy/.lock"
 flock -w 600 9 || die "another deploy is running"
@@ -154,12 +156,16 @@ if [[ ! -d "$REL" ]]; then
 fi
 
 NEW=$STATE/images.$SHA.env
-printf 'API_IMAGE=%s@%s\nWORKER_IMAGE=%s@%s\n' "$IMAGE_API" "$API_DIGEST" "$IMAGE_WORKER" "$WORKER_DIGEST" > "$NEW"
-PREV_REL="" PREV_IMAGES=""
+PREV_REL="""" PREV_IMAGES=""
 if [[ -f "$STATE/current" ]]; then
   PREV_SHA=$(sed -n 's/^sha=//p' "$STATE/current")
   PREV_REL=$RELEASES/$PREV_SHA PREV_IMAGES=$STATE/images.$PREV_SHA.env
+  # Not given (a deploy by hand): the live release's key stays.
+  if [[ -z "$SITEKEY" && -f "$PREV_IMAGES" ]]; then SITEKEY=$(sed -n 's/^TURNSTILE_SITEKEY=//p' "$PREV_IMAGES"); fi
 fi
+printf 'API_IMAGE=%s@%s\nWORKER_IMAGE=%s@%s\nTURNSTILE_SITEKEY=%s\n' \
+  "$IMAGE_API" "$API_DIGEST" "$IMAGE_WORKER" "$WORKER_DIGEST" "$SITEKEY" > "$NEW"
+[[ -n "$SITEKEY" ]] || log "WARNING: no Turnstile site key — the public forms cannot be sent"
 
 wait_healthy() {
   local id deadline=$((SECONDS + HEALTH_TIMEOUT))

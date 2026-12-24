@@ -33,10 +33,12 @@ type Options struct {
 	Env     config.Env
 	BaseURL string
 	// CMS is nil when there is no database: CMS and form routes answer 503.
-	CMS        *cms.Service
-	Turnstile  Turnstile
-	LoginLimit RateLimit
-	FormLimit  RateLimit
+	CMS       *cms.Service
+	Turnstile Turnstile
+	// TurnstileSiteKey is public; "" = the forms show no check.
+	TurnstileSiteKey string
+	LoginLimit       RateLimit
+	FormLimit        RateLimit
 	// ExportLimit is per user (files of the office lists).
 	ExportLimit RateLimit
 	// Media is nil without object storage (S3_ENDPOINT): no uploads.
@@ -77,6 +79,7 @@ var Routes = []Route{
 	{Method: "GET", Pattern: "/meta", handler: (*api).meta},
 	{Method: "GET", Pattern: "/site", handler: (*api).site},
 	{Method: "GET", Pattern: "/site/page", handler: (*api).sitePage},
+	{Method: "GET", Pattern: "/config", handler: (*api).config},
 	{Method: "GET", Pattern: "/home", handler: (*api).home},
 
 	{Method: "GET", Pattern: "/ashiqs", handler: (*api).ashiqs},

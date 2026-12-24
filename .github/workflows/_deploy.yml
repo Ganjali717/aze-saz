@@ -3,6 +3,7 @@
 # the environment on the server side (goyce-deploy-gate <env>).
 # Environment secrets: DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS, TS_OAUTH_CLIENT_ID, TS_OAUTH_SECRET.
 # Environment variable: DEPLOY_HOST (tailnet name of the server, e.g. goyce-prod).
+# Variable (repository or environment): TURNSTILE_SITEKEY, public (runbook-i2 §7).
 name: _deploy
 on:
   workflow_call:
@@ -47,11 +48,27 @@ jobs:
           SHA: ${{ inputs.sha }}
           API_DIGEST: ${{ steps.img.outputs.api }}
           WORKER_DIGEST: ${{ steps.img.outputs.worker }}
+          SITEKEY: ${{ vars.TURNSTILE_SITEKEY }}
         run: |
           umask 077; mkdir -p ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 \
-            "deploy@$HOST" "deploy $SHA $API_DIGEST $WORKER_DIGEST"
+          remote() {
+            ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=30 "deploy@$HOST" "$1"
+          }
+          deploy="deploy $SHA $API_DIGEST $WORKER_DIGEST"
+          if [[ -z "$SITEKEY" ]]; then
+            echo "::warning::vars.TURNSTILE_SITEKEY is not set — the forms keep the key of the live release, if any"
+            remote "$deploy"; exit
+          fi
+          [[ "$SITEKEY" =~ ^[0-9A-Za-z_-]{10,100}$ ]] || { echo "::error::vars.TURNSTILE_SITEKEY is not a site key"; exit 1; }
+          code=0; remote "$deploy $SITEKEY" 2> /tmp/deploy.err || code=$?
+          cat /tmp/deploy.err >&2
+          [[ $code == 0 ]] && exit
+          # A server whose scripts are older than this workflow refuses the key
+          # before doing anything (runbook-deploy §1.7): deploy without it.
+          grep -q '^gate: usage: deploy' /tmp/deploy.err || exit "$code"
+          echo "::warning::the server's deploy scripts are old: deployed without the Turnstile site key. Run bootstrap.sh (runbook-deploy §1.7), then re-run this job"
+          remote "$deploy"
       - name: Remove key
         if: always()
         run: rm -f ~/.ssh/deploy
