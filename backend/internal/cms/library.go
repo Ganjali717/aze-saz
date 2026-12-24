@@ -3,6 +3,7 @@ package cms
 import (
 	"context"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -47,7 +48,7 @@ type LibraryQuery struct {
 
 // LibraryPage is a page of tiles with the folders and the counts by kind.
 type LibraryPage struct {
-	Items   []LibraryItem            `json:"items"`
+	PageOf[LibraryItem]
 	Kinds   map[domain.MediaKind]int `json:"kinds"`
 	Folders []Folder                 `json:"folders"`
 }
@@ -63,6 +64,7 @@ type Usage struct {
 // Library stores folders and lists media.
 type Library interface {
 	LibraryItems(ctx context.Context, q LibraryQuery) ([]LibraryItem, error)
+	CountLibrary(ctx context.Context, q LibraryQuery) (int, error) // Limit and Offset aside
 	LibraryKinds(ctx context.Context) (map[domain.MediaKind]int, error)
 	Folders(ctx context.Context) ([]Folder, error)
 	AddFolder(ctx context.Context, name string) (string, error) // ErrConflict: the name is taken
@@ -85,21 +87,66 @@ func (s *Service) libraryOK(p Principal, edit bool) error {
 	return Require(p, ActRead)
 }
 
+// LibraryQueryOf reads the filter from a query string.
+func LibraryQueryOf(q url.Values) LibraryQuery {
+	return LibraryQuery{Kind: domain.MediaKind(q.Get("kind")), Folder: q.Get("folder"), Text: q.Get("q")}
+}
+
+func normLibrary(q *LibraryQuery) error {
+	kinds := []domain.MediaKind{"", domain.MediaAudio, domain.MediaVideo, domain.MediaImage, domain.MediaDocument}
+	if !slices.Contains(kinds, q.Kind) || (q.Folder != "" && !uuidRe.MatchString(q.Folder)) || len(q.Text) > 200 {
+		return ValidationError{"invalid query"}
+	}
+	q.Text = search.Fold(q.Text)
+	return nil
+}
+
+// libraryRefs lists every media item under a filter of the library.
+func (s *Service) libraryRefs(ctx context.Context, p Principal, filter string) ([]domain.Ref, error) {
+	if err := s.libraryOK(p, true); err != nil {
+		return nil, err
+	}
+	v, err := url.ParseQuery(filter)
+	if err != nil {
+		return nil, ValidationError{"invalid filter"}
+	}
+	q := LibraryQueryOf(v)
+	if err := normLibrary(&q); err != nil {
+		return nil, err
+	}
+	q.Limit = MaxAll + 1
+	items, err := s.library.LibraryItems(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) > MaxAll {
+		return nil, ValidationError{tooMany}
+	}
+	refs := make([]domain.Ref, len(items))
+	for i, it := range items {
+		refs[i] = domain.Ref{Kind: domain.KindMedia, ID: it.ID}
+	}
+	return refs, nil
+}
+
 // ListLibrary returns a page of the media library.
-func (s *Service) ListLibrary(ctx context.Context, p Principal, q LibraryQuery) (LibraryPage, error) {
+func (s *Service) ListLibrary(ctx context.Context, p Principal, q LibraryQuery, pg Paging) (LibraryPage, error) {
 	if err := s.libraryOK(p, false); err != nil {
 		return LibraryPage{}, err
 	}
-	kinds := []domain.MediaKind{"", domain.MediaAudio, domain.MediaVideo, domain.MediaImage, domain.MediaDocument}
-	if !slices.Contains(kinds, q.Kind) || (q.Folder != "" && !uuidRe.MatchString(q.Folder)) || len(q.Text) > 200 || q.Offset < 0 || q.Offset > 1_000_000 {
-		return LibraryPage{}, ValidationError{"invalid query"}
-	}
-	q.Text, q.Limit = search.Fold(q.Text), 60
-	var out LibraryPage
-	var err error
-	if out.Items, err = s.library.LibraryItems(ctx, q); err != nil {
+	if err := normLibrary(&q); err != nil {
 		return LibraryPage{}, err
 	}
+	q.Limit, q.Offset = pg.Size, pg.Offset()
+	items, err := s.library.LibraryItems(ctx, q)
+	if err != nil {
+		return LibraryPage{}, err
+	}
+	total, err := s.library.CountLibrary(ctx, q)
+	if err != nil {
+		return LibraryPage{}, err
+	}
+	out := LibraryPage{PageOf: pageOf(items, total, pg)}
 	if out.Kinds, err = s.library.LibraryKinds(ctx); err != nil {
 		return LibraryPage{}, err
 	}
@@ -175,13 +222,23 @@ func (s *Service) DeleteFolder(ctx context.Context, p Principal, id string) erro
 	return s.auditFolder(ctx, p, "folder_deleted", nil)
 }
 
-// MoveToFolder puts media items into a folder; nil takes them out.
-func (s *Service) MoveToFolder(ctx context.Context, p Principal, ids []string, folder *string) error {
+// MoveToFolder puts media items into a folder; nil takes them out. A filter
+// instead of ids: everything under it.
+func (s *Service) MoveToFolder(ctx context.Context, p Principal, ids []string, filter, folder *string) error {
 	if err := s.libraryOK(p, true); err != nil {
 		return err
 	}
-	if len(ids) == 0 || len(ids) > MaxBulk {
-		return ValidationError{fmt.Sprintf("at most %d items at once", MaxBulk)}
+	if len(ids) > MaxBulk || (len(ids) == 0) == (filter == nil) {
+		return ValidationError{fmt.Sprintf("at most %d items at once, or a filter", MaxBulk)}
+	}
+	if filter != nil {
+		refs, err := s.libraryRefs(ctx, p, *filter)
+		if err != nil {
+			return err
+		}
+		for _, r := range refs {
+			ids = append(ids, r.ID)
+		}
 	}
 	if folder != nil {
 		have, err := s.library.Folders(ctx)

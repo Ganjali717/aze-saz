@@ -11,12 +11,16 @@ import (
 // Redirect manager and sitemap (M3 extended).
 
 func (a *api) cmsRedirects(w http.ResponseWriter, r *http.Request, p cms.Principal) {
-	rs, err := a.cms.Redirects(r.Context(), p)
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
+	page, err := a.cms.Redirects(r.Context(), p, pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": rs})
+	writeJSON(w, http.StatusOK, page)
 }
 
 func (a *api) cmsAddRedirect(w http.ResponseWriter, r *http.Request, p cms.Principal) {

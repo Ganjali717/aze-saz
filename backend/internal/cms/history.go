@@ -40,7 +40,9 @@ type History interface {
 	Version(ctx context.Context, kind domain.Kind, id string, n int) (Version, error) // ErrNotFound
 	DeleteVersions(ctx context.Context, kind domain.Kind, id string) error
 	PutTrash(ctx context.Context, e TrashEntry) error
-	TrashList(ctx context.Context) ([]TrashEntry, error)                           // newest first, no Doc
+	CountTrash(ctx context.Context) (int, error)
+	OldTrash(ctx context.Context, before time.Time) ([]TrashEntry, error)          // deleted before, oldest first; a part of many
+	TrashList(ctx context.Context, pg Paging) ([]TrashEntry, error)                // newest first, no Doc
 	TrashGet(ctx context.Context, kind domain.Kind, id string) (TrashEntry, error) // ErrNotFound
 	TrashRemove(ctx context.Context, kind domain.Kind, id string) error
 }
@@ -158,14 +160,19 @@ func (s *Service) RestoreVersion(ctx context.Context, p Principal, kind domain.K
 }
 
 // Trash lists deleted items, newest first.
-func (s *Service) Trash(ctx context.Context, p Principal) ([]TrashEntry, error) {
+func (s *Service) Trash(ctx context.Context, p Principal, pg Paging) (PageOf[TrashEntry], error) {
 	if err := s.historyOK(); err != nil {
-		return nil, err
+		return PageOf[TrashEntry]{}, err
 	}
 	if err := Require(p, ActTrash); err != nil {
-		return nil, err
+		return PageOf[TrashEntry]{}, err
 	}
-	return s.hist.TrashList(ctx)
+	items, err := s.hist.TrashList(ctx, pg)
+	if err != nil {
+		return PageOf[TrashEntry]{}, err
+	}
+	total, err := s.hist.CountTrash(ctx)
+	return pageOf(items, total, pg), err
 }
 
 // RestoreTrash brings a deleted item back as a draft, with the relations
@@ -277,15 +284,12 @@ func (s *Service) CleanupTrash(ctx context.Context) (int, error) {
 	if s.hist == nil {
 		return 0, nil
 	}
-	list, err := s.hist.TrashList(ctx)
+	list, err := s.hist.OldTrash(ctx, s.now().Add(-TrashTTL))
 	if err != nil {
 		return 0, err
 	}
 	n := 0
 	for _, e := range list {
-		if s.now().Sub(e.DeletedAt) < TrashTTL {
-			continue
-		}
 		if err := s.hist.TrashRemove(ctx, e.Kind, e.ID); err != nil {
 			return n, err
 		}

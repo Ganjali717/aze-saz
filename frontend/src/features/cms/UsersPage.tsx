@@ -1,5 +1,5 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useI18n } from '../../i18n/context';
 import { Avatar } from './Avatar';
 import { cms, cmsKeys, type Principal, type Role, type UserInfo } from './api';
@@ -7,6 +7,8 @@ import { errorText } from './errors';
 import { ago, personName, when } from './hello';
 import { Choices, Menu } from './Menu';
 import { ROLES } from './model';
+import { Pagination, SkeletonRows } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { useToast } from './toastContext';
 
@@ -42,7 +44,9 @@ export function UsersPage({ user }: { user: Principal }) {
   const [link, setLink] = useState<{ url: string; kind: LinkKind; who: string } | null>(null);
   const [asked, setAsked] = useState<{ text: string; go: () => void } | null>(null);
   const allowed = user.role === 'super_admin';
-  const q = useQuery({ queryKey: cmsKeys.users, queryFn: () => cms<{ items: UserInfo[] }>('GET', '/cms/users'), enabled: allowed });
+  const url = useListUrl('komanda', []);
+  const top = useRef<HTMLDivElement>(null);
+  const q = useQuery({ queryKey: [...cmsKeys.users, url.query], queryFn: () => cms<PageOf<UserInfo>>('GET', `/cms/users?${url.query}`), placeholderData: keepPreviousData, enabled: allowed });
   const invites = useQuery({ queryKey: ['cms', 'invites'], queryFn: () => cms<{ items: Invite[] }>('GET', '/cms/invites'), enabled: allowed });
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const users = q.data?.items ?? [];
@@ -75,7 +79,7 @@ export function UsersPage({ user }: { user: Principal }) {
     <>
       <div className="cms-site-head">
         <div>
-          <p>{q.data ? t('cms.team.count').replace('{n}', String(users.length)) : ' '}</p>
+          <p>{q.data ? t('cms.team.count').replace('{n}', String(q.data.total)) : ' '}</p>
           <h1 className="cms-title">{t('cms.rail.team')}</h1>
         </div>
         <button type="button" className="cms-btn primary" aria-expanded={inviting} onClick={() => { setInviting(!inviting); setLink(null); }}>
@@ -113,7 +117,7 @@ export function UsersPage({ user }: { user: Principal }) {
           </div>
         </section>
       )}
-      <div className="cms-side-card cms-team" tabIndex={0} role="region" aria-label={t('cms.users.title')}>
+      <div ref={top} aria-busy={q.isPending || q.isPlaceholderData} className="cms-side-card cms-team cms-sticky" tabIndex={0} role="region" aria-label={t('cms.users.title')}>
         <table>
           <thead>
             <tr>
@@ -125,6 +129,7 @@ export function UsersPage({ user }: { user: Principal }) {
             </tr>
           </thead>
           <tbody>
+            {q.isPending && <SkeletonRows cols={5} rows={4} />}
             {users.map((u) => (
               <tr key={u.id}>
                 <td>
@@ -159,7 +164,8 @@ export function UsersPage({ user }: { user: Principal }) {
                 </td>
               </tr>
             ))}
-            {invites.data?.items.map((i) => {
+            {/* Open invitations come after the last editor. */}
+            {q.data && url.page * url.size >= q.data.total && invites.data?.items.map((i) => {
               const old = new Date(i.expiresAt) <= new Date();
               return (
                 <tr key={i.id}>
@@ -192,6 +198,7 @@ export function UsersPage({ user }: { user: Principal }) {
           </tbody>
         </table>
       </div>
+      <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
       <section className="cms-side-card cms-team" tabIndex={0} aria-labelledby="rollar">
         <h2 id="rollar">{t('cms.team.can')}</h2>
         <table>

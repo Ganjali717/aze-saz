@@ -2,6 +2,7 @@ package cmstest
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -88,7 +89,20 @@ func (r *Repo) PutTrash(_ context.Context, e cms.TrashEntry) error {
 	return nil
 }
 
-func (r *Repo) TrashList(_ context.Context) ([]cms.TrashEntry, error) {
+// CountTrash implements cms.History.
+func (r *Repo) CountTrash(context.Context) (int, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.trash), nil
+}
+
+// OldTrash implements cms.History.
+func (r *Repo) OldTrash(ctx context.Context, before time.Time) ([]cms.TrashEntry, error) {
+	all, err := r.TrashList(ctx, cms.Paging{})
+	return slices.DeleteFunc(all, func(e cms.TrashEntry) bool { return e.DeletedAt.After(before) }), err
+}
+
+func (r *Repo) TrashList(_ context.Context, _ cms.Paging) ([]cms.TrashEntry, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	out := []cms.TrashEntry{}

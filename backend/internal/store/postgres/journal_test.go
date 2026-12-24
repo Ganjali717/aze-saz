@@ -44,11 +44,11 @@ func TestJournalAndTrash(t *testing.T) {
 		"text":     {cms.AuditFilter{Group: "text", Since: &past}, 1},
 		"later":    {cms.AuditFilter{Since: &future}, 0},
 	} {
-		if list, err := svc.AuditLog(ctx, boss, c.f); err != nil || len(list) != c.want {
-			t.Errorf("%s: %v, %d entries, want %d", name, err, len(list), c.want)
+		if list, err := svc.AuditLog(ctx, boss, c.f, first); err != nil || len(list.Items) != c.want || list.Total != c.want {
+			t.Errorf("%s: %v, %d entries, want %d", name, err, list.Total, c.want)
 		}
 	}
-	if _, err := svc.AuditLog(ctx, boss, cms.AuditFilter{Group: "%"}); !errors.As(err, new(cms.ValidationError)) {
+	if _, err := svc.AuditLog(ctx, boss, cms.AuditFilter{Group: "%"}, first); !errors.As(err, new(cms.ValidationError)) {
 		t.Errorf("a pattern from outside: %v", err)
 	}
 

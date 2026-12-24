@@ -52,7 +52,9 @@ type SEOStore interface {
 	SEO(ctx context.Context, kind domain.Kind, id string) (SEO, error)    // zero SEO when none
 	PutSEO(ctx context.Context, kind domain.Kind, id string, s SEO) error // empty deletes
 	AllSEO(ctx context.Context) ([]SEOEntry, error)
-	Redirects(ctx context.Context) ([]Redirect, error)
+	Redirects(ctx context.Context) ([]Redirect, error) // all of them
+	RedirectPage(ctx context.Context, pg Paging) ([]Redirect, error)
+	CountRedirects(ctx context.Context) (int, error)
 	AddRedirect(ctx context.Context, r Redirect) (int64, error) // upsert by From
 	DeleteRedirect(ctx context.Context, id int64) error         // ErrNotFound
 }
@@ -211,15 +213,20 @@ func cleanPath(p string) (string, bool) {
 	return p, true
 }
 
-// Redirects lists all redirects.
-func (s *Service) Redirects(ctx context.Context, p Principal) ([]Redirect, error) {
+// Redirects lists redirects by the old address.
+func (s *Service) Redirects(ctx context.Context, p Principal, pg Paging) (PageOf[Redirect], error) {
 	if err := s.seoOK(); err != nil {
-		return nil, err
+		return PageOf[Redirect]{}, err
 	}
 	if err := Require(p, ActSEO); err != nil {
-		return nil, err
+		return PageOf[Redirect]{}, err
 	}
-	return s.seo.Redirects(ctx)
+	items, err := s.seo.RedirectPage(ctx, pg)
+	if err != nil {
+		return PageOf[Redirect]{}, err
+	}
+	total, err := s.seo.CountRedirects(ctx)
+	return pageOf(items, total, pg), err
 }
 
 // AddRedirect adds or replaces the redirect of r.From.

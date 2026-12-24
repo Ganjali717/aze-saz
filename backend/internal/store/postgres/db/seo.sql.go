@@ -39,6 +39,17 @@ func (q *Queries) AddRedirect(ctx context.Context, arg AddRedirectParams) (int64
 	return id, err
 }
 
+const countRedirects = `-- name: CountRedirects :one
+SELECT count(*)::int FROM redirects
+`
+
+func (q *Queries) CountRedirects(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, countRedirects)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteRedirect = `-- name: DeleteRedirect :execrows
 DELETE FROM redirects WHERE id = $1
 `
@@ -195,4 +206,40 @@ func (q *Queries) PutSEO(ctx context.Context, arg PutSEOParams) error {
 		arg.Noindex,
 	)
 	return err
+}
+
+const redirectPage = `-- name: RedirectPage :many
+SELECT id, from_path, to_path, note, actor_email, created_at FROM redirects ORDER BY from_path LIMIT $2 OFFSET $1
+`
+
+type RedirectPageParams struct {
+	Off int32
+	Lim int32
+}
+
+func (q *Queries) RedirectPage(ctx context.Context, arg RedirectPageParams) ([]Redirect, error) {
+	rows, err := q.db.Query(ctx, redirectPage, arg.Off, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Redirect{}
+	for rows.Next() {
+		var i Redirect
+		if err := rows.Scan(
+			&i.ID,
+			&i.FromPath,
+			&i.ToPath,
+			&i.Note,
+			&i.ActorEmail,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

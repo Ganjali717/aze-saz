@@ -115,7 +115,6 @@ type AuditFilter struct {
 	Actor    string // e-mail
 	Group    string // a key of AuditGroups
 	Since    *time.Time
-	BeforeID int64
 }
 
 // AuditGroups are the groups of actions the journal can be narrowed to, as
@@ -153,7 +152,8 @@ type Accounts interface {
 	ClearThrottle(ctx context.Context, ipKey string) error
 
 	Audit(ctx context.Context, e AuditEntry) error
-	ListAudit(ctx context.Context, f AuditFilter, limit int) ([]AuditEntry, error)
+	ListAudit(ctx context.Context, f AuditFilter, pg Paging) ([]AuditEntry, error)
+	CountAudit(ctx context.Context, f AuditFilter) (int, error)
 }
 
 // Principal is the signed-in editor of a request.
@@ -520,26 +520,34 @@ func (s *Service) UpdateUser(ctx context.Context, p Principal, id string, role R
 }
 
 // Users lists editors (super_admin).
-func (s *Service) Users(ctx context.Context, p Principal) ([]UserInfo, error) {
+func (s *Service) Users(ctx context.Context, p Principal, pg Paging) (PageOf[UserInfo], error) {
 	if err := Require(p, ActUsers); err != nil {
-		return nil, err
+		return PageOf[UserInfo]{}, err
 	}
-	list, err := s.acc.ListUsers(ctx)
+	list, err := s.acc.ListUsers(ctx) // a team, not a crowd: read whole for the names
 	if err != nil {
-		return nil, err
+		return PageOf[UserInfo]{}, err
 	}
-	return s.named(ctx, list)
+	if list, err = s.named(ctx, list); err != nil {
+		return PageOf[UserInfo]{}, err
+	}
+	return cut(list, pg), nil
 }
 
 // AuditLog lists journal entries, newest first.
-func (s *Service) AuditLog(ctx context.Context, p Principal, f AuditFilter) ([]AuditEntry, error) {
+func (s *Service) AuditLog(ctx context.Context, p Principal, f AuditFilter, pg Paging) (PageOf[AuditEntry], error) {
 	if err := Require(p, ActAudit); err != nil {
-		return nil, err
+		return PageOf[AuditEntry]{}, err
 	}
 	if _, ok := AuditGroups[f.Group]; f.Group != "" && !ok {
-		return nil, ValidationError{"invalid query"}
+		return PageOf[AuditEntry]{}, ValidationError{"invalid query"}
 	}
-	return s.acc.ListAudit(ctx, f, 100)
+	items, err := s.acc.ListAudit(ctx, f, pg)
+	if err != nil {
+		return PageOf[AuditEntry]{}, err
+	}
+	total, err := s.acc.CountAudit(ctx, f)
+	return pageOf(items, total, pg), err
 }
 
 // Record writes an audit entry for an action done outside this package

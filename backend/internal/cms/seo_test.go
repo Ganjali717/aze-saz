@@ -92,7 +92,7 @@ func TestRedirects(t *testing.T) {
 		t.Error("current page redirected")
 	}
 
-	if _, err := svc.Redirects(ctx, content); !errors.Is(err, cms.ErrForbidden) {
+	if _, err := svc.Redirects(ctx, content, cms.Paging{Page: 1, Size: 50}); !errors.Is(err, cms.ErrForbidden) {
 		t.Fatalf("content editor manages redirects: %v", err)
 	}
 	var ve cms.ValidationError

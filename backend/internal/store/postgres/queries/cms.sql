@@ -94,12 +94,19 @@ VALUES (@actor_id, @actor_email, @action, @entity_kind, @entity_id, @ip_key, @di
 SELECT id, at, actor_email, action, entity_kind, entity_id, diff
 FROM audit_log
 WHERE (@entity_kind::text = '' OR (entity_kind = @entity_kind AND entity_id = @entity_id::text))
-  AND (@before_id::bigint = 0 OR id < @before_id)
   AND (@actor::text = '' OR actor_email = @actor)
   AND (@group_name::text = '' OR action LIKE ANY(@patterns::text[]))
   AND (sqlc.narg(since)::timestamptz IS NULL OR at >= sqlc.narg(since))
 ORDER BY id DESC
-LIMIT @lim;
+LIMIT @lim OFFSET @off;
+
+-- name: CountAudit :one
+-- Keep the filter equal to ListAudit.
+SELECT count(*)::int FROM audit_log
+WHERE (@entity_kind::text = '' OR (entity_kind = @entity_kind AND entity_id = @entity_id::text))
+  AND (@actor::text = '' OR actor_email = @actor)
+  AND (@group_name::text = '' OR action LIKE ANY(@patterns::text[]))
+  AND (sqlc.narg(since)::timestamptz IS NULL OR at >= sqlc.narg(since));
 
 -- name: InsertSubmission :one
 INSERT INTO submissions (form, name, email, subject, material_type, message, consent)
@@ -110,8 +117,12 @@ RETURNING id;
 SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
 FROM submissions
 WHERE (@form::text = '' OR form = @form) AND (@status::text = '' OR status = @status)
-ORDER BY created_at DESC
-LIMIT 200;
+ORDER BY created_at DESC, id
+LIMIT @lim OFFSET @off;
+
+-- name: CountSubmissions :one
+SELECT count(*)::int FROM submissions
+WHERE (@form::text = '' OR form = @form) AND (@status::text = '' OR status = @status);
 
 -- name: SetSubmissionStatus :execrows
 UPDATE submissions SET status = @status, updated_at = now() WHERE id = @id;
@@ -172,7 +183,7 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
        OR (NOT @by_title AND (i.updated_at < @after_at::timestamptz
            OR (i.updated_at = @after_at AND (i.sort_key, i.kind, i.id) > (@after_key, @after_kind, @after_id)))))
 ORDER BY CASE WHEN @by_title THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
-LIMIT @lim;
+LIMIT @lim OFFSET @off;
 
 -- name: PublishedSince :one
 SELECT count(*)::int FROM items WHERE workflow = 'published' AND stage_at >= @since;

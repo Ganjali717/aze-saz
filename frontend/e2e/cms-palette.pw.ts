@@ -16,7 +16,7 @@ async function stub(page: Page, opts: { slow?: boolean; fail?: boolean } = {}) {
     if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p.endsWith('/team')) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
-    if (p === '/cms/items') return route.fulfill({ json: { items: found, nextCursor: null, counts: { ashiq: 1, poem: 1, hava: 1 } } });
+    if (p === '/cms/items') return route.fulfill({ json: { items: found, total: 1, page: 1, pageSize: 50, counts: { ashiq: 1, poem: 1, hava: 1 } } });
     if (p === '/cms/search') {
       if (opts.slow) await new Promise((r) => setTimeout(r, 400));
       return route.fulfill({ json: { items: /^(n|N)/.test(url.searchParams.get('q') ?? '') ? found : [] } });

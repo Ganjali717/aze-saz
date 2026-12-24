@@ -17,6 +17,9 @@ func (EmptyLibrary) LibraryItems(context.Context, cms.LibraryQuery) ([]cms.Libra
 	return []cms.LibraryItem{}, nil
 }
 
+// CountLibrary implements cms.Library.
+func (EmptyLibrary) CountLibrary(context.Context, cms.LibraryQuery) (int, error) { return 0, nil }
+
 // LibraryKinds implements cms.Library.
 func (EmptyLibrary) LibraryKinds(context.Context) (map[domain.MediaKind]int, error) {
 	return map[domain.MediaKind]int{}, nil

@@ -139,7 +139,7 @@ WHERE ($1::text = '' OR i.workflow = $1)
        OR (NOT $10 AND (i.updated_at < $13::timestamptz
            OR (i.updated_at = $13 AND (i.sort_key, i.kind, i.id) > ($11, $12, $9)))))
 ORDER BY CASE WHEN $10 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
-LIMIT $14
+LIMIT $15 OFFSET $14
 `
 
 type CMSItemsParams struct {
@@ -156,6 +156,7 @@ type CMSItemsParams struct {
 	AfterKey    string
 	AfterKind   string
 	AfterAt     time.Time
+	Off         int32
 	Lim         int32
 }
 
@@ -193,6 +194,7 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 		arg.AfterKey,
 		arg.AfterKind,
 		arg.AfterAt,
+		arg.Off,
 		arg.Lim,
 	)
 	if err != nil {
@@ -300,6 +302,55 @@ DELETE FROM login_throttle WHERE ip_key = $1
 func (q *Queries) ClearThrottle(ctx context.Context, ipKey string) error {
 	_, err := q.db.Exec(ctx, clearThrottle, ipKey)
 	return err
+}
+
+const countAudit = `-- name: CountAudit :one
+SELECT count(*)::int FROM audit_log
+WHERE ($1::text = '' OR (entity_kind = $1 AND entity_id = $2::text))
+  AND ($3::text = '' OR actor_email = $3)
+  AND ($4::text = '' OR action LIKE ANY($5::text[]))
+  AND ($6::timestamptz IS NULL OR at >= $6)
+`
+
+type CountAuditParams struct {
+	EntityKind string
+	EntityID   string
+	Actor      string
+	GroupName  string
+	Patterns   []string
+	Since      *time.Time
+}
+
+// Keep the filter equal to ListAudit.
+func (q *Queries) CountAudit(ctx context.Context, arg CountAuditParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countAudit,
+		arg.EntityKind,
+		arg.EntityID,
+		arg.Actor,
+		arg.GroupName,
+		arg.Patterns,
+		arg.Since,
+	)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const countSubmissions = `-- name: CountSubmissions :one
+SELECT count(*)::int FROM submissions
+WHERE ($1::text = '' OR form = $1) AND ($2::text = '' OR status = $2)
+`
+
+type CountSubmissionsParams struct {
+	Form   string
+	Status string
+}
+
+func (q *Queries) CountSubmissions(ctx context.Context, arg CountSubmissionsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countSubmissions, arg.Form, arg.Status)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const countUsers = `-- name: CountUsers :one
@@ -582,22 +633,21 @@ const listAudit = `-- name: ListAudit :many
 SELECT id, at, actor_email, action, entity_kind, entity_id, diff
 FROM audit_log
 WHERE ($1::text = '' OR (entity_kind = $1 AND entity_id = $2::text))
-  AND ($3::bigint = 0 OR id < $3)
-  AND ($4::text = '' OR actor_email = $4)
-  AND ($5::text = '' OR action LIKE ANY($6::text[]))
-  AND ($7::timestamptz IS NULL OR at >= $7)
+  AND ($3::text = '' OR actor_email = $3)
+  AND ($4::text = '' OR action LIKE ANY($5::text[]))
+  AND ($6::timestamptz IS NULL OR at >= $6)
 ORDER BY id DESC
-LIMIT $8
+LIMIT $8 OFFSET $7
 `
 
 type ListAuditParams struct {
 	EntityKind string
 	EntityID   string
-	BeforeID   int64
 	Actor      string
 	GroupName  string
 	Patterns   []string
 	Since      *time.Time
+	Off        int32
 	Lim        int32
 }
 
@@ -615,11 +665,11 @@ func (q *Queries) ListAudit(ctx context.Context, arg ListAuditParams) ([]ListAud
 	rows, err := q.db.Query(ctx, listAudit,
 		arg.EntityKind,
 		arg.EntityID,
-		arg.BeforeID,
 		arg.Actor,
 		arg.GroupName,
 		arg.Patterns,
 		arg.Since,
+		arg.Off,
 		arg.Lim,
 	)
 	if err != nil {
@@ -652,13 +702,15 @@ const listSubmissions = `-- name: ListSubmissions :many
 SELECT id, form, name, email, subject, material_type, message, status, created_at, updated_at, draft_kind, draft_id
 FROM submissions
 WHERE ($1::text = '' OR form = $1) AND ($2::text = '' OR status = $2)
-ORDER BY created_at DESC
-LIMIT 200
+ORDER BY created_at DESC, id
+LIMIT $4 OFFSET $3
 `
 
 type ListSubmissionsParams struct {
 	Form   string
 	Status string
+	Off    int32
+	Lim    int32
 }
 
 type ListSubmissionsRow struct {
@@ -677,7 +729,12 @@ type ListSubmissionsRow struct {
 }
 
 func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams) ([]ListSubmissionsRow, error) {
-	rows, err := q.db.Query(ctx, listSubmissions, arg.Form, arg.Status)
+	rows, err := q.db.Query(ctx, listSubmissions,
+		arg.Form,
+		arg.Status,
+		arg.Off,
+		arg.Lim,
+	)
 	if err != nil {
 		return nil, err
 	}

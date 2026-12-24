@@ -343,7 +343,7 @@ test('CSV: export, change a cell, import', async () => {
 for (const kind of KINDS.filter((k) => !NO_PAGE.includes(k))) {
   test(`${kind}: live preview`, async () => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    const list = await page.request.get(`/api/v1/cms/items?kind=${kind}&limit=50`);
+    const list = await page.request.get(`/api/v1/cms/items?kind=${kind}&pageSize=50`);
     const { items } = (await list.json()) as { items: { id: string }[] };
     expect(items.length).toBeGreaterThan(0);
     const errors: string[] = [];

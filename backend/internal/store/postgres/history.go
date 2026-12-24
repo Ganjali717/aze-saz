@@ -75,8 +75,27 @@ func (c *CMS) PutTrash(ctx context.Context, e cms.TrashEntry) error {
 		DeletedAt: e.DeletedAt, Doc: raw})
 }
 
-func (c *CMS) TrashList(ctx context.Context) ([]cms.TrashEntry, error) {
-	rows, err := c.q.ListTrash(ctx)
+// CountTrash implements cms.History.
+func (c *CMS) CountTrash(ctx context.Context) (int, error) {
+	n, err := c.q.CountTrash(ctx)
+	return int(n), err
+}
+
+// OldTrash implements cms.History.
+func (c *CMS) OldTrash(ctx context.Context, before time.Time) ([]cms.TrashEntry, error) {
+	rows, err := c.q.OldTrash(ctx, before)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cms.TrashEntry, len(rows))
+	for i, r := range rows {
+		out[i] = cms.TrashEntry{Kind: domain.Kind(r.Kind), ID: r.ID, Title: r.Title, ActorEmail: r.ActorEmail, DeletedAt: r.DeletedAt}
+	}
+	return out, nil
+}
+
+func (c *CMS) TrashList(ctx context.Context, pg cms.Paging) ([]cms.TrashEntry, error) {
+	rows, err := c.q.ListTrash(ctx, db.ListTrashParams{Lim: int32(pg.Size), Off: int32(pg.Offset())}) // #nosec G115 -- bounded by cms.PagingOf
 	if err != nil {
 		return nil, err
 	}

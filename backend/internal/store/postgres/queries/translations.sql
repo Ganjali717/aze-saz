@@ -26,6 +26,16 @@ WHERE i.kind = ANY (@kinds::text[]) AND i.workflow <> 'archived'
 ORDER BY (i.workflow = 'published') DESC, i.sort_key COLLATE "C", i.kind, i.id
 LIMIT @lim OFFSET @off;
 
+-- name: CountTranslations :one
+-- Keep the filter equal to TranslationList.
+SELECT count(*)::int
+FROM items i
+LEFT JOIN item_translations en ON en.kind = i.kind AND en.id = i.id AND en.lang = 'en'
+LEFT JOIN item_translations ru ON ru.kind = i.kind AND ru.id = i.id AND ru.lang = 'ru'
+WHERE i.kind = ANY (@kinds::text[]) AND i.workflow <> 'archived'
+  AND (@state::text = '' OR (@state = 'none' AND (en.status IS NULL OR ru.status IS NULL))
+       OR (@state = 'checking' AND (en.status = 'checking' OR ru.status = 'checking')) OR (@state = 'ready' AND en.status = 'ready' AND ru.status = 'ready'));
+
 -- name: TranslationCounts :one
 SELECT count(*)::int AS total,
        count(*) FILTER (WHERE en.status = 'ready')::int AS en, count(*) FILTER (WHERE ru.status = 'ready')::int AS ru

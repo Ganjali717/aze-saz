@@ -22,7 +22,7 @@ async function stub(page: Page, opts: { bad?: string; rows?: number } = {}) {
     if (p === '/cms/dashboard') return route.fulfill({ json: dashboard });
     if (p === '/cms/board') return route.fulfill({ json: board() });
     if (p === '/cms/editors') return route.fulfill({ json: editors });
-    if (p === '/cms/items') return route.fulfill({ json: { items: [row('poem', 'a', 'Nümunə şeir')], nextCursor: null, counts: { poem: 1 } } });
+    if (p === '/cms/items') return route.fulfill({ json: { items: [row('poem', 'a', 'Nümunə şeir')], total: 1, page: 1, pageSize: 50, counts: { poem: 1 } } });
     if (p === '/cms/export') {
       asked.push(p + url.search);
       return route.fulfill({ headers: { 'content-disposition': 'attachment; filename="materiallar.csv"' }, contentType: 'text/csv', body: 'kind;id\r\n' });

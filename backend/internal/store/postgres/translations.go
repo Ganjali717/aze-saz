@@ -60,6 +60,12 @@ func (c *CMS) TranslationList(ctx context.Context, ks []domain.Kind, state strin
 	return out, nil
 }
 
+// CountTranslations implements cms.TranslationStore.
+func (c *CMS) CountTranslations(ctx context.Context, ks []domain.Kind, state string) (int, error) {
+	n, err := c.q.CountTranslations(ctx, db.CountTranslationsParams{Kinds: kindStrings(ks), State: state})
+	return int(n), err
+}
+
 // TranslationCounts implements cms.TranslationStore.
 func (c *CMS) TranslationCounts(ctx context.Context, ks []domain.Kind) (cms.TranslationCounts, error) {
 	r, err := c.q.TranslationCounts(ctx, kindStrings(ks))

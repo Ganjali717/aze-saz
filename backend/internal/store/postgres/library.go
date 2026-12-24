@@ -29,6 +29,16 @@ func (c *CMS) LibraryItems(ctx context.Context, q cms.LibraryQuery) ([]cms.Libra
 	return out, nil
 }
 
+// CountLibrary implements cms.Library.
+func (c *CMS) CountLibrary(ctx context.Context, q cms.LibraryQuery) (int, error) {
+	p := db.CountLibraryParams{Kind: string(q.Kind), Patterns: likeWords(q.Text)}
+	if q.Folder != "" {
+		p.Folder = &q.Folder
+	}
+	n, err := c.q.CountLibrary(ctx, p)
+	return int(n), err
+}
+
 // LibraryKinds implements cms.Library.
 func (c *CMS) LibraryKinds(ctx context.Context) (map[domain.MediaKind]int, error) {
 	rows, err := c.q.LibraryKinds(ctx)

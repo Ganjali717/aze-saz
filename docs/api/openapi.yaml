@@ -985,7 +985,7 @@ paths:
   /cms/bulk:
     post:
       operationId: cmsBulk
-      summary: One action (workflow, assign, tags, trash, restore) on up to 200 items; every item is reported.
+      summary: One action (workflow, assign, tags, trash, restore) on up to 200 `refs`, or on everything under a `filter` of the list (`library` for media); every item is reported, `rest` names the items for the next request.
       tags:
       - cms
       security:
@@ -1562,15 +1562,24 @@ paths:
       security:
       - session: []
       parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       - name: kind
         in: query
         schema:
           type: string
       - name: state
-        in: query
-        schema:
-          type: string
-      - name: offset
         in: query
         schema:
           type: string
@@ -1580,7 +1589,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -1665,6 +1674,19 @@ paths:
       security:
       - session: []
       parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       - name: kind
         in: query
         schema:
@@ -1677,17 +1699,13 @@ paths:
         in: query
         schema:
           type: string
-      - name: offset
-        in: query
-        schema:
-          type: string
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -1697,7 +1715,7 @@ paths:
   /cms/library/move:
     post:
       operationId: cmsMoveToFolder
-      summary: Put media items into a folder or take them out
+      summary: Put media items (`ids`, or everything under a `filter`) into a folder or take them out
       tags:
       - cms
       security:
@@ -2465,6 +2483,19 @@ paths:
       security:
       - session: []
       parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       - name: kind
         in: query
         schema:
@@ -2493,21 +2524,13 @@ paths:
         in: query
         schema:
           type: string
-      - name: cursor
-        in: query
-        schema:
-          type: string
-      - name: limit
-        in: query
-        schema:
-          type: string
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -2833,13 +2856,27 @@ paths:
       - cms
       security:
       - session: []
+      parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -2914,13 +2951,27 @@ paths:
       - cms
       security:
       - session: []
+      parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -3201,6 +3252,19 @@ paths:
       security:
       - session: []
       parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       - name: actor
         in: query
         schema:
@@ -3221,17 +3285,13 @@ paths:
         in: query
         schema:
           type: string
-      - name: before
-        in: query
-        schema:
-          type: string
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -3246,13 +3306,27 @@ paths:
       - cms
       security:
       - session: []
+      parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       responses:
         '200':
           description: OK
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -3297,6 +3371,19 @@ paths:
       security:
       - session: []
       parameters:
+      - name: page
+        in: query
+        description: From 1.
+        schema:
+          type: integer
+          minimum: 1
+      - name: pageSize
+        in: query
+        description: 50 when absent.
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
       - name: form
         in: query
         schema:
@@ -3311,7 +3398,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
+                $ref: '#/components/schemas/CMSPage'
         default:
           description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
           content:
@@ -3565,6 +3652,22 @@ components:
           schema: &id005
             type: integer
   schemas:
+    CMSPage:
+      type: object
+      description: One page of an office list. Some lists add their own counts.
+      required: [items, total, page, pageSize]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+        total:
+          type: integer
+          description: Rows under the filter, on all pages.
+        page:
+          type: integer
+        pageSize:
+          type: integer
     RichView:
       type: object
       description: >-

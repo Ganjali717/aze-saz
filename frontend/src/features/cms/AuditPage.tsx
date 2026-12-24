@@ -1,5 +1,5 @@
-import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -10,6 +10,8 @@ import { personName, when } from './hello';
 import { grouped } from './journal';
 import { Choices, Menu } from './Menu';
 import { useActionLabel } from './msg';
+import { Pagination } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 import { QueryError } from './QueryError';
 import { useToast } from './toastContext';
 import { useTitles } from './useTitles';
@@ -25,31 +27,39 @@ export function AuditPage({ user }: { user: Principal }) {
   const { t } = useI18n();
   const act = useActionLabel();
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
-  const [actor, setActor] = useState('');
-  const [group, setGroup] = useState('');
-  const [days, setDays] = useState('');
+  const url = useListUrl('audit', ['actor', 'group', 'days']);
+  const { actor, group, days } = url.values;
+  const top = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [error, setError] = useState('');
   const people = useQuery({ queryKey: cmsKeys.editors, queryFn: () => cms<EditorsInfo>('GET', '/cms/editors'), staleTime: 60_000, enabled: allowed });
   const since = () => {
-    if (!days) return '';
+    if (!(days in DAYS)) return '';
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     d.setDate(d.getDate() - DAYS[days as keyof typeof DAYS]);
     return d.toISOString();
   };
-  const q = useInfiniteQuery({
-    queryKey: ['cms', 'audit', 'all', actor, group, days],
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => cms<{ items: AuditEntry[] }>('GET', `/cms/audit?${new URLSearchParams({ actor, group, since: since(), before: pageParam ? String(pageParam) : '' }).toString()}`),
-    getNextPageParam: (last) => (last.items.length === 100 ? last.items[last.items.length - 1]?.id : undefined),
+  const ask = (page: number, size: number) => cms<PageOf<AuditEntry>>('GET', `/cms/audit?${new URLSearchParams({ actor, group, since: since(), page: String(page), pageSize: String(size) }).toString()}`);
+  const q = useQuery({
+    queryKey: ['cms', 'audit', 'all', url.query],
+    queryFn: () => ask(url.page, url.size),
+    placeholderData: keepPreviousData,
     enabled: allowed,
   });
-  const items = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const items = q.data?.items ?? [];
   const isItem = (e: AuditEntry) => Boolean(e.entityKind && e.entityId && !NOT_ITEMS.includes(e.entityKind));
   const title = useTitles(items.filter(isItem).map((e) => `${e.entityKind ?? ''}:${e.entityId ?? ''}`));
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
-  const exportJSON = () => {
-    const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+  // The file holds everything under the filter, not the page only.
+  const exportJSON = async () => {
+    const all: AuditEntry[] = [];
+    for (let n = 1, pages = 1; n <= Math.min(pages, 100); n++) {
+      const part = await ask(n, 100);
+      pages = Math.ceil(part.total / 100);
+      all.push(...part.items);
+    }
+    const blob = new Blob([JSON.stringify(all, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'audit.json';
@@ -74,15 +84,17 @@ export function AuditPage({ user }: { user: Principal }) {
           <p>{t('cms.audit.note')}</p>
           <h1 className="cms-title">{t('cms.nav.audit')}</h1>
         </div>
-        <button type="button" className="cms-btn" onClick={exportJSON} disabled={items.length === 0}>⬇ {t('cms.export')}</button>
+        <button type="button" className="cms-btn" onClick={() => { setError(''); exportJSON().catch((e: unknown) => { setError(errorText(e, t)); }); }} disabled={items.length === 0}>⬇ {t('cms.export')}</button>
       </div>
       <div className="cms-moves cms-audit-filters">
-        {filter(t('cms.team.person'), actor, (people.data?.editors ?? []).map((p) => ({ value: p.email, label: personName(p.email) })), setActor)}
-        {filter(t('cms.team.action'), group, GROUPS.map((g) => ({ value: g, label: t(`cms.audit.g.${g}`) })), setGroup)}
-        {filter(t('cms.audit.date'), days, (Object.keys(DAYS) as (keyof typeof DAYS)[]).map((d) => ({ value: d, label: t(`cms.audit.d.${d}`) })), setDays)}
+        {filter(t('cms.team.person'), actor, (people.data?.editors ?? []).map((p) => ({ value: p.email, label: personName(p.email) })), (v) => { url.set({ actor: v }); })}
+        {filter(t('cms.team.action'), group, GROUPS.map((g) => ({ value: g, label: t(`cms.audit.g.${g}`) })), (v) => { url.set({ group: v }); })}
+        {filter(t('cms.audit.date'), days, (Object.keys(DAYS) as (keyof typeof DAYS)[]).map((d) => ({ value: d, label: t(`cms.audit.d.${d}`) })), (v) => { url.set({ days: v }); })}
       </div>
       <QueryError error={q.error} />
-      <ul className="cms-journal">
+      {error && <p className="cms-site-msg" role="alert">{error}</p>}
+      <ul ref={top} tabIndex={-1} aria-label={t('cms.nav.audit')} aria-busy={q.isPending || q.isPlaceholderData} className="cms-journal">
+        {q.isPending && Array.from({ length: 10 }, (_, i) => <li key={i} aria-hidden="true" className="wait"><span className="skeleton" /></li>)}
         {grouped(items).map((e) => {
           const has = isItem(e) || Object.keys(e.diff ?? {}).length > 0;
           return (
@@ -105,8 +117,8 @@ export function AuditPage({ user }: { user: Principal }) {
           );
         })}
       </ul>
-      {q.isSuccess && items.length === 0 && <p className="cms-side-card muted">{t('cms.noHistory')}</p>}
-      {q.hasNextPage && <button type="button" className="cms-btn" onClick={() => void q.fetchNextPage()}>{t('cms.more')}</button>}
+      {q.data?.total === 0 && <p className="cms-side-card muted">{t('cms.noHistory')}</p>}
+      <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
     </>
   );
 }

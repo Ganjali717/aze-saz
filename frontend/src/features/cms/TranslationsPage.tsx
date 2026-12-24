@@ -1,5 +1,5 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
@@ -8,6 +8,8 @@ import { cms, cmsKeys } from './api';
 import { errorText } from './errors';
 import { KINDS } from './model';
 import { useLabel } from './msg';
+import { Pagination, SkeletonRows } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 
 interface Row {
   kind: string;
@@ -16,8 +18,7 @@ interface Row {
   en: '' | 'checking' | 'ready';
   ru: '' | 'checking' | 'ready';
 }
-interface Page {
-  items: Row[];
+interface Page extends PageOf<Row> {
   counts: { total: number; en: number; ru: number };
 }
 
@@ -27,16 +28,16 @@ const STATES = ['', 'none', 'checking', 'ready'] as const;
 export function TranslationsPage() {
   const { t } = useI18n();
   const lbl = useLabel();
-  const [kind, setKind] = useState('');
-  const [state, setState] = useState<(typeof STATES)[number]>('');
-  const q = useInfiniteQuery({
-    queryKey: [...cmsKeys.translationList, kind, state],
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => cms<Page>('GET', `/cms/translations?kind=${kind}&state=${state}&offset=${String(pageParam)}`),
-    getNextPageParam: (last, all) => (last.items.length === 50 ? all.length * 50 : undefined),
+  const url = useListUrl('tercume', ['kind', 'state']);
+  const { kind, state } = url.values;
+  const top = useRef<HTMLDivElement>(null);
+  const q = useQuery({
+    queryKey: [...cmsKeys.translationList, url.query],
+    queryFn: () => cms<Page>('GET', `/cms/translations?${url.query}`),
+    placeholderData: keepPreviousData,
   });
-  const counts = q.data?.pages[0]?.counts;
-  const rows = q.data?.pages.flatMap((p) => p.items) ?? [];
+  const counts = q.data?.counts;
+  const rows = q.data?.items ?? [];
   const percent = (n: number) => (counts?.total ? Math.floor((n * 100) / counts.total) : 0);
   const cell = (r: Row, lang: 'en' | 'ru') => (
     <Link className={`cms-tr-cell ${r[lang] || 'none'}`} to={`${paths.cms()}/material/${r.kind}/${encodeURIComponent(r.id)}?dil=${lang}`}>
@@ -63,7 +64,7 @@ export function TranslationsPage() {
       <div className="cms-tr-filter form">
         <label>
           {t('cms.tr.kind')}
-          <select className="sel" value={kind} onChange={(e) => { setKind(e.target.value); }}>
+          <select className="sel" value={kind} onChange={(e) => { url.set({ kind: e.target.value }); }}>
             <option value="">{t('cms.tr.all')}</option>
             {KINDS.filter((k) => k !== 'source').map((k) => (
               <option key={k} value={k}>{lbl(`cms.kind.${k}`, k)}</option>
@@ -72,7 +73,7 @@ export function TranslationsPage() {
         </label>
         <label>
           {t('cms.tr.state')}
-          <select className="sel" value={state} onChange={(e) => { setState(e.target.value as typeof state); }}>
+          <select className="sel" value={state} onChange={(e) => { url.set({ state: e.target.value }); }}>
             {STATES.map((s) => (
               <option key={s} value={s}>{t(s === '' ? 'cms.tr.all' : s === 'none' ? 'cms.tr.missing' : `cms.tr.${s}`)}</option>
             ))}
@@ -80,7 +81,7 @@ export function TranslationsPage() {
         </label>
       </div>
       {q.isError && <p className="note pom" role="alert">{errorText(q.error, t)}</p>}
-      <div className="cms-table-wrap" tabIndex={0} role="region" aria-label={t('cms.nav.tercume')}>
+      <div ref={top} className="cms-table-wrap cms-sticky" tabIndex={0} role="region" aria-label={t('cms.nav.tercume')} aria-busy={q.isPending || q.isPlaceholderData}>
         <table className="t">
           <thead>
             <tr>
@@ -90,6 +91,7 @@ export function TranslationsPage() {
             </tr>
           </thead>
           <tbody>
+            {q.isPending && <SkeletonRows cols={3} />}
             {rows.map((r) => (
               <tr key={`${r.kind}/${r.id}`}>
                 <th scope="row">
@@ -102,12 +104,8 @@ export function TranslationsPage() {
           </tbody>
         </table>
       </div>
-      {q.isSuccess && rows.length === 0 && <p className="muted">{t('cms.pick.none')}</p>}
-      {q.hasNextPage && (
-        <button type="button" className="cms-btn" onClick={() => void q.fetchNextPage()}>
-          {t('cms.more')}
-        </button>
-      )}
+      <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
+      {q.data?.total === 0 && <p className="muted">{t('cms.pick.none')}</p>}
       <section className="panel">
         <h2>{t('cms.tr.glossary')}</h2>
         <p className="muted">{t('cms.tr.glossaryNote')}</p>

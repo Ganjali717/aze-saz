@@ -72,7 +72,8 @@ const (
 // Inbox stores submissions.
 type Inbox interface {
 	AddSubmission(ctx context.Context, s Submission) (string, error)
-	Submissions(ctx context.Context, form, status string) ([]Submission, error)
+	Submissions(ctx context.Context, form, status string, pg Paging) ([]Submission, error)
+	CountSubmissions(ctx context.Context, form, status string) (int, error)
 	SetSubmissionStatus(ctx context.Context, id, status string) error // ErrNotFound
 	DeleteSubmissionsBefore(ctx context.Context, t time.Time) (int, error)
 }
@@ -193,21 +194,36 @@ func (s *Service) DraftFromSubmission(ctx context.Context, p Principal, id strin
 		EntityKind: "submission", EntityID: id, Diff: map[string]any{"draft": string(kind) + "/" + doc.ID}})
 }
 
+// SubmissionPage is a page of the inbox and how many new entries there are.
+type SubmissionPage struct {
+	PageOf[Submission]
+	Fresh int `json:"fresh"`
+}
+
 // Submissions lists the inbox.
-func (s *Service) Submissions(ctx context.Context, p Principal, form, status string) ([]Submission, error) {
+func (s *Service) Submissions(ctx context.Context, p Principal, form, status string, pg Paging) (SubmissionPage, error) {
 	if err := Require(p, ActSubmissions); err != nil {
-		return nil, err
+		return SubmissionPage{}, err
 	}
 	if s.inbox == nil {
-		return nil, ErrUnavailable
+		return SubmissionPage{}, ErrUnavailable
 	}
 	if form != "" && form != FormMaterial && form != FormContact {
-		return nil, ValidationError{"unknown form"}
+		return SubmissionPage{}, ValidationError{"unknown form"}
 	}
 	if status != "" && !slices.Contains(SubmissionStatuses, status) {
-		return nil, ValidationError{"unknown status"}
+		return SubmissionPage{}, ValidationError{"unknown status"}
 	}
-	return s.inbox.Submissions(ctx, form, status)
+	items, err := s.inbox.Submissions(ctx, form, status, pg)
+	if err != nil {
+		return SubmissionPage{}, err
+	}
+	total, err := s.inbox.CountSubmissions(ctx, form, status)
+	if err != nil {
+		return SubmissionPage{}, err
+	}
+	fresh, err := s.inbox.CountSubmissions(ctx, "", SubmissionStatuses[0])
+	return SubmissionPage{PageOf: pageOf(items, total, pg), Fresh: fresh}, err
 }
 
 // SetSubmissionStatus triages an entry; the change is audited.

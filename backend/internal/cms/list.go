@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -82,6 +83,9 @@ type ListParams struct {
 	// StageBefore: in their stage since before this hour; zero = all.
 	StageBefore time.Time
 	Limit       int
+	Offset      int
+	// RefsOnly: kind and id are enough (an action on all of the filter).
+	RefsOnly bool
 	// Kinds is set by the service: the kinds the CMS edits.
 	Kinds []domain.Kind
 }
@@ -153,6 +157,33 @@ func (s *Service) List(ctx context.Context, p Principal, lp ListParams) (ItemPag
 	}
 	return s.content.List(ctx, lp)
 }
+
+// refsOf lists everything under a filter of the list, as in its address.
+func (s *Service) refsOf(ctx context.Context, p Principal, filter string) ([]domain.Ref, error) {
+	q, err := url.ParseQuery(filter)
+	if err != nil {
+		return nil, ValidationError{"invalid filter"}
+	}
+	lp, err := normList(p, ListParamsOf(q))
+	if err != nil {
+		return nil, err
+	}
+	lp.Limit, lp.RefsOnly = MaxAll, true
+	page, err := s.content.List(ctx, lp)
+	if err != nil {
+		return nil, err
+	}
+	if page.Next != nil {
+		return nil, ValidationError{tooMany}
+	}
+	refs := make([]domain.Ref, len(page.Items))
+	for i, it := range page.Items {
+		refs[i] = domain.Ref{Kind: it.Kind, ID: it.ID}
+	}
+	return refs, nil
+}
+
+var tooMany = "at most " + strconv.Itoa(MaxAll) + " items at once"
 
 // Editors lists the active editors: who an item can be assigned to.
 func (s *Service) Editors(ctx context.Context, p Principal) ([]Person, error) {

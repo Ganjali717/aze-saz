@@ -4,10 +4,6 @@ export const LIST_KEYS = ['kind', 'workflow', 'assignee', 'source', 'tag', 'q', 
 export type ListKey = (typeof LIST_KEYS)[number];
 export type ListFilter = Record<ListKey, string>;
 
-export function readFilter(p: URLSearchParams): ListFilter {
-  return Object.fromEntries(LIST_KEYS.map((k) => [k, p.get(k) ?? ''])) as ListFilter;
-}
-
 /** The filter as a query string, in one order and without empty values. */
 export function filterQuery(f: ListFilter): string {
   const s = new URLSearchParams();

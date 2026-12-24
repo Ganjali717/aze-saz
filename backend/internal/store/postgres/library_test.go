@@ -33,7 +33,7 @@ func TestLibrary(t *testing.T) {
 	save(domain.KindMedia, `{"slug":"lib-fotox","title":"Başqa","kind":"image","type":"diger"}`)
 	list := func(q cms.LibraryQuery) cms.LibraryPage {
 		t.Helper()
-		l, err := svc.ListLibrary(ctx, p, q)
+		l, err := svc.ListLibrary(ctx, p, q, first)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -49,14 +49,14 @@ func TestLibrary(t *testing.T) {
 	if _, err := svc.AddFolder(ctx, p, "Tarixi fotolar"); !errors.Is(err, cms.ErrConflict) {
 		t.Errorf("the same name: %v", err)
 	}
-	if err := svc.MoveToFolder(ctx, p, []string{pic.ID, "none"}, &f.ID); err != nil {
+	if err := svc.MoveToFolder(ctx, p, []string{pic.ID, "none"}, nil, &f.ID); err != nil {
 		t.Fatal(err)
 	}
 	if l := list(cms.LibraryQuery{Folder: f.ID}); len(l.Items) != 1 || l.Folders[0].Count != 1 {
 		t.Errorf("%+v", l)
 	}
 	other := "00000000-0000-4000-8000-000000000001"
-	if err := svc.MoveToFolder(ctx, p, []string{pic.ID}, &other); !errors.Is(err, cms.ErrNotFound) {
+	if err := svc.MoveToFolder(ctx, p, []string{pic.ID}, nil, &other); !errors.Is(err, cms.ErrNotFound) {
 		t.Errorf("no such folder: %v", err)
 	}
 	if err := svc.DeleteFolder(ctx, p, f.ID); err != nil {

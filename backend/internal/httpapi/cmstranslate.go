@@ -2,7 +2,6 @@ package httpapi
 
 import (
 	"net/http"
-	"strconv"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -32,9 +31,11 @@ func inLanguage(next http.Handler) http.Handler {
 }
 
 func (a *api) cmsTranslations(w http.ResponseWriter, r *http.Request, p cms.Principal) {
-	q := r.URL.Query()
-	offset, _ := strconv.Atoi(q.Get("offset"))
-	page, err := a.cms.ListTranslations(r.Context(), p, domain.Kind(q.Get("kind")), q.Get("state"), offset)
+	pg, ok := a.paging(w, r)
+	if !ok {
+		return
+	}
+	page, err := a.cms.ListTranslations(r.Context(), p, domain.Kind(r.URL.Query().Get("kind")), r.URL.Query().Get("state"), pg)
 	if err != nil {
 		a.cmsFail(w, r, err)
 		return

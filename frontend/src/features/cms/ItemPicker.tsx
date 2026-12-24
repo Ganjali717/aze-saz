@@ -15,7 +15,7 @@ export function ItemPicker({ kind, label, only, onPick }: { kind: string; label:
   const [at, setAt] = useState(0);
   const res = useQuery({
     queryKey: cmsKeys.items({ kind, q, pick: '1' }),
-    queryFn: () => cms<{ items: ItemSummary[] }>('GET', `/cms/items?kind=${kind}&limit=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`),
+    queryFn: () => cms<{ items: ItemSummary[] }>('GET', `/cms/items?kind=${kind}&pageSize=50${q.trim() ? `&q=${encodeURIComponent(q.trim())}` : ''}`),
     placeholderData: keepPreviousData,
   });
   const items = (res.data?.items ?? []).filter((x) => !only || only(x)).slice(0, 12);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ago, num, personName } from './hello';
-import { filterQuery, isFiltered, readFilter } from './listParams';
+import { filterQuery, isFiltered, LIST_KEYS, type ListFilter } from './listParams';
 
 describe('small texts of the list', () => {
   it('says how long ago', () => {
@@ -19,9 +19,10 @@ describe('small texts of the list', () => {
     expect([personName('nigar.memmedova@x.az'), personName('ramil@x.az')]).toEqual(['Nigar M.', 'Ramil']);
   });
   it('keeps the filter in the address, in one order', () => {
-    const f = readFilter(new URLSearchParams('q=saz&kind=hava&evil=1&workflow=draft'));
+    const of = (more: Partial<ListFilter>): ListFilter => ({ ...(Object.fromEntries(LIST_KEYS.map((k) => [k, ''])) as ListFilter), ...more });
+    const f = of({ q: 'saz', kind: 'hava', workflow: 'draft' });
     expect(filterQuery(f)).toBe('kind=hava&workflow=draft&q=saz');
     expect(isFiltered(f)).toBe(true);
-    expect(isFiltered(readFilter(new URLSearchParams('kind=hava&sort=title')))).toBe(false);
+    expect(isFiltered(of({ kind: 'hava', sort: 'title' }))).toBe(false);
   });
 });

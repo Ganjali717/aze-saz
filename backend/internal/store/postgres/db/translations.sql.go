@@ -10,6 +10,29 @@ import (
 	"time"
 )
 
+const countTranslations = `-- name: CountTranslations :one
+SELECT count(*)::int
+FROM items i
+LEFT JOIN item_translations en ON en.kind = i.kind AND en.id = i.id AND en.lang = 'en'
+LEFT JOIN item_translations ru ON ru.kind = i.kind AND ru.id = i.id AND ru.lang = 'ru'
+WHERE i.kind = ANY ($1::text[]) AND i.workflow <> 'archived'
+  AND ($2::text = '' OR ($2 = 'none' AND (en.status IS NULL OR ru.status IS NULL))
+       OR ($2 = 'checking' AND (en.status = 'checking' OR ru.status = 'checking')) OR ($2 = 'ready' AND en.status = 'ready' AND ru.status = 'ready'))
+`
+
+type CountTranslationsParams struct {
+	Kinds []string
+	State string
+}
+
+// Keep the filter equal to TranslationList.
+func (q *Queries) CountTranslations(ctx context.Context, arg CountTranslationsParams) (int32, error) {
+	row := q.db.QueryRow(ctx, countTranslations, arg.Kinds, arg.State)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const putTranslation = `-- name: PutTranslation :execrows
 INSERT INTO item_translations (kind, id, lang, fields, rich, status, source_hash, actor_email, updated_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

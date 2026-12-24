@@ -19,6 +19,12 @@ FROM item_seo s JOIN items i ON i.kind = s.kind AND i.id = s.id;
 -- name: ListRedirects :many
 SELECT id, from_path, to_path, note, actor_email, created_at FROM redirects ORDER BY from_path;
 
+-- name: RedirectPage :many
+SELECT id, from_path, to_path, note, actor_email, created_at FROM redirects ORDER BY from_path LIMIT @lim OFFSET @off;
+
+-- name: CountRedirects :one
+SELECT count(*)::int FROM redirects;
+
 -- name: AddRedirect :one
 INSERT INTO redirects (from_path, to_path, note, actor_email, created_at)
 VALUES (@from_path, @to_path, @note, @actor_email, @created_at)

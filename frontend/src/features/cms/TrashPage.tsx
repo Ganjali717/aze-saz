@@ -1,11 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 import { useI18n } from '../../i18n/context';
 import { QueryError } from './QueryError';
 import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
 import { ago, daysLeft, personName, when } from './hello';
 import { errorText } from './errors';
+import { Pagination, SkeletonRows } from './Pagination';
+import { useListUrl, type PageOf } from './paging';
 import { useToast } from './toastContext';
 
 interface TrashEntry {
@@ -24,9 +26,12 @@ export function TrashPage({ user }: { user: Principal }) {
   const qc = useQueryClient();
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const allowed = user.role === 'super_admin' || user.role === 'science_editor';
+  const url = useListUrl('zibil', []);
+  const top = useRef<HTMLDivElement>(null);
   const q = useQuery({
-    queryKey: cmsKeys.trash,
-    queryFn: () => cms<{ items: TrashEntry[] }>('GET', '/cms/trash'),
+    queryKey: [...cmsKeys.trash, url.query],
+    queryFn: () => cms<PageOf<TrashEntry>>('GET', `/cms/trash?${url.query}`),
+    placeholderData: keepPreviousData,
     enabled: allowed,
   });
   const toast = useToast();
@@ -69,9 +74,9 @@ export function TrashPage({ user }: { user: Principal }) {
         )}
       </div>
       <QueryError error={q.error} />
-      {items.length === 0 && !q.isLoading && <p className="cms-side-card muted">{t('cms.trash.empty')}</p>}
-      {items.length > 0 && (
-        <div className="cms-side-card cms-team" tabIndex={0} role="region" aria-label={t('cms.nav.trash')}>
+      {q.data?.total === 0 && <p className="cms-side-card muted">{t('cms.trash.empty')}</p>}
+      {(items.length > 0 || q.isPending) && (
+        <div ref={top} aria-busy={q.isPending || q.isPlaceholderData} className="cms-side-card cms-team cms-sticky" tabIndex={0} role="region" aria-label={t('cms.nav.trash')}>
           <table>
             <thead>
               <tr>
@@ -83,6 +88,7 @@ export function TrashPage({ user }: { user: Principal }) {
               </tr>
             </thead>
             <tbody>
+              {q.isPending && <SkeletonRows cols={5} />}
               {items.map((e) => (
                 <tr key={e.kind + e.id}>
                   <td><b>{e.title}</b></td>
@@ -104,6 +110,7 @@ export function TrashPage({ user }: { user: Principal }) {
           </table>
         </div>
       )}
+      <Pagination page={url.page} size={url.size} total={q.data?.total} onPage={url.setPage} onSize={url.setSize} top={top} settled={q.isSuccess && !q.isPlaceholderData} />
       <p className="note">{t('cms.trash.note')}</p>
     </>
   );

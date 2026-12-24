@@ -54,6 +54,25 @@ func (c *CMS) Redirects(ctx context.Context) ([]cms.Redirect, error) {
 	return out, nil
 }
 
+// RedirectPage implements cms.SEOStore.
+func (c *CMS) RedirectPage(ctx context.Context, pg cms.Paging) ([]cms.Redirect, error) {
+	rows, err := c.q.RedirectPage(ctx, db.RedirectPageParams{Lim: int32(pg.Size), Off: int32(pg.Offset())}) // #nosec G115 -- bounded by cms.PagingOf
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cms.Redirect, len(rows))
+	for i, r := range rows {
+		out[i] = cms.Redirect{ID: r.ID, From: r.FromPath, To: r.ToPath, Note: r.Note, ActorEmail: r.ActorEmail, CreatedAt: r.CreatedAt}
+	}
+	return out, nil
+}
+
+// CountRedirects implements cms.SEOStore.
+func (c *CMS) CountRedirects(ctx context.Context) (int, error) {
+	n, err := c.q.CountRedirects(ctx)
+	return int(n), err
+}
+
 func (c *CMS) AddRedirect(ctx context.Context, r cms.Redirect) (int64, error) {
 	id, err := c.q.AddRedirect(ctx, db.AddRedirectParams{FromPath: r.From, ToPath: r.To, Note: r.Note,
 		ActorEmail: r.ActorEmail, CreatedAt: r.CreatedAt})

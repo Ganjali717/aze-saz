@@ -73,6 +73,17 @@ func (q *Queries) AmendVersion(ctx context.Context, arg AmendVersionParams) (int
 	return result.RowsAffected(), nil
 }
 
+const countTrash = `-- name: CountTrash :one
+SELECT count(*)::int FROM trash
+`
+
+func (q *Queries) CountTrash(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, countTrash)
+	var column_1 int32
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const deleteVersions = `-- name: DeleteVersions :exec
 DELETE FROM item_versions WHERE kind = $1 AND id = $2
 `
@@ -143,8 +154,13 @@ func (q *Queries) GetVersion(ctx context.Context, arg GetVersionParams) (GetVers
 }
 
 const listTrash = `-- name: ListTrash :many
-SELECT kind, id, title, actor_email, deleted_at FROM trash ORDER BY deleted_at DESC LIMIT 500
+SELECT kind, id, title, actor_email, deleted_at FROM trash ORDER BY deleted_at DESC, kind, id LIMIT $2 OFFSET $1
 `
+
+type ListTrashParams struct {
+	Off int32
+	Lim int32
+}
 
 type ListTrashRow struct {
 	Kind       string
@@ -154,8 +170,8 @@ type ListTrashRow struct {
 	DeletedAt  time.Time
 }
 
-func (q *Queries) ListTrash(ctx context.Context) ([]ListTrashRow, error) {
-	rows, err := q.db.Query(ctx, listTrash)
+func (q *Queries) ListTrash(ctx context.Context, arg ListTrashParams) ([]ListTrashRow, error) {
+	rows, err := q.db.Query(ctx, listTrash, arg.Off, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -211,6 +227,44 @@ func (q *Queries) ListVersions(ctx context.Context, arg ListVersionsParams) ([]L
 			&i.Action,
 			&i.ActorEmail,
 			&i.SavedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const oldTrash = `-- name: OldTrash :many
+SELECT kind, id, title, actor_email, deleted_at FROM trash WHERE deleted_at <= $1 ORDER BY deleted_at LIMIT 500
+`
+
+type OldTrashRow struct {
+	Kind       string
+	ID         string
+	Title      string
+	ActorEmail string
+	DeletedAt  time.Time
+}
+
+func (q *Queries) OldTrash(ctx context.Context, before time.Time) ([]OldTrashRow, error) {
+	rows, err := q.db.Query(ctx, oldTrash, before)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OldTrashRow{}
+	for rows.Next() {
+		var i OldTrashRow
+		if err := rows.Scan(
+			&i.Kind,
+			&i.ID,
+			&i.Title,
+			&i.ActorEmail,
+			&i.DeletedAt,
 		); err != nil {
 			return nil, err
 		}

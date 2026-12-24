@@ -103,12 +103,12 @@ func TestCMSOnPostgres(t *testing.T) {
 		t.Fatal("taken slug accepted")
 	}
 
-	entries, err := svc.AuditLog(ctx, p, cms.AuditFilter{Kind: "", ID: ""})
+	journal, err := svc.AuditLog(ctx, p, cms.AuditFilter{Kind: "", ID: ""}, first)
 	if err != nil {
 		t.Fatal(err)
 	}
 	actions := map[string]bool{}
-	for _, e := range entries {
+	for _, e := range journal.Items {
 		actions[e.Action] = true
 	}
 	for _, a := range []string{"user_created", "login", "login_failed", "item_updated", "item_created", "workflow"} {
@@ -119,7 +119,8 @@ func TestCMSOnPostgres(t *testing.T) {
 	if _, err := svc.Submit(ctx, cms.Submission{Form: cms.FormContact, Name: "A", Email: "a@b.az", Message: "m", Consent: true}); err != nil {
 		t.Fatal(err)
 	}
-	subs, err := svc.Submissions(ctx, p, "", "yeni")
+	inbox, err := svc.Submissions(ctx, p, "", "yeni", first)
+	subs := inbox.Items
 	if err != nil || len(subs) != 1 {
 		t.Fatalf("inbox: %v %d", err, len(subs))
 	}

@@ -155,11 +155,12 @@ func TestTrash(t *testing.T) {
 	if _, err := repo.Get(ctx, x.Kind, x.ID); !errors.Is(err, cms.ErrNotFound) {
 		t.Fatal("item still there")
 	}
-	list, err := svc.Trash(ctx, science)
+	trash, err := svc.Trash(ctx, science, first)
+	list := trash.Items
 	if err != nil || len(list) != 2 || list[0].ID != gone.ID || list[1].Title != "X" || list[1].ActorEmail != science.Email || list[0].Doc != nil {
 		t.Fatalf("trash: %+v %v", list, err)
 	}
-	if _, err := svc.Trash(ctx, content); !errors.Is(err, cms.ErrForbidden) {
+	if _, err := svc.Trash(ctx, content, first); !errors.Is(err, cms.ErrForbidden) {
 		t.Fatalf("content editor sees trash: %v", err)
 	}
 
@@ -177,7 +178,7 @@ func TestTrash(t *testing.T) {
 	if !ids["r1"] || !ids["r3"] || ids["r2"] || len(back.Relations) != 2 {
 		t.Fatalf("relations after restore: %+v", back.Relations)
 	}
-	if list, _ = svc.Trash(ctx, science); len(list) != 1 {
+	if trash, _ = svc.Trash(ctx, science, first); len(trash.Items) != 1 {
 		t.Fatalf("restored item still in trash: %+v", list)
 	}
 	if a := repo.Actions(); a[len(a)-1] != "item_restored" {

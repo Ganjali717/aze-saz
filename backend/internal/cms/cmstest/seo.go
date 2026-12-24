@@ -54,6 +54,17 @@ func (r *Repo) Redirects(_ context.Context) ([]cms.Redirect, error) {
 	return out, nil
 }
 
+// RedirectPage implements cms.SEOStore (pages are tested on PostgreSQL).
+func (r *Repo) RedirectPage(ctx context.Context, _ cms.Paging) ([]cms.Redirect, error) {
+	return r.Redirects(ctx)
+}
+
+// CountRedirects implements cms.SEOStore.
+func (r *Repo) CountRedirects(ctx context.Context) (int, error) {
+	all, err := r.Redirects(ctx)
+	return len(all), err
+}
+
 func (r *Repo) AddRedirect(_ context.Context, x cms.Redirect) (int64, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

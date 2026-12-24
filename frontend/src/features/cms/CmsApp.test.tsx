@@ -59,7 +59,7 @@ describe('CMS', () => {
     ];
     const calls = mockApi({
       '/cms/session': session,
-      '/cms/items': { items, nextCursor: null, counts: { ashiq: 2, poem: 1276 } },
+      '/cms/items': { items, total: 1278, page: 1, pageSize: 50, counts: { ashiq: 2, poem: 1276 } },
       '/cms/editors': { editors: [{ id: 'u1', email: 'editor@test.az' }, { id: 'u2', email: 'nigar.memmedova@test.az' }], tags: [] },
     });
     renderWithApp(cmsRoutes, { route: '/cms/material?workflow=in_review' });
@@ -70,13 +70,13 @@ describe('CMS', () => {
     expect(within(rowA).getByRole('img').getAttribute('aria-label')).toBe('70%. Dərc üçün lazımdır: Mənbələr. Tövsiyə olunur: Tərcümeyi-hal');
     expect(within(screen.getByText('Aşıq b').closest('tr') as HTMLElement).getByText('Nigar M.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hamısı 1\u00a0278' }).getAttribute('aria-pressed')).toBe('true');
-    expect(calls).toContain('/cms/items?limit=100&workflow=in_review');
+    expect(calls).toContain('/cms/items?page=1&pageSize=50&workflow=in_review');
     // The filter menu shows and changes the choice.
     fireEvent.click(screen.getByRole('button', { name: /^Status: Elmi yoxlama/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Qaralama' }));
-    await waitFor(() => { expect(calls).toContain('/cms/items?limit=100&workflow=draft'); });
+    await waitFor(() => { expect(calls).toContain('/cms/items?page=1&pageSize=50&workflow=draft'); });
     fireEvent.click(screen.getByRole('button', { name: 'Filtrləri təmizlə' }));
-    await waitFor(() => { expect(calls).toContain('/cms/items?limit=100'); });
+    await waitFor(() => { expect(calls).toContain('/cms/items?page=1&pageSize=50'); });
   });
 
   it('answers without a database with a clear note', async () => {
@@ -89,7 +89,7 @@ describe('CMS', () => {
     const sci = { user: { ...session.user, role: 'science_editor' } };
     const calls = mockApi({
       '/cms/session': sci,
-      '/cms/trash': { items: [entry] },
+      '/cms/trash': { items: [entry], total: 1, page: 1, pageSize: 50 },
       '/cms/trash/ashiq/ashiq-x/restore': { kind: 'ashiq', id: 'ashiq-x' },
     });
     vi.stubGlobal('confirm', () => true);
@@ -132,7 +132,7 @@ describe('CMS', () => {
     const sci = { user: { ...session.user, role: 'science_editor' } };
     const calls = mockApi({
       '/cms/session': sci,
-      '/cms/redirects': { items: [{ id: 1, from: '/kohne', to: '/ashiq/yeni', note: 'slug: kohne → yeni', actorEmail: 'sci@test.az', createdAt: '2026-12-22T08:00:00Z' }] },
+      '/cms/redirects': { items: [{ id: 1, from: '/kohne', to: '/ashiq/yeni', note: 'slug: kohne → yeni', actorEmail: 'sci@test.az', createdAt: '2026-12-22T08:00:00Z' }], total: 1, page: 1, pageSize: 50 },
       '/cms/sitemap': { urls: 120, builtAt: '2026-12-22T08:00:00Z', url: 'https://goycheashig.az/sitemap.xml' },
       '/cms/sitemap/rebuild': { urls: 121, builtAt: '2026-12-22T09:00:00Z', url: 'https://goycheashig.az/sitemap.xml' },
     });
