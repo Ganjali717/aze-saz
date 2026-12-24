@@ -25,6 +25,15 @@ export E2E_API_BIN="$work/api"
 # With an object store (S3_*), large uploads are tested too (upload.pw.ts).
 if [ -n "${S3_ENDPOINT:-}" ]; then "$work/api" storage init; export E2E_S3=1; fi
 
+# The public forms ask Cloudflare. Its documented test keys always pass, but
+# the check itself needs the network: without it that test is skipped.
+export TURNSTILE_SECRET=1x0000000000000000000000000000000AA
+if curl -fsS -m 10 -d "secret=$TURNSTILE_SECRET&response=XXXX.DUMMY.TOKEN.XXXX" https://challenges.cloudflare.com/turnstile/v0/siteverify 2>/dev/null | grep -q '"success": *true'; then
+	export E2E_FORMS=1
+else
+	echo "e2e-cms: Cloudflare is not reachable, the test of the public form is skipped"
+fi
+
 # NAME EMAIL: another user for each run, because one user cannot sign in
 # twice within the same 30-second TOTP step.
 run() {
