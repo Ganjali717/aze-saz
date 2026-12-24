@@ -16,8 +16,8 @@
 Нужны Git и Docker Desktop (запущен). В PowerShell:
 
 ```powershell
-git clone https://github.com/Ganjali717/aze-saz.git
-cd aze-saz
+git clone https://github.com/Ganjali717/goyche-ashig.git
+cd goyche-ashig
 powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
 docker compose up -d
 ```
@@ -162,26 +162,26 @@ docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 
 | | Телефон | Планшет |
 |---|---|---|
-| Главная | [phone-home](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-home.png) | [tablet-home](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-home.png) |
-| Aşıqlar | [phone-ashiqlar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-ashiqlar.png) | [tablet-ashiqlar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-ashiqlar.png) |
-| Ələsgər | [phone-elesger](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-elesger.png) | [tablet-elesger](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-elesger.png) |
-| Хава + плеер | [phone-hava](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-hava.png) | [tablet-hava](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-hava.png) |
-| Медиа | [phone-media](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/phone-media.png) | [tablet-media](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/morning/tablet-media.png) |
+| Главная | [phone-home](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/phone-home.png) | [tablet-home](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/tablet-home.png) |
+| Aşıqlar | [phone-ashiqlar](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/phone-ashiqlar.png) | [tablet-ashiqlar](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/tablet-ashiqlar.png) |
+| Ələsgər | [phone-elesger](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/phone-elesger.png) | [tablet-elesger](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/tablet-elesger.png) |
+| Хава + плеер | [phone-hava](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/phone-hava.png) | [tablet-hava](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/tablet-hava.png) |
+| Медиа | [phone-media](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/phone-media.png) | [tablet-media](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/morning/tablet-media.png) |
 
 CMS (1440 / 1024 / 390), ветка `assets/pr-screenshots`, папка `m3/`:
 
-- [materiallar](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/desk-1440.png);
-- [redaktor](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/editor-1440.png);
-- [moderasiya](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/inbox-1440.png);
-- [audit](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/audit-1440.png);
-- [giriş](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/login-1440.png);
-- CMS на телефоне: [desk-390](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m3/desk-390.png).
+- [materiallar](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/desk-1440.png);
+- [redaktor](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/editor-1440.png);
+- [moderasiya](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/inbox-1440.png);
+- [audit](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/audit-1440.png);
+- [giriş](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/login-1440.png);
+- CMS на телефоне: [desk-390](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m3/desk-390.png).
 
 Медиа, папка `m35/`:
 
-- [аудио](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-audio-1440.png);
-- [видео](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-video-1440.png);
-- [restricted без плеера](https://github.com/Ganjali717/aze-saz/blob/assets/pr-screenshots/m35/media-restricted-1440.png).
+- [аудио](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m35/media-audio-1440.png);
+- [видео](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m35/media-video-1440.png);
+- [restricted без плеера](https://github.com/Ganjali717/goyche-ashig/blob/assets/pr-screenshots/m35/media-restricted-1440.png).
 
 ## 4. Теги demo-N
 
@@ -333,8 +333,8 @@ D-005 (пустые состояния): ![](quality/design/D-005-about-1440.jpg
 
 > **GitHub Actions работает снова: репозиторий публичный (решение Ganjali 22.12), минуты для публичных репо бесплатны.**
 > Полный CI на месте. Тяжёлые проверки запускаются по метке `full` и раз в сутки.
-> Образы `ghcr.io/ganjali717/aze-saz-api` и `-worker` собираются для amd64 и arm64; push из main и по тегам `v*`.
-> **Нужно от вас:** в GitHub → Packages сделать пакеты `aze-saz-api` и `aze-saz-worker` публичными, чтобы серверу не нужен был токен.
+> Образы `ghcr.io/ganjali717/goyche-ashig-api` и `-worker` собираются для amd64 и arm64; push из main и по тегам `v*`.
+> **Нужно от вас:** в GitHub → Packages сделать пакеты `goyche-ashig-api` и `goyche-ashig-worker` публичными, чтобы серверу не нужен был токен.
 >
 > #67 (только docs) был слит при незапущенных проверках, пока GitHub блокировал джобы.
 
@@ -347,7 +347,7 @@ D-005 (пустые состояния): ![](quality/design/D-005-about-1440.jpg
 
 Плюс новый каркас CMS (#63, скриншоты выше).
 
-**Prod-образ (#66):** `ghcr.io/ganjali717/aze-saz:main` собирается для amd64 и arm64, Node внутри нет (это проверяет CI). Пакет в ghcr приватный: чтобы сервер мог его тянуть, нужен read-токен или публичный пакет — решать вам.
+**Prod-образ (#66):** `ghcr.io/ganjali717/goyche-ashig:main` собирается для amd64 и arm64, Node внутри нет (это проверяет CI). Пакет в ghcr приватный: чтобы сервер мог его тянуть, нужен read-токен или публичный пакет — решать вам.
 
 **Сделано после обеда:** полный CI снова на GitHub (#68), образы api и worker, тестовый вход demo-* (#69, раздел «Тестовый вход»).
 

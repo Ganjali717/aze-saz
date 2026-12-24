@@ -10,11 +10,11 @@
 set -euo pipefail
 umask 027
 
-REPO_URL=${GOYCE_REPO_URL:-https://github.com/Ganjali717/aze-saz.git}   # override: tests only
+REPO_URL=${GOYCE_REPO_URL:-https://github.com/Ganjali717/goyche-ashig.git}   # override: tests only
 MIRROR=/opt/goyce/deploy/mirror.git
 RELEASES=/opt/goyce/deploy/releases
-IMAGE_API=ghcr.io/ganjali717/aze-saz-api
-IMAGE_WORKER=ghcr.io/ganjali717/aze-saz-worker
+IMAGE_API=ghcr.io/ganjali717/goyche-ashig-api
+IMAGE_WORKER=ghcr.io/ganjali717/goyche-ashig-worker
 HEALTH_TIMEOUT=${HEALTH_TIMEOUT:-120}
 
 log() { printf '[goyce-deploy %s] %s\n' "$ENV" "$*"; }

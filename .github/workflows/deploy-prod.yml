@@ -23,6 +23,6 @@ jobs:
     with:
       environment: production
       sha: ${{ github.sha }}
-      api_image: ghcr.io/ganjali717/aze-saz-api:${{ needs.guard.outputs.tag }}
-      worker_image: ghcr.io/ganjali717/aze-saz-worker:${{ needs.guard.outputs.tag }}
+      api_image: ghcr.io/ganjali717/goyche-ashig-api:${{ needs.guard.outputs.tag }}
+      worker_image: ghcr.io/ganjali717/goyche-ashig-worker:${{ needs.guard.outputs.tag }}
     secrets: inherit

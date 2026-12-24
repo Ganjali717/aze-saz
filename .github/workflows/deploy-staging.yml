@@ -47,6 +47,6 @@ jobs:
     with:
       environment: staging
       sha: ${{ needs.guard.outputs.sha }}
-      api_image: ghcr.io/ganjali717/aze-saz-api:sha-${{ needs.guard.outputs.short }}
-      worker_image: ghcr.io/ganjali717/aze-saz-worker:sha-${{ needs.guard.outputs.short }}
+      api_image: ghcr.io/ganjali717/goyche-ashig-api:sha-${{ needs.guard.outputs.short }}
+      worker_image: ghcr.io/ganjali717/goyche-ashig-worker:sha-${{ needs.guard.outputs.short }}
     secrets: inherit

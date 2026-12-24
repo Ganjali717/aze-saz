@@ -46,8 +46,8 @@ Stop with `Ctrl+C` or `make down`.
 Needs Git and Docker Desktop (running). In PowerShell:
 
 ```powershell
-git clone https://github.com/Ganjali717/aze-saz.git
-cd aze-saz
+git clone https://github.com/Ganjali717/goyche-ashig.git
+cd goyche-ashig
 powershell -ExecutionPolicy Bypass -File scripts\dev-env.ps1
 docker compose up -d
 ```

@@ -231,7 +231,7 @@ CI-джоба `memory` (свежая база, после прогрева и о
 - CI: `image` (amd64 и arm64 нативно; сборка, проверка, smoke) и `image-manifest` (только main и расписание, ghcr.io).
 - Локально (amd64): образ собирается, проверка пройдена, smoke без БД — 88 MiB RSS, `<title>` отдаётся.
 - Дальше п.3b: пререндер публичных страниц и JSON-LD из БД.
-- Первый push из main прошёл: `ghcr.io/ganjali717/aze-saz:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
+- Первый push из main прошёл: `ghcr.io/ganjali717/goyche-ashig:main` и `:sha-d7100fc6086b` (amd64 + arm64); arm64 собран на `ubuntu-24.04-arm` нативно.
 
 ## Полный CI (репо публичный) + образы api/worker — PR #68, слит dd6a254
 

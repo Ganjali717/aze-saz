@@ -1,6 +1,6 @@
 # Промпт для Infra Agent — портал goycheashig.az
 
-Скопируй всё ниже в агента (Claude Code), открытого в корне репозитория `Ganjali717/aze-saz`. Файл хранится в `docs/agents/INFRA.md`. Решения, принятые после I0 (B2, R2, Debian 13, деплой через `docker save | ssh`, Postgres 18, Tunnel и Access), — в `docs/infra/PLAN.md` и `docs/SECURITY.md`; при расхождении приоритет у них.
+Скопируй всё ниже в агента (Claude Code), открытого в корне репозитория `Ganjali717/goyche-ashig`. Файл хранится в `docs/agents/INFRA.md`. Решения, принятые после I0 (B2, R2, Debian 13, деплой через `docker save | ssh`, Postgres 18, Tunnel и Access), — в `docs/infra/PLAN.md` и `docs/SECURITY.md`; при расхождении приоритет у них.
 
 ---
 

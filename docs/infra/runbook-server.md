@@ -35,7 +35,7 @@
 ```bash
 ssh root@<SERVER_IP>                       # ключ, выбранный при создании сервера
 dnf -y install git
-git clone https://github.com/Ganjali717/aze-saz.git /opt/goyce/repo   # публичный — креды не нужны
+git clone https://github.com/Ganjali717/goyche-ashig.git /opt/goyce/repo   # публичный — креды не нужны
 cd /opt/goyce/repo && git log -1 --format='%H %s'                    # сверить коммит с отчётом Infra
 install -d -m 755 /etc/goyce
 install -m 600 infra/server/config.env.example /etc/goyce/infra.env  # SSH_PUBLIC=1 на этом этапе

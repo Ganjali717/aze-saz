@@ -5,7 +5,7 @@
 ## 0. Как устроено
 
 ```
-push в main → CI собирает образы → ghcr.io/ganjali717/aze-saz-{api,worker}:sha-<12>
+push в main → CI собирает образы → ghcr.io/ganjali717/goyche-ashig-{api,worker}:sha-<12>
           → deploy-staging (автоматически) ─┐
 тег vX.Y.Z → CI → :vX.Y.Z → deploy-prod (вручную, подтверждает Ganjali) ─┤
                                                                          ▼
@@ -38,8 +38,8 @@ sudo infra/server/bootstrap.sh 80-deploy     # скрипты, сети, сек�
 ```bash
 ssh-keygen -t ed25519 -N '' -C goyce-ci-staging -f goyce-ci-staging
 ssh-keygen -t ed25519 -N '' -C goyce-ci-prod    -f goyce-ci-prod
-gh secret set DEPLOY_SSH_KEY --env staging    --repo Ganjali717/aze-saz < goyce-ci-staging
-gh secret set DEPLOY_SSH_KEY --env production --repo Ganjali717/aze-saz < goyce-ci-prod
+gh secret set DEPLOY_SSH_KEY --env staging    --repo Ganjali717/goyche-ashig < goyce-ci-staging
+gh secret set DEPLOY_SSH_KEY --env production --repo Ganjali717/goyche-ashig < goyce-ci-prod
 cat goyce-ci-staging.pub goyce-ci-prod.pub     # публичные — их можно копировать
 ```
 На сервере положить публичные части и применить:
@@ -72,7 +72,7 @@ Settings → Environments:
 Секреты каждого: `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `TS_OAUTH_CLIENT_ID`, `TS_OAUTH_SECRET`.
 
 ### 1.6. Пакеты GHCR
-Профиль GitHub → Packages → `aze-saz-api` и `aze-saz-worker` → Package settings → Visibility: **Public**. Сервер тянет образы без логина.
+Профиль GitHub → Packages → `goyche-ashig-api` и `goyche-ashig-worker` → Package settings → Visibility: **Public**. Сервер тянет образы без логина.
 
 ### 1.7. Обновить сервер после мержа инфраструктурного PR
 Скрипты сервера (`infra/server/**`: модули, `goyce-deploy`, `goyce-set-secret` …) на сервер сами **не** приезжают. Деплой берёт из git только `infra/compose`, `infra/caddy`, `scripts/postgres-init` и `research/*/data` — и только для того коммита, который выкатывает. После мержа PR, который меняет `infra/server/**`:
@@ -91,7 +91,7 @@ ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && git log -1 -
 | Что сейчас запущено | `ssh ganjali@goyce-prod sudo -u deploy /usr/local/sbin/goyce-deploy prod status` |
 | Логи api | `sudo docker logs --tail 100 goyce-prod-api-1` |
 | Откатить prod вручную | Actions → deploy-prod с предыдущего тега (миграции вперёд не откатываются) |
-| Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (site key остаётся от текущего релиза; digest: `docker buildx imagetools inspect ghcr.io/ganjali717/aze-saz-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
+| Выкатить руками (без CI) | `sudo -u deploy /usr/local/sbin/goyce-deploy staging <sha> <api-digest> <worker-digest>` (site key остаётся от текущего релиза; digest: `docker buildx imagetools inspect ghcr.io/ganjali717/goyche-ashig-api:sha-<12> --format '{{.Manifest.Digest}}'`) |
 | Команды api на живом релизе | `ssh goyce-prod 'cd / && sudo -u deploy /usr/local/sbin/goyce-deploy staging api sample check'` — любая подкоманда `api …` в работающем контейнере api; `… staging import` — повторить импорт research; `… staging sync-role` — роль DataGrip |
 | Smoke при деплое | после health: `api sample check` (нет «Nümunə» вне development); не прошёл → откат. Убрать: `goyce-deploy <env> api sample purge` (не в production) |
 | Первый редактор CMS | `sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create …` |
@@ -101,7 +101,7 @@ ssh goyce-prod 'cd /opt/goyce/repo && sudo git pull -q --ff-only && git log -1 -
 ## 3. Что проверяет `goyce-deploy`
 - окружение задаёт ключ (gate), команда — только `deploy <sha> <api-digest> <worker-digest> [turnstile-site-key]` и `status`;
 - staging — только коммиты из `main`, prod — только коммиты с тегом `vX.Y.Z`;
-- образы только по digest из `ghcr.io/ganjali717/aze-saz-*`;
+- образы только по digest из `ghcr.io/ganjali717/goyche-ashig-*`;
 - compose-файлы берутся из этого же коммита (`git archive`), а не из рабочей копии;
 - миграции — до запуска нового api, под ролью с DDL; api работает под `goyce_app`;
 - нет health за 120 с → прежний релиз (по digest, перетягивается из GHCR при необходимости). **Миграции не откатываются** — Developer пишет их обратно совместимыми на один релиз.
