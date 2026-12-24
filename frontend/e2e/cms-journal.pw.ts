@@ -37,7 +37,7 @@ for (const width of [1440, 390]) {
     await done('seo');
 
     await page.goto('/cms/ayarlar');
-    await expect(page.getByRole('link', { name: 'Aşıq Nümunə' })).toBeVisible(); // a name, not an id
+    await expect(page.getByRole('link', { name: 'Nümunə hava' })).toBeVisible(); // a name, not an id
     await expect(page.getByRole('button', { name: 'Yadda saxla' })).toBeDisabled();
     await done('ayarlar');
     await page.getByLabel('Şüar').fill('Söz və saz');

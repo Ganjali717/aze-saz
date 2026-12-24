@@ -7,9 +7,8 @@ import { RichDoc } from '../../components/rich/RichText';
 import { RichMedia } from '../../components/rich/RichMedia';
 import { useI18n } from '../../i18n/context';
 import { useLineage } from '../ashiqs/api';
-import { LineageTree } from '../ashiqs/LineageTree';
-import { GoyceMap } from '../goyce/GoyceMap';
-import { useHasMap } from '../goyce/onMap';
+import { LineageChain } from '../ashiqs/LineageChain';
+import { MapSection } from '../goyce/MapSection';
 import { useHome } from '../home/api';
 import { HavaOfWeek } from '../home/HavaOfWeek';
 import { Hero } from '../home/Hero';
@@ -17,6 +16,8 @@ import { HomeSearch } from '../home/HomeSearch';
 import { QuickAccess } from '../home/QuickAccess';
 import { SazAnatomy } from '../home/SazAnatomy';
 import { SubmitCall } from '../home/SubmitCall';
+import { Tunes } from '../home/Tunes';
+import { VerseOfDay } from '../home/VerseOfDay';
 import { isExternal, pick, type L10n, type NavLinkDoc } from '../nav/applyMenu';
 import { Cards } from './cards';
 import type { Block, BlockData, PageView } from './types';
@@ -100,35 +101,16 @@ function HeroBlock({ b, media, first }: { b: Block; media?: MediaCard; first: bo
 
 const DAY = 86_400_000;
 
-// «Günün misrası»: every day the next line, the same for everybody; «Başqa
-// misra» goes on from there.
+// «Günün misrası» with lines the editors chose: every day the next one, the
+// same for everybody.
 function LineOfDay({ b, poems = [] }: { b: Block; poems?: BlockData['poems'] }) {
-  const { t } = useI18n();
   const text = useText();
-  const lines = (b.lines ?? []).filter((l) => poems.some((p) => p.id === l.poemId));
-  const [n, setN] = useState(() => Math.floor(Date.now() / DAY));
-  const line = lines[n % Math.max(1, lines.length)];
-  const poem = poems.find((p) => p.id === line?.poemId);
-  if (!line || !poem) return null;
-  return (
-    <section className="blk line-day" aria-labelledby={`blok-${b.id}`}>
-      <div className="wrap">
-        <h2 className="eyebrow" id={`blok-${b.id}`}>{text(b.heading) || t('block.line')}</h2>
-        <blockquote aria-live="polite">«{line.text}»</blockquote>
-        <p>
-          <Link className="link" to={paths.poem(poem.slug)}>
-            {poem.author ? `${poem.author.displayName} — ` : ''}
-            {t('block.line.poem')} →
-          </Link>
-          {lines.length > 1 && (
-            <button type="button" className="link line-day-next" onClick={() => { setN(n + 1); }}>
-              ↻ {t('block.line.next')}
-            </button>
-          )}
-        </p>
-      </div>
-    </section>
-  );
+  const [start] = useState(() => Math.floor(Date.now() / DAY));
+  const verses = (b.lines ?? []).flatMap((l) => {
+    const p = poems.find((x) => x.id === l.poemId);
+    return p ? [{ lines: [l.text], slug: p.slug, title: p.title, author: p.author }] : [];
+  });
+  return <VerseOfDay verses={verses} id={`blok-${b.id}`} title={text(b.heading)} start={start} />;
 }
 
 function Lineage({ b }: { b: Block }) {
@@ -136,19 +118,8 @@ function Lineage({ b }: { b: Block }) {
   const q = useLineage();
   if (!q.data) return null;
   return (
-    <Shell b={{ ...b, heading: b.heading ?? { az: t('nav.ashiqs.lineage') }, buttons: [{ label: { az: t('block.lineage.all') }, to: paths.lineage() }] }}>
-      <LineageTree data={q.data} />
-    </Shell>
-  );
-}
-
-function MapBlock({ b }: { b: Block }) {
-  const text = useText();
-  if (!useHasMap()) return null;
-  return (
-    <Shell b={b}>
-      {b.text && <p className="muted block-text">{text(b.text)}</p>}
-      <GoyceMap />
+    <Shell b={{ ...b, eyebrow: b.eyebrow ?? { az: t('home.lineage.eyebrow') }, heading: b.heading ?? { az: t('home.lineage.title') }, buttons: [{ label: { az: t('block.lineage.all') }, to: paths.lineage() }] }}>
+      <LineageChain data={q.data} />
     </Shell>
   );
 }
@@ -163,15 +134,23 @@ function One({ b, data, main, first }: { b: Block; data: BlockData; main: ReactN
     case 'main':
       return main;
     case 'home-hero':
-      return <Hero havaOfWeek={(data.items?.[0] as HavaCard | undefined) ?? week} title={text(b.heading)} lead={text(b.text)} buttons={b.buttons} />;
+      return <Hero hava={(data.items?.[0] as HavaCard | undefined) ?? week ?? home.data?.havas[0]} counts={home.data?.counts} title={text(b.heading)} lead={text(b.text)} buttons={b.buttons} />;
     case 'home-search':
-      return <HomeSearch havaOfWeek={week} />;
+      return <HomeSearch hava={week} />;
     case 'home-quick':
       return <QuickAccess counts={home.data?.counts} />;
     case 'home-week':
       return week ? (
         <div className="blk"><div className="wrap"><HavaOfWeek hava={week} /></div></div>
       ) : null;
+    case 'home-tunes':
+      return home.data?.havas.length ? (
+        <Shell b={{ ...b, eyebrow: b.eyebrow ?? { az: t('home.tunes.eyebrow') }, heading: b.heading ?? { az: t('home.tunes.title') }, buttons: [{ label: { az: t('home.havas.all') }, to: paths.havas() }] }}>
+          <Tunes havas={home.data.havas} />
+        </Shell>
+      ) : null;
+    case 'home-verse':
+      return <VerseOfDay verses={home.data?.verses ?? []} id={`blok-${b.id}`} />;
     case 'saz':
       return <SazAnatomy />;
     case 'submit':
@@ -179,7 +158,7 @@ function One({ b, data, main, first }: { b: Block; data: BlockData; main: ReactN
     case 'lineage':
       return <Lineage b={b} />;
     case 'map':
-      return <MapBlock b={b} />;
+      return <MapSection id={`blok-${b.id}`} eyebrow={text(b.eyebrow)} title={text(b.heading)} text={text(b.text)} />;
     case 'hero':
       return <HeroBlock b={b} media={data.media?.[0]} first={first} />;
     case 'text': {

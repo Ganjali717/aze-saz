@@ -208,6 +208,17 @@ type Home struct {
 	Media        []MediaCard          `json:"media"`
 	News         []domain.News        `json:"news"`
 	Counts       map[string]int       `json:"counts"`
+	// Verses for «Günün misrası»: the first lines of open poems, another
+	// choice every day.
+	Verses []Verse `json:"verses"`
+}
+
+// Verse is the beginning of a poem.
+type Verse struct {
+	Lines  []string  `json:"lines"`
+	Slug   string    `json:"slug"`
+	Title  string    `json:"title"`
+	Author *AshiqRef `json:"author"`
 }
 
 // PageDetail is a text page with its formatted text.

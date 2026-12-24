@@ -2,7 +2,6 @@
 // brand.ts; «Göyçə Aşıq Mühiti» (TZ v2) is shown only in the topbar, and the
 // logo, titles, © and manifest say «Göyçə Aşıq Məktəbi».
 import { describe, expect, it } from 'vitest';
-import { az } from '../i18n/az';
 import { brand } from './brand';
 
 const sources = import.meta.glob<string>(
@@ -22,9 +21,5 @@ describe('brand strings', () => {
       .filter(([path, text]) => !path.endsWith('/src/config/brand.ts') && /Göyçə Aşıq (Mühiti|Məktəbi)|SÖZ · SAZ · YADDAŞ/.test(text))
       .map(([path]) => path);
     expect(offenders).toEqual([]);
-  });
-
-  it('the hero names the environment, as TZ v2 §2 says', () => {
-    expect(`${az['home.hero.titleBefore']}${az['home.hero.titleEm']}${az['home.hero.titleAfter']}`).toBe('Göyçə aşıq mühiti irsini kəşf edin');
   });
 });

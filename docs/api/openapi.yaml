@@ -4136,6 +4136,25 @@ components:
         counts:
           type: object
           additionalProperties: *id005
+        verses:
+          type: array
+          description: Beginnings of open poems for «Günün misrası», another choice every day.
+          items:
+            type: object
+            properties:
+              lines:
+                type: array
+                items:
+                  type: string
+              slug:
+                type: string
+              title:
+                type: string
+              author:
+                allOf:
+                - $ref: '#/components/schemas/AshiqRef'
+                nullable: true
+            required: [lines, slug, title, author]
       required:
       - ashiqs
       - havas
@@ -4144,6 +4163,7 @@ components:
       - media
       - news
       - counts
+      - verses
     Instrument:
       allOf:
       - $ref: '#/components/schemas/Editorial'
