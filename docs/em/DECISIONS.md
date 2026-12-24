@@ -4,6 +4,13 @@
 > При расхождении с брифами агентов приоритет у этого журнала, затем у SECURITY.md, ARCHITECTURE.md и ADR.
 > Новые записи добавляются сверху.
 
+## 2026-12-24 — Bot Fight Mode выключен (EM → Infra, I2)
+
+- `apply.sh` при включении Bot Fight Mode получил 400: «cannot enable Fight_Mode while EnableJS is disabled».
+- **Решение EM:** Bot Fight Mode пока **выключен**. Сайт защищают WAF (custom rules), rate limit и Turnstile на формах. Причины: на Free BFM нельзя исключить для отдельных путей (например, для медиа-сегментов, API и k6), и он внедряет JS, который может конфликтовать с CSP приложения.
+- `infra/cloudflare/rules/apply.sh`: шаг bot management по умолчанию пропускается; включить можно только явно, `BOT_FIGHT=1` (тогда вместе с `enable_js`). `zone-settings.json` его больше не содержит.
+- Вернуться к вопросу после запуска, если в аналитике Cloudflare появится заметный бот-трафик.
+
 ## 2026-12-22 — A-008: CSP — зона приложения (EM → Infra)
 
 - `Content-Security-Policy` ставит **приложение** (`backend/internal/web/csp.go`): своя политика для страниц (в т.ч. youtube-nocookie.com, i.ytimg.com, Turnstile, медиа-домены), для `/api` и для `/_media`.
