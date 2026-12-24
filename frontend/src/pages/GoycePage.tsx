@@ -1,3 +1,4 @@
+import dressUrl from '@assets/geyim.webp';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { queries } from '../api/queries';
@@ -14,9 +15,9 @@ import { useCatalog } from '../features/catalog/api';
 import { ListBody } from '../features/catalog/ListBody';
 import { Districts } from '../features/goyce/Districts';
 import { Gallery } from '../features/goyce/Gallery';
-import { Dress } from '../features/geyim/Dress';
 import { GoyceHavas } from '../features/goyce/GoyceHavas';
 import { VillageMap } from '../features/goyce/VillageMap';
+import { ThingCard } from '../features/instruments/ThingCard';
 import type { MessageKey } from '../i18n/az';
 import { useI18n } from '../i18n/context';
 import '../features/catalog/catalog.css';
@@ -50,6 +51,16 @@ function Photos() {
   );
 }
 
+/** The dress has a page of its own; here is the way to it (Ganjali 24.12). */
+function DressLink() {
+  const { t } = useI18n();
+  return (
+    <div className="things">
+      <ThingCard to={paths.dress()} title={t('dress.title')} line={t('dress.card')} model art={<img src={dressUrl} alt="" width={840} height={1280} loading="lazy" />} />
+    </div>
+  );
+}
+
 function SectionBody({ section }: { section: GoyceSection }) {
   const slug = goycePageSlug[section];
   if (section === 'rayonlar') return <Districts />;
@@ -59,7 +70,7 @@ function SectionBody({ section }: { section: GoyceSection }) {
       {(section === 'umumi' || section === 'xerite') && <VillageMap />}
       {slug && <TextPage slug={slug} noLead />}
       {section === 'muhit' && <GoyceHavas />}
-      {section === 'muhit' && <Dress />}
+      {section === 'muhit' && <DressLink />}
     </>
   );
 }

@@ -13,9 +13,8 @@ import { ArrowRight } from '../../components/ui/icons';
 
 /** «Aşıq geyimi»: the dress of the ashiq, piece by piece, alone or with the
  * saz in hand (the models of the owner, 24.12). Only names are given: what is
- * said about each piece is for the editors. `alone`: the page is about it and
- * has said its name already. */
-export function Dress({ alone = false }: { alone?: boolean }) {
+ * said about each piece is for the editors. The page has said its name. */
+export function Dress() {
   const { t } = useI18n();
   const base = useId();
   const [withSaz, setWithSaz] = useState(false);
@@ -44,15 +43,14 @@ export function Dress({ alone = false }: { alone?: boolean }) {
   };
 
   return (
-    <section className="wrap dress" {...(alone ? { 'aria-label': t('dress.title') } : { 'aria-labelledby': `${base}-title` })}>
+    <section className="wrap dress" aria-label={t('dress.title')}>
       <div className="part-head">
-        {alone ? <p className="dress-lead">{t('dress.text')}</p> : <h2 id={`${base}-title`}>{t('dress.title')}</h2>}
+        <p className="dress-lead">{t('dress.text')}</p>
         <div className="dress-pose" role="group" aria-label={t('dress.pose')}>
           <button type="button" className={withSaz ? 'chip' : 'chip on'} aria-pressed={!withSaz} onClick={() => { change(false); }}>{t('dress.alone')}</button>
           <button type="button" className={withSaz ? 'chip on' : 'chip'} aria-pressed={withSaz} onClick={() => { change(true); }}>{t('dress.withSaz')}</button>
         </div>
       </div>
-      {!alone && <p className="dress-lead">{t('dress.text')}</p>}
       <div className="anat">
         <PartTabs base={base} label={t('dress.title')} parts={parts} selected={at} onSelect={select} />
         <div className="anat-fig">
@@ -67,7 +65,7 @@ export function Dress({ alone = false }: { alone?: boolean }) {
         </div>
         <div className="part-info" id={`${base}-panel`} role="tabpanel" aria-labelledby={`${base}-tab-${current.key}`}>
           <p className="eyebrow eyebrow--gold">{t('home.saz.part')} {at + 1} / {parts.length}</p>
-          {alone ? <h2 className="part-name">{current.name}</h2> : <h3>{current.name}</h3>}
+          <h2 className="part-name">{current.name}</h2>
           <div className="actions">
             {current.key === 'saz' && <Link className="btn gold sm" to={paths.instrument('saz')}>{t('dress.aboutSaz')}<Icon of={ArrowRight} size={16} side="after" /></Link>}
             <button type="button" className="btn ghost sm" onClick={() => { select((at + 1) % parts.length); }}>{t('home.saz.next')}<Icon of={ArrowRight} size={16} side="after" /></button>
