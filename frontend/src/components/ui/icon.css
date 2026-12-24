@@ -1,0 +1,18 @@
+.icon {
+  flex: none;
+  vertical-align: -0.2em;
+}
+/* A picture beside words; a row of its own has its gap already. */
+.icon-before { margin-inline-end: var(--sp-8); }
+.icon-after { margin-inline-start: var(--sp-8); }
+:is(.btn, .cms-btn, .chip, .pill, .cms-pill, .link) > .icon { margin: 0; }
+:is(.link):has(> .icon) {
+  display: inline-flex;
+  gap: var(--sp-8);
+  align-items: center;
+}
+/* The arrow of a link steps forward under the mouse. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  a .icon-after { transition: transform 0.15s; }
+  a:hover > .icon-after { transform: translateX(2px); }
+}

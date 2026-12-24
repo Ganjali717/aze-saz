@@ -6,6 +6,8 @@ import { useHeadingLevel } from '../../components/ui/headingLevel';
 import type { ArtTone } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
 import { formatDuration } from '../../lib/format';
+import { Icon } from '../../components/ui/Icon';
+import { Play } from '../../components/ui/icons';
 
 // A hava of mockup S03: a coloured tile; the round mark is there only when
 // there is something to hear.
@@ -21,7 +23,7 @@ export function HavaCard({ hava, tone }: { hava: HavaCardData; tone: ArtTone }) 
         </span>
         {sound && (
           <span className="play">
-            <svg width="14" height="14" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" /></svg>
+            <Icon of={Play} size={16} solid />
           </span>
         )}
       </div>

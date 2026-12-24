@@ -5,6 +5,8 @@ import { useI18n } from '../../i18n/context';
 import { ItemPicker } from './ItemPicker';
 import type { Kind } from './model';
 import { useTitles } from './useTitles';
+import { Icon } from '../../components/ui/Icon';
+import { X } from '../../components/ui/icons';
 
 /** Items chosen by name, as chips; a click on a chip opens the item. */
 export function RefChips({ label, kind, ids, one, disabled, onChange }: { label: string; kind: Kind; ids: string[]; one?: boolean; disabled?: boolean; onChange: (ids: string[]) => void }) {
@@ -23,7 +25,7 @@ export function RefChips({ label, kind, ids, one, disabled, onChange }: { label:
               <Link to={`${paths.cms()}/material/${kind}/${encodeURIComponent(id)}`}>{name}</Link>
               {!disabled && (
                 <button type="button" aria-label={`${t('cms.remove')}: ${name}`} onClick={() => { onChange(ids.filter((x) => x !== id)); add.current?.focus(); }}>
-                  ✕
+                  <Icon of={X} />
                 </button>
               )}
             </li>

@@ -44,7 +44,7 @@ export function Here({ emails }: { emails: string[] }) {
   if (emails.length === 0) return null;
   return (
     <p className="cms-here" role="status">
-      <span aria-hidden="true">● </span>
+      <i className="cms-dot" aria-hidden="true" />
       {t('cms.team.here').replace('{names}', emails.map(personName).join(', '))}
     </p>
   );

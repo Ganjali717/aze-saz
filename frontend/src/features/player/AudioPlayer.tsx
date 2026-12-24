@@ -3,6 +3,8 @@ import type { MediaFiles } from '../../api/types';
 import { useI18n } from '../../i18n/context';
 import { formatDuration } from '../../lib/format';
 import './player.css';
+import { Icon } from '../../components/ui/Icon';
+import { Pause, Play } from '../../components/ui/icons';
 
 // Audio player of M3.5: the prototype player with a waveform drawn from the
 // server's peaks. The waveform is a slider (arrows seek 5 s), the button is
@@ -63,7 +65,7 @@ export function AudioPlayer({ title, subtitle, audio }: { title: string; subtitl
     <div className="player player--live" role="group" aria-label={t('player.label')}>
       <audio ref={el} src={audio.url} preload="metadata" />
       <button type="button" className="pbtn" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')} disabled={error}>
-        {playing ? '❚❚' : '▶'}
+        <Icon of={playing ? Pause : Play} solid />
       </button>
       <div className="ptrack">
         <b>{title}</b>

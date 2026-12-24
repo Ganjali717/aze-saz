@@ -24,7 +24,7 @@ describe('public forms', () => {
     expect(screen.getByRole('heading', { name: '2. Yoxlayın və göndərin' })).toBeTruthy();
     expect(screen.getByText('Foto', { selector: 'dd' })).toBeTruthy();
     expect(screen.getByText(/Toy, 1968/, { selector: 'dd' }).textContent).toContain('https://youtu.be/x');
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Redaksiyaya göndər →' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Redaksiyaya göndər' }).disabled).toBe(true);
     await userEvent.click(screen.getByRole('button', { name: 'Geri' }));
     expect(screen.getByLabelText<HTMLTextAreaElement>('Qısa təsvir *').value).toBe('Toy, 1968');
   });
@@ -32,6 +32,6 @@ describe('public forms', () => {
   it('contact form asks for consent', () => {
     renderWithApp(<ContactForm />);
     expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /razıyam/ }).required).toBe(true);
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Göndər →' }).disabled).toBe(true);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Göndər' }).disabled).toBe(true);
   });
 });

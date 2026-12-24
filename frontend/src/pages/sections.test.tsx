@@ -65,7 +65,7 @@ describe.each(lists)('%s', (_name, ui, api, item, title) => {
 const details: [string, string, ReactElement, string, unknown, string][] = [
   ['PublicationPage', '/kitabxana/:slug', <PublicationPage key="p" />, '/publications/p1', pub, 'Xülasə elmi redaksiya tərəfindən hazırlanır.'],
   ['MediaPage', '/media/:slug', <MediaPage key="m" />, '/media/m1', media, '1:35'],
-  ['ArchiveItemPage', '/arxiv/:slug', <ArchiveItemPage key="a" />, '/archive/a1', arch, 'Əlyazma B →'],
+  ['ArchiveItemPage', '/arxiv/:slug', <ArchiveItemPage key="a" />, '/archive/a1', arch, 'Əlyazma B'],
   ['LessonPage', '/tedris/:slug', <LessonPage key="l" />, '/lessons/l1', lesson, 'İkinci'],
   ['NewsItemPage', '/xeberler/:slug', <NewsItemPage key="n" />, '/news/n1', news, 'Qısa məzmun.'],
 ];
@@ -176,7 +176,7 @@ describe('GoycePage', () => {
     expect(card.textContent).toContain('gəraylı');
     expect(card.textContent).toContain('Aşıq İmran');
     expect(within(card).getByText('Yoxlanılır')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Hava kataloqu →' }).getAttribute('href')).toBe('/havalar');
+    expect(screen.getByRole('link', { name: 'Hava kataloqu' }).getAttribute('href')).toBe('/havalar');
   });
 
   it('captions every picture with author, licence and source', async () => {
@@ -271,7 +271,7 @@ describe('PlacePage', () => {
     expect(screen.getAllByText('XIX əsr · Kənd A')).toHaveLength(9);
     fireEvent.click(screen.getByRole('button', { name: 'Hamısını göstər (11)' }));
     expect(screen.getByRole('link', { name: 'Nümunə aşıq 11' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Siyahıda filtrlə →' }).getAttribute('href')).toBe('/ashiqlar?place=kend-a');
+    expect(screen.getByRole('link', { name: 'Siyahıda filtrlə' }).getAttribute('href')).toBe('/ashiqlar?place=kend-a');
   });
 });
 

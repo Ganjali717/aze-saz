@@ -314,6 +314,10 @@
   outline-color: var(--pom);
 }
 .cms-btn {
+  display: inline-flex;
+  gap: var(--sp-8);
+  align-items: center;
+  justify-content: center;
   min-height: 42px;
   padding: 0 var(--sp-18);
   border: 1px solid var(--line);
@@ -1434,8 +1438,15 @@ table.diff th[scope='row'] {
 .cms-menu-list [aria-checked='true'] {
   font-weight: 600;
 }
-.cms-menu-list [aria-checked='true']::after {
-  content: ' ✓';
+.cms-tiles .art { gap: var(--sp-6); align-content: center; justify-items: center; }
+.cms-tiles .art > .icon { margin: 0; }
+.cms-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--sp-6);
+  border-radius: 50%;
+  background: currentcolor;
 }
 .cms-menu-part {
   margin-bottom: var(--sp-6);
@@ -2835,7 +2846,7 @@ a.cms-btn {
   gap: var(--sp-6);
 }
 .cms-tr-terms dt::after {
-  content: ' →';
+  content: ' —';
 }
 .cms-tr-terms dd {
   margin: 0;

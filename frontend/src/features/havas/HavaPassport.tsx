@@ -11,6 +11,8 @@ import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
 import { useOldTab } from '../../lib/useOldTab';
 import { HavaFacts, HavaParts } from './HavaParts';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowLeft, ArrowRight } from '../../components/ui/icons';
 
 // The page of a hava (mockup S04): the player in the head, then what there
 // is of it, and the passport in the right column.
@@ -75,14 +77,14 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
         <nav className="prevnext" aria-label={t('hava.prevNext')}>
           {hava.prev ? (
             <Link to={paths.hava(hava.prev.slug)} rel="prev">
-              ← {hava.prev.name}
+              <Icon of={ArrowLeft} size={16} side="before" />{hava.prev.name}
             </Link>
           ) : (
             <span />
           )}
           {hava.next && (
             <Link to={paths.hava(hava.next.slug)} rel="next">
-              {hava.next.name} →
+              {hava.next.name}<Icon of={ArrowRight} size={16} side="after" />
             </Link>
           )}
         </nav>

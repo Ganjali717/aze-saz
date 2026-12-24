@@ -3,6 +3,8 @@ import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, v
 import { CSS } from '@dnd-kit/utilities';
 import { type ReactNode } from 'react';
 import { useI18n } from '../../../i18n/context';
+import { Icon } from '../../../components/ui/Icon';
+import { GripVertical } from '../../../components/ui/icons';
 
 /** A list whose rows are moved by «⋮⋮»: with a mouse, a finger, or the
  * keyboard (Space, arrows, Space). */
@@ -46,7 +48,7 @@ function Row({ id, name, children }: { id: string; name: string; children: React
   return (
     <li ref={setNodeRef} className={isDragging ? 'dragging' : undefined} style={{ transform: CSS.Translate.toString(transform), transition }}>
       <button ref={setActivatorNodeRef} type="button" className="cms-grip" {...attributes} aria-roledescription={t('cms.site.draggable')} {...listeners} aria-label={`${t('cms.site.move')}: ${name}`}>
-        <span aria-hidden="true">⋮⋮</span>
+        <Icon of={GripVertical} />
       </button>
       {children}
     </li>

@@ -8,6 +8,8 @@ import { useI18n } from '../../i18n/context';
 import { ModelSwitch, PartPicture, PartTabs } from '../saz3d/PartTabs';
 import { HOTSPOTS, SAZ } from '../saz3d/parts';
 import { useModel } from '../saz3d/useModel';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 function useSaz() {
   return useQuery(queries.instrument('saz'));
@@ -67,7 +69,7 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
             <p>{current.description ?? t('home.saz.noDescription')}</p>
             <div className="actions">
               <Link className="btn gold sm" to={paths.lessons({ category: 'sazin-esaslari' })}>
-                {t('home.saz.lesson')} →
+                {t('home.saz.lesson')}<Icon of={ArrowRight} size={16} side="after" />
               </Link>
               <button
                 type="button"
@@ -76,7 +78,7 @@ export function SazAnatomy({ model = false }: { model?: boolean }) {
                   select(selected + 1);
                 }}
               >
-                {t('home.saz.next')} →
+                {t('home.saz.next')}<Icon of={ArrowRight} size={16} side="after" />
               </button>
             </div>
             <p className="part-note">{t('home.saz.note')}</p>

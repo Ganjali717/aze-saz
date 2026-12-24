@@ -13,6 +13,8 @@ import { num, personName } from './hello';
 import { useFieldLabel, useLabel } from './msg';
 import { useToast } from './toastContext';
 import { useMove } from './useMove';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowLeft, ArrowRight, Check, Ellipsis } from '../../components/ui/icons';
 
 // «Redaksiya lövhəsi» (mockup V2Lovhe): the four stages of work. A card is
 // dragged into the next stage, or moved by the buttons behind «⋯» — the
@@ -102,7 +104,7 @@ function Column({ stage, total, shown, held, filter, week, children }: { stage: 
       {total === 0 && !fits && <p>{t('cms.board.empty')}</p>}
       {total > shown && filter !== 'late' && (
         <Link className="cms-col-all" to={`${paths.cms()}/material?${list.toString()}`}>
-          {t('cms.board.more').replace('{n}', num(total))} <span aria-hidden="true">→</span>
+          {t('cms.board.more').replace('{n}', num(total))}<Icon of={ArrowRight} size={16} side="after" />
         </Link>
       )}
       {stage === 'draft' && (
@@ -110,7 +112,7 @@ function Column({ stage, total, shown, held, filter, week, children }: { stage: 
           + {t('cms.board.new')}
         </Link>
       )}
-      {stage === 'approved' && <p>{t('cms.board.week').replace('{n}', num(week))} ✓</p>}
+      {stage === 'approved' && <p>{t('cms.board.week').replace('{n}', num(week))}<Icon of={Check} size={16} side="after" /></p>}
     </section>
   );
 }
@@ -158,7 +160,7 @@ function CardFace({ card: c, user, onMove }: { card: BoardCard; user: Principal;
         </div>
         {c.next.length > 0 && (
           <button type="button" className="cms-kard-more" aria-expanded={open} aria-label={`${t('cms.board.move')}: ${title}`} onClick={() => { setOpen(!open); }}>
-            <span aria-hidden="true">⋯</span>
+            <Icon of={Ellipsis} />
           </button>
         )}
       </div>
@@ -192,7 +194,7 @@ function CardFace({ card: c, user, onMove }: { card: BoardCard; user: Principal;
         <div className="cms-kard-moves" role="group" aria-label={t('cms.board.move')}>
           {c.next.filter((w) => !(c.workflow === 'approved' && w === 'published')).map((w) => (
             <button key={w} type="button" onClick={() => { onMove(w); }}>
-              <span aria-hidden="true">{ORDER.indexOf(w) > ORDER.indexOf(c.workflow) ? '→' : '←'}</span> {t(`cms.wf.${w}`)}
+              <Icon of={ORDER.indexOf(w) > ORDER.indexOf(c.workflow) ? ArrowRight : ArrowLeft} size={16} side="before" />{t(`cms.wf.${w}`)}
             </button>
           ))}
         </div>
@@ -221,7 +223,7 @@ export function Online() {
         ))}
       </span>
       <p>
-        <span aria-hidden="true">●</span> {t('cms.board.online').replace('{n}', String(who.length))}
+        <i className="cms-dot" aria-hidden="true" />{t('cms.board.online').replace('{n}', String(who.length))}
         <span className="sr-only">: {who.map((p) => personName(p.email)).join(', ')}</span>
       </p>
     </div>

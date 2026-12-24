@@ -98,7 +98,7 @@ describe('HomePage', () => {
     ];
     renderWithApp(<HomePage />, { data: { home: home({ verses }) } });
     const block = screen.getByRole('region', { name: 'Günün misrası' });
-    expect(within(block).getByRole('link').textContent).toBe('Nümunə aşıq 1 — şeirin tam mətni →');
+    expect(within(block).getByRole('link').textContent).toBe('Nümunə aşıq 1 — şeirin tam mətni');
     await userEvent.click(within(block).getByRole('button', { name: /Başqa misra/ }));
     expect(block.textContent).toContain('«Üçüncü misradördüncü misra»');
     expect(within(block).getByRole('link').getAttribute('href')).toBe('/seir/iki');
@@ -113,7 +113,7 @@ describe('HomePage', () => {
     const form = screen.getByRole('search');
     expect(within(form).getByRole('link', { name: 'Göyçə gülü' }).getAttribute('href')).toBe('/axtaris?q=G%C3%B6y%C3%A7%C9%99+g%C3%BCl%C3%BC');
     await userEvent.type(within(form).getByRole('searchbox'), 'dağ');
-    expect(await within(form).findByRole('link', { name: 'Bütün nəticələr (3) →' })).toBeTruthy();
+    expect(await within(form).findByRole('link', { name: 'Bütün nəticələr (3)' })).toBeTruthy();
     // By text: the marked part splits the name in jsdom.
     expect(within(form).getAllByRole('link').slice(0, 2).map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['Dağlar', '/seir/daglar'], ['Dağ kəndi', '/yer/dag-kendi']]);
   });

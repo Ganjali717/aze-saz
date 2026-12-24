@@ -11,6 +11,8 @@ import { SiteHead } from './SiteHead';
 import { PRESETS, STANDARD, badPairs, contrast, full, themeVars, type Theme, type ThemeRules } from './themeModel';
 import { rulesQuery } from './useLiveTheme';
 import { useSiteDoc } from './useSiteDoc';
+import { Icon } from '../../../components/ui/Icon';
+import { Check, TriangleAlert } from '../../../components/ui/icons';
 
 const MAIN = ['night', 'teal', 'gold', 'pom', 'paper', 'ink'];
 const REST = ['link', 'card', 'parch', 'parch2', 'line', 'ink2', 'muted', 'teal2', 'pom2', 'gold2', 'ok', 'on'];
@@ -102,13 +104,13 @@ function Editor({ rules }: { rules: ThemeRules }) {
             </details>
             <div className="cms-contrast" role="status">
               {bad.length === 0 ? (
-                <span className="cms-tag ok">{t('cms.theme.allAA')} ✓</span>
+                <span className="cms-tag ok">{t('cms.theme.allAA')}<Icon of={Check} size={16} side="after" /></span>
               ) : (
                 <>
                   <b>{t('cms.theme.bad')}</b>
                   {bad.map((p) => (
                     <span key={`${p.text}-${p.on}`} className="cms-tag bad">
-                      ⚠ «{name(p.text)}» / «{name(p.on)}» {(Math.floor(p.ratio * 10) / 10).toFixed(1).replace('.', ',')}:1
+                      <Icon of={TriangleAlert} size={16} side="before" />«{name(p.text)}» / «{name(p.on)}» {(Math.floor(p.ratio * 10) / 10).toFixed(1).replace('.', ',')}:1
                     </span>
                   ))}
                 </>

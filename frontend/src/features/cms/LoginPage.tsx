@@ -7,6 +7,8 @@ import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, setCsrf, type Principal } from './api';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { loginError } from './loginError';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowLeft } from '../../components/ui/icons';
 
 const EMPTY = Array.from({ length: CODE_LENGTH }, () => '');
 const STEP_SECONDS = 30; // RFC 6238, as in the authenticator apps
@@ -118,7 +120,7 @@ export function LoginPage() {
             <>
               <div className="cms-auth-row">
                 <button type="button" onClick={back}>
-                  <span aria-hidden="true">←</span> {t('cms.login.back')}
+                  <Icon of={ArrowLeft} size={16} side="before" />{t('cms.login.back')}
                 </button>
                 <Countdown />
               </div>

@@ -11,6 +11,8 @@ import { L10nInput, LangSwitch, type FormLang } from './L10nInput';
 import { SiteHead } from './SiteHead';
 import { Sortable } from './Sortable';
 import { useSiteDoc } from './useSiteDoc';
+import { Icon } from '../../../components/ui/Icon';
+import { ArrowLeft } from '../../../components/ui/icons';
 
 export type MenuKey = 'menu' | 'footer' | 'topbar';
 
@@ -159,7 +161,7 @@ function Footer() {
             <L10nInput label={`${t('cms.menus.columnTitle')} ${String(i + 1)}`} lang={form} max={60} value={c.title} onChange={(v) => { set(columns.map((x, j) => (j === i ? { ...x, title: v ?? { az: '' } } : x))); }} />
             <Buttons label={t('cms.menus.colLinks')} lang={form} max={12} value={c.links} onChange={(l: NavLinkDoc[]) => { set(columns.map((x, j) => (j === i ? { ...x, links: l } : x))); }} />
             <div>
-              {i > 0 && <button type="button" className="cms-btn" onClick={() => { set(columns.flatMap((x, j) => (j === i - 1 ? [c, x] : j === i ? [] : [x]))); }}>← {t('cms.menus.left')}</button>}{' '}
+              {i > 0 && <button type="button" className="cms-btn" onClick={() => { set(columns.flatMap((x, j) => (j === i - 1 ? [c, x] : j === i ? [] : [x]))); }}><Icon of={ArrowLeft} size={16} side="before" />{t('cms.menus.left')}</button>}{' '}
               <button type="button" className="cms-btn plain" onClick={() => { set(columns.filter((_, j) => j !== i)); }}>{t('cms.remove')}</button>
             </div>
           </section>

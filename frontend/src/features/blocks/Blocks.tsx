@@ -24,6 +24,8 @@ import type { Block, BlockData, PageView } from './types';
 import '../catalog/catalog.css';
 import '../home/home.css';
 import './blocks.css';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, ArrowUpRight } from '../../components/ui/icons';
 
 const useText = () => {
   const { lang } = useI18n();
@@ -39,11 +41,11 @@ function Buttons({ links, first = 'btn' }: { links?: NavLinkDoc[]; first?: strin
         const cls = i === 0 ? first : 'btn ghost';
         return isExternal(l.to) ? (
           <a key={i} className={cls} href={l.to} target="_blank" rel="noopener noreferrer">
-            {text(l.label)} ↗
+            {text(l.label)}<Icon of={ArrowUpRight} size={16} side="after" />
           </a>
         ) : (
           <Link key={i} className={cls} to={l.to}>
-            {text(l.label)} →
+            {text(l.label)}<Icon of={ArrowRight} size={16} side="after" />
           </Link>
         );
       })}
@@ -67,7 +69,7 @@ function Shell({ b, children }: { b: Block; children: ReactNode }) {
             </div>
             {more && (
               <Link className="link" to={more.to}>
-                {text(more.label)} →
+                {text(more.label)}<Icon of={ArrowRight} size={16} side="after" />
               </Link>
             )}
           </div>
@@ -226,7 +228,7 @@ function One({ b, data, main, first }: { b: Block; data: BlockData; main: ReactN
         <div className={`site-banner ${b.level ?? 'info'}`} role="region" aria-label={t('banner.label')}>
           <div className="wrap">
             <span>{text(b.text)}</span>
-            {b.buttons?.[0] && <Link to={b.buttons[0].to}>{text(b.buttons[0].label)} →</Link>}
+            {b.buttons?.[0] && <Link to={b.buttons[0].to}>{text(b.buttons[0].label)}<Icon of={ArrowRight} size={16} side="after" /></Link>}
           </div>
         </div>
       );

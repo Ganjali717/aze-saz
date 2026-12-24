@@ -3,6 +3,8 @@ import { PLAIN, setVision } from '../features/vision/vision';
 import { VisionForm } from '../features/vision/VisionForm';
 import { paths } from '../app/paths';
 import { useI18n } from '../i18n/context';
+import { Icon } from '../components/ui/Icon';
+import { ArrowRight } from '../components/ui/icons';
 
 // «Hər kəs üçün oxunaqlı» (mockup S24Gorme): the vision mode as a page, for
 // those who look for it in the footer or in a search.
@@ -29,7 +31,7 @@ export function VisionPage() {
             <p className="eyebrow">{t('vis.sample')}</p>
             <h2>{t('vis.sampleTitle')}</h2>
             <p>{t('vis.sampleText')}</p>
-            <a href={paths.poems()}>{t('vis.sampleLink')} →</a>
+            <a href={paths.poems()}>{t('vis.sampleLink')}<Icon of={ArrowRight} size={16} side="after" /></a>
           </section>
           <ul>
             <li>{t('vis.note1')}</li>

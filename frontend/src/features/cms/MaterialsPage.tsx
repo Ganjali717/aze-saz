@@ -19,6 +19,8 @@ import { ViewsMenu } from './ViewsMenu';
 import type { Failure } from './useBulk';
 import { Pagination, SkeletonRows } from './Pagination';
 import { useListUrl, useSearchBox, type PageOf } from './paging';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowDown, ArrowUp } from '../../components/ui/icons';
 
 interface Page extends PageOf<ItemSummary> {
   counts?: Partial<Record<Kind, number>>;
@@ -81,7 +83,7 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
       <th scope="col" aria-sort={f.sort === sort ? (sort ? 'ascending' : 'descending') : undefined}>
         <button type="button" onClick={() => { set('sort', sort); }}>
           {label}
-          <span aria-hidden="true">{f.sort === sort ? (sort ? ' ↑' : ' ↓') : ''}</span>
+          {f.sort === sort && <Icon of={sort ? ArrowUp : ArrowDown} size={16} side="after" />}
         </button>
       </th>
     );

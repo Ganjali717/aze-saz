@@ -11,6 +11,8 @@ import { canPublish } from './model';
 import { QueryError } from './QueryError';
 import { RefChips } from './RefChips';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, Check, X } from '../../components/ui/icons';
 
 interface SiteSettings {
   general: { topline: string | null; slogan: string | null };
@@ -124,7 +126,7 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
                         {t('cms.menus.to')} {i + 1}
                         <input type="url" required value={s.url} placeholder="https://" onChange={(e) => { setSocial(i, { url: e.target.value }); }} />
                       </label>
-                      <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${s.network}`} onClick={() => { setV({ ...v, socials: v.socials.filter((_, j) => j !== i) }); }}>✕</button>
+                      <button type="button" className="cms-btn plain" aria-label={`${t('cms.remove')}: ${s.network}`} onClick={() => { setV({ ...v, socials: v.socials.filter((_, j) => j !== i) }); }}><Icon of={X} /></button>
                     </div>
                   ))}
                   {v.socials.length < 10 && <button type="button" className="cms-btn" onClick={() => { setV({ ...v, socials: [...v.socials, { network: loaded.networks[0] ?? 'website', url: '' }] }); }}>+ {t('cms.site.addSocial')}</button>}
@@ -171,8 +173,8 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
           <section className="cms-side-card">
             <h2>{t('cms.set.security')}</h2>
             <ul className="cms-set-list">
-              <li>✓ {t('cms.set.twoFactor')}</li>
-              <li>✓ {t('cms.set.scan')}</li>
+              <li><Icon of={Check} size={16} side="before" />{t('cms.set.twoFactor')}</li>
+              <li><Icon of={Check} size={16} side="before" />{t('cms.set.scan')}</li>
               <li>{t('cms.set.backup')}</li>
             </ul>
             <p className="muted">{t('cms.site.securityNote')}</p>
@@ -183,7 +185,7 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
               <li>{t('cms.set.youtube')}</li>
               <li>{t('cms.set.maxFile')}</li>
             </ul>
-            <Link className="cms-btn" to={`${paths.cms()}/media`}>{t('cms.set.library')} →</Link>
+            <Link className="cms-btn" to={`${paths.cms()}/media`}>{t('cms.set.library')}<Icon of={ArrowRight} size={16} side="after" /></Link>
           </section>
           {v && (
             <section className="cms-side-card form" aria-labelledby="a-texniki">

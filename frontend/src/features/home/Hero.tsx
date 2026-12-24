@@ -1,16 +1,11 @@
 import { Link } from 'react-router-dom';
-import type { ReactNode } from 'react';
 import type { HavaCard } from '../../api/types';
 import { paths } from '../../app/paths';
 import { Emphasis } from '../../components/ui/Emphasis';
 import { useI18n } from '../../i18n/context';
 import { pick, type NavLinkDoc } from '../nav/applyMenu';
-
-const icon = (d: ReactNode) => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    {d}
-  </svg>
-);
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, BookOpen, GraduationCap, Headphones, Play } from '../../components/ui/icons';
 
 // The top of the home page (mockup V2Home): the question, three doors, and
 // the disc with the hava of the week.
@@ -34,9 +29,9 @@ export function Hero({
   const parts = [['ashiqs', 'home.lead.ashiqs'], ['havas', 'home.lead.havas'], ['poems', 'home.lead.poems']] as const;
   const counted = parts.filter(([k]) => n(k) > 0).map(([k, key]) => tn(n(k), key)).join(', ');
   const doors = [
-    { to: paths.havas(), name: t('home.door.listen'), text: t('home.door.listen.d'), icon: icon(<><path d="M3 14v-2a9 9 0 0118 0v2" /><rect x="3" y="14" width="4" height="7" rx="1.5" /><rect x="17" y="14" width="4" height="7" rx="1.5" /></>) },
-    { to: paths.poems(), name: t('home.door.read'), text: t('home.door.read.d'), icon: icon(<><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z" /><path d="M12 6v14" /></>) },
-    { to: paths.lessons(), name: t('home.door.learn'), text: t('home.door.learn.d'), icon: icon(<><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2 9 2 12 0v-5" /></>) },
+    { to: paths.havas(), name: t('home.door.listen'), text: t('home.door.listen.d'), icon: <Icon of={Headphones} size={24} /> },
+    { to: paths.poems(), name: t('home.door.read'), text: t('home.door.read.d'), icon: <Icon of={BookOpen} size={24} /> },
+    { to: paths.lessons(), name: t('home.door.learn'), text: t('home.door.learn.d'), icon: <Icon of={GraduationCap} size={24} /> },
   ];
   return (
     <section className="hero strung">
@@ -50,7 +45,7 @@ export function Hero({
             <div className="actions">
               {buttons.map((b, i) => (
                 <Link key={b.to} className={i === 0 ? 'btn gold' : 'btn ghost'} to={b.to}>
-                  {pick(b.label, lang)} →
+                  {pick(b.label, lang)}<Icon of={ArrowRight} size={16} side="after" />
                 </Link>
               ))}
             </div>
@@ -90,9 +85,7 @@ function Disc({ hava }: { hava: HavaCard | null | undefined }) {
         <p className="disc-name">{hava?.name ?? t('nav.havas')}</p>
         {who && <p className="disc-who">{who}</p>}
         <Link to={hava ? paths.hava(hava.slug) : paths.havas()} aria-label={hava ? `${t('home.disc.play')}: ${hava.name}` : t('home.havas.all')}>
-          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5l11 7-11 7z" fill="currentColor" />
-          </svg>
+          <Icon of={Play} solid />
         </Link>
       </div>
     </div>

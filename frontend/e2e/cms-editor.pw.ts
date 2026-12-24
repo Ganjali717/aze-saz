@@ -109,7 +109,7 @@ for (const [width, height] of [[1440, 900], [390, 844]] as const) {
     await expect(ask.getByRole('alert')).toBeVisible();
     await ask.getByRole('button', { name: 'Ləğv et' }).click();
 
-    await expect(page.locator('.cms-save')).toHaveText('✓ Yadda saxlanıldı');
+    await expect(page.locator('.cms-save')).toHaveText('Yadda saxlanıldı');
     expect(sent?.fields.body).toBe('Mətn\n\nDağlar, səndə nə var\nDurnalar ötüb gələndə\n\nMənbə');
     expect(sent?.fields.rich.body).toMatchObject({ type: 'doc', content: [
       { type: 'paragraph' },
@@ -174,7 +174,7 @@ for (const width of [1024, 768, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await stub(page);
     await page.goto('/cms/material/news/news-numune');
-    await expect(page.getByRole('button', { name: 'Redaktəyə götür →' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Redaktəyə götür' })).toBeVisible();
     await expect(page.locator('iframe')).toHaveCount(0); // on demand here
     // The checklist leads to the field.
     await page.getByRole('region', { name: 'Dərc üçün siyahı' }).getByRole('button', { name: 'Tarix' }).click();

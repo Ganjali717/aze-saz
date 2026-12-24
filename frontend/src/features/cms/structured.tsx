@@ -6,6 +6,8 @@ import { PUB_META } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { RefChips } from './RefChips';
 import { taxOptions } from './taxOptions';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowDown, ArrowUp, X } from '../../components/ui/icons';
 
 // Editors of the fields that are lists and records: no JSON anywhere.
 
@@ -29,7 +31,7 @@ export function WordChips({ label, value, options, onChange }: { label: string; 
           <li key={v}>
             <span>{v}</span>
             <button type="button" aria-label={`${t('cms.remove')}: ${v}`} onClick={() => { onChange(value.filter((x) => x !== v)); }}>
-              ✕
+              <Icon of={X} />
             </button>
           </li>
         ))}
@@ -113,13 +115,13 @@ function Records<T>({ label, items, blank, one, onChange }: { label: string; ite
             <div className="fields">{one(x, (y) => { onChange(items.map((z, j) => (j === i ? y : z))); }, i)}</div>
             <div className="acts">
               <button type="button" disabled={i === 0} aria-label={`${t('cms.move.up')}: ${label} ${String(i + 1)}`} onClick={() => { move(i, -1); }}>
-                ↑
+                <Icon of={ArrowUp} />
               </button>
               <button type="button" disabled={i === items.length - 1} aria-label={`${t('cms.move.down')}: ${label} ${String(i + 1)}`} onClick={() => { move(i, 1); }}>
-                ↓
+                <Icon of={ArrowDown} />
               </button>
               <button type="button" aria-label={`${t('cms.remove')}: ${label} ${String(i + 1)}`} onClick={() => { onChange(items.filter((_, j) => j !== i)); }}>
-                ✕
+                <Icon of={X} />
               </button>
             </div>
           </li>

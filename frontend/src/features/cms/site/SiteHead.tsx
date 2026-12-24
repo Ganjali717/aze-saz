@@ -5,6 +5,7 @@ import { personName, when } from '../hello';
 import { Choices, Menu } from '../Menu';
 import { useToast } from '../toastContext';
 import type { SiteDocState } from './useSiteDoc';
+import { RotateCcw } from '../../../components/ui/icons';
 
 /** The bar over a document of the site (mockups A10, A20, A21): what is not
  * published yet, the versions, «Önizləmə», «Dərc et». */
@@ -31,7 +32,7 @@ export function SiteHead<T>({ state: s, title, note, count, preview, onPreview, 
   };
   const previous = s.versions.filter((v) => v.n < (s.doc?.published ?? 0)).sort((a, b) => b.n - a.n)[0];
   const choices = [
-    ...(previous ? [{ value: 'previous', label: `↺ ${t('cms.site.previous')}` }] : []),
+    ...(previous ? [{ value: 'previous', label: t('cms.site.previous'), icon: RotateCcw }] : []),
     ...(s.changed ? [{ value: 'drop', label: t('cms.site.drop') }] : []),
     ...(!own && s.doc?.published ? [{ value: 'reset', label: t('cms.site.reset') }] : []),
     ...s.versions.map((v) => ({ value: String(v.n), label: `${t('cms.site.version')} ${String(v.n)} · ${when(v.publishedAt)} · ${personName(v.actorEmail)}${v.n === s.doc?.published ? ` · ${t('cms.site.now')}` : ''}` })),

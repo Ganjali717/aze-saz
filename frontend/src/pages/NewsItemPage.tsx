@@ -15,6 +15,8 @@ import { useI18n } from '../i18n/context';
 import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
+import { Icon } from '../components/ui/Icon';
+import { ArrowRight } from '../components/ui/icons';
 
 export function NewsItemPage() {
   const { t, lang } = useI18n();
@@ -39,7 +41,7 @@ export function NewsItemPage() {
             <p className="news-foot">
               <CopyButton link label={t('news.share')} />
               <Link className="link" to={paths.news()}>
-                {t('home.news.all')} →
+                {t('home.news.all')}<Icon of={ArrowRight} size={16} side="after" />
               </Link>
             </p>
             <PrevNext prev={n.prev} next={n.next} to={paths.newsItem} label={t('news.prevNext')} />

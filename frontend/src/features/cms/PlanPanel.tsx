@@ -4,6 +4,8 @@ import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, type ItemTeam } from './api';
 import { errorText } from './errors';
 import { personName, when } from './hello';
+import { Icon } from '../../components/ui/Icon';
+import { Clock } from '../../components/ui/icons';
 
 const two = (n: number) => String(n).padStart(2, '0');
 const local = (d: Date) => `${String(d.getFullYear())}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
@@ -33,7 +35,7 @@ export function PlanPanel({ kind, id, plan }: { kind: string; id: string; plan: 
     <section className="cms-plan" aria-label={t('cms.plan.title')}>
       {plan ? (
         <p>
-          <span aria-hidden="true">◷ </span>
+          <Icon of={Clock} size={16} side="before" />
           {t('cms.plan.set').replace('{when}', when(plan.at)).replace('{who}', personName(plan.email))}
         </p>
       ) : (

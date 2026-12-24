@@ -18,6 +18,8 @@ import { useSubList } from '../catalog/api';
 import { firstLines } from '../poems/firstLine';
 import { AshiqParts } from './AshiqParts';
 import { timeline } from './timeline';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 /** «1821–1926», «1821–?»; nothing when neither is known. */
 const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === null ? '' : `${String(a.birthYear ?? '?')}–${a.deathYear === null ? '' : String(a.deathYear)}`);
@@ -144,7 +146,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
             <SideCard title={t('profile.students')}>
               <LinkedAshiqs items={ashiq.students} empty={t('profile.noData')} />
               <Link className="link" to={paths.lineage()}>
-                {t('nav.ashiqs.lineage')} →
+                {t('nav.ashiqs.lineage')}<Icon of={ArrowRight} size={16} side="after" />
               </Link>
             </SideCard>
           )}

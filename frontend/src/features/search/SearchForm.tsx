@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { Icon } from '../../components/ui/Icon';
+import { Search } from '../../components/ui/icons';
 
 /** One line of search that leads to the results (mockups S19, S23). */
 export function SearchForm({ value = '', placeholder, onSearch }: { value?: string; placeholder: string; onSearch?: (q: string) => void }) {
@@ -23,10 +25,7 @@ export function SearchForm({ value = '', placeholder, onSearch }: { value?: stri
   };
   return (
     <form className="search-form" role="search" onSubmit={submit}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-        <circle cx="11" cy="11" r="6.5" />
-        <path d="M20 20l-4.2-4.2" />
-      </svg>
+      <Icon of={Search} />
       <label htmlFor={id} className="sr-only">
         {t('search.label')}
       </label>

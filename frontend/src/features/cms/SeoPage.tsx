@@ -9,6 +9,8 @@ import { ago, num, personName, when } from './hello';
 import { useToast } from './toastContext';
 import { errorText } from './errors';
 import { ExportMenu } from './ExportMenu';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowUpRight, X } from '../../components/ui/icons';
 
 interface Redirect {
   id: number;
@@ -107,7 +109,7 @@ export function SeoPage({ user }: { user: Principal }) {
         <h1 className="cms-title">{t('cms.nav.seo')}</h1>
         <div className="cms-moves">
           <ExportMenu list="yonlendirme" total={list.data?.total} />
-          <a className="cms-btn" href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml ↗</a>
+          <a className="cms-btn" href="/sitemap.xml" target="_blank" rel="noopener">sitemap.xml<Icon of={ArrowUpRight} size={16} side="after" /></a>
           <button type="button" className="cms-btn" disabled={rebuild.isPending} onClick={() => { rebuild.mutate(); }}>{t('cms.seo.rebuild')}</button>
         </div>
       </div>
@@ -138,7 +140,7 @@ export function SeoPage({ user }: { user: Principal }) {
                   <td>{r.note?.startsWith('slug: ') ? t('cms.seo.slugChanged') : r.note}</td>
                   <td>{personName(r.actorEmail)} · <time dateTime={r.createdAt} title={when(r.createdAt)}>{ago(r.createdAt, new Date()).text}</time></td>
                   <td>
-                    <button type="button" className="cms-btn plain" aria-label={`${t('cms.seo.remove')}: ${r.from}`} disabled={remove.isPending} onClick={() => { remove.mutate(r); }}>✕</button>
+                    <button type="button" className="cms-btn plain" aria-label={`${t('cms.seo.remove')}: ${r.from}`} disabled={remove.isPending} onClick={() => { remove.mutate(r); }}><Icon of={X} /></button>
                   </td>
                 </tr>
               ))}

@@ -8,6 +8,8 @@ import { ago, when } from './hello';
 import { QueryError } from './QueryError';
 import { square } from './square';
 import { useToast } from './toastContext';
+import { Icon } from '../../components/ui/Icon';
+import { Check } from '../../components/ui/icons';
 
 interface Me {
   name: string;
@@ -35,7 +37,7 @@ export function ProfilePage({ user }: { user: Principal }) {
           <div>
             <section className="cms-side-card">
               <h2>{t('cms.me.twoFactor')}</h2>
-              <p className="cms-me-on">✓ {t('cms.me.twoFactorOn')}</p>
+              <p className="cms-me-on"><Icon of={Check} size={16} side="before" />{t('cms.me.twoFactorOn')}</p>
               <p className="muted">{t('cms.me.twoFactorNote')}</p>
             </section>
             <Devices me={q.data} />

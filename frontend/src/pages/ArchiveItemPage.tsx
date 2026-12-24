@@ -15,6 +15,8 @@ import { formatDate } from '../lib/format';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 import { Pending } from '../components/ui/Pending';
+import { Icon } from '../components/ui/Icon';
+import { ScrollText } from '../components/ui/icons';
 
 export function ArchiveItemPage() {
   const { t, lang } = useI18n();
@@ -38,7 +40,7 @@ export function ArchiveItemPage() {
                 <PagePicture of={a.image} />
               ) : (
                 <div className="archive-art art-parch strung" aria-hidden="true">
-                <span className="glyph">{a.glyph}</span>
+                <span className="glyph"><Icon of={ScrollText} /></span>
               </div>
               )}
               {a.description ? <RichText of={a} field="description" plain={a.description} /> : <Pending>{t('archive.descriptionPending')}</Pending>}

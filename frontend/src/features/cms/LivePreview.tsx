@@ -12,6 +12,8 @@ import type { ItemImage } from './ImageField';
 import { thumbURL } from './thumb';
 import { PreviewFrame } from './PreviewFrame';
 import { publicPath } from './seoPaths';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowUpRight } from '../../components/ui/icons';
 
 const KEYS: Partial<Record<string, (slug: string) => readonly unknown[]>> = {
   ashiq: (s) => queries.ashiq(s).queryKey,
@@ -76,7 +78,7 @@ export default function LivePreview({ doc, fields, lang }: { doc: ItemDoc; field
       {saved.isError && <p className="cms-save bad" role="status">{t('cms.preview.failed')}</p>}
       {doc.workflow === 'published' && page && (
         <a className="cms-btn" href={page} target="_blank" rel="noopener">
-          {t('cms.preview.open')} ↗
+          {t('cms.preview.open')}<Icon of={ArrowUpRight} size={16} side="after" />
         </a>
       )}
       <p className="muted">{t('cms.preview.note')}</p>

@@ -19,6 +19,8 @@ import { send } from './useBulk';
 import { UnfinishedUploads } from './UnfinishedUploads';
 import { MEDIA_ACCEPT, MEDIA_MAX } from './upload';
 import { useMediaDrop } from './useMediaDrop';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight, AudioLines, Play, Upload, X } from '../../components/ui/icons';
 
 type MediaKind = 'audio' | 'video' | 'image' | 'document';
 
@@ -147,11 +149,11 @@ export function MediaLibrary({ user }: { user: Principal }) {
         {may && (
           <>
             <Link className="cms-btn" to={`${paths.cms()}/yeni/media`}>
-              <span aria-hidden="true">▶ </span>
+              <Icon of={Play} size={16} side="before" />
               {t('cms.lib.youtube')}
             </Link>
             <button type="button" className="cms-btn primary" onClick={() => { zone.current?.querySelector('input')?.click(); }}>
-              <span aria-hidden="true">⬆ </span>
+              <Icon of={Upload} size={16} side="before" />
               {t('cms.lib.upload')}
             </button>
           </>
@@ -236,7 +238,7 @@ export function MediaLibrary({ user }: { user: Principal }) {
                     <Art tile={x} />
                     <b>{x.title}</b>
                     <span className={`state ${s.cls}`}>
-                      <span aria-hidden="true">● </span>
+                      <i className="cms-dot" aria-hidden="true" />
                       {s.text}
                     </span>
                   </button>
@@ -271,7 +273,7 @@ function Art({ tile: x }: { tile: Tile }) {
   const hasPicture = x.youtube || x.kind === 'image' || x.kind === 'video';
   // The picture appears when the file becomes ready.
   if (hasPicture && !bad && (x.youtube || x.status === 'ready')) return <img src={thumbURL(x.id, 320)} alt="" loading="lazy" onError={() => { setBad(true); }} />;
-  const sign = x.youtube ? '▶ YouTube' : x.kind === 'audio' ? `♪ ${x.durationSec ? clock(x.durationSec) : ''}` : x.kind === 'video' ? 'Video' : x.kind === 'document' ? 'PDF' : 'Foto';
+  const sign = x.youtube ? <><Icon of={Play} size={16} solid side="before" />YouTube</> : x.kind === 'audio' ? <><Icon of={AudioLines} size={16} side="before" />{x.durationSec ? clock(x.durationSec) : ''}</> : x.kind === 'video' ? 'Video' : x.kind === 'document' ? 'PDF' : 'Foto';
   return <span className={`art ${x.youtube ? 'video' : x.kind}`} aria-hidden="true">{sign}</span>;
 }
 
@@ -344,14 +346,14 @@ function FilePanel({ id, user, may, onSaved, onClose }: { id: string; user: Prin
   const used = usage.data?.items ?? [];
   return (
     <aside ref={box} className="cms-lib-file panel" aria-label={t('cms.lib.file')}>
-      <button type="button" className="close" aria-label={t('cms.lib.closeFile')} onClick={onClose}>✕</button>
+      <button type="button" className="close" aria-label={t('cms.lib.closeFile')} onClick={onClose}><Icon of={X} /></button>
       {doc.isError && <p className="note pom" role="alert">{errorText(doc.error, t)}</p>}
       {d && (
         <>
           {picture && <img className="big" src={thumbURL(id, 640)} alt="" onError={() => { setPicture(false); }} />}
           <h2>{value('title')}</h2>
           <p>
-            <Link to={`${paths.cms()}/material/media/${encodeURIComponent(id)}`}>{t('cms.lib.full')} →</Link>
+            <Link to={`${paths.cms()}/material/media/${encodeURIComponent(id)}`}>{t('cms.lib.full')}<Icon of={ArrowRight} size={16} side="after" /></Link>
           </p>
           <fieldset disabled={!may} className="form">
             <legend className="sr-only">{t('cms.fields')}</legend>

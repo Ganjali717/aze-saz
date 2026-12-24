@@ -6,6 +6,8 @@ import { Choice, FormError, Honeypot } from './fields';
 import { Turnstile } from './Turnstile';
 import { field, useSubmit } from './useSubmit';
 import './forms.css';
+import { Icon } from '../../components/ui/Icon';
+import { ArrowRight } from '../../components/ui/icons';
 
 const topics = ['form.topic.general', 'form.topic.fix', 'form.topic.science', 'form.topic.legal'] as const;
 
@@ -61,7 +63,7 @@ export function ContactForm() {
             <Turnstile onToken={s.onToken} />
             <FormError text={s.error} />
             <button className="btn" disabled={s.busy || !s.ready}>
-              {t('form.sendContact')}
+              {t('form.sendContact')}<Icon of={ArrowRight} size={16} side="after" />
             </button>
           </form>
         )}

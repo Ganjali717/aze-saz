@@ -5,6 +5,8 @@ import { useMeta } from '../../api/meta';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { headerCategories } from './categories';
+import { Icon } from '../../components/ui/Icon';
+import { BookOpen, Mail, MapPin, Music, Search, Users } from '../../components/ui/icons';
 
 // Search overlay of prototype v2 («Axtarış (Ctrl+K)»), the permanent search
 // of TZ v2. Opened by the header button, Ctrl+K / ⌘K and «/»; Escape or a
@@ -62,11 +64,11 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
   }
 
   const quick = [
-    { glyph: 'Ə', label: t('footer.ashiqs'), to: paths.ashiqs() },
-    { glyph: '♪', label: t('nav.havas.catalog'), to: paths.havas() },
-    { glyph: '§', label: t('footer.library'), to: paths.library() },
-    { glyph: '⌖', label: t('nav.goyce.xerite'), to: paths.goyceSection('xerite') },
-    { glyph: '✉', label: t('top.submit'), to: paths.about('teqdim') },
+    { of: Users, label: t('footer.ashiqs'), to: paths.ashiqs() },
+    { of: Music, label: t('nav.havas.catalog'), to: paths.havas() },
+    { of: BookOpen, label: t('footer.library'), to: paths.library() },
+    { of: MapPin, label: t('nav.goyce.xerite'), to: paths.goyceSection('xerite') },
+    { of: Mail, label: t('top.submit'), to: paths.about('teqdim') },
   ];
 
   return createPortal(
@@ -78,10 +80,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
     >
       <div ref={boxRef} className="sbox" role="dialog" aria-modal="true" aria-label={t('search.label')} onKeyDown={onKeyDown}>
         <form className="sbox-in" role="search" onSubmit={submit}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
-          </svg>
+          <Icon of={Search} />
           <label className="sr-only" htmlFor="sq-type">
             {t('search.category')}
           </label>
@@ -123,7 +122,7 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
           {quick.map((x) => (
             <Link key={x.to} to={x.to} onClick={onClose}>
               <span className="r-ic" aria-hidden="true">
-                {x.glyph}
+                <Icon of={x.of} />
               </span>
               {x.label}
             </Link>
