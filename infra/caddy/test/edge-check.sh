@@ -49,7 +49,7 @@ FALLBACK="default-src 'none'; frame-ancestors 'none'"
 H=$(mktemp)
 
 echo "== site page through Caddy: CSP of the application"
-code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -u "goyce:$PASS" -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/)
+code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/)
 [[ $code == 200 ]] && ok "page 200" || bad "page $code"
 csp=$(hdr content-security-policy "$H")
 [[ $csp == *youtube-nocookie.com* && $csp != *ytimg* ]] && ok "page: app CSP (youtube-nocookie.com, no ytimg)" || bad "page: app CSP — got: $csp"
@@ -58,7 +58,7 @@ csp=$(hdr content-security-policy "$H")
 common "$H" page
 
 echo "== /api through Caddy: API CSP of the application"
-curl -s -o /dev/null -D "$H" -u "goyce:$PASS" -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/api/v1/health
+curl -s -o /dev/null -D "$H" -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/api/v1/health
 csp=$(hdr content-security-policy "$H")
 [[ $csp == "default-src 'none'"* && $csp != "$FALLBACK" ]] && ok "api: app API CSP" || bad "api: CSP — got: $csp"
 common "$H" api
@@ -69,10 +69,10 @@ code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -H 'Host: unknown.example'
 [[ "$(hdr content-security-policy "$H")" == "$FALLBACK" ]] && ok "404: fallback CSP" || bad "404: CSP — got: $(hdr content-security-policy "$H")"
 common "$H" caddy-404
 
-echo "== staging without password"
+echo "== staging is open: no password prompt"
 code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -H 'Host: staging.goycheashig.az' http://127.0.0.1:8080/)
-[[ $code == 401 ]] && ok "401 without password" || bad "no password: $code"
-common "$H" caddy-401
+[[ $code == 200 ]] && ok "staging 200 without password" || bad "staging without password: $code"
+[[ -z "$(hdr www-authenticate "$H")" ]] && ok "no WWW-Authenticate" || bad "WWW-Authenticate present"
 
 echo "== Caddy's own 502 (prod api not running here): fallback CSP"
 code=$(curl -s -o /dev/null -D "$H" -w '%{http_code}' -H 'Host: goycheashig.az' http://127.0.0.1:8080/)
