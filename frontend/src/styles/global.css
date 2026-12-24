@@ -181,7 +181,5 @@ p {
   left: 0;
   z-index: 1;
 }
-/* The dark header of the home page has no band under it. */
-#first:has(.hero) { top: var(--hdr-h); }
 #first .crumbs { display: block; margin: 0 0 var(--sp-20); font-size: 0.875rem; }
 #first .eyebrow { margin: 0; }

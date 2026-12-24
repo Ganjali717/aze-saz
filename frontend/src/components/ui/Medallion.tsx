@@ -9,7 +9,7 @@ export function Medallion({ image, letter, tone, sizes, eager, bare = false }: {
   const { t } = useI18n();
   if (image && image.srcs.length > 0) return <Picture of={image} sizes={sizes} className="medallion" eager={eager} />;
   return (
-    <span className={`medallion none art-${tone} dots`}>
+    <span className={`medallion none art-${tone} strung`}>
       <span className="medallion-buta" aria-hidden="true">
         <i className="buta" />
         <b>{letter}</b>

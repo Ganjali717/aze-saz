@@ -39,7 +39,7 @@ export function Hero({
     { to: paths.lessons(), name: t('home.door.learn'), text: t('home.door.learn.d'), icon: icon(<><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c3 2 9 2 12 0v-5" /></>) },
   ];
   return (
-    <section className="hero dots">
+    <section className="hero strung">
       <div className="wrap hero-in">
         <div>
           <h1>

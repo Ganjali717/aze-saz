@@ -141,18 +141,18 @@
 }
 
 /* ---------- Ornament ---------- */
-/* An overlay, so it combines with any background (card gradients, hero). */
-.dots {
+/* Three thin strings across a dark or coloured block. A mask, so that they
+   take the colour of the theme. */
+.strung {
   position: relative;
 }
-.dots::before {
-  content: '';
+.strung::before {
   position: absolute;
   inset: 0;
+  background: var(--sp-gold);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 300' preserveAspectRatio='none' fill='none' stroke='%23fff'%3E%3Cg%3E%3Cpath d='M0 236C260 168 520 262 1000 96' stroke-opacity='.25' stroke-width='.8' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 252C270 184 530 280 1000 120' stroke-opacity='.18' stroke-width='.6' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M0 268C280 200 540 298 1000 144' stroke-opacity='.12' stroke-width='.4' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") center / 100% 100% no-repeat;
   pointer-events: none;
-  background-image: radial-gradient(var(--gold-line) 1px, transparent 1.4px);
-  background-size: 26px 26px;
-  opacity: 0.4;
+  content: '';
 }
 
 /* ---------- Cards ---------- */

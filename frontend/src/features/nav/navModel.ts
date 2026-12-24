@@ -1,6 +1,6 @@
 import type { Meta, Taxonomy, TaxonomyName } from '../../api/meta';
 import type { Lang } from '../../i18n/translate';
-import type { MessageKey } from '../../i18n/az';
+import { az, type MessageKey } from '../../i18n/az';
 import { aboutPages, goyceSections, paths } from '../../app/paths';
 
 // A menu link. `label` is either an i18n key (static sub-sections) or a
@@ -8,6 +8,8 @@ import { aboutPages, goyceSections, paths } from '../../app/paths';
 export interface NavLink {
   to: string;
   label: { key: MessageKey } | { text: string };
+  /** A line about it; `count`: a number of /home with its word before it. */
+  hint?: { key: MessageKey; count?: [name: string, word: MessageKey] };
 }
 
 export interface NavSection {
@@ -35,6 +37,12 @@ export type NavSectionId =
 
 const key = (k: MessageKey): NavLink['label'] => ({ key: k });
 
+/** The line about an entry; an entry added in the CMS has none. */
+function hintOf(name: string, count?: [string, MessageKey]): Pick<NavLink, 'hint'> {
+  const k = `nav.hint.${name}`;
+  return k in az ? { hint: { key: k as MessageKey, count } } : {};
+}
+
 function taxonomyLinks(
   meta: Meta | undefined,
   name: TaxonomyName,
@@ -42,7 +50,7 @@ function taxonomyLinks(
   to: (slug: string) => string,
 ): NavLink[] {
   const items: Taxonomy[] = meta?.taxonomies[name] ?? [];
-  return items.map((t) => ({ to: to(t.slug), label: { text: t.label[lang] ?? t.label.az } }));
+  return items.map((t) => ({ to: to(t.slug), label: { text: t.label[lang] ?? t.label.az }, ...hintOf(`${name}.${t.slug}`) }));
 }
 
 // The 9 sections of TZ v2 §1, in order. Taxonomy-driven sub-items (poem
@@ -57,11 +65,11 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       to: paths.ashiqs(),
       match: ['/ashiqlar', '/ashiq/', '/ashiq-aletleri'],
       links: [
-        { to: paths.ashiqs(), label: key('nav.ashiqs.list') },
-        { to: paths.ashiqs({ role: 'ustad' }), label: key('nav.ashiqs.masters') },
-        { to: paths.lineage(), label: key('nav.ashiqs.lineage') },
-        { to: paths.ashiqs({ view: 'period' }), label: key('nav.ashiqs.periods') },
-        { to: paths.instruments(), label: key('nav.ashiqs.instruments') },
+        { to: paths.ashiqs(), label: key('nav.ashiqs.list'), ...hintOf('ashiqs.list', ['ashiqs', 'home.lead.ashiqs']) },
+        { to: paths.ashiqs({ role: 'ustad' }), label: key('nav.ashiqs.masters'), ...hintOf('ashiqs.masters') },
+        { to: paths.lineage(), label: key('nav.ashiqs.lineage'), ...hintOf('ashiqs.lineage') },
+        { to: paths.ashiqs({ view: 'period' }), label: key('nav.ashiqs.periods'), ...hintOf('ashiqs.periods') },
+        { to: paths.instruments(), label: key('nav.ashiqs.instruments'), ...hintOf('ashiqs.instruments') },
       ],
     },
     {
@@ -70,12 +78,12 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       to: paths.havas(),
       match: ['/havalar', '/hava/', '/notlar'],
       links: [
-        { to: paths.havas(), label: key('nav.havas.catalog') },
-        { to: paths.havas({ view: 'passport' }), label: key('nav.havas.passports') },
-        { to: paths.havas({ feature: 'audio' }), label: key('nav.havas.audio') },
-        { to: paths.havas({ feature: 'video' }), label: key('nav.havas.video') },
-        { to: paths.notations(), label: key('nav.havas.notations') },
-        { to: paths.havas({ feature: 'scholarly' }), label: key('nav.havas.analysis') },
+        { to: paths.havas(), label: key('nav.havas.catalog'), ...hintOf('havas.catalog', ['havas', 'home.lead.havas']) },
+        { to: paths.havas({ view: 'passport' }), label: key('nav.havas.passports'), ...hintOf('havas.passports') },
+        { to: paths.havas({ feature: 'audio' }), label: key('nav.havas.audio'), ...hintOf('havas.audio') },
+        { to: paths.havas({ feature: 'video' }), label: key('nav.havas.video'), ...hintOf('havas.video') },
+        { to: paths.notations(), label: key('nav.havas.notations'), ...hintOf('havas.notations') },
+        { to: paths.havas({ feature: 'scholarly' }), label: key('nav.havas.analysis'), ...hintOf('havas.analysis') },
       ],
     },
     {
@@ -85,7 +93,7 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       match: ['/seirler', '/seir/'],
       links: [
         ...taxonomyLinks(meta, 'poem_genre', lang, (genre) => paths.poems({ genre })),
-        { to: paths.poems({ view: 'topic' }), label: key('nav.poems.byTopic') },
+        { to: paths.poems({ view: 'topic' }), label: key('nav.poems.byTopic'), ...hintOf('poems.byTopic') },
       ],
     },
     {
@@ -101,9 +109,9 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       to: paths.media(),
       match: ['/media', '/arxiv'],
       links: [
-        { to: paths.media(), label: key('nav.archive.media') },
+        { to: paths.media(), label: key('nav.archive.media'), ...hintOf('archive.media', ['media', 'home.quick.materials']) },
         ...taxonomyLinks(meta, 'media_type', lang, (type) => paths.media({ type })),
-        { to: paths.archive(), label: key('nav.archive.digital') },
+        { to: paths.archive(), label: key('nav.archive.digital'), ...hintOf('archive.digital') },
       ],
     },
     {
@@ -114,6 +122,7 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       links: goyceSections.map((s) => ({
         to: paths.goyceSection(s),
         label: key(`nav.goyce.${s}`),
+        ...hintOf(`goyce.${s}`),
       })),
     },
     {

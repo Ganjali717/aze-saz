@@ -24,7 +24,7 @@ export function PageHead({ crumbs, eyebrow, title, head, children }: PageHeadPro
   const { t } = useI18n();
   useHead({ title, ...head });
   return (
-    <div className="phead dots">
+    <div className="phead strung">
       <span className="phead-butas" aria-hidden="true">
         {[0, 1, 2, 3, 4].map((i) => <i key={i} className="buta" />)}
       </span>
