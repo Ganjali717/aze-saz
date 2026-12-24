@@ -6,6 +6,7 @@ import { useI18n } from '../../i18n/context';
 import { glossary } from '../../i18n/glossary';
 import { cms, cmsKeys } from './api';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 import { KINDS } from './model';
 import { useLabel } from './msg';
 import { Pagination, SkeletonRows } from './Pagination';
@@ -62,6 +63,7 @@ export function TranslationsPage() {
         </ul>
       )}
       <div className="cms-tr-filter form">
+        <ExportMenu list="tercume" total={q.data?.total} filter={url.filter} />
         <label>
           {t('cms.tr.kind')}
           <select className="sel" value={kind} onChange={(e) => { url.set({ kind: e.target.value }); }}>

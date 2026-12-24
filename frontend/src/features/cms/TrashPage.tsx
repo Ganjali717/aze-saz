@@ -6,6 +6,7 @@ import { cms, cmsKeys, type ItemDoc, type Principal } from './api';
 import { useLabel } from './msg';
 import { ago, daysLeft, personName, when } from './hello';
 import { errorText } from './errors';
+import { ExportMenu } from './ExportMenu';
 import { Pagination, SkeletonRows } from './Pagination';
 import { useListUrl, type PageOf } from './paging';
 import { useToast } from './toastContext';
@@ -64,6 +65,7 @@ export function TrashPage({ user }: { user: Principal }) {
           <p>{t('cms.trash.days30')}</p>
           <h1 className="cms-title">{t('cms.nav.trash')}</h1>
         </div>
+        <ExportMenu list="zibil" total={q.data?.total} />
         {msg && <p className="cms-site-msg" role="alert">{msg.text}</p>}
         {asked && (
           <p className="cms-site-msg" role="alert">

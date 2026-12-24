@@ -297,6 +297,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"POST /cms/bulk":                                   "", // per item: TestBulkRights
 		"GET /cms/export":                                  cms.ActRead,
 		"POST /cms/import":                                 "", // per row: TestImportCSV
+		"POST /cms/exports":                                "", // per list: TestExportRights
 		"GET /cms/items/{kind}/{id}/team":                  cms.ActRead,
 		"POST /cms/items/{kind}/{id}/comments":             cms.ActRead,
 		"PUT /cms/items/{kind}/{id}/plan":                  cms.ActPublish,

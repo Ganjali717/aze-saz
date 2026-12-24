@@ -12,6 +12,7 @@ import { Choices, Menu, type Choice } from './Menu';
 import { FLOW, KINDS, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { publicPath } from './seoPaths';
+import { ExportMenu } from './ExportMenu';
 import { ImportDialog } from './ImportDialog';
 import { BulkBar } from './BulkBar';
 import { ViewsMenu } from './ViewsMenu';
@@ -93,18 +94,16 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
           <h1 className="cms-title">{t('cms.nav.material')}</h1>
         </div>
         <div className="cms-head-actions">
-        <Menu label={`⬇ ${t('cms.csv.title')}`}>
-          <Choices
-            options={[
-              { value: 'export', label: t('cms.csv.export').replace('{n}', num(shown)) },
-              { value: 'import', label: t('cms.csv.import') },
+          <ExportMenu
+            list="material"
+            filter={query}
+            total={list.isSuccess ? shown : undefined}
+            only={chosen.all ? [] : picked.map(keyOf)}
+            more={[
+              { value: 'plain', label: t('cms.export.for'), run: () => { window.location.assign(`/api/v1/cms/export${query && `?${query}`}`); } },
+              { value: 'import', label: t('cms.csv.import'), run: () => { setImporting(true); } },
             ]}
-            onChoose={(v) => {
-              if (v === 'import') setImporting(true);
-              else window.location.assign(`/api/v1/cms/export${query && `?${query}`}`);
-            }}
           />
-        </Menu>
           <Link className="cms-btn primary" to={`${paths.cms()}/yeni`}>
             {t('cms.newItem')}
           </Link>

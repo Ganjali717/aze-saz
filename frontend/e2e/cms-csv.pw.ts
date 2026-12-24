@@ -38,8 +38,8 @@ async function stub(page: Page, opts: { bad?: string; rows?: number } = {}) {
 }
 const file = { name: 'seirler.csv', mimeType: 'text/csv', buffer: Buffer.from('kind;slug;title\npoem;a;A\n') };
 async function openImport(page: Page) {
-  await page.getByRole('button', { name: '⬇ CSV' }).click();
-  await page.getByRole('menuitem', { name: 'İdxal et…' }).click();
+  await page.getByRole('button', { name: /İxrac/ }).click();
+  await page.getByRole('menuitem', { name: 'CSV-dən idxal et…' }).click();
 }
 
 for (const width of [1440, 390]) {
@@ -91,9 +91,9 @@ test('a wrong file says what to do', async ({ page }) => {
 test('the export has the current filter', async ({ page }) => {
   const asked = await stub(page);
   await page.goto('/cms/material?kind=poem&workflow=draft');
-  await page.getByRole('button', { name: '⬇ CSV' }).click();
+  await page.getByRole('button', { name: /İxrac/ }).click();
   const saved = page.waitForEvent('download');
-  await page.getByRole('menuitem', { name: 'İxrac et (1)' }).click();
+  await page.getByRole('menuitem', { name: 'İdxal üçün CSV (bütün sahələr)' }).click();
   expect((await saved).suggestedFilename()).toBe('materiallar.csv');
   expect(asked).toEqual(['/cms/export?kind=poem&workflow=draft']);
 });

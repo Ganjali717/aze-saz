@@ -35,8 +35,8 @@ async function dropFile(zone: Locator, name: string, type: string, only?: 'over'
 }
 async function openImport(page: Page) {
   await page.goto('/cms/material');
-  await page.getByRole('button', { name: '⬇ CSV' }).click();
-  await page.getByRole('menuitem', { name: 'İdxal et…' }).click();
+  await page.getByRole('button', { name: /İxrac/ }).click();
+  await page.getByRole('menuitem', { name: 'CSV-dən idxal et…' }).click();
   return page.getByRole('dialog');
 }
 

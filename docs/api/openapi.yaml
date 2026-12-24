@@ -1121,6 +1121,51 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/exports:
+    post:
+      operationId: cmsExportList
+      summary: A list of the office as a file (CSV, Excel, PDF), with the rows, columns and words of its page. Each list needs the right its page needs; at most 20 000 rows (3 000 in a PDF); 429 after ten files in a row.
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [list, format]
+              properties:
+                list:
+                  type: string
+                  enum: [material, zibil, media, muraciet, komanda, tercume, yonlendirme, audit]
+                format:
+                  type: string
+                  enum: [csv, 'csv;', xlsx, pdf]
+                filter:
+                  type: string
+                  description: The query of the page, without page and pageSize.
+                only:
+                  type: array
+                  nullable: true
+                  description: Only these rows (kind/id).
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: The file; Content-Disposition has its name, X-Rows how many rows it holds.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 too many files, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/import:
     post:
       operationId: cmsImport
