@@ -14,7 +14,7 @@ const tiles: { icon: string; label: MessageKey; unit: MessageKey; count: string;
 
 // «İrsin qatları»: one tile per section with the published count from /home.
 export function QuickAccess({ counts }: { counts: Record<string, number> | undefined }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   return (
     <section className="blk" aria-labelledby="home-quick">
       <div className="wrap">
@@ -33,7 +33,7 @@ export function QuickAccess({ counts }: { counts: Record<string, number> | undef
                   {q.icon}
                 </span>
                 <b>{t(q.label)}</b>
-                <small>{counts ? `${counts[q.count] ?? 0} ${t(q.unit)}` : ' '}</small>
+                <small>{counts ? tn(counts[q.count] ?? 0, q.unit) : ' '}</small>
               </Link>
             </li>
           ))}

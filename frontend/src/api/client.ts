@@ -17,8 +17,19 @@ interface ErrorEnvelope {
   error?: { code?: string; message?: string; baseUrl?: string };
 }
 
+let lang = 'az';
+
+/** The language the records are asked for; the CMS always edits the
+ * Azerbaijani original. */
+export function setApiLang(l: string): void {
+  lang = l;
+}
+
+const inLang = (path: string) =>
+  lang === 'az' || path.startsWith('/cms') || window.location.pathname.startsWith('/cms') ? path : `${path}${path.includes('?') ? '&' : '?'}lang=${lang}`;
+
 export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
-  const res = await fetch(`/api/v1${path}`, { headers: { Accept: 'application/json' }, signal });
+  const res = await fetch(`/api/v1${inLang(path)}`, { headers: { Accept: 'application/json' }, signal });
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as ErrorEnvelope;
     throw new ApiError(res.status, body.error?.code ?? 'unknown', body.error?.message ?? res.statusText);

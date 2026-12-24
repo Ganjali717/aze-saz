@@ -14,7 +14,7 @@ const LABELS = 8;
 /** «Göyçə xəritəsi» (mockups V2Home, S13Goyce): the villages where they are,
  * the lake as a sketch. Everything on it is also in the list of districts. */
 export function GoyceMap({ found, onChoose }: { found?: string; onChoose?: (slug: string) => void }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const places = useQuery(queries.places());
   const counts = useQuery(queries.ashiqsPerPlace());
   const [chosen, setChosen] = useState<string | null>(null);
@@ -46,7 +46,7 @@ export function GoyceMap({ found, onChoose }: { found?: string; onChoose?: (slug
       {now && (
         <p className="goyce-map-card" role="status">
           <Link to={paths.place(now.p.slug)}>{now.p.name}</Link>
-          <span>{[now.p.modernName !== now.p.name && now.p.modernName, `${String(count(now.p))} ${t('goyce.ashiqWord')}`].filter(Boolean).join(' · ')}</span>
+          <span>{[now.p.modernName !== now.p.name && now.p.modernName, tn(count(now.p), 'goyce.ashiqWord')].filter(Boolean).join(' · ')}</span>
         </p>
       )}
       <small>{t('map.sketch')}</small>

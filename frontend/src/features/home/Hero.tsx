@@ -29,10 +29,10 @@ export function Hero({
   lead?: string;
   buttons?: NavLinkDoc[];
 }) {
-  const { t, lang } = useI18n();
+  const { t, tn, lang } = useI18n();
   const n = (k: string) => counts?.[k] ?? 0;
   const parts = [['ashiqs', 'home.lead.ashiqs'], ['havas', 'home.lead.havas'], ['poems', 'home.lead.poems']] as const;
-  const counted = parts.filter(([k]) => n(k) > 0).map(([k, key]) => `${String(n(k))} ${t(key)}`).join(', ');
+  const counted = parts.filter(([k]) => n(k) > 0).map(([k, key]) => tn(n(k), key)).join(', ');
   const doors = [
     { to: paths.havas(), name: t('home.door.listen'), text: t('home.door.listen.d'), icon: icon(<><path d="M3 14v-2a9 9 0 0118 0v2" /><rect x="3" y="14" width="4" height="7" rx="1.5" /><rect x="17" y="14" width="4" height="7" rx="1.5" /></>) },
     { to: paths.poems(), name: t('home.door.read'), text: t('home.door.read.d'), icon: icon(<><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z" /><path d="M12 6v14" /></>) },

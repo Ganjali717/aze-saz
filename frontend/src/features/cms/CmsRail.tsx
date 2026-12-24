@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
-import { features } from '../../config/features';
 import { useI18n } from '../../i18n/context';
 import type { Principal } from './api';
 import { CmsIcon } from './CmsIcon';
@@ -113,24 +112,12 @@ function UserMenu({ user, onLogout }: { user: Principal; onLogout: () => void })
 }
 
 function UserPanel({ user, onLogout }: { user: Principal; onLogout: () => void }) {
-  const { t, lang, setLang } = useI18n();
+  const { t } = useI18n();
   return (
     <div className="cms-user">
       <b>{personName(user.email)}</b>
       <small>{user.email}</small>
       <small>{t(`cms.role.${user.role}`)}</small>
-      {features.languages.length > 1 && (
-        <label>
-          {t('cms.lang')}
-          <select className="sel" value={lang} onChange={(e) => { setLang(e.target.value as typeof lang); }}>
-            {features.languages.map((l) => (
-              <option key={l} value={l}>
-                {l.toUpperCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <Link to={`${paths.cms()}/profil`}>{t('cms.me.title')}</Link>
       <a href={paths.home()} target="_blank" rel="noopener">
         {t('cms.toSite')} <span aria-hidden="true">↗</span>

@@ -12,7 +12,7 @@ export function MediaListPage() {
   return (
     <div className="page">
       <SimpleCatalog<MediaCardData>
-        head={{ crumbs: [{ label: t('media.title') }], eyebrow: t('media.eyebrow'), title: t('media.title'), lead: t('media.lead'), noun: t('noun.materials') }}
+        head={{ crumbs: [{ label: t('media.title') }], eyebrow: t('media.eyebrow'), title: t('media.title'), lead: t('media.lead'), noun: 'noun.materials' }}
         path="/media"
         searchPlaceholder={t('media.searchPlaceholder')}
         facets={[

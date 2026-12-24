@@ -72,14 +72,14 @@ const leads: Partial<Record<GoyceSection, MessageKey>> = {
 /** «Göyçə» (mockup S13): the map with the villages first, the other parts of
  * the section as pills in the head. */
 export function GoycePage() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const { section } = useParams();
   const current = (section ?? 'umumi') as GoyceSection;
   const places = useQuery(queries.places());
   if (!goyceSections.includes(current)) return <NotFoundBlock />;
   const n = (places.data?.items ?? []).filter((p) => p.level !== 'mahal').length;
   const key = leads[current];
-  const lead = key ? t(key) : n > 0 ? t('goyce.mapLead').replace('{n}', String(n)) : t('goyce.lead');
+  const lead = key ? t(key) : n > 0 ? tn(n, 'goyce.mapLead') : t('goyce.lead');
   return (
     <div className="page">
       <PageHead

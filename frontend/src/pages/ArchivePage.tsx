@@ -12,7 +12,7 @@ export function ArchivePage() {
   return (
     <div className="page">
       <SimpleCatalog<ArchiveItem>
-        head={{ crumbs: [{ label: t('archive.title') }], eyebrow: t('archive.eyebrow'), title: t('archive.title'), lead: t('archive.lead'), noun: t('noun.materials') }}
+        head={{ crumbs: [{ label: t('archive.title') }], eyebrow: t('archive.eyebrow'), title: t('archive.title'), lead: t('archive.lead'), noun: 'noun.materials' }}
         path="/archive"
         searchPlaceholder={t('archive.searchPlaceholder')}
         facets={[{ key: 'type', title: t('library.type'), label: (v) => taxonomy('archive_type', v) }]}

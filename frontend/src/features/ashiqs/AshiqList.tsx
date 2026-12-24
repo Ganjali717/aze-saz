@@ -62,7 +62,7 @@ export function AshiqList() {
 
   return (
     <CatalogShell
-      head={{ crumbs: [{ label: t('nav.ashiqs') }], eyebrow: t('ashiqs.eyebrow'), title: t('ashiqs.title'), lead: t('ashiqs.lead'), noun: t('home.lead.ashiqs') }}
+      head={{ crumbs: [{ label: t('nav.ashiqs') }], eyebrow: t('ashiqs.eyebrow'), title: t('ashiqs.title'), lead: t('ashiqs.lead'), noun: 'home.lead.ashiqs' }}
       total={list.isSuccess ? list.total : undefined}
       quick={[...quickOf('role', (list.facets.role ?? []).filter((r) => r.value === 'ustad'), () => t('nav.ashiqs.masters'), filters.role), ...quickOf('period', list.facets.period, (v) => v, filters.period, 5)]}
       values={values}

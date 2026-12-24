@@ -20,7 +20,7 @@ const SHOWN = 4;
 
 /** «Söz ustaddan şəyirdə belə keçib» (mockup V2Home). */
 export function LineageChain({ data }: { data: Lineage }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const c = chainOf(data);
   if (!c) return <p className="muted">{t('lineage.empty')}</p>;
   return (
@@ -39,7 +39,7 @@ export function LineageChain({ data }: { data: Lineage }) {
           </li>
         ))}
       </ul>
-      {c.pupils.length > SHOWN && <p>{t('lineage.more').replace('{n}', String(c.pupils.length - SHOWN))}</p>}
+      {c.pupils.length > SHOWN && <p>{tn(c.pupils.length - SHOWN, 'lineage.more')}</p>}
     </div>
   );
 }

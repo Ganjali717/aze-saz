@@ -151,7 +151,7 @@ export function SourcesList({ path }: { path: string }) {
 /** Everything the archive has of an ashiq, part after part. A part without
  * records is left out: nothing is promised that is not there. */
 export function AshiqParts({ ashiq }: { ashiq: AshiqDetail }) {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const slug = encodeURIComponent(ashiq.slug);
   const c = ashiq.counts;
   return (
@@ -160,7 +160,7 @@ export function AshiqParts({ ashiq }: { ashiq: AshiqDetail }) {
         {ashiq.bio ? <RichText of={ashiq} field="bio" plain={ashiq.bio} /> : <Pending>{t('profile.bioPending')}</Pending>}
       </Part>
       {c.poems > 0 && (
-        <Part id="seirler" title={t('profile.poems')} more={{ to: paths.poems({ author: ashiq.slug }), label: t('profile.poemsAll').replace('{n}', String(c.poems)) }}>
+        <Part id="seirler" title={t('profile.poems')} more={{ to: paths.poems({ author: ashiq.slug }), label: tn(c.poems, 'profile.poemsAll') }}>
           <Poems slug={slug} />
         </Part>
       )}

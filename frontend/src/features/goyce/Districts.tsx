@@ -11,7 +11,7 @@ import { useI18n } from '../../i18n/context';
 // historical and modern name and the number of ashiqs born there. Villages
 // whose rayon is not established are listed after the rayons.
 export function Districts() {
-  const { t } = useI18n();
+  const { t, tn } = useI18n();
   const places = useQuery(queries.places());
   const counts = useQuery(queries.ashiqsPerPlace());
   if (places.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
@@ -42,7 +42,7 @@ export function Districts() {
               )}
             </span>
             <span className="village-count" title={t('goyce.ashiqsBorn')}>
-              {count(v)} {t('goyce.ashiqWord')}
+              {tn(count(v), 'goyce.ashiqWord')}
             </span>
           </li>
         ))}
@@ -59,7 +59,7 @@ export function Districts() {
               <Link to={paths.place(r.slug)}>{r.name}</Link> <Marks of={r} />
             </h3>
             <p className="muted small">
-              {list.length} {t('goyce.villageWord')} · {count(r)} {t('goyce.ashiqWord')}
+              {tn(list.length, 'goyce.villageWord')} · {tn(count(r), 'goyce.ashiqWord')}
               {r.modernName && ` · ${t('place.modernName')}: ${r.modernName}`}
             </p>
             {villages(list)}
