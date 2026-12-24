@@ -300,3 +300,31 @@ test('the picture of an item: choose, crop, focal point, seen beside the editor'
   await axe(page);
   await shot(page, 'c4-sekil-1440');
 });
+
+for (const width of [1440, 390]) {
+  test(`translations ${String(width)}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 1000 });
+    await stub(page);
+    await page.goto('/cms/tercume');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tərcümələr');
+    await expect(page.getByRole('main')).toContainText('English 62%');
+    await axe(page);
+    await shot(page, `c4-tercumeler-${String(width)}`);
+    await page.getByRole('row', { name: /Nümunə xəbər/ }).getByRole('link', { name: /^Hazır/ }).click();
+    const title = page.getByRole('textbox', { name: 'Başlıq (EN)' });
+    await expect(title).toHaveValue('Sample news');
+    await expect(page.getByText('Azərbaycan mətni tərcümədən sonra dəyişib')).toBeVisible();
+    let sent: unknown;
+    await page.route('**/translations/en', (route) => { sent = route.request().postDataJSON(); return route.fulfill({ json: {} }); });
+    await title.fill('The sample');
+    // Leaving asks first.
+    page.once('dialog', (d) => void d.dismiss());
+    await page.getByRole('button', { name: 'RU', exact: true }).click();
+    await expect(title).toHaveValue('The sample');
+    if (width === 1440) await expect(page.frameLocator('iframe').getByRole('heading', { level: 1, includeHidden: true })).toHaveText('The sample');
+    await axe(page);
+    await shot(page, `c4-tercume-${String(width)}`);
+    await page.getByRole('button', { name: 'Hazırdır, saytda göstər' }).click();
+    await expect.poll(() => sent).toMatchObject({ status: 'ready', base: '2026-12-23T10:00:00Z', fields: { title: 'The sample' } });
+  });
+}

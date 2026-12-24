@@ -153,8 +153,9 @@ type Service struct {
 	views     Views    // nil: no saved views
 	team      Teamwork // nil: no comments, presence and plans
 	here      presence
-	hist      History  // nil: no versions, delete is final (M3)
-	seo       SEOStore // nil: no SEO overrides and redirects
+	trans     TranslationStore // nil: no translations
+	hist      History          // nil: no versions, delete is final (M3)
+	seo       SEOStore         // nil: no SEO overrides and redirects
 	redirects *redirectCache
 	seoCache  *seoCache
 	settings  SettingsStore // nil: no site settings, dashboard or /site

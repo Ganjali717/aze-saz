@@ -41,6 +41,8 @@ const answers: Record<string, unknown> = {
     ...newsDoc, kind: 'poem', id: 'poem-1', fields: { slug: 'numune-seir', title: 'Nümunə şeir', genre: '', topic: null, isEpic: false, chapters: [], text: { original: 'Birinci misra\nİkinci misra', transcription: null, normalized: null, published: null, variants: [{ sourceId: 'source-1', text: 'Başqa misra' }] } },
     readiness: { filled: 60, missingRequired: ['ashiqId'], missingRecommended: [] },
   },
+  translations: { items: [{ kind: 'news', id: 'news-numune', title: 'Nümunə xəbər', en: 'ready', ru: 'checking' }, { kind: 'poem', id: 'poem-1', title: 'Nümunə şeir', en: '', ru: '' }], counts: { total: 100, en: 62, ru: 41 } },
+  'items/news/news-numune/translations': { fields: ['title', 'lead', 'body'], items: [{ lang: 'en', fields: { title: 'Sample news' }, rich: null, status: 'checking', stale: true, actorEmail: 'ramil.h@example.az', updatedAt: '2026-12-23T10:00:00Z' }] },
   titles: { items: [{ kind: 'ashiq', id: 'ashiq-1', title: 'Aşıq Nümunə' }, { kind: 'ashiq', id: 'ashiq-2', title: 'Aşıq İkinci' }, { kind: 'media', id: 'media-1', title: 'Nümunə yazı' }, { kind: 'source', id: 'source-1', title: 'Nümunə kitab' }, { kind: 'source', id: 'src-1', title: 'Nümunə mənbə' }] },
   mentions: { items: [{ id: 'c1', kind: 'news', itemId: 'news-numune', parentId: null, authorId: 'u2', authorEmail: 'ramil.h@example.az', field: '', quote: '', body: '@redaktor mənbə hanı?', resolvedAt: null, createdAt: '2026-12-22T08:10:00Z' }] },
   dashboard: { dashboard: { workflow: { draft: 3, published: 7 }, byKind: { ashiq: { draft: 3, published: 7 } }, newInbox: 1, trash: 1, redirects: 1, recentAudit: [{ id: 1, at, actor: 'redaktor@example.az', action: 'login' }] }, sitemap: { urls: 10, builtAt: at } },
@@ -76,4 +78,4 @@ export async function stub(page: Page) {
     await route.fulfill({ json: key ? answers[key] : {} });
   });
 }
-export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar'];
+export const sections = ['panel', 'material', 'moderasiya', 'media', 'istifadeci', 'audit', 'seo', 'menyu', 'zibil', 'ayarlar', 'tercume'];

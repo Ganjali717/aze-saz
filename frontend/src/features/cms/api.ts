@@ -203,6 +203,8 @@ export const cmsKeys = {
   uploads: ['cms', 'uploads'] as const,
   team: (kind: string, id: string) => ['cms', 'team', kind, id] as const,
   mentions: ['cms', 'mentions'] as const,
+  translations: (kind: string, id: string) => ['cms', 'translations', kind, id] as const,
+  translationList: ['cms', 'translations', 'list'] as const,
   trash: ['cms', 'trash'] as const,
   redirects: ['cms', 'redirects'] as const,
   siteSettings: ['cms', 'settings', 'site'] as const,

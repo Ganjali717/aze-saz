@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { I18nContext, type I18nValue } from './context';
 import { translate, type Lang } from './translate';
 
-export function I18nProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('az');
+export function I18nProvider({ children, initial = 'az' }: { children: ReactNode; initial?: Lang }) {
+  const [lang, setLang] = useState<Lang>(initial);
 
   useEffect(() => {
     document.documentElement.lang = lang;

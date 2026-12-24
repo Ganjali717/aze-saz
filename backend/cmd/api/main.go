@@ -140,6 +140,9 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 		return err
 	}
 	catalog := service.NewCatalog(st)
+	if pool != nil {
+		catalog = catalog.WithTranslations(postgres.NewCMS(pool).Ready)
+	}
 	var mediaOpts *httpapi.MediaOptions
 	if ms != nil {
 		catalog = ms.catalog(catalog)
@@ -281,6 +284,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetSEOStore(repo)
 	svc.SetViews(repo)
 	svc.SetTeamwork(repo)
+	svc.SetTranslations(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
 }

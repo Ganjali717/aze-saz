@@ -25,6 +25,8 @@ type Catalog struct {
 	s     store.Store
 	now   func() time.Time
 	files MediaFilesFunc
+	// translations is nil without a CMS: every text is Azerbaijani.
+	translations TranslationsFunc
 }
 
 // MediaFilesFunc returns playable file URLs for media items (M3.5). It sees

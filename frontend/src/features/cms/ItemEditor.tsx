@@ -2,7 +2,7 @@ import { SeoPanel } from './SeoPanel';
 import { Versions } from './Versions';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel } from './msg';
@@ -26,6 +26,7 @@ import { useDraft } from './useDraft';
 import { Here, TeamPanel } from './TeamPanel';
 import { PlanPanel } from './PlanPanel';
 import { AssigneePick } from './AssigneePick';
+import { TranslationEditor, type OtherLang, type Texts } from './TranslationEditor';
 import { ClashPanel } from './SaveState';
 import { useMove } from './useMove';
 
@@ -123,6 +124,19 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
     refetchInterval: 20_000,
   });
 
+  // The language on the screen (?dil=en): Azerbaijani is the item itself.
+  const [params, setParams] = useSearchParams();
+  const dil = params.get('dil');
+  const lang: 'az' | OtherLang = !create && doc.kind !== 'source' && (dil === 'en' || dil === 'ru') ? dil : 'az';
+  const [trDirty, setTrDirty] = useState(false);
+  const [typed, setTyped] = useState<Texts | null>(null);
+  const setLang = (l: 'az' | OtherLang) => {
+    if (l === lang || (trDirty && !window.confirm(t('cms.tr.leave')))) return;
+    setTrDirty(false);
+    setTyped(null);
+    setParams(l === 'az' ? {} : { dil: l }, { replace: true });
+  };
+
   const moveItem = useMove();
   const move = (to: Workflow) =>
     run(async () => {
@@ -218,6 +232,8 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
         onPreview={hasPage && !create ? () => { setPreviewOn(!previewOn); } : undefined}
         onMove={(to) => void move(to)}
         onDelete={remove}
+        lang={lang}
+        onLang={create || doc.kind === 'source' ? undefined : setLang}
       />
       {problem && (
         <p className="note pom" role="alert">
@@ -230,6 +246,9 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
       {!editable && <p className="note">{t('cms.readOnly')}</p>}
       <div className={previewOn ? 'cms-desk with-preview' : 'cms-desk'}>
         <div className="cms-sheet-body form">
+          {lang !== 'az' && <TranslationEditor kind={doc.kind} id={doc.id} lang={lang} user={user} source={fields} onDirty={setTrDirty} onTyped={setTyped} />}
+          {lang === 'az' && (
+            <>
           {!create && doc.readiness && <Checklist readiness={doc.readiness} />}
           <fieldset disabled={!editable}>
             <legend className="sr-only">{t('cms.fields')}</legend>
@@ -323,10 +342,12 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             />
           )}
           {!create && <History kind={doc.kind} id={doc.id} user={user} />}
+            </>
+          )}
         </div>
         {previewOn && (
           <Suspense fallback={null}>
-            <LivePreview doc={doc} fields={fields} />
+            <LivePreview key={lang} doc={doc} fields={lang === 'az' || !typed ? fields : translated(fields, typed)} lang={lang} />
           </Suspense>
         )}
       </div>
@@ -360,6 +381,13 @@ function History({ kind, id, user }: { kind: string; id: string; user: Principal
       </div>
     </div>
   );
+}
+
+// The item with the texts typed in another language over its own.
+function translated(fields: Record<string, unknown>, t: Texts): Record<string, unknown> {
+  const texts = Object.fromEntries(Object.entries(t.fields).filter(([, v]) => v !== ''));
+  const own = Object.entries((fields.rich as Record<string, unknown> | undefined) ?? {}).filter(([k]) => !(k in texts));
+  return { ...fields, ...texts, rich: { ...Object.fromEntries(own), ...t.rich } };
 }
 
 function titleOf(f: Record<string, unknown>, fallback: string): string {

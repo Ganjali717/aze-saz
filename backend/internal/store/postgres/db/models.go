@@ -172,6 +172,18 @@ type ItemSeo struct {
 	Noindex     bool
 }
 
+type ItemTranslation struct {
+	Kind       string
+	ID         string
+	Lang       string
+	Fields     []byte
+	Rich       []byte
+	Status     string
+	SourceHash string
+	ActorEmail string
+	UpdatedAt  time.Time
+}
+
 type ItemVersion struct {
 	Kind       string
 	ID         string

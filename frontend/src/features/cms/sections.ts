@@ -1,7 +1,7 @@
 import type { MessageKey } from '../../i18n/az';
 import type { Role } from './api';
 
-export type IconName = 'board' | 'items' | 'media' | 'site' | 'inbox' | 'team' | 'settings' | 'search' | 'menu';
+export type IconName = 'board' | 'items' | 'media' | 'site' | 'inbox' | 'team' | 'settings' | 'translate' | 'search' | 'menu';
 
 export interface Section {
   /** Path segment after /cms/. */
@@ -47,6 +47,7 @@ export const NAV: readonly NavEntry[] = [
   },
   { id: 'moderasiya', icon: 'inbox', label: 'cms.rail.inbox', roles: ['super_admin', 'science_editor', 'content_editor'] },
   { id: 'istifadeci', icon: 'team', label: 'cms.rail.team', roles: ['super_admin'] },
+  { id: 'tercume', icon: 'translate', label: 'cms.rail.translate', roles: ['super_admin', 'science_editor', 'content_editor'], tabs: [{ id: 'tercume', label: 'cms.nav.tercume' }] },
   {
     id: 'ayarlar',
     icon: 'settings',
