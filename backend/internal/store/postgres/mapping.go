@@ -15,7 +15,7 @@ import (
 func editorial(i db.Item) domain.Editorial {
 	return domain.Editorial{
 		Workflow: domain.Workflow(i.Workflow), SourceStatus: domain.SourceStatus(i.SourceStatus),
-		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields, Rev: i.Rev, Rich: richDocs(i.Rich),
+		Rights: domain.Rights(i.Rights), SourceIDs: i.SourceIds, EditorNote: i.EditorNote, Unknown: i.UnknownFields, Rev: i.Rev, Rich: richDocs(i.Rich), Image: itemImage(i.Image),
 		IsSample: i.IsSample, UpdatedAt: i.UpdatedAt.UTC(), IsDraft: i.Workflow != string(domain.WfPublished),
 	}
 }
@@ -27,6 +27,25 @@ func richDocs(raw []byte) domain.RichDocs {
 		return nil
 	}
 	return d
+}
+
+func itemImage(raw []byte) *domain.ItemImage {
+	var x *domain.ItemImage
+	if len(raw) == 0 || json.Unmarshal(raw, &x) != nil {
+		return nil
+	}
+	return x
+}
+
+func imageJSON(x *domain.ItemImage) []byte {
+	if x == nil {
+		return nil
+	}
+	b, err := json.Marshal(x)
+	if err != nil {
+		return nil // plain strings and numbers: does not happen
+	}
+	return b
 }
 
 func richJSON(d domain.RichDocs) []byte {

@@ -2672,3 +2672,72 @@ a.cms-btn {
   font-size: 22px;
   line-height: 1.5;
 }
+
+/* The main picture of an item. */
+.cms-image {
+  display: grid;
+  gap: var(--sp-12);
+}
+.cms-image-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--sp-18);
+  align-items: start;
+}
+.cms-image-texts,
+.cms-frame {
+  display: grid;
+  gap: var(--sp-10);
+  justify-items: start;
+}
+.cms-image-texts label {
+  width: 100%;
+}
+.cms-image p {
+  margin: 0;
+}
+.cms-image-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+}
+.cms-frame-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--parch);
+  cursor: crosshair;
+  touch-action: none;
+}
+.cms-frame-box img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  user-select: none;
+}
+.cms-frame-box .crop {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--cms-on);
+  outline: 1000px solid color-mix(in srgb, var(--night) 55%, transparent);
+  pointer-events: none;
+}
+.cms-frame-box .focus {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--cms-on);
+  border-radius: 50%;
+  background: var(--gold);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cms-frame details {
+  width: 100%;
+}
+.cms-frame-nums {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: var(--sp-10);
+  margin-top: var(--sp-10);
+}

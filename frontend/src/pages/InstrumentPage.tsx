@@ -1,3 +1,4 @@
+import { PagePicture } from '../components/ui/Picture';
 import { useParams } from 'react-router-dom';
 import { paths } from '../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../components/ui/Badges';
@@ -34,6 +35,7 @@ export function InstrumentPage() {
       </PageHead>
       <div className="wrap prof">
         <div className="prof-main">
+              <PagePicture of={ins.image} />
           <h2>{t('instruments.parts')}</h2>
           {ins.parts.length === 0 ? (
             <p className="muted">{t('profile.emptyTab')}</p>

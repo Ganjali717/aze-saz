@@ -5,6 +5,7 @@ import { queries } from '../api/queries';
 import { paths } from '../app/paths';
 import { Marks, StatusBadge } from '../components/ui/Badges';
 import { DetailState } from '../components/ui/DetailState';
+import { PagePicture } from '../components/ui/Picture';
 import { PageHead } from '../components/ui/PageHead';
 import { PrevNext } from '../components/ui/PrevNext';
 import { NewsCard } from '../features/news/NewsCard';
@@ -30,6 +31,7 @@ export function NewsItemPage() {
             </div>
           </PageHead>
           <div className="wrap section-pad">
+            <PagePicture of={n.image} />
             <p className="lead-text">{n.lead}</p>
             {n.body && <RichText of={n} field="body" plain={n.body} />}
             <PrevNext prev={n.prev} next={n.next} to={paths.newsItem} label={t('news.prevNext')} />

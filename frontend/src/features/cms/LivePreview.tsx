@@ -9,7 +9,10 @@ import { I18nProvider } from '../../i18n/I18nProvider';
 import { useI18n } from '../../i18n/context';
 import { HeadOff } from '../../lib/headOff';
 import { TextPage } from '../about/TextPage';
+import type { Picture } from '../../api/types';
 import { cms, type ItemDoc } from './api';
+import type { ItemImage } from './ImageField';
+import { thumbURL } from './thumb';
 import { publicPath } from './seoPaths';
 
 const VIEWS = { phone: 390, desktop: 1280 } as const;
@@ -33,6 +36,13 @@ const pages = routes[1]?.children ?? [];
 function Page({ kind, slug }: { kind: string; slug: string }) {
   const page = useRoutes(pages);
   return kind === 'page' ? <div className="page"><div className="wrap"><TextPage slug={slug} /></div></div> : page;
+}
+
+// The chosen picture, also while it is not published yet.
+function picture(v: unknown): Picture | undefined {
+  if (v === null || typeof v !== 'object') return undefined;
+  const x = v as ItemImage;
+  return { srcs: [{ url: thumbURL(x.mediaId, 960), mime: '', width: 960 }], alt: x.alt, caption: x.caption, focus: x.focus, crop: x.crop, author: null, license: null, licenseUrl: null, sourceUrl: null };
 }
 
 function copyStyles(to: Document) {
@@ -93,7 +103,7 @@ export default function LivePreview({ doc, fields }: { doc: ItemDoc; fields: Rec
   useEffect(() => {
     if (!root || !saved.data) return;
     const key = KEYS[doc.kind]?.(slug);
-    if (key) client.setQueryData(key, { ...saved.data, ...typed, slug, updatedAt: saved.data.updatedAt });
+    if (key) client.setQueryData(key, { ...saved.data, ...typed, image: picture(typed.image), slug, updatedAt: saved.data.updatedAt });
     root.render(
       <HeadOff.Provider value>
         <QueryClientProvider client={client}>

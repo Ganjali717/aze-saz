@@ -36,6 +36,9 @@ type MediaOptions struct {
 	Enqueue func(ctx context.Context, mediaID, quarantineName, originalName string) error
 	// Job returns the processing state and the stored files of an item.
 	Job func(ctx context.Context, mediaID string) (any, error)
+	// Thumb returns the bucket and key of the web picture of an item (its
+	// image or poster) at least width wide, or the widest; ErrNotFound: none.
+	Thumb func(ctx context.Context, mediaID string, width int) (bucket, key string, err error)
 	// Original returns the bucket and key of an item's master file.
 	Original func(ctx context.Context, mediaID string) (bucket, key string, err error)
 	// Uploads takes large files in parts; nil = off.
@@ -265,6 +268,43 @@ func (a *api) cmsMediaJob(w http.ResponseWriter, r *http.Request, p cms.Principa
 		return
 	}
 	writeJSON(w, http.StatusOK, job)
+}
+
+// cmsMediaThumb sends the picture of a media item in any workflow state, for
+// lists and pickers of the CMS. Restricted and undecided material has no web
+// version, so it has none here either.
+func (a *api) cmsMediaThumb(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if err := cms.Require(p, cms.ActRead); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	m := a.opts.Media
+	if m == nil || m.Thumb == nil {
+		a.cmsFail(w, r, cms.ErrNotFound)
+		return
+	}
+	width, _ := strconv.Atoi(r.URL.Query().Get("w"))
+	bucket, key, err := m.Thumb(r.Context(), r.PathValue("id"), width)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	body, info, err := m.Store.Get(r.Context(), bucket, key, "")
+	if err != nil {
+		if errors.Is(err, storage.ErrNotFound) {
+			err = cms.ErrNotFound
+		}
+		a.cmsFail(w, r, err)
+		return
+	}
+	defer func() { _ = body.Close() }()
+	h := w.Header()
+	h.Set("Content-Type", info.ContentType)
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	h.Set("Cache-Control", "private, max-age=300")
+	h.Set("Content-Length", strconv.FormatInt(info.Size, 10))
+	_, _ = io.Copy(w, body)
 }
 
 // cmsMediaPresign gives a 5-minute presigned URL of a restricted master to

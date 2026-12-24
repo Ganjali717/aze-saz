@@ -1,0 +1,30 @@
+.picture {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+}
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+}
+.picture-credit {
+  margin-top: var(--sp-6);
+  color: var(--muted);
+  font-size: 13px;
+}
+.picture.wide {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+}
+.picture.portrait-frame {
+  aspect-ratio: 3 / 4;
+  border-radius: 12px;
+}
+.page-picture {
+  margin: 0 0 var(--sp-26);
+}

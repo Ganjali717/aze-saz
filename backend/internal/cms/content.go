@@ -243,6 +243,9 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 	if doc.Editorial.Unknown, err = normUnknown(doc.Kind, fields, doc.Editorial.Unknown); err != nil {
 		return ItemDoc{}, ItemDoc{}, "", err
 	}
+	if err := s.applyImage(ctx, doc.Kind, fields); err != nil {
+		return ItemDoc{}, ItemDoc{}, "", err
+	}
 	if err := s.applyRich(ctx, doc.Kind, fields); err != nil {
 		return ItemDoc{}, ItemDoc{}, "", err
 	}

@@ -130,6 +130,7 @@ type Item struct {
 	UnknownFields []string
 	Rev           int64
 	Rich          []byte
+	Image         []byte
 }
 
 type ItemComment struct {

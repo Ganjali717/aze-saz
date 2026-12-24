@@ -86,14 +86,15 @@ SELECT count(*)::integer FROM item_fields WHERE kind = @kind AND item_id = @item
 
 -- name: UpsertItem :exec
 INSERT INTO items (kind, id, slug, workflow, source_status, rights, source_ids, editor_note, is_sample,
-                   updated_at, sort_key, search_norm, unknown_fields, rich)
+                   updated_at, sort_key, search_norm, unknown_fields, rich, image)
 VALUES (@kind, @id, @slug, @workflow, @source_status, @rights, @source_ids, @editor_note, @is_sample,
-        @updated_at, @sort_key, @search_norm, @unknown_fields, @rich)
+        @updated_at, @sort_key, @search_norm, @unknown_fields, @rich, sqlc.narg(image))
 ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
     search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields, rich = EXCLUDED.rich,
+    image = EXCLUDED.image,
     rev = items.rev + 1;
 
 -- name: LockItemRev :one
