@@ -53,6 +53,20 @@ func TestSiteBuilder(t *testing.T) {
 	if _, err := svc.SaveSiteDraft(ctx, admin, "page:ashiqs", page(`{"id":"a","type":"saz"}`), 0); !errors.As(err, new(cms.ValidationError)) {
 		t.Errorf("a list page without its list: %v", err)
 	}
+	// In the middle of the lineage stands one ashiq, nobody else.
+	elesger, err := svc.Save(ctx, admin, cms.ItemDoc{Kind: domain.KindAshiq, Editorial: cms.EditorialDoc{SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, SourceIDs: []string{}},
+		Fields: []byte(`{"slug":"sb-a","displayName":"Aşıq","role":"ustad"}`)}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for items, ok := range map[string]bool{`"` + elesger.ID + `"`: true, `"` + poem.ID + `"`: false, `"` + elesger.ID + `","` + elesger.ID + `"`: false} {
+		if _, err := svc.SaveSiteDraft(ctx, admin, "page:lineage-test", page(main+`,{"id":"a","type":"lineage","items":[`+items+`]}`), 0); (err == nil) != ok {
+			t.Errorf("lineage with %s: %v", items, err)
+		}
+	}
+	if err := svc.DropSiteDraft(ctx, admin, "page:lineage-test"); err != nil {
+		t.Fatal(err)
+	}
 	// Text without any formatting is a text too.
 	plain, err := svc.SaveSiteDraft(ctx, admin, "page:poems", page(main+`,{"id":"a","type":"text","rich":{"az":{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Sadə mətn"}]}]}}}`), 0)
 	if err != nil {

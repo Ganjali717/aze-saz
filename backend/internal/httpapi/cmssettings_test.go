@@ -46,3 +46,28 @@ func TestMaintenanceMode(t *testing.T) {
 		t.Fatalf("/site: %d %s", rec.Code, rec.Body)
 	}
 }
+
+// The settings take the links without a proof off the site.
+func TestLineageHidesUnproven(t *testing.T) {
+	e := newCMSEnv(t)
+	e.h = newTestAPI(t, func(o *Options) { o.CMS = e.svc })
+	edges := func() int {
+		rec := httptest.NewRecorder()
+		e.h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/v1/lineage", nil))
+		var l struct{ Edges []struct{ From string } }
+		if rec.Code != http.StatusOK || json.Unmarshal(rec.Body.Bytes(), &l) != nil || l.Edges == nil {
+			t.Fatalf("%d %s", rec.Code, rec.Body)
+		}
+		return len(l.Edges)
+	}
+	if edges() == 0 {
+		t.Fatal("no links to hide")
+	}
+	if _, err := e.svc.SetSiteSettings(context.Background(), cms.Principal{UserID: "00000000-0000-4000-8000-000000000001", Email: "a@test.az", Role: cms.RoleSuperAdmin},
+		cms.SiteSettings{Lineage: cms.LineageShow{HideUnproven: true}}); err != nil {
+		t.Fatal(err)
+	}
+	if n := edges(); n != 0 {
+		t.Errorf("%d links without a source are still there", n)
+	}
+}

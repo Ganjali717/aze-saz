@@ -425,12 +425,30 @@ func (c *Catalog) Lineage(ctx context.Context) (Lineage, error) {
 	if err != nil {
 		return Lineage{}, err
 	}
+	var ids []string
+	for _, r := range rels {
+		if r.SourceID != nil {
+			ids = append(ids, *r.SourceID)
+		}
+	}
+	list, err := c.sources(ctx, ids)
+	if err != nil {
+		return Lineage{}, err
+	}
+	sources := map[string]*LineageSource{}
+	for _, s := range list {
+		sources[s.ID] = &LineageSource{Title: s.Title, Citation: s.Citation, URL: s.URL}
+	}
 	l := Lineage{Nodes: cards(ashiqs, places), Edges: []LineageEdge{}}
 	for _, r := range rels {
 		from, ok1 := slugByID[r.From.ID]
 		to, ok2 := slugByID[r.To.ID]
 		if ok1 && ok2 {
-			l.Edges = append(l.Edges, LineageEdge{From: from, To: to, Type: r.Type, Status: r.Status})
+			e := LineageEdge{From: from, To: to, Type: r.Type, Status: r.Status}
+			if r.SourceID != nil {
+				e.Source = sources[*r.SourceID]
+			}
+			l.Edges = append(l.Edges, e)
 		}
 	}
 	return l, nil

@@ -198,6 +198,20 @@ type LineageEdge struct {
 	To     string              `json:"to"`
 	Type   domain.RelationType `json:"type"`
 	Status domain.SourceStatus `json:"status"`
+	// Source is what the link rests on, when it is public.
+	Source *LineageSource `json:"source"`
+}
+
+// LineageSource names a source the way a reader can find it.
+type LineageSource struct {
+	Title    string  `json:"title"`
+	Citation *string `json:"citation"`
+	URL      *string `json:"url"`
+}
+
+// Proven reports whether a source confirms the link.
+func (e LineageEdge) Proven() bool {
+	return e.Status == domain.SrcConfirmed && e.Source != nil
 }
 
 // Home is the home page payload.

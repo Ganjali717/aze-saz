@@ -121,7 +121,7 @@ function Lineage({ b }: { b: Block }) {
   if (!q.data) return null;
   return (
     <Shell b={{ ...b, eyebrow: b.eyebrow ?? { az: t('home.lineage.eyebrow') }, heading: b.heading ?? { az: t('home.lineage.title') }, buttons: [{ label: { az: t('block.lineage.all') }, to: paths.lineage() }] }}>
-      <LineageChain data={q.data} />
+      <LineageChain data={q.data} ashiqId={b.items?.[0]} />
     </Shell>
   );
 }

@@ -235,7 +235,7 @@ paths:
   /lineage:
     get:
       operationId: lineage
-      summary: Teacher and family graph; oral edges are drawn dashed.
+      summary: Teacher and family graph with the source of each link; unproven links are drawn dashed, or left out when the settings say so.
       tags:
       - ashiqs
       parameters: []
@@ -4423,11 +4423,29 @@ components:
                 - teacher_of
                 - family_of
               status: *id007
+              source:
+                description: What the link rests on; null when there is no public source.
+                nullable: true
+                type: object
+                properties:
+                  title:
+                    type: string
+                  citation:
+                    type: string
+                    nullable: true
+                  url:
+                    type: string
+                    nullable: true
+                required:
+                - title
+                - citation
+                - url
             required:
             - from
             - to
             - type
             - status
+            - source
       required:
       - nodes
       - edges
