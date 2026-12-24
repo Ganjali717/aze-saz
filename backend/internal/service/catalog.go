@@ -421,7 +421,7 @@ func (c *Catalog) Lineage(ctx context.Context) (Lineage, error) {
 	for _, a := range ashiqs {
 		slugByID[a.ID] = a.Slug
 	}
-	rels, err := c.relations(ctx, nil, nil, domain.RelTeacherOf, domain.RelFamilyOf)
+	rels, err := c.relations(ctx, nil, nil, domain.RelTeacherOf, domain.RelFamilyOf, domain.RelPeerOf)
 	if err != nil {
 		return Lineage{}, err
 	}
@@ -439,12 +439,12 @@ func (c *Catalog) Lineage(ctx context.Context) (Lineage, error) {
 	for _, s := range list {
 		sources[s.ID] = &LineageSource{Title: s.Title, Citation: s.Citation, URL: s.URL}
 	}
-	l := Lineage{Nodes: cards(ashiqs, places), Edges: []LineageEdge{}}
+	l := Lineage{Nodes: cards(ashiqs, places), Edges: []LineageEdge{}, Pins: map[string]float64{}}
 	for _, r := range rels {
 		from, ok1 := slugByID[r.From.ID]
 		to, ok2 := slugByID[r.To.ID]
 		if ok1 && ok2 {
-			e := LineageEdge{From: from, To: to, Type: r.Type, Status: r.Status}
+			e := LineageEdge{From: from, To: to, Type: r.Type, Status: r.Status, Page: r.Page, Years: r.Years}
 			if r.SourceID != nil {
 				e.Source = sources[*r.SourceID]
 			}

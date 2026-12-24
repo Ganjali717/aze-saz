@@ -12,6 +12,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
@@ -183,6 +184,12 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 		"relations_to_candidates", rep.CandidateRelations, "relations_missing_ends", rep.MissingRelationEnds,
 		"dropped_source_ids", rep.DroppedSourceIDs, "unknown_genres", rep.UnknownGenres,
 		"pub_types_to_diger", rep.UnknownPubTypes, "renamed_slugs", rep.RenamedSlugs)
+	// Links the biographies speak of wait for the editors; nothing is live.
+	found, err := cms.SuggestLineage(ctx, postgres.NewCMS(pool), "import", time.Now())
+	if err != nil {
+		return fmt.Errorf("import: lineage: %w", err)
+	}
+	logger.Info("lineage links suggested to the editors", "links", found)
 	if len(manifests) == 0 {
 		return nil
 	}

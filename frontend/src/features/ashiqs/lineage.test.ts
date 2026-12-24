@@ -60,6 +60,21 @@ describe('the lineage', () => {
     expect(cols(whole(graph('a>b b>c a>c c>d'), ''))).toEqual(['a', 'b', 'c', 'd']);
   });
 
+  it('keeps a fixed row and moves the others out of its way', () => {
+    const kin = graph('m>a m>b m>c');
+    const l = whole(kin, '', { c: -3, b: 0 });
+    const at = rows(l);
+    expect((at.b ?? 0) - (at.c ?? 0)).toBe(3);
+    expect((at.c ?? 0) + l.top).toBe(-3); // where it was put
+    expect(new Set([at.a, at.b, at.c]).size).toBe(3);
+  });
+
+  it('keeps those who sang together out of the tree', () => {
+    const kin = kinOf({ nodes: [ashiqCard('a', 'A'), ashiqCard('b', 'B')], edges: [{ from: 'a', to: 'b', type: 'peer_of', status: 'confirmed', source: src }] });
+    expect(kin.peers.get('b')).toHaveLength(1);
+    expect(kin.family.size + whole(kin, '').nodes.length).toBe(0);
+  });
+
   it('calls a link proven only with a source', () => {
     const of = (l: string) => graph(l).pupils.get('a')?.[0];
     const [yes, no] = [of('a>b'), of('a?b')];

@@ -245,6 +245,7 @@ export const ru: Partial<Messages> = {
   'lineage.teachers': 'Устад',
   'lineage.pupils': 'Ученики',
   'lineage.family': 'Семья',
+  'lineage.peers': 'Выступали вместе',
   'lineage.unproven': 'источник проверяется',
   'lineage.modern': 'наше время',
   'lineage.search': 'Найти ашуга',

@@ -36,6 +36,7 @@ export const NAV: readonly NavEntry[] = [
     also: ['yeni'],
     tabs: [
       { id: 'material', label: 'cms.nav.material' },
+      { id: 'secere', label: 'cms.nav.lineage' },
       { id: 'zibil', label: 'cms.nav.trash' },
     ],
   },

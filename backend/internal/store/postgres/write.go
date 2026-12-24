@@ -143,7 +143,7 @@ func loadTx(ctx context.Context, pool *pgxpool.Pool, d store.Dataset, featured, 
 		for _, r := range d.Relations {
 			if err := q.UpsertRelation(ctx, db.UpsertRelationParams{
 				ID: r.ID, Type: string(r.Type), FromKind: string(r.From.Kind), FromID: r.From.ID,
-				ToKind: string(r.To.Kind), ToID: r.To.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note,
+				ToKind: string(r.To.Kind), ToID: r.To.ID, SourceID: r.SourceID, Status: string(r.Status), Note: r.Note, Page: r.Page, Years: r.Years,
 			}); err != nil {
 				return fmt.Errorf("relation %s: %w", r.ID, err)
 			}

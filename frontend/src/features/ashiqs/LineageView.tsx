@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { AshiqCard } from '../../api/types';
 import { paths } from '../../app/paths';
@@ -11,9 +11,10 @@ import { useI18n } from '../../i18n/context';
 import { branches, isProven, type Branch, type Edge, type Kin, type Laid, type Placed } from './lineage';
 import './lineage.css';
 
-const ROW = 92; // px
+export const ROW = 92; // px
 const CARD = 80; // % of a column, the rest is for the strings
-const years = (a: AshiqCard) => (a.birthYear ? `${String(a.birthYear)}–${a.deathYear ? String(a.deathYear) : ''}` : a.period);
+// One year alone says less than the period: «1801–» would look like a living man.
+const years = (a: AshiqCard) => (a.birthYear && a.deathYear ? `${String(a.birthYear)}–${String(a.deathYear)}` : a.period ?? a.birthYear);
 
 function Face({ a }: { a: AshiqCard }) {
   if (a.image && a.image.srcs.length > 0) return <Picture of={a.image} sizes="48px" className="line-face" />;
@@ -51,7 +52,7 @@ function Kinship({ title, of, me, kin }: { title: string; of: Edge[] | undefined
                 <summary aria-label={`${t('lineage.source')}: ${a.displayName}`}><Icon of={Info} size={20} /></summary>
                 <p>
                   {e.source ? (e.source.url && /^https?:/.test(e.source.url) ? <a href={e.source.url} target="_blank" rel="noreferrer">{e.source.title}</a> : e.source.title) : t('lineage.noSource')}
-                  {e.source?.citation && <small>{e.source.citation}</small>}
+                  {[e.source?.citation, e.page, e.years].filter(Boolean).map((x) => <small key={x}>{x}</small>)}
                   <StatusBadge status={e.status} />
                 </p>
               </details>
@@ -78,6 +79,7 @@ export function LineageCard({ a, kin, named = false }: { a: AshiqCard; kin: Kin;
       <Kinship title={t('lineage.teachers')} of={kin.teachers.get(a.slug)} me={a.slug} kin={kin} />
       <Kinship title={t('lineage.pupils')} of={kin.pupils.get(a.slug)} me={a.slug} kin={kin} />
       <Kinship title={t('lineage.family')} of={kin.family.get(a.slug)} me={a.slug} kin={kin} />
+      <Kinship title={t('lineage.peers')} of={kin.peers.get(a.slug)} me={a.slug} kin={kin} />
     </section>
   );
 }
@@ -92,8 +94,19 @@ interface Props {
   label: string;
 }
 
+/** What the builder of the office adds to the map. */
+interface Tools {
+  onDown?: (e: PointerEvent, slug: string) => void;
+  onLink?: (e: Edge) => void;
+  /** A class for a link: new, changed, removed. */
+  tone?: (e: Edge) => string;
+  /** Whom the dragged one stands over. */
+  target?: string | null;
+  pinned?: (slug: string) => boolean;
+}
+
 /** Generations from left to right, joined by the strings of a saz. */
-export function LineageMap({ laid, kin, selected, onSelect, label }: Props) {
+export function LineageMap({ laid, kin, selected, onSelect, label, onDown, onLink, tone, target, pinned }: Props & Tools) {
   const { t } = useI18n();
   const [over, setOver] = useState<string | null>(null);
   const [at, setAt] = useState(selected); // where the keyboard stands
@@ -138,7 +151,13 @@ export function LineageMap({ laid, kin, selected, onSelect, label }: Props) {
             if (!a || !b) return null;
             const [x1, y1, x2, y2] = [a.col * 100 + CARD, (a.row + 0.5) * ROW, b.col * 100, (b.row + 0.5) * ROW];
             const mid = Math.max(10, (x2 - x1) / 2);
-            return <path key={e.from + e.to} className={`${isProven(e) ? '' : 'open'}${lit(e) ? ' lit' : ''}`} strokeWidth={Math.max(1.25, 3.5 - a.col * 0.9)} d={`M${String(x1)} ${String(y1)}C${String(x1 + mid)} ${String(y1)} ${String(x2 - mid)} ${String(y2)} ${String(x2)} ${String(y2)}`} />;
+            const d = `M${String(x1)} ${String(y1)}C${String(x1 + mid)} ${String(y1)} ${String(x2 - mid)} ${String(y2)} ${String(x2)} ${String(y2)}`;
+            return (
+              <g key={e.from + e.to}>
+                <path className={`${isProven(e) ? '' : 'open'}${lit(e) ? ' lit' : ''} ${tone?.(e) ?? ''}`} strokeWidth={Math.max(1.25, 3.5 - a.col * 0.9)} d={d} />
+                {onLink && <path className="line-grip" d={d} onClick={() => { onLink(e); }} />}
+              </g>
+            );
           })}
         </svg>
         {[...laid.nodes].sort((a, b) => a.col - b.col || a.row - b.row).map((n) => {
@@ -154,9 +173,11 @@ export function LineageMap({ laid, kin, selected, onSelect, label }: Props) {
               aria-posinset={col.indexOf(n) + 1}
               aria-selected={s === selected}
               tabIndex={s === stop ? 0 : -1}
-              className={`line-node${s === selected ? ' main' : bright.has(s) ? ' kin' : ' dim'}`}
+              className={`line-node${s === selected ? ' main' : bright.has(s) ? ' kin' : ' dim'}${s === target ? ' target' : ''}${pinned?.(s) ? ' pinned' : ''}`}
               style={{ left: `${String((n.col * 100) / cols)}%`, width: `${String(CARD / cols)}%`, top: (n.row + 0.5) * ROW }}
               onClick={() => { setAt(s); onSelect(s); }}
+              onPointerDown={onDown && ((e) => { onDown(e, s); })}
+              onFocus={() => { setAt(s); }}
               onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOver(s); }}
               onPointerLeave={() => { setOver(null); }}
             >

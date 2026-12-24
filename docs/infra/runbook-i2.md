@@ -92,7 +92,7 @@ gh secret set CF_WORKERS_TOKEN --repo Ganjali717/aze-saz                        
 ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/staging/app.env' | gh secret set MEDIA_HMAC_SECRET_STAGING --repo Ganjali717/aze-saz
 ssh goyce-prod 'sudo sed -n "s/^MEDIA_HMAC_SECRET=//p" /etc/goyce/prod/app.env'    | gh secret set MEDIA_HMAC_SECRET_PROD --repo Ganjali717/aze-saz
 ```
-**6.3. Деплой Worker'а staging:** Actions → **deploy-worker** → Run workflow (ветка `main`). Prod-Worker выкатывается тем же workflow с тега `vX.Y.Z` (шаг 9).
+**6.3. Деплой Worker'а staging:** выкатывается только сам, при push в `main`, который меняет `infra/cloudflare/worker/**`. **Run workflow с ветки `main` не сработает:** guard его отклоняет, вручную можно только prod с тега. Если последний такой запуск прошёл до того, как появились секреты (в логе «CF_WORKERS_TOKEN is not configured yet»), откройте его: Actions → **deploy-worker** → последний запуск с событием *push* → **Re-run all jobs**. Prod-Worker выкатывается тем же workflow с тега `vX.Y.Z` (шаг 9).
 **6.4. Проверка:** `curl -sI https://media-staging.goycheashig.az/v1/x` → `403` или `404`, но не ошибка DNS или TLS.
 
 ## 7. Turnstile (Ganjali)

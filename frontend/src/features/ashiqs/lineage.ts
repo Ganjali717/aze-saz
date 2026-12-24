@@ -10,12 +10,13 @@ export interface Kin {
   teachers: Map<string, Edge[]>;
   pupils: Map<string, Edge[]>;
   family: Map<string, Edge[]>;
+  peers: Map<string, Edge[]>;
 }
 
 /** The links by person. A link to nobody, to oneself or twice is dropped. */
 export function kinOf(data: Lineage): Kin {
   const bySlug = new Map(data.nodes.map((n) => [n.slug, n]));
-  const kin: Kin = { bySlug, teachers: new Map(), pupils: new Map(), family: new Map() };
+  const kin: Kin = { bySlug, teachers: new Map(), pupils: new Map(), family: new Map(), peers: new Map() };
   const add = (m: Map<string, Edge[]>, key: string, e: Edge) => { m.set(key, [...(m.get(key) ?? []), e]); };
   const seen = new Set<string>();
   for (const e of data.edges) {
@@ -26,8 +27,9 @@ export function kinOf(data: Lineage): Kin {
       add(kin.pupils, e.from, e);
       add(kin.teachers, e.to, e);
     } else {
-      add(kin.family, e.from, e);
-      add(kin.family, e.to, e);
+      const m = e.type === 'peer_of' ? kin.peers : kin.family;
+      add(m, e.from, e);
+      add(m, e.to, e);
     }
   }
   return kin;
@@ -47,6 +49,8 @@ export interface Laid {
   rows: number;
   /** Pupils of the people shown who did not fit. */
   more: number;
+  /** What a fixed row is less by here: the first row is drawn at 0. */
+  top: number;
 }
 
 const roman = (s: string) => {
@@ -72,25 +76,36 @@ export function centuries(people: AshiqCard[], modern: string): string {
 
 /** People in columns, each beside the middle of their teachers and never
  * over another; the links between neighbouring or further columns. */
-function place(kin: Kin, gens: string[][], modern: string, more: number): Laid {
+function place(kin: Kin, gens: string[][], modern: string, more: number, pins: Record<string, number> = {}): Laid {
   const at = new Map<string, Placed>();
   gens.forEach((slugs, col) => {
     const wish = slugs.map((slug, i) => {
       const rows = (kin.teachers.get(slug) ?? []).flatMap((e) => at.get(e.from)?.row ?? []);
-      return { slug, i, row: rows.length > 0 ? rows.reduce((a, b) => a + b, 0) / rows.length : i };
+      const pin = pins[slug];
+      if (pin !== undefined) return { slug, i, row: pin, pinned: true };
+      return { slug, i, pinned: false, row: rows.length > 0 ? rows.reduce((a, b) => a + b, 0) / rows.length : i };
     }).sort((a, b) => a.row - b.row || a.i - b.i);
     // Those of one teacher spread around that teacher's row.
     const placed: { slug: string; row: number }[] = [];
     for (let i = 0; i < wish.length;) {
       let j = i;
-      while (j < wish.length && wish[j]?.row === wish[i]?.row) j++;
+      while (j < wish.length && wish[j]?.row === wish[i]?.row && (j === i || !wish[j]?.pinned && !wish[i]?.pinned)) j++;
       const mid = wish[i]?.row ?? 0;
       for (let k = i; k < j; k++) placed.push({ slug: wish[k]?.slug ?? '', row: mid + k - i - (j - i - 1) / 2 });
       i = j;
     }
-    for (let i = 1; i < placed.length; i++) {
-      const [a, b] = [placed[i - 1], placed[i]];
-      if (a && b && b.row < a.row + 1) b.row = a.row + 1;
+    // The fixed ones keep their rows, the others go below what is taken.
+    const fixed: number[] = [];
+    for (const p of placed.filter((x) => pins[x.slug] !== undefined)) {
+      if (fixed.some((r) => Math.abs(r - p.row) < 1)) p.row = Math.max(...fixed) + 1;
+      fixed.push(p.row);
+    }
+    fixed.sort((x, y) => x - y);
+    let last = -Infinity;
+    for (const p of placed.filter((x) => pins[x.slug] === undefined)) {
+      p.row = Math.max(p.row, last + 1);
+      for (const r of fixed) if (Math.abs(r - p.row) < 1) p.row = r + 1;
+      last = p.row;
     }
     for (const p of placed) {
       const ashiq = kin.bySlug.get(p.slug);
@@ -98,10 +113,10 @@ function place(kin: Kin, gens: string[][], modern: string, more: number): Laid {
     }
   });
   const nodes = [...at.values()];
-  const top = Math.min(...nodes.map((n) => n.row));
+  const top = nodes.length > 0 ? Math.min(...nodes.map((n) => n.row)) : 0;
   for (const n of nodes) n.row -= top;
   const links = nodes.flatMap((n) => (kin.pupils.get(n.ashiq.slug) ?? []).filter((e) => (at.get(e.to)?.col ?? -1) > n.col));
-  return { nodes, links, cols: gens.map((g) => centuries(g.flatMap((s) => kin.bySlug.get(s) ?? []), modern)), rows: nodes.length > 0 ? Math.max(...nodes.map((n) => n.row)) + 1 : 0, more };
+  return { nodes, links, cols: gens.map((g) => centuries(g.flatMap((s) => kin.bySlug.get(s) ?? []), modern)), rows: nodes.length > 0 ? Math.max(...nodes.map((n) => n.row)) + 1 : 0, more, top };
 }
 
 const count = (m: Map<string, Edge[]>, slug: string) => m.get(slug)?.length ?? 0;
@@ -151,7 +166,7 @@ export function around(kin: Kin, slug: string, modern: string, { cols = 4, rows 
 
 /** Everybody with a teacher or a pupil; a generation is the longest way from
  * somebody without a teacher. */
-export function whole(kin: Kin, modern: string): Laid {
+export function whole(kin: Kin, modern: string, pins?: Record<string, number>): Laid {
   const people = [...kin.bySlug.keys()].filter((s) => count(kin.teachers, s) > 0 || count(kin.pupils, s) > 0);
   const depth = new Map<string, number>();
   const of = (slug: string, way: Set<string>): number => {
@@ -167,8 +182,11 @@ export function whole(kin: Kin, modern: string): Laid {
     const d = of(s, new Set([s]));
     (gens[d] ??= []).push(s);
   }
-  return place(kin, gens.filter((g) => g.length > 0), modern, 0);
+  return place(kin, gens.filter((g) => g.length > 0), modern, 0, pins);
 }
+
+/** How large the field is drawn; the fourth is its own size. */
+export const STEPS = [0.5, 0.65, 0.8, 1, 1.25, 1.5];
 
 export interface Branch {
   ashiq: AshiqCard;

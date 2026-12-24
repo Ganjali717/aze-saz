@@ -1,6 +1,6 @@
 -- name: Relations :many
 -- Empty from/to kind and an empty type list match anything.
-SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note
+SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years
 FROM relations
 WHERE (@from_kind::text = '' OR (from_kind = @from_kind AND from_id = @from_id::text))
   AND (@to_kind::text = '' OR (to_kind = @to_kind AND to_id = @to_id::text))
@@ -8,12 +8,12 @@ WHERE (@from_kind::text = '' OR (from_kind = @from_kind AND from_id = @from_id::
 ORDER BY position;
 
 -- name: UpsertRelation :exec
-INSERT INTO relations (id, type, from_kind, from_id, to_kind, to_id, source_id, status, note)
-VALUES (@id, @type, @from_kind, @from_id, @to_kind, @to_id, @source_id, @status, @note)
+INSERT INTO relations (id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years)
+VALUES (@id, @type, @from_kind, @from_id, @to_kind, @to_id, @source_id, @status, @note, @page, @years)
 ON CONFLICT (id) DO UPDATE SET
     type = EXCLUDED.type, from_kind = EXCLUDED.from_kind, from_id = EXCLUDED.from_id,
     to_kind = EXCLUDED.to_kind, to_id = EXCLUDED.to_id, source_id = EXCLUDED.source_id,
-    status = EXCLUDED.status, note = EXCLUDED.note;
+    status = EXCLUDED.status, note = EXCLUDED.note, page = EXCLUDED.page, years = EXCLUDED.years;
 
 -- name: Taxonomies :many
 SELECT kind, slug, label_az, label_en, label_ru, term_order, is_other

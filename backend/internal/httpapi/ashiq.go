@@ -83,5 +83,15 @@ func (a *api) lineage(w http.ResponseWriter, r *http.Request) {
 	if site.Lineage.HideUnproven {
 		l.Edges = slices.DeleteFunc(l.Edges, func(e service.LineageEdge) bool { return !e.Proven() })
 	}
+	pins, err := a.cms.LivePins(r.Context())
+	if err != nil {
+		fail(w, r, err)
+		return
+	}
+	for _, n := range l.Nodes {
+		if row, ok := pins[n.ID]; ok {
+			l.Pins[n.Slug] = row
+		}
+	}
 	writeItem(w, r, l, nil)
 }
