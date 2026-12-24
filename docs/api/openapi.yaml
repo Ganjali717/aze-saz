@@ -1656,6 +1656,166 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/library:
+    get:
+      operationId: cmsLibrary
+      summary: Media library with tiles, folders and counts
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: kind
+        in: query
+        schema:
+          type: string
+      - name: folder
+        in: query
+        schema:
+          type: string
+      - name: q
+        in: query
+        schema:
+          type: string
+      - name: offset
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/library/move:
+    post:
+      operationId: cmsMoveToFolder
+      summary: Put media items into a folder or take them out
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/folders:
+    post:
+      operationId: cmsAddFolder
+      summary: Make a folder
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/folders/{id}:
+    delete:
+      operationId: cmsDeleteFolder
+      summary: Delete a folder, its files stay
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      operationId: cmsRenameFolder
+      summary: Rename a folder
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/media/{id}/usage:
+    get:
+      operationId: cmsMediaUsage
+      summary: Where a media item is used
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/search:
     get:
       operationId: cmsSearch

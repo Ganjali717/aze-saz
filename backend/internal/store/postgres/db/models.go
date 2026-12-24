@@ -248,6 +248,17 @@ type MediaFile struct {
 	CreatedAt   time.Time
 }
 
+type MediaFolder struct {
+	ID        string
+	Name      string
+	CreatedAt time.Time
+}
+
+type MediaInFolder struct {
+	MediaID  string
+	FolderID string
+}
+
 type MediaJob struct {
 	MediaID      string
 	Status       string

@@ -99,6 +99,12 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/uploads/{id}/complete", handler: (*api).cmsCompleteUpload},
 	{Method: "DELETE", Pattern: "/cms/uploads/{id}", handler: (*api).cmsDropUpload},
 	{Method: "GET", Pattern: "/cms/media/{id}/job", handler: (*api).cmsMediaJob},
+	{Method: "GET", Pattern: "/cms/library", handler: (*api).cmsLibrary},
+	{Method: "POST", Pattern: "/cms/library/move", handler: (*api).cmsMoveToFolder},
+	{Method: "POST", Pattern: "/cms/folders", handler: (*api).cmsAddFolder},
+	{Method: "PUT", Pattern: "/cms/folders/{id}", handler: (*api).cmsRenameFolder},
+	{Method: "DELETE", Pattern: "/cms/folders/{id}", handler: (*api).cmsDeleteFolder},
+	{Method: "GET", Pattern: "/cms/media/{id}/usage", handler: (*api).cmsMediaUsage},
 	{Method: "GET", Pattern: "/cms/media/{id}/thumb", handler: (*api).cmsMediaThumb},
 	{Method: "GET", Pattern: "/cms/media/{id}/original", handler: (*api).cmsMediaPresign},
 }

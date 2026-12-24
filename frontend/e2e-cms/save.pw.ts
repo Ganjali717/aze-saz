@@ -469,3 +469,24 @@ test('a translation goes to the site only when it is ready', async () => {
   await page.getByLabel('Növ').selectOption('news');
   await expect(page.getByRole('row', { name: /Sınaq news 2/ }).first()).toContainText('Hazır');
 });
+
+test('the media library: a folder, a file in it, where it is used', async () => {
+  const title = 'Sınaq media 2';
+  await page.goto('/cms/media');
+  await page.getByRole('button', { name: '+ Yeni qovluq' }).click();
+  await page.getByRole('textbox', { name: 'Qovluğun adı' }).fill(`Qovluq ${RUN}`);
+  await page.getByRole('button', { name: 'Yadda saxla' }).click();
+  const folder = page.getByRole('button', { name: new RegExp(`^Qovluq ${RUN}`) });
+  await expect(folder).toContainText('0');
+  await page.getByRole('searchbox').fill(title);
+  await page.getByRole('checkbox', { name: `Seç: ${title}` }).first().check();
+  await page.getByLabel('Qovluğa köçür').selectOption(`Qovluq ${RUN}`);
+  await expect(folder).toContainText('1');
+  await folder.click();
+  await page.locator('.cms-tiles .face').first().click();
+  const file = page.getByRole('complementary', { name: 'Seçilmiş fayl' });
+  await file.getByLabel('Müəllif').fill('Sınaq müəllifi');
+  await file.getByRole('button', { name: 'Yadda saxla' }).click();
+  await expect(page.getByText('Yadda saxlanıldı.')).toBeVisible();
+  await expect(file).toContainText(/istifadə olun/i);
+});

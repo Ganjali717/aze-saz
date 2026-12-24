@@ -285,6 +285,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetViews(repo)
 	svc.SetTeamwork(repo)
 	svc.SetTranslations(repo)
+	svc.SetLibrary(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
 }

@@ -59,6 +59,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetViews(e.repo)
 	e.svc.SetTeamwork(e.repo)
 	e.svc.SetTranslations(e.repo)
+	e.svc.SetLibrary(cmstest.EmptyLibrary{})
 	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
@@ -230,6 +231,8 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/submissions/{id}":                       "/cms/submissions/00000000-0000-4000-8000-000000000099",
 		"/cms/media/{id}/file":                        "/cms/media/media-x/file",
 		"/cms/media/{id}/job":                         "/cms/media/media-x/job",
+		"/cms/folders/{id}":                           "/cms/folders/00000000-0000-4000-8000-000000000099",
+		"/cms/media/{id}/usage":                       "/cms/media/media-x/usage",
 		"/cms/media/{id}/thumb":                       "/cms/media/media-x/thumb",
 		"/cms/media/{id}/original":                    "/cms/media/media-x/original",
 		"/cms/items/{kind}/{id}/versions":             "/cms/items/ashiq/ashiq-x/versions",
@@ -310,6 +313,12 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"POST /cms/uploads/{id}/complete":                  "edit-media",
 		"DELETE /cms/uploads/{id}":                         "edit-media",
 		"GET /cms/media/{id}/job":                          cms.ActRead,
+		"GET /cms/library":                                 cms.ActRead,
+		"POST /cms/library/move":                           "edit-media",
+		"POST /cms/folders":                                "edit-media",
+		"PUT /cms/folders/{id}":                            "edit-media",
+		"DELETE /cms/folders/{id}":                         "edit-media",
+		"GET /cms/media/{id}/usage":                        cms.ActRead,
 		"GET /cms/media/{id}/thumb":                        cms.ActRead,
 		"GET /cms/media/{id}/original":                     cms.ActRestrictedURL,
 		"POST /cms/logout":                                 "",
