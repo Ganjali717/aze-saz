@@ -111,7 +111,7 @@ describe('Header', () => {
   it('opens the mobile menu, closes it with Escape and returns focus', async () => {
     renderWithApp(<Header />);
     const user = userEvent.setup();
-    const burger = screen.getByRole('button', { name: 'Menyunu aç' });
+    const burger = screen.getByRole('button', { name: 'Menyu: aç' });
     await user.click(burger);
     const dialog = screen.getByRole('dialog', { name: 'Menyu' });
     expect(burger.getAttribute('aria-expanded')).toBe('true');
@@ -124,7 +124,7 @@ describe('Header', () => {
   it('closes the mobile menu after navigation', async () => {
     renderWithApp(<Header />);
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Menyunu aç' }));
+    await user.click(screen.getByRole('button', { name: 'Menyu: aç' }));
     const dialog = screen.getByRole('dialog');
     await user.click(within(dialog).getByRole('link', { name: 'Qoşma' }));
     expect(screen.getByTestId('location').textContent).toBe('/seirler?genre=qosma');

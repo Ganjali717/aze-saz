@@ -194,7 +194,7 @@
   border: 0;
   border-radius: 10px;
   background: none;
-  font-size: 0.8125rem;
+  font-size: min(0.8125rem, 4.2vw); /* the largest letters stay in the header of a phone */
   font-weight: 600;
   line-height: 1.2;
 }

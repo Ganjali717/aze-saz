@@ -13,7 +13,7 @@ export const az = {
   'top.langLabel': 'Dil seçimi',
   'header.home': 'Ana səhifə',
   'header.menu': 'Menyu',
-  'header.menuOpen': 'Menyunu aç',
+  'header.menuOpen': 'Menyu: aç',
   'header.menuClose': 'Menyunu bağla',
   'header.navLabel': 'Əsas menyu',
   'vis.title': 'Görmə rejimi',

@@ -13,7 +13,7 @@ export const en: Partial<Messages> = {
   'top.langLabel': 'Language',
   'header.home': 'Home',
   'header.menu': 'Menu',
-  'header.menuOpen': 'Open the menu',
+  'header.menuOpen': 'Menu: open',
   'header.menuClose': 'Close the menu',
   'header.navLabel': 'Main menu',
   'vis.title': 'Vision mode',

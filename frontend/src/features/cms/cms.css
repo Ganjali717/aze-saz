@@ -1438,6 +1438,8 @@ table.diff th[scope='row'] {
 .cms-menu-list [aria-checked='true'] {
   font-weight: 600;
 }
+.cms-tiles .art { gap: var(--sp-6); align-content: center; justify-items: center; }
+.cms-tiles .art > .icon { margin: 0; }
 .cms-dot {
   display: inline-block;
   width: 8px;
