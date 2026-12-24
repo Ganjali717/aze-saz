@@ -55,7 +55,7 @@ test.describe('overlays at 320 px', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Axtarış', exact: true }).click();
     // Measure after the opening scale animation has finished.
-    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running'));
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity));
     const box = await page.getByRole('dialog', { name: 'Axtarış' }).boundingBox();
     expect(box?.width).toBe(320);
     const report = await audit(page, true);
