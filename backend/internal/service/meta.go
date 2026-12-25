@@ -99,3 +99,15 @@ func (c *Catalog) TaxonomyLabels(ctx context.Context, kind domain.TaxonomyKind) 
 	}
 	return out, err
 }
+
+// EnumLabels are the words for the roles of an ashiq and the levels of a place.
+func EnumLabels() (roles, levels map[string]string) {
+	of := func(xs []Option) map[string]string {
+		m := make(map[string]string, len(xs))
+		for _, x := range xs {
+			m[x.Value] = x.Label
+		}
+		return m
+	}
+	return of(roleLabels), of(levelLabels)
+}

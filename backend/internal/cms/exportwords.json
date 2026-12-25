@@ -49,6 +49,7 @@
  "cms.action.view_saved": "Görünüş saxlanıldı",
  "cms.action.view_deleted": "Görünüş silindi",
  "cms.list.required": "Dərc üçün lazımdır:",
+ "cms.list.noText": "mətn yoxdur",
  "cms.list.recommended": "Tövsiyə olunur:",
  "cms.list.emptyHint": "Axtarışı qısaldın və ya filtrləri təmizləyin.",
  "cms.list.none": "Hələ material yoxdur.",

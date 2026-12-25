@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
+	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
@@ -340,5 +342,40 @@ func TestConfig(t *testing.T) {
 	}
 	if rec := get(newTestAPI(t, nil), "/api/v1/config?x=1"); rec.Code != http.StatusBadRequest {
 		t.Errorf("unknown parameter: %d", rec.Code)
+	}
+}
+
+// QA #249: the cursor holds the title of the last item, and titles of books
+// are longer than any other parameter may be.
+func TestLongTitlesDoNotEndAList(t *testing.T) {
+	d := store.Dataset{}
+	for i := range 45 {
+		p := domain.Publication{ID: fmt.Sprintf("p-%02d", i), Slug: fmt.Sprintf("p-%02d", i), Title: "Kitab", Type: "kitab", SortKey: strings.Repeat("ə", 900) + fmt.Sprintf("%02d", i)}
+		p.Workflow, p.Rights, p.SourceStatus = domain.WfPublished, domain.RightsOpen, domain.SrcConfirmed
+		d.Publications = append(d.Publications, p)
+	}
+	h := newTestAPIWith(t, d, nil)
+	seen := map[string]bool{}
+	target := "/api/v1/publications?limit=10"
+	for range 6 {
+		rec := get(h, target)
+		if rec.Code != http.StatusOK {
+			t.Fatalf("after %d: %d %s", len(seen), rec.Code, rec.Body)
+		}
+		body := decode(t, rec)
+		for _, it := range body["items"].([]any) {
+			seen[it.(map[string]any)["slug"].(string)] = true
+		}
+		next, _ := body["nextCursor"].(string)
+		if next == "" {
+			break
+		}
+		target = "/api/v1/publications?limit=10&cursor=" + next
+	}
+	if len(seen) != 45 {
+		t.Errorf("%d of 45", len(seen))
+	}
+	if rec := get(h, "/api/v1/publications?cursor="+strings.Repeat("a", maxCursorRunes+1)); rec.Code != http.StatusBadRequest {
+		t.Errorf("a cursor without end: %d", rec.Code)
 	}
 }

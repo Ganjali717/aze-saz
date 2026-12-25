@@ -6,6 +6,7 @@ package web
 
 import (
 	"bytes"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"encoding/json"
@@ -369,6 +370,9 @@ func (s *site) resolve(ctx context.Context, p string) (Head, string, int) {
 	return Head{Title: "404", NoIndex: true}, "src/pages/NotFoundPage.tsx", http.StatusNotFound
 }
 
+// shareImage is frontend/public/share.jpg, 1200×630.
+const shareImage = "/share.jpg"
+
 func (s *site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 	esc := html.EscapeString
 	title := s.brand
@@ -384,9 +388,9 @@ func (s *site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 	fmt.Fprintf(b, "    <meta property=\"og:site_name\" content=\"%s\" />\n", esc(s.brand))
 	fmt.Fprintf(b, "    <link rel=\"canonical\" href=\"%s\" />\n", esc(s.baseURL+p))
 	fmt.Fprintf(b, "    <meta property=\"og:url\" content=\"%s\" />\n", esc(s.baseURL+p))
-	if h.Image != "" {
-		fmt.Fprintf(b, "    <meta property=\"og:image\" content=\"%s\" />\n", esc(h.Image))
-	}
+	// Every link has a picture (QA #229): the page's own or that of the site.
+	fmt.Fprintf(b, "    <meta property=\"og:image\" content=\"%s\" />\n", esc(cmp.Or(h.Image, s.baseURL+shareImage)))
+	b.WriteString("    <meta name=\"twitter:card\" content=\"summary_large_image\" />\n")
 	if h.NoIndex {
 		b.WriteString("    <meta name=\"robots\" content=\"noindex\" />\n")
 	}

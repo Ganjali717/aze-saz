@@ -33,11 +33,12 @@ function Photos() {
       <h2 className="h-gap">{t('goyce.archivePhotos')}</h2>
       <ListBody
         loading={list.isPending}
-        error={list.isError}
+        error={list.isLoadingError}
         onRetry={() => void list.refetch()}
         empty={list.isSuccess && list.items.length === 0}
         hasMore={list.hasNextPage}
         loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
         onMore={() => void list.fetchNextPage()}
         skeletons={3}
       >
