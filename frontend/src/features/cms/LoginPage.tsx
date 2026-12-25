@@ -9,6 +9,7 @@ import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { loginError } from './loginError';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowLeft } from '../../components/ui/icons';
+import logoUrl from '../../assets/brand/logo-mark.svg';
 
 const EMPTY = Array.from({ length: CODE_LENGTH }, () => '');
 const STEP_SECONDS = 30; // RFC 6238, as in the authenticator apps
@@ -66,10 +67,11 @@ export function LoginPage() {
     <main className="cms-auth">
       <section className="cms-auth-brand">
         <div className="cms-auth-mark">
-          <span className="cms-mark" aria-hidden="true">
-            G
+          <img className="cms-mark cms-mark--logo" src={logoUrl} alt="" width={40} height={40} aria-hidden="true" />
+          <span className="cms-auth-name">
+            <b>{brand.name}</b>
+            <span className="cms-auth-tagline">{brand.tagline}</span>
           </span>
-          <b>{brand.name}</b>
         </div>
         <div>
           <h1>
