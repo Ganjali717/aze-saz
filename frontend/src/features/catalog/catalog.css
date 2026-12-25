@@ -740,6 +740,20 @@
   align-items: center;
   gap: var(--sp-8);
 }
+/* What the tie rests on: a line of its own. */
+.linked .tie-source,
+.rows .tie-source {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.linked .tie-source a,
+.rows .tie-source a {
+  display: inline;
+  font-weight: 500;
+  color: var(--link);
+  text-decoration: underline;
+}
 .mini-glyph {
   flex: none;
   display: inline-grid;
@@ -1230,6 +1244,15 @@ mark {
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+.gallery-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: var(--sp-16);
+  text-align: center;
+  color: var(--muted);
 }
 .gallery-item figcaption {
   display: grid;

@@ -46,6 +46,9 @@ type LinkedAshiq struct {
 	AshiqRef
 	Relation       domain.RelationType `json:"relation"`
 	RelationStatus domain.SourceStatus `json:"relationStatus"`
+	// Source is what a tie of a tune to an ashiq rests on, Page where in it.
+	Source *LineageSource `json:"source,omitempty"`
+	Page   *string        `json:"page,omitempty"`
 }
 
 // HavaRef is a short reference to a hava.
@@ -59,6 +62,8 @@ type LinkedHava struct {
 	domain.Hava
 	Relation       domain.RelationType `json:"relation"`
 	RelationStatus domain.SourceStatus `json:"relationStatus"`
+	Source         *LineageSource      `json:"source,omitempty"`
+	Page           *string             `json:"page,omitempty"`
 }
 
 // AshiqCard is an ashiq in lists.

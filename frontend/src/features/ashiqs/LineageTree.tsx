@@ -17,7 +17,7 @@ export function LineageTree({ data }: { data: Lineage }) {
   const { t } = useI18n();
   const narrow = useMediaQuery('(max-width: 1023px)');
   const kin = useMemo(() => kinOf(data), [data]);
-  const laid = useMemo(() => whole(kin, t('lineage.modern'), data.pins), [kin, data, t]);
+  const laid = useMemo(() => whole(kin, data.pins), [kin, data]);
   const [selected, setSelected] = useState(() => middleOf(kin, FEATURED_ASHIQ) ?? '');
   const [words, setWords] = useState('');
   const [step, setStep] = useState(3);
@@ -62,7 +62,7 @@ export function LineageTree({ data }: { data: Lineage }) {
         <LineageRows {...props} />
       ) : (
         <div className="line">
-          <LineageField cols={laid.cols.length} zoom={STEPS[step] ?? 1} label={t('lineage.map')}><LineageMap {...props} /></LineageField>
+          <LineageField cols={laid.cols} zoom={STEPS[step] ?? 1} label={t('lineage.map')}><LineageMap {...props} /></LineageField>
           {card && <LineageCard a={card} kin={kin} />}
         </div>
       )}

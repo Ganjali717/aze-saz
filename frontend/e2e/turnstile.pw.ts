@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 const SCRIPT = 'https://challenges.cloudflare.com/**';
 // Instead of Cloudflare's script: it shows the key it was given and passes.
 const widget = `window.turnstile = {
-  render: (el, o) => { el.textContent = 'widget ' + o.sitekey; setTimeout(() => o.callback('token-1'), 50); return 'w1'; },
+  render: (el, o) => { el.textContent = 'widget ' + o.sitekey; el.dataset.lang = o.language; setTimeout(() => o.callback('token-1'), 50); return 'w1'; },
   remove: () => {},
 };`;
 const open = async (page: Page, key: string | null) => {
@@ -23,6 +23,10 @@ test('with a key the widget stands in the form and lets it be sent', async ({ pa
   await page.route('**/api/v1/contact', (r) => r.fulfill({ status: 202, json: { status: 'received' } }));
   const send = page.locator('form:has(.turnstile) button.btn');
   await expect(send).toBeEnabled();
+  // In the language of the site (QA #246).
+  await expect(page.locator('.turnstile')).toHaveAttribute('data-lang', 'az');
+  await page.locator('.lang').getByRole('button', { name: 'RU', exact: true }).click();
+  await expect(page.locator('.turnstile')).toHaveAttribute('data-lang', 'ru');
 });
 
 for (const [name, key] of [['no key', ''], ['no answer', null]] as const) {

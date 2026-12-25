@@ -90,7 +90,7 @@ func (ix *Index) slugs(k domain.Kind, ids []string) []string {
 func (ix *Index) from(kind domain.Kind, id string, types ...domain.RelationType) []string {
 	var out []string
 	for _, r := range ix.relations {
-		if r.To.Kind == kind && r.To.ID == id && has(types, r.Type) {
+		if r.To.Kind == kind && r.To.ID == id && has(types, r.Type) && !r.Unsourced() {
 			out = append(out, r.From.ID)
 		}
 	}
@@ -148,7 +148,8 @@ func (ix *Index) Ashiq(a domain.Ashiq) Row {
 		})
 }
 
-// Hava derives a hava row; performer covers created, performed and attributed.
+// Hava derives a hava row; performer covers created, performed and attributed,
+// each with a source.
 func (ix *Index) Hava(h domain.Hava) Row {
 	features := make([]string, len(h.Features))
 	for i, x := range h.Features {

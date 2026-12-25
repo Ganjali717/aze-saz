@@ -179,15 +179,16 @@ func TestYouTubeCards(t *testing.T) {
 	}
 }
 
-// TestPoemIndex: the 168 titles of poems-elesger-index.json become
-// title-only draft poems of Aşıq Ələsgər (EM 23.12).
+// TestPoemIndex: 126 of the 168 entries of poems-elesger-index.json
+// become title-only draft poems of Aşıq Ələsgər (EM 23.12); 42 are the two
+// section headings of the menu, once per page (QA #223).
 func TestPoemIndex(t *testing.T) {
 	root := filepath.Join("..", "..", "..", "research")
 	d, rep, err := Read(time.Now(), filepath.Join(root, "wiki-goyce-ashiqs", "data"), filepath.Join(root, "goyce-elmi-irs", "data"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if rep.Poems != 168 || len(d.Poems) != 168 {
+	if rep.Poems != 126 || len(d.Poems) != 126 || len(rep.NotPoems) != 42 {
 		t.Fatalf("poems: report %d, dataset %d", rep.Poems, len(d.Poems))
 	}
 	authored := 0
@@ -202,8 +203,11 @@ func TestPoemIndex(t *testing.T) {
 			t.Fatalf("poem %+v", p)
 		}
 		slugs[p.Slug] = true
+		if strings.HasSuffix(p.Title, "təcnislər") {
+			t.Errorf("a heading is a poem: %s", p.Title)
+		}
 	}
-	if authored != 168 {
+	if authored != 126 {
 		t.Fatalf("author relations: %d", authored)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
@@ -40,16 +41,16 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			return web.Head{Title: titles[key], Description: cmp.Or(lead, desc), First: &web.First{Page: section, Heading: titles[key], Lead: lead}}, titles[key] != ""
 		}
 	}
-	detail := func(get func(ctx context.Context, slug string) (string, string, error)) web.Resolver {
+	detail := func(get func(ctx context.Context, slug string) (title, description string, picture *domain.Picture, err error)) web.Resolver {
 		return func(ctx context.Context, p map[string]string) (web.Head, bool) {
-			title, d, err := get(ctx, p["slug"])
+			title, d, pic, err := get(ctx, p["slug"])
 			if err != nil {
 				return web.Head{}, false
 			}
 			if d == "" {
 				d = desc
 			}
-			return web.Head{Title: title, Description: d, First: &web.First{Heading: title}}, true
+			return web.Head{Title: title, Description: d, Image: shareable(baseURL, pic), First: &web.First{Heading: title}}, true
 		}
 	}
 	join := func(parts ...string) string {
@@ -67,6 +68,21 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		}
 		return *s
 	}
+	// The words of the reference lists, not their codes («tecnis»; QA #229).
+	term := func(ctx context.Context, kind domain.TaxonomyKind, slug string) string {
+		labels, err := c.TaxonomyLabels(ctx, kind)
+		if err != nil {
+			return ""
+		}
+		return labels[slug]
+	}
+	roles, levels := service.EnumLabels()
+	first := func(xs []service.PlaceRef) string {
+		if len(xs) == 0 {
+			return ""
+		}
+		return xs[0].Name
+	}
 	page := func(name string) string { return "src/pages/" + name + ".tsx" }
 	routes := []web.Route{
 		// The emphasis of the hero heading is in italics.
@@ -77,62 +93,79 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		}},
 		{Pattern: "/ashiqlar", Module: page("AshiqsPage"), Head: static("ashiqs")},
 		{Pattern: "/ashiqlar/ustad-sagird", Module: page("LineagePage"), Head: static("lineage")},
-		{Pattern: "/ashiq/{slug}", Module: page("AshiqPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/ashiq/{slug}", Module: page("AshiqPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			a, err := c.Ashiq(ctx, s)
-			return a.DisplayName, join(titles["ashiqs"], a.Period), err
+			return a.DisplayName, join(a.DisplayName, roles[string(a.Role)], a.Period, first(a.Places)), a.Picture, err
 		})},
 		{Pattern: "/ashiq-aletleri", Module: page("InstrumentsPage"), Head: static("instruments")},
 		{Pattern: "/ashiq-geyimi", Module: page("DressPage"), Head: static("dress")},
-		{Pattern: "/ashiq-aletleri/{slug}", Module: page("InstrumentPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/ashiq-aletleri/{slug}", Module: page("InstrumentPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			i, err := c.Instrument(ctx, s)
-			return i.Name, cmp.Or(str(i.Summary), join(titles["instruments"], str(i.Tradition))), err
+			return i.Name, cmp.Or(str(i.Summary), join(i.Name, titles["instruments"], str(i.Tradition))), i.Picture, err
 		})},
 		{Pattern: "/havalar", Module: page("HavasPage"), Head: static("havas")},
-		{Pattern: "/hava/{slug}", Module: page("HavaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/hava/{slug}", Module: page("HavaPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			h, err := c.Hava(ctx, s)
-			return h.Name, join(titles["havas"], h.Group), err
+			return h.Name, join(h.Name, titles["havas"], h.Group), h.Picture, err
 		})},
 		{Pattern: "/notlar", Module: page("NotationsPage"), Head: static("notations")},
 		{Pattern: "/seirler", Module: page("PoemsPage"), Head: static("poems")},
-		{Pattern: "/seir/{slug}", Module: page("PoemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/seir/{slug}", Module: page("PoemPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			p, err := c.Poem(ctx, s)
-			return p.Title, join(titles["poems"], p.Genre), err
+			author := ""
+			if p.Author != nil {
+				author = p.Author.DisplayName
+			}
+			return p.Title, join(p.Title, author, term(ctx, domain.TaxPoemGenre, p.Genre)), p.Picture, err
 		})},
 		{Pattern: "/kitabxana", Module: page("LibraryPage"), Head: static("library")},
-		{Pattern: "/kitabxana/{slug}", Module: page("PublicationPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/kitabxana/{slug}", Module: page("PublicationPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			p, err := c.Publication(ctx, s)
-			return p.Title, join(titles["library"], strings.Join(p.Authors, ", ")), err
+			year := ""
+			if p.Year != nil {
+				year = strconv.Itoa(*p.Year)
+			}
+			return p.Title, cmp.Or(str(p.Abstract), join(p.Title, strings.Join(p.Authors, ", "), year, term(ctx, domain.TaxPubType, p.Type))), p.Picture, err
 		})},
 		{Pattern: "/media", Module: page("MediaListPage"), Head: static("media")},
-		{Pattern: "/media/{slug}", Module: page("MediaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/media/{slug}", Module: page("MediaPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			m, err := c.MediaItem(ctx, s)
-			return m.Title, titles["media"], err
+			return m.Title, join(m.Title, term(ctx, domain.TaxMediaType, m.Type), titles["media"]), m.Picture, err
 		})},
 		{Pattern: "/arxiv", Module: page("ArchivePage"), Head: static("archive")},
-		{Pattern: "/arxiv/{slug}", Module: page("ArchiveItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/arxiv/{slug}", Module: page("ArchiveItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			a, err := c.ArchiveItem(ctx, s)
-			return a.Title, titles["archive"], err
+			return a.Title, cmp.Or(str(a.Description), join(a.Title, titles["archive"])), a.Picture, err
 		})},
 		{Pattern: "/gorme-rejimi", Module: page("VisionPage"), Head: static("vision")},
 		{Pattern: "/goyce", Module: page("GoycePage"), Head: static("goyce")},
 		{Pattern: "/goyce/{section}", Module: page("GoycePage"), Head: part("goyce", "section")},
-		{Pattern: "/yer/{slug}", Module: page("PlacePage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/yer/{slug}", Module: page("PlacePage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			p, err := c.Place(ctx, s)
-			return p.Name, titles["goyce"], err
+			names := []string{p.Name, levels[string(p.Level)]}
+			for _, x := range p.Chain {
+				if x.Name != p.Name {
+					names = append(names, x.Name)
+				}
+			}
+			return p.Name, join(names...), p.Picture, err
 		})},
 		{Pattern: "/tedris", Module: page("LessonsPage"), Head: static("lessons")},
-		{Pattern: "/tedris/{slug}", Module: page("LessonPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/tedris/{slug}", Module: page("LessonPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			l, err := c.Lesson(ctx, s)
-			return l.Title, titles["lessons"], err
+			return l.Title, join(l.Title, titles["lessons"]), l.Picture, err
 		})},
 		{Pattern: "/xeberler", Module: page("NewsListPage"), Head: static("news")},
-		{Pattern: "/xeberler/{slug}", Module: page("NewsItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
+		{Pattern: "/xeberler/{slug}", Module: page("NewsItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			n, err := c.NewsItem(ctx, s)
-			return n.Title, n.Lead, err
+			return n.Title, n.Lead, n.Picture, err
 		})},
 		{Pattern: "/haqqinda/{page}", Module: page("AboutPage"), Head: part("about", "page")},
 		{Pattern: "/sehife/{slug}", Module: page("BuilderPage"), Head: func(ctx context.Context, p map[string]string) (web.Head, bool) {
-			h, ok := detail(own)(ctx, p)
+			h, ok := detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
+				title, d, err := own(ctx, s)
+				return title, d, nil, err
+			})(ctx, p)
 			h.First = nil // it opens with the owner's own block
 			return h, ok
 		}},
@@ -189,6 +222,21 @@ func detailKind(pattern string) (domain.Kind, bool) {
 		}
 	}
 	return "", false
+}
+
+// shareable is the picture of an item for a link in a messenger: the widest
+// file up to 1600 px in a format they all read. "" = the picture of the site.
+func shareable(base string, p *domain.Picture) string {
+	if p == nil {
+		return ""
+	}
+	best := domain.ImageSrc{}
+	for _, x := range p.Srcs {
+		if x.Mime != "image/avif" && x.Width <= 1600 && x.Width > best.Width {
+			best = x
+		}
+	}
+	return absolute(base, best.URL)
 }
 
 func absolute(base, p string) string {

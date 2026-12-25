@@ -10,6 +10,7 @@ export function ListBody({
   onReset,
   hasMore,
   loadingMore,
+  moreError = false,
   onMore,
   skeletons = 6,
   cols = 3,
@@ -22,6 +23,8 @@ export function ListBody({
   onReset?: () => void;
   hasMore: boolean;
   loadingMore: boolean;
+  /** The next page failed: what is loaded stays, the button tries again. */
+  moreError?: boolean;
   onMore: () => void;
   skeletons?: number;
   cols?: 2 | 3 | 4;
@@ -64,8 +67,9 @@ export function ListBody({
       {children}
       {hasMore && (
         <div className="more">
+          {moreError && <p role="alert">{t('list.moreError')}</p>}
           <button type="button" className="btn light" onClick={onMore} disabled={loadingMore}>
-            {loadingMore ? t('page.loading') : t('list.more')}
+            {loadingMore ? t('page.loading') : t(moreError ? 'common.retry' : 'list.more')}
           </button>
         </div>
       )}
