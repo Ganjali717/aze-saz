@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
 
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
@@ -111,11 +112,9 @@ func Slug(s string) string {
 // Letter returns the alphabet letter s starts with (upper case, e.g. "Ə" or
 // "İ"), or "" when s does not start with a letter of the alphabet.
 func Letter(s string) string {
-	for _, r := range Lower(strings.TrimSpace(s)) {
-		if i, ok := rank[r]; ok {
-			return Alphabet[i]
-		}
-		return ""
+	r, _ := utf8.DecodeRuneInString(Lower(strings.TrimSpace(s)))
+	if i, ok := rank[r]; ok {
+		return Alphabet[i]
 	}
 	return ""
 }

@@ -103,8 +103,9 @@ function headTitles(): Plugin {
 // one chunk that loads with the entry (modulepreload). Without it, every lazy
 // page pulled 5–8 tiny chunks that raced the fonts on a slow connection:
 // LCP 2.8–3.1 s on mobile, now ~1.7–2.0 s. Pages themselves stay lazy; the
-// initial JS budget is checked in CI.
-const SHARED = /\/src\/(components\/ui|lib|features\/catalog)\/|\/src\/features\/[^/]+\/[A-Z]\w*Card\.tsx$/;
+// initial JS budget is checked in CI. The file field belongs to the forms and
+// the CMS: it waits for them.
+const SHARED = /\/src\/(components\/ui\/(?!FileDrop|fileDropRules)|lib\/|features\/catalog\/)|\/src\/features\/[^/]+\/[A-Z]\w*Card\.tsx$/;
 
 export default defineConfig({
   plugins: [

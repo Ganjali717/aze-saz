@@ -11,7 +11,7 @@ export default defineConfig({
   testMatch: '**/*.pw.ts',
   outputDir: 'test-results',
   fullyParallel: true,
-  workers: process.env.CI ? 2 : 4,
+  workers: 4, // the runners of a public repository have 4 cores
   retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
