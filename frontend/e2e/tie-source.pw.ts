@@ -17,6 +17,8 @@ for (const width of [1440, 390, 320]) {
     await expect(row).toContainText('Mənbə: Explanatory dictionary of ashyg art, g.html');
     await expect(row.getByRole('link', { name: 'Explanatory dictionary of ashyg art' })).toHaveAttribute('href', 'https://ashygart.musigi-dunya.az/');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    // The page fades in: the contrast is that of the page at rest.
+    await page.waitForFunction(() => document.getAnimations().every((x) => x.playState !== 'running' || x.effect?.getTiming().iterations === Infinity));
     const { violations } = await new AxeBuilder({ page }).include('.rel-group').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
     expect(violations.map((v) => v.id)).toEqual([]);
     await row.scrollIntoViewIfNeeded();
