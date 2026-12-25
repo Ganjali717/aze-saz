@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -46,13 +47,16 @@ type Report struct {
 	SkippedDuplicates int // publications folded into the record they duplicate
 	// SameAsDuplicates: of SkippedDuplicates, folded because title, authors
 	// and year are equal to an earlier record (audit A-005), not marked.
-	SameAsDuplicates    int
-	SkippedUntitled     int // publications without a title (audit A-006)
-	SkippedImages       int // usable=false
-	SkippedRelations    int // invalid shape or pointing at a candidate
-	DroppedSourceIDs    int // sourceIds that name no source of the packages
-	Poems               int // title-only poems from poems-elesger-index.json
-	SkippedPoems        int // without title or with an unknown author
+	SameAsDuplicates int
+	SkippedUntitled  int // publications without a title (audit A-006)
+	SkippedImages    int // usable=false
+	SkippedRelations int // invalid shape or pointing at a candidate
+	DroppedSourceIDs int // sourceIds that name no source of the packages
+	Poems            int // title-only poems from poems-elesger-index.json
+	SkippedPoems     int // without title or with an unknown author
+	// NotPoems are the ids earlier imports gave to section headings of the
+	// poem index (QA #223). The import hides the ones it finds.
+	NotPoems            []string
 	CandidateRelations  int // relations to candidates, kept in the hava's editor note
 	UnknownGenres       int
 	UnknownPubTypes     int // mapped to "diger"
@@ -395,6 +399,12 @@ func (r *reader) poemIndex(b []byte) error {
 	if err := json.Unmarshal(b, &xs); err != nil {
 		return err
 	}
+	// The index was read off a site whose menu stands on every page: the
+	// address of a genre folder is a heading of the book, not a poem.
+	folder := map[string]bool{}
+	for _, x := range xs {
+		folder[search.NFC(x.GenreSlug)] = true
+	}
 	seen := map[string]int{}
 	for _, x := range xs {
 		title := strings.TrimSpace(x.Title)
@@ -409,6 +419,10 @@ func (r *reader) poemIndex(b []byte) error {
 			slug = fmt.Sprintf("%s-%d", slug, seen[slug])
 		}
 		id := "poem-" + slug
+		if folder[search.NFC(path.Base(x.URL))] {
+			r.rep.NotPoems = append(r.rep.NotPoems, id)
+			continue
+		}
 		put(r, domain.KindPoem, &r.d.Poems, id, domain.Poem{
 			Editorial: r.editorial(envelope{}, domain.RightsOpen, nil), ID: id, Slug: slug, Title: title, SortKey: search.SortKey(title),
 			Genre: genre, IsEpic: genre == "dastan", Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}},
