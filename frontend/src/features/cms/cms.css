@@ -3592,24 +3592,99 @@ a.cms-btn {
   gap: var(--sp-14);
   justify-items: start;
 }
-.cms-join-qr {
+.cms-auth-form .cms-fa { max-width: 480px; }
+.cms-fa h2:focus,
+.cms-fa-codes h2:focus { outline: none; }
+.cms-auth-form .cms-fa p,
+.cms-auth-form .cms-fa-codes p { font-size: 16px; line-height: 1.5; }
+.cms-fa-step {
+  display: grid;
+  gap: var(--sp-12);
+}
+.cms-fa-step h3 {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-18);
+  gap: var(--sp-12);
   align-items: center;
+  margin: 0;
+  font: 700 18px / 1.3 var(--sans);
 }
-.cms-join-qr > div {
-  flex: 1 1 180px;
+.cms-fa-step h3 span {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--night);
+  color: var(--on);
+  font-size: 16px;
 }
-.cms-join-qr svg {
-  width: 168px;
-  height: 168px;
+.cms-fa-key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-14);
+  justify-items: start;
+}
+.cms-fa-key svg:not(.icon) {
+  width: 100%;
+  max-width: 288px;
+  height: auto;
+  border: 1px solid var(--cms-line2);
   border-radius: 12px;
   background: var(--cms-qr-paper);
   fill: var(--cms-qr-ink);
 }
-.cms-join-qr code {
+.cms-fa-key .cms-btn { justify-self: start; }
+.cms-fa-key > div {
+  display: grid;
+  gap: var(--sp-8);
+  justify-items: start;
+}
+.cms-fa-key code {
+  padding: var(--sp-10) var(--sp-14);
+  border-radius: 12px;
+  background: var(--parch);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
   overflow-wrap: anywhere;
+}
+.cms-fa-codes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-14);
+  width: 100%;
+  max-width: 480px;
+}
+.cms-fa-codes ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-8) var(--sp-22);
+  margin: 0;
+  padding: var(--sp-14) var(--sp-14) var(--sp-14) var(--sp-44);
+  border-radius: 12px;
+  background: var(--parch);
+  color: var(--ink);
+}
+.cms-fa-codes code { font-size: 17px; font-weight: 600; letter-spacing: 0.04em; }
+.cms-fa-acts { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.cms-fa-kept {
+  display: flex;
+  gap: var(--sp-10);
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.cms-fa-kept input { width: 22px; height: 22px; }
+/* On paper only the codes and what they are for. */
+@media print {
+  .cms-auth-brand,
+  .cms-fa-acts,
+  .cms-fa-kept,
+  .cms-fa-codes .cms-btn { display: none; }
 }
 
 /* ---------- «Müraciətlər» (A11) ---------- */

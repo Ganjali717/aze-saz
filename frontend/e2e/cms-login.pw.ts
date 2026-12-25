@@ -12,6 +12,7 @@ async function open(page: Page, answer: (body: Record<string, unknown>) => { sta
   const user = { user: { id: 'u1', email: 'redaktor@example.az', role: 'content_editor', csrfToken: 'x' } };
   await page.route('**/api/v1/cms/**', async (route) => {
     const p = new URL(route.request().url()).pathname;
+    if (p.endsWith('/cms/login/start')) return route.fulfill({ json: { next: 'code' } });
     if (p.endsWith('/cms/login')) {
       const body = route.request().postDataJSON() as Record<string, unknown>;
       sent.push(body);
@@ -87,6 +88,65 @@ test('the boxes: typing, correcting, arrows, a pasted code', async ({ page, cont
   await expect(page).not.toHaveURL(/login/);
   expect(sent.map((b) => b.code)).toEqual(['923456', '654321']);
   expect(sent[1]).toMatchObject({ email: 'redaktor@example.az', password: typed });
+});
+
+const key = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+async function firstLogin(page: Page, confirm: { status: number; json: unknown }) {
+  await page.route('**/api/v1/cms/**', (route) => {
+    const p = new URL(route.request().url()).pathname;
+    if (p.endsWith('/login/start')) return route.fulfill({ json: { next: 'enrol' } });
+    if (p.endsWith('/enrol/open')) return route.fulfill({ json: { email: 'redaktor@example.az', secret: key, uri: `otpauth://totp/goycheashig.az:redaktor@example.az?algorithm=SHA1&digits=6&issuer=goycheashig.az&period=30&secret=${key}` } });
+    if (p.endsWith('/enrol/confirm')) return route.fulfill(confirm);
+    return route.fulfill({ status: 401, json: { error: { code: 'unauthorized', message: 'sign in' } } });
+  });
+  await page.goto('/cms/login');
+  await page.getByLabel('E-poçt').fill('redaktor@example.az');
+  await page.getByLabel('Parol').fill(typed);
+  await page.getByRole('button', { name: 'Davam et' }).click();
+  await expect(page.getByRole('heading', { name: 'İki mərhələli girişi qoşun' })).toBeFocused();
+}
+const codes = Array.from({ length: 10 }, (_, i) => `ABCD${'EFGHJKLMNP'.charAt(i)}-2345${String((i % 8) + 2)}`);
+
+for (const width of [1440, 768, 390, 320]) {
+  test(`two-factor set-up at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });
+    await firstLogin(page, { status: 200, json: { user: { id: 'u1', email: 'redaktor@example.az', role: 'content_editor', csrfToken: 'x' }, recoveryCodes: codes } });
+    const check = async (name: string) => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+      expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+      if (process.env.SHOTS_DIR) await page.screenshot({ path: `${process.env.SHOTS_DIR}/s28-${name}-${String(width)}.png`, fullPage: true });
+    };
+    // Large enough for a camera, and the key can be read in groups of four.
+    const qr = page.getByRole('img', { name: /QR kod/ });
+    expect((await qr.boundingBox())?.width).toBeGreaterThanOrEqual(240);
+    await expect(page.locator('.cms-fa-key code')).toHaveText('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
+    await expect(page.getByRole('link', { name: 'Telefonda açın' })).toHaveAttribute('href', /^otpauth:\/\/totp\//);
+    await check('2fa');
+    await box(page, 1).click();
+    await page.keyboard.type('123456');
+    await page.getByRole('button', { name: 'Təsdiqlə' }).click();
+    await expect(page.getByRole('heading', { name: 'Ehtiyat kodlarınız' })).toBeFocused();
+    await expect(page.locator('.cms-fa-codes li')).toHaveCount(10);
+    await check('kodlar');
+    await expect(page.getByRole('button', { name: 'Panelə keç' })).toBeDisabled();
+  });
+}
+
+test('set-up: a wrong code can be corrected, a late one starts anew', async ({ page }) => {
+  await firstLogin(page, wrong);
+  const send = async () => {
+    await box(page, 1).click();
+    await page.keyboard.type('111111');
+    await page.getByRole('button', { name: 'Təsdiqlə' }).click();
+  };
+  await send();
+  await expect(page.getByRole('alert')).toContainText('Kod uyğun gəlmədi');
+  await expect(box(page, 1)).toBeFocused();
+  await page.route('**/enrol/confirm', (r) => r.fulfill({ status: 401, json: { error: { code: 'unauthorized', message: 'sign in' } } }));
+  await send();
+  await expect(page.getByRole('heading', { name: 'Redaktor girişi' })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Qoşulma vaxtı bitdi');
 });
 
 test('«E-poçt və parol» goes back and keeps what was typed', async ({ page }) => {

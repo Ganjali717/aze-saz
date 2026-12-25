@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/subtle"
 	"errors"
-	"fmt"
 	"log/slog"
 	"time"
 
@@ -50,7 +49,7 @@ type User struct {
 	ID           string
 	Email        string
 	PasswordHash string
-	TOTPSealed   []byte
+	TOTPSealed   []byte // nil: to be set up at the next sign-in
 	TOTPLastStep int64
 	Role         Role
 	Active       bool
@@ -74,6 +73,8 @@ type UserInfo struct {
 	IsDemo      bool       `json:"isDemo,omitempty"`
 	Name        string     `json:"name"`
 	Avatar      bool       `json:"avatar"`
+	// TOTPPending: two-factor is set up at the next sign-in.
+	TOTPPending bool `json:"totpPending,omitempty"`
 }
 
 // SessionRow is a stored session joined with its user.
@@ -136,8 +137,13 @@ type Accounts interface {
 	CountUsers(ctx context.Context) (int, error)
 	UpdateUser(ctx context.Context, id string, role Role, active bool) error
 	SetPassword(ctx context.Context, email, hash string) error
+	// SetTOTP replaces the secret (nil: set up at the next sign-in) and
+	// forgets the last step, the lock, the recovery codes and started set-ups.
 	SetTOTP(ctx context.Context, email string, sealed []byte) error
+	SecondFactor
 	RecordFailure(ctx context.Context, id string, failures int, first time.Time, lockedUntil *time.Time) error
+	// RecordSuccess spends the step of a TOTP code: ErrNotFound when it, or a
+	// later one, was spent meanwhile. Step 0 changes no step (recovery code).
 	RecordSuccess(ctx context.Context, id string, totpStep int64, at time.Time) error
 
 	CreateSession(ctx context.Context, s SessionRow) error
@@ -308,12 +314,11 @@ func (s *Service) Login(ctx context.Context, email, password, code, ip string) (
 	if known && u.IsDemo && !s.demoLogin {
 		ok = false // test users exist for development only
 	}
-	if ok && known && u.Active {
-		secret, err := s.keys.Open(u.TOTPSealed)
-		if err != nil {
-			return LoginResult{}, fmt.Errorf("cms: open totp secret: %w", err)
+	recovery := false
+	if ok && known && u.Active && u.TOTPSealed != nil {
+		if ok, step, recovery, err = s.secondFactor(ctx, u, code, now); err != nil {
+			return LoginResult{}, err
 		}
-		step, ok = auth.VerifyTOTP(secret, code, now, u.TOTPLastStep)
 	} else {
 		ok = false
 	}
@@ -324,11 +329,26 @@ func (s *Service) Login(ctx context.Context, email, password, code, ip string) (
 		return LoginResult{}, ErrInvalidCredentials
 	}
 	if err := s.acc.RecordSuccess(ctx, u.ID, step, now); err != nil {
+		if errors.Is(err, ErrNotFound) { // the same code in another request just now
+			err = ErrInvalidCredentials
+		}
 		return LoginResult{}, err
 	}
 	if err := s.acc.ClearThrottle(ctx, ipKey); err != nil {
 		return LoginResult{}, err
 	}
+	if recovery {
+		left, err := s.acc.RecoveryCodesLeft(ctx, u.ID)
+		if err != nil {
+			return LoginResult{}, err
+		}
+		s.audit(ctx, AuditEntry{ActorID: u.ID, ActorEmail: u.Email, Action: "login_recovery", IPKey: ipKey, EntityKind: "user", EntityID: u.ID, Diff: map[string]any{"left": left}})
+	}
+	return s.openSession(ctx, u, ipKey, now)
+}
+
+// openSession signs a user in whose password and second factor were right.
+func (s *Service) openSession(ctx context.Context, u User, ipKey string, now time.Time) (LoginResult, error) {
 	token, err := auth.NewToken()
 	if err != nil {
 		return LoginResult{}, err
@@ -370,23 +390,30 @@ func (s *Service) fail(ctx context.Context, u User, known bool, ipKey string, no
 	}
 	entry := AuditEntry{Action: "login_failed", IPKey: ipKey}
 	if known {
-		first := now
-		failures := u.FailedLogins + 1
-		if u.FirstFailure != nil && now.Sub(*u.FirstFailure) <= failureWindow {
-			first = *u.FirstFailure
-		} else {
-			failures = 1
-		}
-		var until *time.Time
-		if failures >= maxFailures {
-			t := now.Add(lockFor(failures - maxFailures + 1))
-			until = &t
-			entry.Action = "login_failed_locked"
-		}
-		if err := s.acc.RecordFailure(ctx, u.ID, failures, first, until); err != nil {
-			return err
-		}
-		entry.ActorID, entry.ActorEmail = u.ID, u.Email
+		return s.failAccount(ctx, u, ipKey, now)
+	}
+	s.audit(ctx, entry)
+	return nil
+}
+
+// failAccount counts a failure of one account and locks it after five.
+func (s *Service) failAccount(ctx context.Context, u User, ipKey string, now time.Time) error {
+	entry := AuditEntry{ActorID: u.ID, ActorEmail: u.Email, Action: "login_failed", IPKey: ipKey}
+	first := now
+	failures := u.FailedLogins + 1
+	if u.FirstFailure != nil && now.Sub(*u.FirstFailure) <= failureWindow {
+		first = *u.FirstFailure
+	} else {
+		failures = 1
+	}
+	var until *time.Time
+	if failures >= maxFailures {
+		t := now.Add(lockFor(failures - maxFailures + 1))
+		until = &t
+		entry.Action = "login_failed_locked"
+	}
+	if err := s.acc.RecordFailure(ctx, u.ID, failures, first, until); err != nil {
+		return err
 	}
 	s.audit(ctx, entry)
 	return nil
@@ -458,31 +485,27 @@ func (s *Service) NewUserSecret() (sealed, plain []byte, err error) {
 	return sealed, plain, err
 }
 
-// CreateUser adds an editor (CLI and super_admin). Returns the plain TOTP
-// secret to show once.
-func (s *Service) CreateUser(ctx context.Context, actor *Principal, email, password string, role Role) ([]byte, error) {
+// CreateUser adds an editor (CLI and super_admin). The authenticator is set
+// up by the editor at the first sign-in: nobody else ever sees the secret.
+func (s *Service) CreateUser(ctx context.Context, actor *Principal, email, password string, role Role) error {
 	if actor != nil {
 		if err := Require(*actor, ActUsers); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	if !ValidRole(role) {
-		return nil, ValidationError{"unknown role"}
+		return ValidationError{"unknown role"}
 	}
 	if !validEmail(email) {
-		return nil, ValidationError{"invalid e-mail"}
+		return ValidationError{"invalid e-mail"}
 	}
 	hash, err := auth.HashPassword(password)
 	if err != nil {
-		return nil, ValidationError{err.Error()}
+		return ValidationError{err.Error()}
 	}
-	sealed, plain, err := s.NewUserSecret()
+	id, err := s.acc.CreateUser(ctx, email, hash, nil, role)
 	if err != nil {
-		return nil, err
-	}
-	id, err := s.acc.CreateUser(ctx, email, hash, sealed, role)
-	if err != nil {
-		return nil, err
+		return err
 	}
 	e := AuditEntry{Action: "user_created", EntityKind: "user", EntityID: id, Diff: map[string]any{"email": email, "role": role}}
 	if actor != nil {
@@ -491,7 +514,7 @@ func (s *Service) CreateUser(ctx context.Context, actor *Principal, email, passw
 		e.ActorEmail = "cli"
 	}
 	s.audit(ctx, e)
-	return plain, nil
+	return nil
 }
 
 // UpdateUser changes another editor's role or active flag (super_admin). An

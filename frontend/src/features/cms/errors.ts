@@ -137,6 +137,7 @@ const RULES: readonly Rule[] = [
   [/^this redirect would make a loop/, 'cms.err.redirectLoop'],
   [/^tags: up to (\d+) characters/, 'cms.err.tags', count],
   [/^at most (\d+) /, 'cms.err.max', count],
+  [/^the code is wrong/, 'cms.fa.wrong'],
   [/^week must be a Monday/, 'cms.err.week'],
   [/^pdf: only a PDF/, 'cms.err.pdfOnly'],
   [/^pdf: belongs to another/, 'cms.err.pdfTaken'],

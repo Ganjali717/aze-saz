@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/cms/cmstest"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
@@ -34,11 +35,11 @@ func TestCMSOnPostgres(t *testing.T) {
 	svc, repo := cmsService(t)
 	ctx := context.Background()
 	pw, _ := auth.NewToken()
-	secret, err := svc.CreateUser(ctx, nil, "admin@test.az", pw, cms.RoleSuperAdmin)
+	secret, err := cmstest.WithTOTP(ctx, svc, repo, "admin@test.az", pw, cms.RoleSuperAdmin)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.CreateUser(ctx, nil, "ADMIN@test.az", pw, cms.RoleSuperAdmin); err == nil {
+	if err := svc.CreateUser(ctx, nil, "ADMIN@test.az", pw, cms.RoleSuperAdmin); err == nil {
 		t.Fatal("duplicate e-mail (case-insensitive) accepted")
 	}
 	now := time.Now()

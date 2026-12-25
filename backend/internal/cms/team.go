@@ -254,24 +254,24 @@ func (s *Service) OpenLink(ctx context.Context, token string) (LinkView, error) 
 
 // UseLink does what the link is for: makes the account, or changes the
 // phone or the password. The wrong code or password counts, and five close
-// the link.
-func (s *Service) UseLink(ctx context.Context, token, name, password, code string) error {
+// the link. With a new authenticator come new recovery codes, shown once.
+func (s *Service) UseLink(ctx context.Context, token, name, password, code string) (codes []string, err error) {
 	l, err := s.link(ctx, token)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	name, err = cleanName(name)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	sealed := l.TOTPSealed
 	var user User
 	if l.UserID != "" {
 		if user, err = s.acc.UserByID(ctx, l.UserID); err != nil {
-			return err
+			return nil, err
 		}
 		if !user.Active {
-			return errLink
+			return nil, errLink
 		}
 	}
 	wrong := func() error {
@@ -285,7 +285,7 @@ func (s *Service) UseLink(ctx context.Context, token, name, password, code strin
 	// round: a link alone, sent to the wrong person, opens nothing.
 	last := int64(0)
 	if l.Kind == LinkTOTP && !auth.VerifyPassword(user.PasswordHash, password) {
-		return wrong()
+		return nil, wrong()
 	}
 	if l.Kind == LinkPassword {
 		sealed, last = user.TOTPSealed, user.TOTPLastStep
@@ -293,57 +293,62 @@ func (s *Service) UseLink(ctx context.Context, token, name, password, code strin
 	hash := ""
 	if l.Kind != LinkTOTP {
 		if hash, err = auth.HashPassword(password); err != nil {
-			return ValidationError{err.Error()}
+			return nil, ValidationError{err.Error()}
 		}
 	}
 	if sealed == nil {
-		return errLink // never opened: nobody has the secret
+		return nil, errLink // never opened: nobody has the secret
 	}
 	secret, err := s.keys.Open(sealed)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if _, ok := auth.VerifyTOTP(secret, code, s.now(), last); !ok {
-		return wrong()
+		return nil, wrong()
 	}
 	if err := s.people.UseLink(ctx, l.ID, s.now()); err != nil {
 		if errors.Is(err, ErrNotFound) {
-			return errLink
+			return nil, errLink
 		}
-		return err
+		return nil, err
 	}
 	e := AuditEntry{ActorEmail: l.Email, EntityKind: "user", EntityID: l.UserID}
 	switch l.Kind {
 	case LinkInvite:
 		id, err := s.acc.CreateUser(ctx, l.Email, hash, sealed, l.Role)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if name == "" {
 			name = l.Name
 		}
 		if err := s.people.SetProfileName(ctx, id, name, s.now()); err != nil {
-			return err
+			return nil, err
 		}
 		e.Action, e.ActorID, e.EntityID = "user_joined", id, id
 		e.Diff = map[string]any{"email": l.Email, "role": l.Role}
 	case LinkTOTP:
 		if err := s.acc.SetTOTP(ctx, l.Email, sealed); err != nil {
-			return err
+			return nil, err
 		}
 		e.Action = "totp_changed"
 	case LinkPassword:
 		if err := s.acc.SetPassword(ctx, l.Email, hash); err != nil {
-			return err
+			return nil, err
 		}
 		e.Action = "password_changed"
 	}
 	if l.UserID != "" {
 		if err := s.acc.DeleteUserSessions(ctx, l.UserID); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return s.acc.Audit(ctx, e)
+	if l.Kind != LinkPassword {
+		if codes, err = s.newRecoveryCodes(ctx, e.EntityID); err != nil {
+			return nil, err
+		}
+	}
+	return codes, s.acc.Audit(ctx, e)
 }
 
 // --- the editor's own profile ----------------------------------------------
@@ -355,6 +360,8 @@ type Me struct {
 	Role     Role          `json:"role"`
 	Avatar   bool          `json:"avatar"`
 	Sessions []SessionInfo `json:"sessions"`
+	// RecoveryLeft is how many recovery codes still work.
+	RecoveryLeft int `json:"recoveryLeft"`
 }
 
 // Me returns the signed-in editor's own profile.
@@ -378,7 +385,11 @@ func (s *Service) Me(ctx context.Context, p Principal) (Me, error) {
 		x.Current = bytes.Equal(x.TokenHash, p.tokenHash)
 		live = append(live, x)
 	}
-	return Me{Name: all[p.UserID].Name, Email: p.Email, Role: p.Role, Avatar: all[p.UserID].HasAvatar, Sessions: live}, nil
+	left, err := s.acc.RecoveryCodesLeft(ctx, p.UserID)
+	if err != nil {
+		return Me{}, err
+	}
+	return Me{RecoveryLeft: left, Name: all[p.UserID].Name, Email: p.Email, Role: p.Role, Avatar: all[p.UserID].HasAvatar, Sessions: live}, nil
 }
 
 // SetMyName changes how the others see the editor.

@@ -23,7 +23,7 @@ interface Invite {
   createdAt: string;
   expiresAt: string;
 }
-type LinkKind = 'invite' | 'totp' | 'password';
+type LinkKind = 'invite' | 'password';
 
 // What a role can do, in the words of the mockup (A12); the server's table is
 // backend/internal/cms/roles.go.
@@ -76,7 +76,8 @@ export function UsersPage({ user }: { user: Principal }) {
   const choose = (u: UserInfo, v: string) => {
     if (v === 'on') void update(u, u.role, true);
     else if (v === 'off') setAsked({ text: t('cms.team.offAsk').replace('{name}', name(u)), go: () => void update(u, u.role, false) });
-    else setAsked({ text: t(v === 'totp' ? 'cms.team.totpAsk' : 'cms.team.passwordAsk').replace('{name}', name(u)), go: () => void make(v as LinkKind, { userId: u.id }, name(u)) });
+    else if (v === 'totp') setAsked({ text: t('cms.team.totpAsk').replace('{name}', name(u)), go: () => void act(() => cms('POST', `/cms/users/${u.id}/reset-2fa`)).then((ok) => { if (ok) toast({ text: t('cms.team.totpDone').replace('{name}', name(u)) }); }) });
+    else setAsked({ text: t('cms.team.passwordAsk').replace('{name}', name(u)), go: () => void make('password', { userId: u.id }, name(u)) });
   };
   return (
     <>
@@ -153,14 +154,14 @@ export function UsersPage({ user }: { user: Principal }) {
                     {ROLES.map((r) => <option key={r} value={r}>{t(`cms.role.${r}`)}</option>)}
                   </select>
                 </td>
-                <td><span className={u.active ? 'cms-tag ok' : 'cms-tag'}>{t(u.active ? 'cms.users.active' : 'cms.team.off')}</span></td>
+                <td><span className={u.active ? 'cms-tag ok' : 'cms-tag'}>{t(u.active ? 'cms.users.active' : 'cms.team.off')}</span>{u.active && u.totpPending && <> <span className="cms-tag gold">{t('cms.team.totpPending')}</span></>}</td>
                 <td>{u.lastLoginAt ? <time dateTime={u.lastLoginAt} title={when(u.lastLoginAt)}>{ago(u.lastLoginAt, new Date()).text}</time> : '—'}</td>
                 <td>
                   {u.id !== user.id && (
                     <Menu label={<span aria-label={`${t('cms.head.more')}: ${name(u)}`}><Icon of={Ellipsis} /></span>}>
                       <Choices
                         options={[
-                          ...(u.active ? [{ value: 'totp', label: t('cms.team.resetTotp') }, { value: 'password', label: t('cms.team.resetPassword') }] : []),
+                          ...(u.active ? [...(u.totpPending ? [] : [{ value: 'totp', label: t('cms.team.resetTotp') }]), { value: 'password', label: t('cms.team.resetPassword') }] : []),
                           { value: u.active ? 'off' : 'on', label: t(u.active ? 'cms.team.turnOff' : 'cms.team.turnOn') },
                         ]}
                         onChoose={(v) => { choose(u, v); }}

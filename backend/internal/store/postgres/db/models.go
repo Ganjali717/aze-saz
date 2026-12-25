@@ -396,6 +396,12 @@ type Publication struct {
 	PdfMediaID *string
 }
 
+type RecoveryCode struct {
+	UserID   string
+	CodeHash []byte
+	UsedAt   *time.Time
+}
+
 type Redirect struct {
 	ID         int64
 	FromPath   string
@@ -510,6 +516,15 @@ type TeamLink struct {
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
 	UsedAt     *time.Time
+}
+
+type TotpEnrolment struct {
+	TokenHash  []byte
+	UserID     string
+	TotpSecret []byte
+	Failures   int32
+	CreatedAt  time.Time
+	ExpiresAt  time.Time
 }
 
 type Trash struct {

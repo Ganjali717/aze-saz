@@ -159,7 +159,27 @@ Aşığın öz kitabıdırsa, əlaqələrdə **Müəllif (aşıq)**, kitab aşı
 2. **Dəvət keçidi yarat** düyməsini basın və keçidi köçürün.
 3. Keçidi redaktora **özünüz göndərin**: sayt məktub göndərmir. Keçid 3 gün və bir dəfə işləyir.
 
-**Telefon və ya parol itibsə:** redaktorun sətrindəki **⋯** menyusundan yeni keçid yaradın.
+### İki mərhələli giriş (2FA)
+
+Hər redaktor paroldan əlavə telefonundakı 6 rəqəmi yazır. Bunu **redaktor özü**, ilk girişdə, brauzerdə qoşur:
+
+1. `/cms/login` səhifəsində e-poçt və parolu yazın.
+2. Telefonda Google Authenticator və ya Aegis tətbiqini açın, «+» basın.
+3. Ekrandakı QR kodu skan edin. Panel elə həmin telefonda açıqdırsa, **Telefonda açın** basın.
+4. Tətbiqin göstərdiyi 6 rəqəmi yazın, **Təsdiqlə** basın.
+5. **10 ehtiyat kodunu** çap edin və ya yükləyib etibarlı yerdə saxlayın. Onlar bir dəfə göstərilir.
+
+Buna 15 dəqiqə vaxt var. Bitsə, e-poçt və parolla yenidən başlayın.
+
+| Nə olub | Nə etməli |
+|---|---|
+| Kod qəbul olunmur | Telefonun saatını avtomatik qurun, tətbiqdəki yeni kodu yazın |
+| Telefon itib, ehtiyat kodu var | Girişdə **Ehtiyat kodundan istifadə et**. Hər kod bir dəfə işləyir |
+| Telefon itib, kod da yoxdur | Baş administrator: **Komanda** → **⋯** → **2FA sıfırla**. Növbəti girişdə tətbiq yenidən qoşulur |
+| Ehtiyat kodları azalıb | **Profilim** → **Yeni ehtiyat kodları yarat** |
+| Parol unudulub | Baş administrator: **Komanda** → **⋯** → **Parolu sıfırla**, keçidi redaktora göndərin |
+
+Baş administrator öz 2FA-sını paneldən sıfırlaya bilməz: başqa baş administrator və ya serverdə `api user reset-totp` lazımdır. Buna görə iki baş administrator olsun.
 
 **Redaktor gedirsə:** həmin menyudan hesabını bağlayın. Onun açıq sessiyaları da bağlanır.
 

@@ -150,6 +150,8 @@ export interface UserInfo {
   lastLoginAt?: string;
   // Local test user (api dev users, development only).
   isDemo?: boolean;
+  /** Two-factor is set up at the next sign-in. */
+  totpPending?: boolean;
 }
 
 export interface Featured {

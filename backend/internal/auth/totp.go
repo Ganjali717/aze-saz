@@ -90,3 +90,32 @@ func VerifyTOTP(secret []byte, code string, now time.Time, lastStep int64) (int6
 	}
 	return matched, found
 }
+
+// Recovery codes: for a lost phone, each good once. 50 random bits, letters
+// and digits that cannot be mixed up on paper.
+const (
+	recoveryAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+	RecoveryLen      = 10
+)
+
+// NewRecoveryCode returns a code as it is shown: XXXXX-XXXXX.
+func NewRecoveryCode() (string, error) {
+	b := make([]byte, RecoveryLen)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	for i := range b {
+		b[i] = recoveryAlphabet[int(b[i])%len(recoveryAlphabet)]
+	}
+	return string(b[:RecoveryLen/2]) + "-" + string(b[RecoveryLen/2:]), nil
+}
+
+// NormalRecovery drops what people add or leave out when they type a code.
+func NormalRecovery(s string) string {
+	return strings.Map(func(r rune) rune {
+		if strings.ContainsRune(recoveryAlphabet, r) {
+			return r
+		}
+		return -1
+	}, strings.ToUpper(s))
+}

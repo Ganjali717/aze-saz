@@ -22,6 +22,7 @@ type Repo struct {
 	mu        sync.Mutex
 	users     map[string]cms.User
 	sessions  map[string]cms.SessionRow
+	second    second
 	throttle  map[string]cms.Throttle
 	AuditLog  []cms.AuditEntry
 	items     map[string]cms.ItemDoc
@@ -50,7 +51,7 @@ var (
 
 // New returns an empty repository.
 func New() *Repo {
-	return &Repo{users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
+	return &Repo{second: second{enrol: map[string]cms.Enrolment{}, codes: map[string]map[string]bool{}}, users: map[string]cms.User{}, sessions: map[string]cms.SessionRow{}, throttle: map[string]cms.Throttle{}, items: map[string]cms.ItemDoc{},
 		versions: map[string][]cms.Version{}, trash: map[string]cms.TrashEntry{},
 		seo: map[string]cms.SEO{}, redirects: map[string]cms.Redirect{},
 		settings: map[string]cms.Setting{}, work: map[string]cms.Work{}, views: map[string][]cms.View{}}
@@ -116,7 +117,7 @@ func (r *Repo) ListUsers(context.Context) ([]cms.UserInfo, error) {
 	defer r.mu.Unlock()
 	var out []cms.UserInfo
 	for _, u := range r.users {
-		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active, IsDemo: u.IsDemo})
+		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active, IsDemo: u.IsDemo, TOTPPending: u.TOTPSealed == nil})
 	}
 	return out, nil
 }
@@ -140,7 +141,11 @@ func (r *Repo) SetPassword(_ context.Context, email, hash string) error {
 }
 
 func (r *Repo) SetTOTP(_ context.Context, email string, sealed []byte) error {
-	return r.mutateByEmail(email, func(u *cms.User) { u.TOTPSealed, u.TOTPLastStep = sealed, 0 })
+	return r.mutateByEmail(email, func(u *cms.User) {
+		u.TOTPSealed, u.TOTPLastStep = sealed, 0
+		u.FailedLogins, u.FirstFailure, u.LockedUntil = 0, nil, nil
+		r.dropSecond(u.ID)
+	})
 }
 
 func (r *Repo) mutateByEmail(email string, f func(*cms.User)) error {
@@ -169,7 +174,10 @@ func (r *Repo) RecordSuccess(_ context.Context, id string, step int64, at time.T
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	u := r.users[id]
-	u.FailedLogins, u.FirstFailure, u.LockedUntil, u.TOTPLastStep, u.LastLoginAt = 0, nil, nil, step, &at
+	if step != 0 && u.TOTPLastStep >= step {
+		return cms.ErrNotFound
+	}
+	u.FailedLogins, u.FirstFailure, u.LockedUntil, u.TOTPLastStep, u.LastLoginAt = 0, nil, nil, max(step, u.TOTPLastStep), &at
 	r.users[id] = u
 	return nil
 }
@@ -189,7 +197,7 @@ func (r *Repo) Session(_ context.Context, h []byte) (cms.SessionRow, error) {
 		return cms.SessionRow{}, cms.ErrNotFound
 	}
 	u := r.users[s.UserID]
-	s.Email, s.Role, s.Active = u.Email, u.Role, u.Active
+	s.Email, s.Role, s.Active = u.Email, u.Role, u.Active && u.TOTPSealed != nil
 	return s, nil
 }
 

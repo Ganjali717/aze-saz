@@ -63,7 +63,7 @@ func TestDemoUsers(t *testing.T) {
 	}
 
 	// A real account: no codes, never overwritten.
-	if _, err := svc.CreateUser(ctx, nil, "real@goyce.local", "Real-password-2026-x", cms.RoleSuperAdmin); err != nil {
+	if err := svc.CreateUser(ctx, nil, "real@goyce.local", "Real-password-2026-x", cms.RoleSuperAdmin); err != nil {
 		t.Fatal(err)
 	}
 	if _, _, err := svc.DemoTOTPCode(ctx, "real@goyce.local"); !errors.Is(err, cms.ErrForbidden) {

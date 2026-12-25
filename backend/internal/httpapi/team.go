@@ -75,7 +75,8 @@ func (a *api) cmsUseLink(w http.ResponseWriter, r *http.Request, _ cms.Principal
 		a.cmsFail(w, r, cms.ErrInvalidCredentials)
 		return
 	}
-	a.cmsDone(w, r, a.cms.UseLink(r.Context(), in.Token, in.Name, in.Password, in.Code))
+	codes, err := a.cms.UseLink(r.Context(), in.Token, in.Name, in.Password, in.Code)
+	a.recoveryCodes(w, r, codes, err)
 }
 
 func (a *api) cmsMe(w http.ResponseWriter, r *http.Request, p cms.Principal) {

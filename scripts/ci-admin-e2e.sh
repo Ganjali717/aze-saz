@@ -6,7 +6,9 @@ set -eu
 email="ci-admin-$(date +%s)@example.invalid"
 pw="$(head -c 24 /dev/urandom | base64 | tr -d '/+=\n')"
 out="$(printf '%s\n%s\n' "$pw" "$pw" | docker compose exec -T api api user create --email "$email" --role super_admin)"
-printf '%s\n' "$out" | grep -q 'otpauth://' || { echo "user create: no otpauth link"; exit 1; }
+# The authenticator is set up in the browser; no secret in the terminal.
+printf '%s\n' "$out" | grep -q '/cms/login' || { echo "user create: does not say where to go"; exit 1; }
+if printf '%s\n' "$out" | grep -qE 'otpauth|[A-Z2-7]{16}'; then echo "user create printed a secret"; exit 1; fi
 docker compose exec -T api api user list | grep -q "$email" || { echo "user list: $email missing"; exit 1; }
 if printf '%s\n%s\n' "$pw" "$pw" | docker compose exec -T api api user create --email "$email" --role super_admin > /dev/null 2>&1; then
 	echo "user create: duplicate e-mail accepted"; exit 1

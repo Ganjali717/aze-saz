@@ -996,6 +996,63 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/login/start:
+    post:
+      operationId: cmsStartLogin
+      summary: E-mail and password. «next» is «enrol» (with the cookie of a two-factor set-up) for an account without an authenticator, «code» in every other case, right or wrong.
+      tags:
+      - cms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/enrol/open:
+    post:
+      operationId: cmsOpenEnrolment
+      summary: Key and otpauth link of the started set-up (cookie __Host-goyce_enrol, 15 minutes).
+      tags:
+      - cms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/enrol/confirm:
+    post:
+      operationId: cmsConfirmEnrolment
+      summary: First code of the app; turns two-factor on, signs in and returns the recovery codes once.
+      tags:
+      - cms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/logout:
     post:
       operationId: cmsLogout
@@ -2237,6 +2294,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/users/{id}/reset-2fa:
+    post:
+      operationId: cmsResetTOTP
+      summary: The editor sets up the authenticator anew at the next sign-in; the old one, the recovery codes and all sessions end (super_admin).
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '204':
+          description: OK
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/users/{id}/avatar:
     get:
       operationId: cmsAvatar
@@ -2399,6 +2479,27 @@ paths:
     get:
       operationId: cmsMe
       summary: The editor's own profile and devices
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/me/recovery:
+    post:
+      operationId: cmsRenewRecovery
+      summary: New recovery codes for a code of the app; the old ones stop working.
       tags:
       - cms
       security:
