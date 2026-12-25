@@ -54,7 +54,7 @@ export function PoemList() {
   return (
     <CatalogShell
       head={{ crumbs: [{ label: t('nav.poems') }], eyebrow: t('poems.eyebrow'), title: t('poems.title'), lead: t('poems.lead'), noun: 'home.lead.poems' }}
-      total={list.isSuccess ? list.total : undefined}
+      total={list.data ? list.total : undefined}
       waiting={list.isPending}
       quick={quickOf('genre', list.facets.genre, (v) => taxonomy('poem_genre', v), filters.genre)}
       values={values}
@@ -74,12 +74,13 @@ export function PoemList() {
     >
       <ListBody
         loading={list.isPending}
-        error={list.isError}
+        error={list.isLoadingError}
         onRetry={() => void list.refetch()}
         empty={list.isSuccess && list.items.length === 0}
         onReset={active ? reset : undefined}
         hasMore={list.hasNextPage}
         loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
         onMore={() => void list.fetchNextPage()}
       >
         {byTopic ? grouped() : cards(list.items)}
