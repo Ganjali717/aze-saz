@@ -168,6 +168,10 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	if err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
+	hidden, err := postgres.Lookup{Pool: pool}.HidePoems(ctx, rep.NotPoems)
+	if err != nil {
+		return fmt.Errorf("import: headings: %w", err)
+	}
 	for _, k := range kept {
 		logger.Info("research item kept as the editors left it", "item", k.String())
 	}
@@ -183,7 +187,8 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 		"unusable_images", rep.SkippedImages, "invalid_relations", rep.SkippedRelations,
 		"relations_to_candidates", rep.CandidateRelations, "relations_missing_ends", rep.MissingRelationEnds,
 		"dropped_source_ids", rep.DroppedSourceIDs, "unknown_genres", rep.UnknownGenres,
-		"pub_types_to_diger", rep.UnknownPubTypes, "renamed_slugs", rep.RenamedSlugs)
+		"pub_types_to_diger", rep.UnknownPubTypes, "renamed_slugs", rep.RenamedSlugs,
+		"headings_not_poems", len(rep.NotPoems), "headings_hidden", hidden)
 	// Links the biographies speak of wait for the editors; nothing is live.
 	found, err := cms.SuggestLineage(ctx, postgres.NewCMS(pool), "import", time.Now())
 	if err != nil {
