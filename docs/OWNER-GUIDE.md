@@ -194,6 +194,12 @@ Tərcümə yoxdursa, ziyarətçi azərbaycanca mətni görür. Şeirlərin mətn
 
 **Ayarlar** bölməsində: e-poçt, telefon, ünvan, sosial şəbəkələr, saytın yuxarısındakı elan, seçilmiş aşıq və havalar, həftənin havası, texniki işlər rejimi.
 
+**Həftənin aşığı.** Ana səhifədəki aşıq hər bazar ertəsi 00:00-da (Bakı vaxtı) özü dəyişir. Növbəyə dərc olunmuş, fotosu və bioqrafiyası olan aşıqlar düşür; hamı göstərilənə qədər heç kim təkrarlanmır. Belə aşıq yoxdursa, blok görünmür.
+
+- **Aşığı seç** — həftəni konkret aşığa verin (dərc olunmuş olmalıdır). **Avtomatik** — həftəni növbəyə qaytarın.
+- **Növbədən çıxarılanlar** — bu aşıqlar özləri çıxmır.
+- Dəyişiklik dərhal yadda saxlanılır və jurnala yazılır.
+
 **Texniki işlər rejimi** saytı ziyarətçilər üçün bağlayır, panel isə işləyir. İşiniz bitəndə söndürməyi unutmayın.
 
 **3D sazın kökləri.** Hər kökün adını və simlərin aralığını burada yazın. Redaksiya dəqiqləşdirəndən sonra «Redaksiya təsdiqləyib» seçin: saytdakı «dəqiqləşdiriləcək» yazısı itəcək.

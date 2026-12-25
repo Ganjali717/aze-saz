@@ -6,7 +6,7 @@
 }
 .wave {
   display: flex;
-  gap: var(--sp-2);
+  gap: min(var(--sp-2), 0.35%); /* 120 bars stay inside a narrow player */
   align-items: center;
   height: 28px;
   margin-top: var(--sp-6);
@@ -14,7 +14,7 @@
 }
 .wave span {
   flex: 1;
-  min-width: 1px;
+  min-width: 0;
   border-radius: 2px;
   background: currentColor;
   opacity: 0.35;

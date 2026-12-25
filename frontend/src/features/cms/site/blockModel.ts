@@ -13,6 +13,7 @@ export const BLOCKS: Record<BlockType, { fields: BlockField[]; needs: BlockField
   'home-search': { fields: [], needs: [], once: true },
   'home-quick': { fields: [], needs: [], once: true },
   'home-week': { fields: [], needs: [], once: true },
+  'home-ashiq': { fields: [], needs: [], once: true },
   'home-tunes': { fields: ['eyebrow', 'heading'], needs: [], once: true },
   'home-verse': { fields: [], needs: [], once: true },
   saz: { fields: [], needs: [], once: true },
@@ -35,7 +36,7 @@ export const BLOCKS: Record<BlockType, { fields: BlockField[]; needs: BlockField
 /** Blocks anybody may add, in the order of the menu; the home parts only on
  * the home page. */
 export const ADDABLE: BlockType[] = ['text', 'gallery', 'video', 'quote', 'featured', 'list', 'news', 'hero', 'cta', 'line', 'banner', 'saz', 'lineage', 'map', 'submit'];
-export const HOME_ONLY: BlockType[] = ['home-hero', 'home-search', 'home-quick', 'home-week', 'home-tunes', 'home-verse'];
+export const HOME_ONLY: BlockType[] = ['home-hero', 'home-search', 'home-quick', 'home-week', 'home-ashiq', 'home-tunes', 'home-verse'];
 /** On these the darker background makes sense. */
 export const TINTABLE: BlockType[] = ['text', 'gallery', 'video', 'quote', 'featured', 'list', 'news', 'lineage', 'map'];
 export const LIST_KINDS = ['ashiq', 'hava', 'poem', 'publication', 'media', 'archive', 'lesson', 'news', 'instrument', 'place'] as const;
@@ -132,6 +133,7 @@ export function homeBlocks(t: (k: MessageKey) => string): PageDoc {
     blocks: [
       { id: 'giris', type: 'home-hero' },
       { id: 'axtaris', type: 'home-search' },
+      { id: 'asiq', type: 'home-ashiq' },
       { id: 'havalar', type: 'home-tunes' },
       { id: 'secere', type: 'lineage' },
       { id: 'xerite', type: 'map' },

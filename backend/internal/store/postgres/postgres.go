@@ -151,6 +151,26 @@ func (s *Store) Taxonomies(ctx context.Context, kind domain.TaxonomyKind) ([]dom
 	return out, nil
 }
 
+// AshiqWeeks returns who is shown in which week, oldest first.
+func (s *Store) AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error) {
+	out := domain.AshiqWeeks{Weeks: []domain.AshiqWeek{}, Excluded: []string{}}
+	rows, err := s.q.AshiqWeeks(ctx)
+	if err != nil {
+		return out, err
+	}
+	for _, r := range rows {
+		out.Weeks = append(out.Weeks, domain.AshiqWeek{Week: r.Week, AshiqID: r.AshiqID, Pinned: r.Pinned})
+	}
+	ids, err := s.q.AshiqWeekExcluded(ctx)
+	out.Excluded = append(out.Excluded, ids...)
+	return out, err
+}
+
+// SetAshiqWeek records the choice of the rotation; a pinned week stays.
+func (s *Store) SetAshiqWeek(ctx context.Context, week, ashiqID string) error {
+	return s.q.SetAshiqWeek(ctx, db.SetAshiqWeekParams{Week: week, AshiqID: ashiqID})
+}
+
 // Featured returns the editors' home page selection; empty before any is set.
 func (s *Store) Featured(ctx context.Context) (domain.Featured, error) {
 	r, err := s.q.Featured(ctx)

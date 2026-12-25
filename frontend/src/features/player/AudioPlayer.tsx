@@ -9,7 +9,7 @@ import { Pause, Play } from '../../components/ui/icons';
 // Audio player of M3.5: the prototype player with a waveform drawn from the
 // server's peaks. The waveform is a slider (arrows seek 5 s), the button is
 // ≥ 44 px; nothing plays until the visitor asks.
-export function AudioPlayer({ title, subtitle, audio }: { title: string; subtitle?: string; audio: NonNullable<MediaFiles['audio']> }) {
+export function AudioPlayer({ title, subtitle, audio, autoPlay = false }: { title: string; subtitle?: string; audio: NonNullable<MediaFiles['audio']>; /** The visitor has just asked for it with another button. */ autoPlay?: boolean }) {
   const { t } = useI18n();
   const el = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -40,6 +40,14 @@ export function AudioPlayer({ title, subtitle, audio }: { title: string; subtitl
     };
   }, []);
 
+  // The button that was pressed is gone: the focus goes on to the player's.
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!autoPlay) return;
+    button.current?.focus();
+    void el.current?.play().catch(() => undefined); // refused by the browser: the button is there
+  }, [autoPlay]);
+
   const toggle = () => {
     const a = el.current;
     if (!a) return;
@@ -64,7 +72,7 @@ export function AudioPlayer({ title, subtitle, audio }: { title: string; subtitl
   return (
     <div className="player player--live" role="group" aria-label={t('player.label')}>
       <audio ref={el} src={audio.url} preload="metadata" />
-      <button type="button" className="pbtn" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')} disabled={error}>
+      <button ref={button} type="button" className="pbtn" onClick={toggle} aria-label={playing ? t('player.pause') : t('player.play')} disabled={error}>
         <Icon of={playing ? Pause : Play} solid />
       </button>
       <div className="ptrack">

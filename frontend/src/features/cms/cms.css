@@ -3764,6 +3764,26 @@ a.cms-btn {
 .cms-settings > div > section + section {
   margin-top: 0;
 }
+.cms-weeks {
+  display: grid;
+  gap: var(--sp-8);
+  margin: var(--sp-12) 0;
+  padding: 0;
+  list-style: none;
+}
+.cms-weeks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--sp-8);
+  border-bottom: 1px solid var(--line);
+}
+.cms-weeks small { display: block; }
+.cms-weeks em { margin-left: var(--sp-8); }
+.cms-weeks-do { display: flex; flex-wrap: wrap; gap: var(--sp-8); }
+.cms-weeks .cms-pick { flex: 1 0 100%; }
 .cms-set-list {
   display: grid;
   gap: var(--sp-8);

@@ -3464,6 +3464,99 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /cms/ashiq-week:
+    get:
+      operationId: cmsAshiqWeek
+      summary: «Həftənin aşığı» - this week and the next seven, pinned or as the rotation goes on.
+      tags:
+      - cms
+      security:
+      - session: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AshiqWeekPlan'
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/ashiq-week/excluded:
+    put:
+      operationId: cmsExcludeAshiqs
+      summary: Replace the ashiqs that the weekly rotation passes over.
+      tags:
+      - cms
+      security:
+      - session: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  maxItems: 500
+                  items:
+                    type: string
+              required: [ids]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AshiqWeekPlan'
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/ashiq-week/{week}:
+    put:
+      operationId: cmsPinAshiqWeek
+      summary: Give a week to an ashiq; an empty id gives it back to the rotation.
+      tags:
+      - cms
+      security:
+      - session: []
+      parameters:
+      - name: week
+        in: path
+        description: Monday of the week, YYYY-MM-DD
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ashiqId:
+                  type: string
+              required: [ashiqId]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AshiqWeekPlan'
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /cms/featured:
     get:
       operationId: cmsFeatured
@@ -4477,6 +4570,66 @@ components:
       - status
       - version
       - commit
+    AshiqWeekPlan:
+      type: object
+      properties:
+        weeks:
+          type: array
+          items:
+            type: object
+            properties:
+              week:
+                type: string
+              ashiqId:
+                type: string
+              pinned:
+                type: boolean
+              name:
+                type: string
+            required: [week, ashiqId, pinned, name]
+        ready:
+          type: integer
+        waiting:
+          type: integer
+        excluded:
+          type: array
+          items:
+            type: string
+      required: [weeks, ready, waiting, excluded]
+    AshiqOfWeek:
+      type: object
+      properties:
+        week:
+          type: string
+          description: Monday (Baku) the week began.
+        ashiq:
+          $ref: '#/components/schemas/AshiqCard'
+        bio:
+          type: string
+          description: The first sentences of the biography.
+        poem:
+          type: object
+          nullable: true
+          description: An open poem, whole or its first stanzas.
+          properties:
+            slug:
+              type: string
+            title:
+              type: string
+            text:
+              type: string
+            whole:
+              type: boolean
+          required: [slug, title, text, whole]
+        hava:
+          allOf:
+          - $ref: '#/components/schemas/HavaCard'
+          nullable: true
+        recording:
+          allOf:
+          - $ref: '#/components/schemas/MediaCard'
+          nullable: true
+      required: [week, ashiq, bio, poem, hava, recording]
     Home:
       type: object
       properties:
@@ -4492,6 +4645,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/HavaCard'
           nullable: true
+        ashiqOfWeek:
+          allOf:
+          - $ref: '#/components/schemas/AshiqOfWeek'
+          nullable: true
+          description: Changes every Monday 00:00 in Baku; null when no ashiq has both a photo and a biography.
         publications:
           type: array
           items:
@@ -4530,6 +4688,7 @@ components:
       - ashiqs
       - havas
       - havaOfWeek
+      - ashiqOfWeek
       - publications
       - media
       - news

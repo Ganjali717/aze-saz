@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -26,6 +27,7 @@ type Repo struct {
 	items     map[string]cms.ItemDoc
 	rels      []domain.Relation
 	featured  domain.Featured
+	weeks     domain.AshiqWeeks
 	Subs      []cms.Submission
 	nextID    int
 	versions  map[string][]cms.Version // kind/id → oldest first
@@ -524,6 +526,21 @@ func (r *Repo) Exists(_ context.Context, refs []domain.Ref) (map[domain.Ref]bool
 }
 
 func (r *Repo) Featured(context.Context) (domain.Featured, error) { return r.featured, nil }
+
+func (r *Repo) AshiqWeeks(context.Context) (domain.AshiqWeeks, error) { return r.weeks, nil }
+
+func (r *Repo) PinAshiqWeek(_ context.Context, week, id string) error {
+	r.weeks.Weeks = slices.DeleteFunc(r.weeks.Weeks, func(w domain.AshiqWeek) bool { return w.Week == week })
+	if id != "" {
+		r.weeks.Weeks = append(r.weeks.Weeks, domain.AshiqWeek{Week: week, AshiqID: id, Pinned: true})
+	}
+	return nil
+}
+
+func (r *Repo) SetAshiqWeekExcluded(_ context.Context, ids []string) error {
+	r.weeks.Excluded = ids
+	return nil
+}
 
 func (r *Repo) SetFeatured(_ context.Context, f domain.Featured) error { r.featured = f; return nil }
 

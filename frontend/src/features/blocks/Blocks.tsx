@@ -10,6 +10,7 @@ import { useLineage } from '../ashiqs/api';
 import { LineageChain } from '../ashiqs/LineageChain';
 import { MapSection } from '../goyce/MapSection';
 import { useHome } from '../home/api';
+import { AshiqOfWeek } from '../home/AshiqOfWeek';
 import { HavaOfWeek } from '../home/HavaOfWeek';
 import { Hero } from '../home/Hero';
 import { HomeSearch } from '../home/HomeSearch';
@@ -145,6 +146,8 @@ function One({ b, data, main, first }: { b: Block; data: BlockData; main: ReactN
       return week ? (
         <div className="blk"><div className="wrap"><HavaOfWeek hava={week} /></div></div>
       ) : null;
+    case 'home-ashiq':
+      return home.data?.ashiqOfWeek ? <AshiqOfWeek week={home.data.ashiqOfWeek} id={`blok-${b.id}`} /> : null;
     case 'home-tunes':
       return home.data?.havas.length ? (
         <Shell b={{ ...b, eyebrow: b.eyebrow ?? { az: t('home.tunes.eyebrow') }, heading: b.heading ?? { az: t('home.tunes.title') }, buttons: [{ label: { az: t('home.havas.all') }, to: paths.havas() }] }}>

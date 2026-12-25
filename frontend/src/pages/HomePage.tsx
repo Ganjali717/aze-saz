@@ -2,6 +2,7 @@ import { paths } from '../app/paths';
 import { useLineage } from '../features/ashiqs/api';
 import { LineageChain } from '../features/ashiqs/LineageChain';
 import { MapSection } from '../features/goyce/MapSection';
+import { AshiqOfWeek } from '../features/home/AshiqOfWeek';
 import { useHome } from '../features/home/api';
 import { Hero } from '../features/home/Hero';
 import { HomeSearch } from '../features/home/HomeSearch';
@@ -40,6 +41,7 @@ export function HomePage() {
           </div>
         </div>
       )}
+      {d?.ashiqOfWeek && <AshiqOfWeek week={d.ashiqOfWeek} />}
       {(loading || (d?.havas.length ?? 0) > 0) && (
         <Section id="home-havas" eyebrow={t('home.tunes.eyebrow')} title={t('home.tunes.title')} more={{ to: paths.havas(), label: t('home.havas.all') }}>
           {d ? <Tunes havas={d.havas} /> : <div className="grid g4" aria-busy="true">{skeletons(4)}</div>}

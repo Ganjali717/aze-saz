@@ -280,6 +280,8 @@
  "cms.action.workflow": "Status dəyişdi",
  "cms.action.relations_updated": "Əlaqələr dəyişdi",
  "cms.action.featured_updated": "Seçilmişlər dəyişdi",
+ "cms.action.week_pinned": "Həftənin aşığı təyin edildi",
+ "cms.action.week_excluded": "Həftənin aşığı növbəsi dəyişdi",
  "cms.action.submission_status": "Təqdimatın statusu dəyişdi",
  "cms.action.submissions_cleanup": "Köhnə təqdimatlar silindi",
  "cms.inbox.title": "Müraciətlər",

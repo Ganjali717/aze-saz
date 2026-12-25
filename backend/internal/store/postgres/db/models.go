@@ -6,6 +6,8 @@ package db
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type ArchiveItem struct {
@@ -34,6 +36,16 @@ type Ashiq struct {
 	DeathYear   *int32
 	Bio         *string
 	Portrait    *string
+}
+
+type AshiqWeek struct {
+	Week    pgtype.Date
+	AshiqID string
+	Pinned  bool
+}
+
+type AshiqWeekExcluded struct {
+	AshiqID string
 }
 
 type AuditLog struct {

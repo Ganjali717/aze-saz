@@ -3,7 +3,7 @@ import type { L10n, NavLinkDoc } from '../nav/applyMenu';
 
 // Pages made of blocks (backend internal/cms/blocks.go).
 export type BlockType =
-  | 'main' | 'home-hero' | 'home-search' | 'home-quick' | 'home-week' | 'home-tunes' | 'home-verse' | 'saz' | 'lineage' | 'map' | 'submit'
+  | 'main' | 'home-hero' | 'home-search' | 'home-quick' | 'home-week' | 'home-ashiq' | 'home-tunes' | 'home-verse' | 'saz' | 'lineage' | 'map' | 'submit'
   | 'hero' | 'text' | 'gallery' | 'video' | 'quote' | 'featured' | 'list' | 'news' | 'cta' | 'line' | 'banner';
 
 export interface Block {

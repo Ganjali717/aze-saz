@@ -95,6 +95,9 @@ var CMSRoutes = []CMSRoute{
 	{Method: "PUT", Pattern: "/cms/settings/{key}", handler: (*api).cmsSetDoc},
 	{Method: "GET", Pattern: "/cms/featured", handler: (*api).cmsFeatured},
 	{Method: "PUT", Pattern: "/cms/featured", handler: (*api).cmsSetFeatured},
+	{Method: "GET", Pattern: "/cms/ashiq-week", handler: (*api).cmsAshiqWeek},
+	{Method: "PUT", Pattern: "/cms/ashiq-week/excluded", handler: (*api).cmsExcludeAshiqs},
+	{Method: "PUT", Pattern: "/cms/ashiq-week/{week}", handler: (*api).cmsPinAshiqWeek},
 	{Method: "GET", Pattern: "/cms/audit", handler: (*api).cmsAudit},
 	{Method: "GET", Pattern: "/cms/users", handler: (*api).cmsUsers},
 	{Method: "PUT", Pattern: "/cms/users/{id}", handler: (*api).cmsUpdateUser},
@@ -664,6 +667,52 @@ func (a *api) cmsSetFeatured(w http.ResponseWriter, r *http.Request, p cms.Princ
 		return
 	}
 	writeJSON(w, http.StatusOK, f)
+}
+
+// cmsAshiqWeek shows «Həftənin aşığı»: this week and the next ones, as pinned
+// or as the rotation goes on.
+func (a *api) cmsAshiqWeek(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	if err := cms.Require(p, cms.ActRead); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	plan, err := a.catalog.WeekPlan(r.Context(), 8)
+	if err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, plan)
+}
+
+func (a *api) cmsPinAshiqWeek(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		// AshiqID "" gives the week back to the rotation.
+		AshiqID string `json:"ashiqId"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if err := a.cms.PinAshiqWeek(r.Context(), p, r.PathValue("week"), in.AshiqID); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	a.cmsAshiqWeek(w, r, p)
+}
+
+func (a *api) cmsExcludeAshiqs(w http.ResponseWriter, r *http.Request, p cms.Principal) {
+	var in struct {
+		IDs []string `json:"ids"`
+	}
+	if err := decodeStrict(r, &in); err != nil {
+		a.bodyFail(w, r, err)
+		return
+	}
+	if err := a.cms.ExcludeFromWeeks(r.Context(), p, in.IDs); err != nil {
+		a.cmsFail(w, r, err)
+		return
+	}
+	a.cmsAshiqWeek(w, r, p)
 }
 
 func (a *api) cmsAudit(w http.ResponseWriter, r *http.Request, p cms.Principal) {

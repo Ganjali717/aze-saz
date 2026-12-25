@@ -173,6 +173,9 @@ type Store interface {
 	Relations(ctx context.Context, q RelationQuery) ([]domain.Relation, error)
 	Taxonomies(ctx context.Context, kind domain.TaxonomyKind) ([]domain.Taxonomy, error)
 	Featured(ctx context.Context) (domain.Featured, error)
+	AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error)
+	// SetAshiqWeek records the choice of the rotation; a pinned week stays.
+	SetAshiqWeek(ctx context.Context, week, ashiqID string) error
 	// Ping reports whether the store is reachable (used by /ready).
 	Ping(ctx context.Context) error
 }

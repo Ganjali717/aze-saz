@@ -121,10 +121,10 @@ type AuditFilter struct {
 // LIKE patterns.
 var AuditGroups = map[string][]string{
 	"text":    {"item%", "version%", "translation%", "relations%", "tags%", "assign%", "comment%", "submission%"},
-	"publish": {"workflow:%", "plan%", "site_%", "featured_updated"},
+	"publish": {"workflow:%", "plan%", "site_%", "featured_updated", "week_%"},
 	"media":   {"media%", "restricted%", "folder%", "upload%", "youtube%"},
 	"team":    {"login%", "logout", "user_%", "link_%", "invite_%", "password_%", "totp_%", "session_%", "profile_%"},
-	"site":    {"site_%", "settings_%", "redirect%", "sitemap%", "featured_updated"},
+	"site":    {"site_%", "settings_%", "redirect%", "sitemap%", "featured_updated", "week_%"},
 }
 
 // Accounts is the storage of editors, sessions, throttle and audit.
