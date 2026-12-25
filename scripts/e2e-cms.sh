@@ -11,6 +11,8 @@ cd "$(dirname "$0")/.."
 work="$(mktemp -d)"
 pid=""
 trap '[ -z "$pid" ] || kill "$pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+# As behind Cloudflare: a test that is several people sends an address for each.
+export TRUSTED_PROXY=cloudflare
 export APP_ENV=development BASE_URL=http://127.0.0.1:4175 MEDIA_DIR="$work/media" API_ADDR=127.0.0.1:4175 WEB_DIR="$PWD/frontend/dist"
 # Random for this run, never printed.
 AUTH_KEY="$(openssl rand -hex 32)"; DEV_DEMO_PASSWORD="$(openssl rand -hex 12)"

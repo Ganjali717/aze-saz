@@ -14,10 +14,13 @@ const password = async (page: Page, email: string, pw: string) => {
   await page.locator('input[name=password]').fill(pw);
   await nextStep(page);
 };
+/** Everybody signs in from an address of their own: ten requests a minute
+ * are allowed from each. */
+const from = (n: number) => ({ extraHTTPHeaders: { 'CF-Connecting-IP': `198.51.100.${String(n)}` } });
 const step = () => Math.floor(Date.now() / 30_000);
 
 test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin', async ({ browser }) => {
-  test.setTimeout(300_000);
+  test.setTimeout(150_000);
   const run = process.env.E2E_RUN ?? '';
   const email = `aysel-${run}@example.az`;
   const pw = `uzun-parol-${run}-9`;
@@ -25,7 +28,7 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
   expect(out).toContain('/cms/login');
   expect(out).not.toMatch(/otpauth|secret|[A-Z2-7]{16}/);
 
-  const context = await browser.newContext();
+  const context = await browser.newContext(from(1));
   const page = await context.newPage();
   await password(page, email, pw);
   await expect(page.getByRole('heading', { name: 'İki mərhələli girişi qoşun' })).toBeVisible();
@@ -60,7 +63,7 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
   await expect(page.getByText('Qalan ehtiyat kodları: 10')).toBeVisible();
 
   // The same code a second time, then the next one.
-  const again = await (await browser.newContext()).newPage();
+  const again = await (await browser.newContext(from(2))).newPage();
   await password(again, email, pw);
   await expect(again.getByRole('heading', { name: 'Təsdiq kodu' })).toBeVisible();
   await enter(again, first);
@@ -72,11 +75,9 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
   await expect(again).not.toHaveURL(/login/);
   await again.context().close();
 
-  // Ten sign-in requests a minute from one address: let the count go down.
-  await page.waitForTimeout(40_000);
-
   // The phone is lost: a recovery code, good once.
   await context.clearCookies();
+  await context.setExtraHTTPHeaders(from(3).extraHTTPHeaders);
   for (const works of [true, false]) {
     await password(page, email, pw);
     await page.getByRole('button', { name: 'Ehtiyat kodundan istifadə et' }).click();
@@ -87,7 +88,6 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
     if (works) await context.clearCookies();
   }
 
-  await page.waitForTimeout(40_000);
   // The admin resets: the old phone and codes are worth nothing.
   const admin = await browser.newPage();
   await signIn(admin, 'demo-admin@goyce.local');
@@ -96,6 +96,7 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
   await admin.getByRole('menuitem', { name: /2FA sıfırla/ }).click();
   await admin.getByRole('button', { name: 'Bəli' }).click();
   await expect(admin.getByRole('row', { name: new RegExp(email) }).getByText('2FA qoşulmayıb')).toBeVisible();
+  await context.setExtraHTTPHeaders(from(4).extraHTTPHeaders);
   await password(page, email, pw);
   await expect(page.getByRole('heading', { name: 'İki mərhələli girişi qoşun' })).toBeVisible();
   const next = (await page.locator('.cms-fa-key code').innerText()).replace(/\s/g, '');
@@ -105,5 +106,4 @@ test('the first sign-in: app, recovery codes, a lost phone, a reset by the admin
   await expect(page.getByRole('heading', { name: 'Ehtiyat kodlarınız' })).toBeVisible();
   await context.close();
   await admin.close();
-  await new Promise((done) => { setTimeout(done, 30_000); }); // the next test signs in too
 });
