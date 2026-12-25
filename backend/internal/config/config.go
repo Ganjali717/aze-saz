@@ -4,9 +4,11 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net/mail"
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -67,6 +69,13 @@ type Config struct {
 	// TurnstileSiteKey is the public half of the same widget: GET /config
 	// gives it to every browser.
 	TurnstileSiteKey string // TURNSTILE_SITEKEY
+	// Mail (password reset, notices). No SMTPHost = no letters, and the
+	// sign-in page says whom to ask. The password is never logged.
+	SMTPHost string // SMTP_HOST
+	SMTPPort string // SMTP_PORT: 465 (TLS) or one with STARTTLS, 587 by default
+	SMTPUser string // SMTP_USER
+	SMTPPass string // SMTP_PASS
+	MailFrom string // MAIL_FROM
 	// Local test users (api dev users), development only; generated into
 	// .env by scripts/dev-env.*, never committed.
 	DevDemoPassword   string // DEV_DEMO_PASSWORD
@@ -108,7 +117,7 @@ func (c Config) String() string {
 		}
 		return "set"
 	}
-	return fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s AuthKey:%s TurnstileSecret:%s}",
+	return fmt.Sprintf("{SMTPHost:%s SMTPPass:%s} ", set(c.SMTPHost), set(c.SMTPPass)) + fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s AuthKey:%s TurnstileSecret:%s}",
 		c.Addr, c.Env, c.BaseURL, c.LogFormat, c.MediaDir, c.TrustedProxy, set(c.DatabaseURL), set(c.MigrateDatabaseURL),
 		set(c.AuthKey), set(c.TurnstileSecret)) + fmt.Sprintf(" {S3Endpoint:%s S3AccessKey:%s S3SecretKey:%s MediaHMACSecret:%s}",
 		c.S3Endpoint, set(c.S3AccessKey), set(c.S3SecretKey), set(c.MediaHMACSecret))
@@ -190,6 +199,19 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 	// The two look alike, and this one is public.
 	if cfg.TurnstileSiteKey != "" && cfg.TurnstileSiteKey == cfg.TurnstileSecret {
 		return Config{}, errors.New("config: TURNSTILE_SITEKEY holds the secret key; it must be the public site key")
+	}
+	cfg.SMTPHost = strings.TrimSpace(valueOr(lookup, "SMTP_HOST", ""))
+	cfg.SMTPUser = valueOr(lookup, "SMTP_USER", "")
+	cfg.SMTPPass = valueOr(lookup, "SMTP_PASS", "")
+	cfg.MailFrom = strings.TrimSpace(valueOr(lookup, "MAIL_FROM", ""))
+	if cfg.SMTPHost != "" {
+		cfg.SMTPPort = valueOr(lookup, "SMTP_PORT", "587")
+		if _, err := mail.ParseAddress(cfg.MailFrom); err != nil {
+			return Config{}, errors.New("config: SMTP_HOST needs MAIL_FROM, an e-mail address")
+		}
+		if n, err := strconv.Atoi(cfg.SMTPPort); err != nil || n < 1 || n > 65535 {
+			return Config{}, errors.New("config: SMTP_PORT must be a port number")
+		}
 	}
 	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
 	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")

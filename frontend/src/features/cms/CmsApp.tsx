@@ -32,6 +32,8 @@ import './cms.css';
 import { ToastProvider } from './Toasts';
 
 const JoinPage = lazy(() => import('./JoinPage').then((m) => ({ default: m.JoinPage })));
+const ForgotPage = lazy(() => import('./ForgotPage').then((m) => ({ default: m.ForgotPage })));
+const ResetPage = lazy(() => import('./ResetPage').then((m) => ({ default: m.ResetPage })));
 // The site builder is a chunk of its own: most editors never open it.
 const LineageBuilder = lazy(() => import('./lineage/LineageBuilder').then((m) => ({ default: m.LineageBuilder })));
 const MenusScreen = lazy(() => import('./site/MenusScreen').then((m) => ({ default: m.MenusScreen })));
@@ -59,10 +61,12 @@ function OldItemAddress() {
 // rail and the page. No public header, topbar, mega menu or footer: /cms/* is
 // routed outside the site Layout.
 export function CmsApp() {
-  // A link of the team works without a session, and with somebody's else.
-  const join = useLocation().pathname === paths.cmsJoin();
+  // A link of the team or of a letter works without a session, and with
+  // somebody's else.
+  const { pathname } = useLocation();
+  const Open = pathname === paths.cmsJoin() ? JoinPage : pathname === paths.cmsForgot() ? ForgotPage : pathname === paths.cmsReset() ? ResetPage : null;
   // The office speaks Azerbaijani whatever the visitor chose on the site.
-  return <I18nProvider>{join ? <Suspense fallback={null}><JoinPage /></Suspense> : <Office />}</I18nProvider>;
+  return <I18nProvider>{Open ? <Suspense fallback={null}><Open /></Suspense> : <Office />}</I18nProvider>;
 }
 
 function Office() {

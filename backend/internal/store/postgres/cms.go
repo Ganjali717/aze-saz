@@ -189,7 +189,7 @@ func (c *CMS) DeleteUserSessions(ctx context.Context, id string) error {
 }
 
 func (c *CMS) DeleteExpiredSessions(ctx context.Context, now time.Time) (int, error) {
-	if err := c.q.DeleteExpiredEnrolments(ctx, now); err != nil {
+	if err := errors.Join(c.q.DeleteExpiredEnrolments(ctx, now), c.q.DeleteOldResets(ctx, now.Add(-24*time.Hour))); err != nil {
 		return 0, err
 	}
 	n, err := c.q.DeleteExpiredSessions(ctx, db.DeleteExpiredSessionsParams{Now: now, IdleBefore: now.Add(-cms.IdleTimeout)})

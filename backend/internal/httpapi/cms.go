@@ -31,7 +31,9 @@ type CMSRoute struct {
 	Method  string
 	Pattern string
 	// open routes need no session (sign-in only).
-	open    bool
+	open bool
+	// rare: the strict limit of the public forms too.
+	rare    bool
 	handler func(*api, http.ResponseWriter, *http.Request, cms.Principal)
 }
 
@@ -43,6 +45,9 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/login/start", open: true, handler: (*api).cmsStartLogin},
 	{Method: "POST", Pattern: "/cms/enrol/open", open: true, handler: (*api).cmsOpenEnrolment},
 	{Method: "POST", Pattern: "/cms/enrol/confirm", open: true, handler: (*api).cmsConfirmEnrolment},
+	{Method: "POST", Pattern: "/cms/reset/request", open: true, rare: true, handler: (*api).cmsRequestReset},
+	{Method: "POST", Pattern: "/cms/reset/open", open: true, handler: (*api).cmsOpenReset},
+	{Method: "POST", Pattern: "/cms/reset/use", open: true, handler: (*api).cmsUseReset},
 	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
@@ -155,12 +160,16 @@ var DefaultLoginLimit = RateLimit{PerMinute: 10, Burst: 10}
 
 func (a *api) registerCMS() {
 	loginLimiter := newLimiter(a.opts.Logger, a.opts.LoginLimit, a.opts.TrustedProxy)
+	rareLimiter := newLimiter(a.opts.Logger, a.opts.FormLimit, a.opts.TrustedProxy) // letters: as rare as the public forms
 	a.clientIP = loginLimiter.clientIP
 	a.exportLimiter = newLimiter(a.opts.Logger, a.opts.ExportLimit, a.opts.TrustedProxy)
 	a.exporting = make(chan struct{}, 2)
 	for _, rt := range CMSRoutes {
 		rt := rt
 		var h http.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { a.cmsServe(rt, w, r) })
+		if rt.rare {
+			h = rareLimiter.middleware(h)
+		}
 		if rt.open {
 			h = loginLimiter.middleware(h)
 		}

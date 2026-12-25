@@ -49,13 +49,15 @@ func (a *api) meta(w http.ResponseWriter, r *http.Request) {
 // one image serves staging and production. Public values only.
 type clientConfig struct {
 	TurnstileSiteKey string `json:"turnstileSiteKey"`
+	// PasswordReset: letters can be sent, so a password can be reset by mail.
+	PasswordReset bool `json:"passwordReset"`
 }
 
 func (a *api) config(w http.ResponseWriter, r *http.Request) {
 	if !noParams(w, r) {
 		return
 	}
-	writeItem(w, r, clientConfig{TurnstileSiteKey: a.opts.TurnstileSiteKey}, nil)
+	writeItem(w, r, clientConfig{TurnstileSiteKey: a.opts.TurnstileSiteKey, PasswordReset: a.canReset()}, nil)
 }
 
 func (a *api) home(w http.ResponseWriter, r *http.Request) {

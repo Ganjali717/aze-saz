@@ -1175,6 +1175,16 @@ table.diff th[scope='row'] {
   font: inherit;
   cursor: pointer;
 }
+.cms-auth-row a,
+.cms-auth-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink2);
+  font-size: 15px;
+}
+.cms-auth-row a:hover,
+.cms-auth-back:hover,
 .cms-auth-row button:hover {
   text-decoration: underline;
 }
