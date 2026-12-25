@@ -287,6 +287,7 @@ function Second({ item }: { item: ItemSummary }) {
     if (d.author) parts.push(d.author);
     const genre = meta.data?.taxonomies.poem_genre?.find((x) => x.slug === d.genre)?.label.az;
     if (genre) parts.push(genre.toLocaleLowerCase('az'));
+    if (item.missingRequired.includes('text')) parts.push(t('cms.list.noText'));
   } else if (item.kind === 'place') {
     const level = meta.data?.placeLevels.find((x) => x.value === d.level)?.label;
     if (level) parts.push(level.toLocaleLowerCase('az'));

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -462,6 +463,30 @@ func SyncItems(ctx context.Context, pool *pgxpool.Pool, d store.Dataset) (int, e
 	}
 	_, err = load(ctx, pool, add, false)
 	return len(add.Instruments), err
+}
+
+// HidePoems archives imported poems that turned out to be none. What an
+// editor changed, deleted or published stays as it is.
+func (l Lookup) HidePoems(ctx context.Context, ids []string) (int, error) {
+	refs := make([]domain.Ref, len(ids))
+	for i, id := range ids {
+		refs[i] = domain.Ref{Kind: domain.KindPoem, ID: id}
+	}
+	states, err := l.ItemStates(ctx, refs)
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for r, st := range states {
+		if st.Edited || st.Trashed || st.Workflow != domain.WfDraft {
+			continue
+		}
+		if err := NewCMS(l.Pool).SetWorkflow(ctx, r.Kind, r.ID, domain.WfArchived, time.Now()); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
 }
 
 // ItemStates tells the research import which items people have touched

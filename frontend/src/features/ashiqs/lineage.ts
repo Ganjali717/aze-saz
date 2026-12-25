@@ -45,7 +45,7 @@ export interface Placed {
 export interface Laid {
   nodes: Placed[];
   links: Edge[];
-  cols: string[]; // the centuries of each generation
+  cols: number; // generations
   rows: number;
   /** Pupils of the people shown who did not fit. */
   more: number;
@@ -53,30 +53,16 @@ export interface Laid {
   top: number;
 }
 
-const roman = (s: string) => {
-  const v: Record<string, number> = { I: 1, V: 5, X: 10 };
-  return s.split('').reduce((sum, c, i) => sum + (v[c] ?? 0) * ((v[s[i + 1] ?? ''] ?? 0) > (v[c] ?? 0) ? -1 : 1), 0);
-};
-const toRoman = (n: number) => 'X'.repeat(Math.floor(n / 10)) + (['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][n % 10] ?? '');
-const MODERN = 99;
-
-/** From the first to the last century of these people, «XIX–XX». */
-export function centuries(people: AshiqCard[], modern: string): string {
-  const all = people.flatMap((p) => {
-    const named = (p.period?.match(/\b[IVX]+\b/g) ?? []).map(roman);
-    if (named.length > 0) return named;
-    if (/müasir/i.test(p.period ?? '')) return [MODERN];
-    return [p.birthYear, p.deathYear].flatMap((y) => (y ? [Math.floor((y - 1) / 100) + 1] : []));
-  });
-  if (all.length === 0) return '';
-  const [lo, hi] = [Math.min(...all), Math.max(...all)];
-  const word = (n: number) => (n === MODERN ? modern : toRoman(n));
-  return lo === hi ? word(lo) : `${word(lo)}–${word(hi)}`;
+/** «1-ci», «3-cü», «6-cı»: the ending follows the last vowel of the number. */
+export function azOrdinal(n: number): string {
+  const ones = ['', 'ci', 'ci', 'cü', 'cü', 'ci', 'cı', 'ci', 'ci', 'cu'];
+  const tens = ['cı', 'cu', 'ci', 'cu', 'cı', 'ci', 'cı', 'ci', 'ci', 'cı'];
+  return `${String(n)}-${n % 10 ? (ones[n % 10] ?? 'ci') : (tens[(n / 10) % 10] ?? 'cu')}`;
 }
 
 /** People in columns, each beside the middle of their teachers and never
  * over another; the links between neighbouring or further columns. */
-function place(kin: Kin, gens: string[][], modern: string, more: number, pins: Record<string, number> = {}): Laid {
+function place(kin: Kin, gens: string[][], more: number, pins: Record<string, number> = {}): Laid {
   const at = new Map<string, Placed>();
   gens.forEach((slugs, col) => {
     const wish = slugs.map((slug, i) => {
@@ -116,7 +102,7 @@ function place(kin: Kin, gens: string[][], modern: string, more: number, pins: R
   const top = nodes.length > 0 ? Math.min(...nodes.map((n) => n.row)) : 0;
   for (const n of nodes) n.row -= top;
   const links = nodes.flatMap((n) => (kin.pupils.get(n.ashiq.slug) ?? []).filter((e) => (at.get(e.to)?.col ?? -1) > n.col));
-  return { nodes, links, cols: gens.map((g) => centuries(g.flatMap((s) => kin.bySlug.get(s) ?? []), modern)), rows: nodes.length > 0 ? Math.max(...nodes.map((n) => n.row)) + 1 : 0, more, top };
+  return { nodes, links, cols: gens.length, rows: nodes.length > 0 ? Math.max(...nodes.map((n) => n.row)) + 1 : 0, more, top };
 }
 
 const count = (m: Map<string, Edge[]>, slug: string) => m.get(slug)?.length ?? 0;
@@ -132,7 +118,7 @@ export function middleOf(kin: Kin, ...wished: (string | undefined)[]): string | 
 /** Up to four generations around one ashiq: a teacher's before, two after, or
  * more on the other side when one side is short. A cycle is cut: everybody
  * stands once. */
-export function around(kin: Kin, slug: string, modern: string, { cols = 4, rows = 5 } = {}): Laid {
+export function around(kin: Kin, slug: string, { cols = 4, rows = 5 } = {}): Laid {
   const seen = new Set([slug]);
   const grow = (from: string[], next: Map<string, Edge[]>, side: 'from' | 'to') => {
     const out: string[][] = [];
@@ -161,12 +147,12 @@ export function around(kin: Kin, slug: string, modern: string, { cols = 4, rows 
   const right = down.slice(0, after).map((g) => cut(g, kin.teachers));
   shown = [slug];
   const left = up.slice(0, before).map((g) => cut(g, kin.pupils)).reverse();
-  return place(kin, [...left, [slug], ...right].filter((g) => g.length > 0), modern, more);
+  return place(kin, [...left, [slug], ...right].filter((g) => g.length > 0), more);
 }
 
 /** Everybody with a teacher or a pupil; a generation is the longest way from
  * somebody without a teacher. */
-export function whole(kin: Kin, modern: string, pins?: Record<string, number>): Laid {
+export function whole(kin: Kin, pins?: Record<string, number>): Laid {
   const people = [...kin.bySlug.keys()].filter((s) => count(kin.teachers, s) > 0 || count(kin.pupils, s) > 0);
   const depth = new Map<string, number>();
   const of = (slug: string, way: Set<string>): number => {
@@ -182,7 +168,7 @@ export function whole(kin: Kin, modern: string, pins?: Record<string, number>): 
     const d = of(s, new Set([s]));
     (gens[d] ??= []).push(s);
   }
-  return place(kin, gens.filter((g) => g.length > 0), modern, 0, pins);
+  return place(kin, gens.filter((g) => g.length > 0), 0, pins);
 }
 
 /** How large the field is drawn; the fourth is its own size. */
