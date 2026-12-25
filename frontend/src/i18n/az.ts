@@ -252,6 +252,7 @@ export const az = {
   'home.lineage.eyebrow': 'Ustad — şəyird zənciri',
   'home.lineage.title': 'Söz ustaddan şəyirdə belə keçib',
   'lineage.source': 'Mənbə',
+  'lineage.generation': '{n} nəsil',
   'lineage.noSource': 'Bu əlaqənin mənbəyi hələ göstərilməyib.',
   'lineage.open': 'Aşığın səhifəsi',
   'lineage.teachers': 'Ustadı',
@@ -259,7 +260,6 @@ export const az = {
   'lineage.family': 'Ailə',
   'lineage.peers': 'Həmkarları',
   'lineage.unproven': 'mənbə yoxlanılır',
-  'lineage.modern': 'Müasir',
   'lineage.search': 'Aşıq axtar',
   'lineage.none': 'Bu adda aşıq şəcərədə yoxdur.',
   'lineage.tree': 'Bütün şəcərə',
@@ -699,6 +699,9 @@ export const az = {
 
   // Public forms (M3) — prototype v2 «Material təqdim et», «Əlaqə forması»
   'form.yourName': 'Adınız *',
+  'form.invalid.empty': 'Bu xananı doldurun.',
+  'form.invalid.check': 'Göndərmək üçün bunu qeyd edin.',
+  'form.invalid.email': 'E-poçt ünvanını düzgün yazın, məsələn ad@example.az.',
   'form.email': 'E-poçt *',
   'form.type': 'Material tipi',
   'form.type.photo': 'Foto',

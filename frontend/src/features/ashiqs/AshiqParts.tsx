@@ -18,6 +18,7 @@ import { AudioPlayer } from '../player/AudioPlayer';
 import { PoemCard } from '../poems/PoemCard';
 import { Part } from '../../components/ui/Part';
 import { Pending } from '../../components/ui/Pending';
+import { useTerm } from '../../lib/terms';
 
 // Hava relations are shown separately (EM M2.3): created, performed and
 // attributed are different claims with different evidence.
@@ -28,6 +29,7 @@ const relationTitle: Record<HavaRelation, MessageKey> = {
 };
 
 function Havas({ slug }: { slug: string }) {
+  const term = useTerm();
   const { t } = useI18n();
   const q = useSubList<LinkedHava>(`/ashiqs/${slug}/havas`);
   const items = q.data?.items ?? [];
@@ -45,7 +47,7 @@ function Havas({ slug }: { slug: string }) {
               {group.map((h) => (
                 <li key={h.id}>
                   <Link to={paths.hava(h.slug)}>{h.name}</Link>
-                  <span className="muted">{h.group || t('meta.groupUnknown')}</span>
+                  <span className="muted">{term(h.group) || t('meta.groupUnknown')}</span>
                   <StatusBadge status={h.relationStatus} />
                   <TieSourceLine of={h} />
                 </li>
