@@ -185,18 +185,6 @@
   font-size: 4rem;
   font-weight: 600;
 }
-.card-art .dur {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  z-index: 1;
-  padding: var(--sp-3) var(--sp-8);
-  border-radius: 6px;
-  background: var(--veil);
-  color: var(--on);
-  font-size: 0.8125rem;
-  font-weight: 700;
-}
 .art-teal {
   background: linear-gradient(135deg, var(--teal), var(--teal2));
   color: var(--gold2);

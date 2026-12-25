@@ -12,9 +12,6 @@
   border-radius: var(--r);
   object-fit: cover;
 }
-.block-text {
-  max-width: 720px;
-}
 .block-gallery {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));

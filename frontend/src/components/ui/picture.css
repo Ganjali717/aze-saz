@@ -21,10 +21,6 @@
   aspect-ratio: 16 / 9;
   border-radius: 12px;
 }
-.picture.portrait-frame {
-  aspect-ratio: 3 / 4;
-  border-radius: 12px;
-}
 .page-picture {
   margin: 0 0 var(--sp-26);
 }

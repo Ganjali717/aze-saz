@@ -356,8 +356,7 @@
 .prof:not(:has(.prof-side > *)) { grid-template-columns: minmax(0, 1fr); }
 .grid.keep > * { max-width: 420px; }
 /* The parts of a page follow one another at one distance. */
-.about-thing,
-.all-things { padding-block: 0 var(--sp-80); }
+.about-thing { padding-block: 0 var(--sp-80); }
 .fact-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -380,8 +379,7 @@
   font: 600 1.75rem / 1.2 var(--serif);
 }
 @media (max-width: 767px) {
-  .about-thing,
-  .all-things { padding-bottom: var(--sp-56); }
+  .about-thing { padding-bottom: var(--sp-56); }
 }
 .person,
 .tile,
@@ -721,16 +719,6 @@
   font-weight: 700;
   color: var(--link);
 }
-
-.side-block h2 {
-  margin: 0 0 var(--sp-8);
-  font-family: var(--sans);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
 .linked {
   display: grid;
   gap: var(--sp-8);
@@ -957,16 +945,6 @@
 .phead-empty p {
   margin: 0;
 }
-.section-pad--top {
-  padding-bottom: var(--sp-60);
-}
-.kv--wide {
-  max-width: 720px;
-  margin-bottom: var(--sp-24);
-}
-.passport-text {
-  margin-bottom: var(--sp-24);
-}
 .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -1077,10 +1055,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-10);
-}
-.notice--info {
-  background: var(--parch2);
-  color: var(--ink2);
 }
 .prevnext + .rel-group {
   margin-top: var(--sp-40);
