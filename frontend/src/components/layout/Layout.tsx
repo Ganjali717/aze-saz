@@ -11,6 +11,7 @@ import { Footer } from './Footer';
 import { SiteBanner } from './SiteBanner';
 import { Header } from './Header';
 import { Topbar } from './Topbar';
+import { ScrollToTop } from './ScrollToTop';
 import './layout.css';
 
 export function Layout() {
@@ -26,6 +27,7 @@ export function Layout() {
   }, [vision]);
   return (
     <RadioProvider>
+      <ScrollToTop />
       <a className="skip-link" href="#main">
         {t('header.skip')}
       </a>
