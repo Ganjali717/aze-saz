@@ -103,7 +103,7 @@ test('without a poem, a tune or a recording their places are gone too', async ({
   await expect(page.locator('.week-hava, .week-poem')).toHaveCount(0);
 });
 
-for (const [path, title] of [['/?lang=en', 'Ashiq of the week'], ['/?lang=ru', 'Ашуг недели']] as const) {
+for (const [path, title] of [['/en', 'Ashiq of the week'], ['/ru', 'Ашуг недели']] as const) {
   test(`${path}: the words of the block`, async ({ page }) => {
     await open(page, undefined, path);
     await expect(page.locator('.week-who > .eyebrow')).toHaveText(title);

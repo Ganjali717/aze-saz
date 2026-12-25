@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app/App';
 import { dropFirstPaint } from './app/firstPaint';
 import { Providers } from './app/providers';
-import { chosenLang } from './i18n/chosen';
+import { chosenLang, rightAddress } from './i18n/chosen';
 import { isLoaded, loadLang } from './i18n/translate';
 import './styles/fonts.css';
 import './styles/tokens.css';
@@ -25,6 +25,9 @@ function start(el: HTMLElement) {
     </StrictMode>,
   );
 }
+
+const right = rightAddress();
+if (right) window.history.replaceState(window.history.state, '', right);
 
 // A visitor of the English or Russian site never sees Azerbaijani words
 // first; without them (offline) the site still opens.

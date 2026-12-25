@@ -40,26 +40,38 @@ func heroLead(ctx context.Context, c *service.Catalog, titles map[string]string)
 // openWeb serves the built SPA from WEB_DIR with per-route heads (M4). The
 // section titles come from dist/head.json (written from az.ts by Vite).
 func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, domain.Kind, string) (cms.SEO, bool), own func(ctx context.Context, slug string) (title, description string, err error)) (*web.Site, error) {
-	titles := map[string]string{}
-	if raw, err := os.ReadFile(filepath.Join(dir, "head.json")); err == nil { // #nosec G304 -- operator-configured WEB_DIR
-		if err := json.Unmarshal(raw, &titles); err != nil {
-			return nil, fmt.Errorf("web: head.json: %w", err)
+	words := map[string]map[string]string{}
+	for _, l := range web.Languages() {
+		name := "head." + l + ".json"
+		if l == "az" {
+			name = "head.json"
 		}
+		titles := map[string]string{}
+		if raw, err := os.ReadFile(filepath.Join(dir, name)); err == nil { // #nosec G304 -- operator-configured WEB_DIR
+			if err := json.Unmarshal(raw, &titles); err != nil {
+				return nil, fmt.Errorf("web: %s: %w", name, err)
+			}
+		}
+		words[l] = titles
 	}
-	desc := titles["description"]
+	// The words of the page's language.
+	tr := func(ctx context.Context, key string) string {
+		return cmp.Or(words[service.LangOf(ctx)][key], words["az"][key])
+	}
+	desc := func(ctx context.Context) string { return tr(ctx, "description") }
 	static := func(key string) web.Resolver {
-		return func(context.Context, map[string]string) (web.Head, bool) {
-			lead := titles[key+".lead"]
-			return web.Head{Title: titles[key], Description: cmp.Or(lead, desc), First: &web.First{Page: key, Heading: titles[key], Lead: lead}}, true
+		return func(ctx context.Context, _ map[string]string) (web.Head, bool) {
+			title, lead := tr(ctx, key), tr(ctx, key+".lead")
+			return web.Head{Title: title, Description: cmp.Or(lead, desc(ctx)), First: &web.First{Page: key, Heading: title, Lead: lead}}, true
 		}
 	}
 	// A part of a section has its own words, «goyce/muhit»; one without
 	// them is not a page.
 	part := func(section, param string) web.Resolver {
-		return func(_ context.Context, p map[string]string) (web.Head, bool) {
+		return func(ctx context.Context, p map[string]string) (web.Head, bool) {
 			key := section + "/" + p[param]
-			lead := titles[key+".lead"]
-			return web.Head{Title: titles[key], Description: cmp.Or(lead, desc), First: &web.First{Page: section, Heading: titles[key], Lead: lead}}, titles[key] != ""
+			title, lead := tr(ctx, key), tr(ctx, key+".lead")
+			return web.Head{Title: title, Description: cmp.Or(lead, desc(ctx)), First: &web.First{Page: section, Heading: title, Lead: lead}}, title != ""
 		}
 	}
 	detail := func(get func(ctx context.Context, slug string) (title, description string, picture *domain.Picture, err error)) web.Resolver {
@@ -69,7 +81,7 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 				return web.Head{}, false
 			}
 			if d == "" {
-				d = desc
+				d = desc(ctx)
 			}
 			return web.Head{Title: title, Description: d, Image: shareable(baseURL, pic), First: &web.First{Heading: title}}, true
 		}
@@ -90,7 +102,12 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		return *s
 	}
 	// The words of the reference lists, not their codes («tecnis»; QA #229).
+	// The server has them, the roles and the levels in Azerbaijani only: a
+	// description in another language does without.
 	term := func(ctx context.Context, kind domain.TaxonomyKind, slug string) string {
+		if service.LangOf(ctx) != "az" {
+			return ""
+		}
 		labels, err := c.TaxonomyLabels(ctx, kind)
 		if err != nil {
 			return ""
@@ -98,6 +115,12 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		return labels[slug]
 	}
 	roles, levels := service.EnumLabels()
+	azOnly := func(ctx context.Context, word string) string {
+		if service.LangOf(ctx) != "az" {
+			return ""
+		}
+		return word
+	}
 	first := func(xs []service.PlaceRef) string {
 		if len(xs) == 0 {
 			return ""
@@ -108,7 +131,7 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 	routes := []web.Route{
 		// The emphasis of the hero heading is in italics.
 		{Pattern: "/", Module: page("HomePage"), Head: func(ctx context.Context, _ map[string]string) (web.Head, bool) {
-			return web.Head{Description: cmp.Or(titles["home.lead"], desc), First: &web.First{Page: "home", Hero: true, Heading: titles["home"], Lead: heroLead(ctx, c, titles)}}, true
+			return web.Head{Description: cmp.Or(tr(ctx, "home.lead"), desc(ctx)), First: &web.First{Page: "home", Hero: true, Heading: tr(ctx, "home"), Lead: heroLead(ctx, c, words[service.LangOf(ctx)])}}, true
 		}, Fonts: []string{
 			"cormorant-garamond-latin-500-italic", "cormorant-garamond-az-500-italic",
 		}},
@@ -116,18 +139,18 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		{Pattern: "/ashiqlar/ustad-sagird", Module: page("LineagePage"), Head: static("lineage")},
 		{Pattern: "/ashiq/{slug}", Module: page("AshiqPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			a, err := c.Ashiq(ctx, s)
-			return a.DisplayName, join(a.DisplayName, roles[string(a.Role)], a.Period, first(a.Places)), a.Picture, err
+			return a.DisplayName, join(a.DisplayName, azOnly(ctx, roles[string(a.Role)]), a.Period, first(a.Places)), a.Picture, err
 		})},
 		{Pattern: "/ashiq-aletleri", Module: page("InstrumentsPage"), Head: static("instruments")},
 		{Pattern: "/ashiq-geyimi", Module: page("DressPage"), Head: static("dress")},
 		{Pattern: "/ashiq-aletleri/{slug}", Module: page("InstrumentPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			i, err := c.Instrument(ctx, s)
-			return i.Name, cmp.Or(str(i.Summary), join(i.Name, titles["instruments"], str(i.Tradition))), i.Picture, err
+			return i.Name, cmp.Or(str(i.Summary), join(i.Name, tr(ctx, "instruments"), str(i.Tradition))), i.Picture, err
 		})},
 		{Pattern: "/havalar", Module: page("HavasPage"), Head: static("havas")},
 		{Pattern: "/hava/{slug}", Module: page("HavaPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			h, err := c.Hava(ctx, s)
-			return h.Name, join(h.Name, titles["havas"], h.Group), h.Picture, err
+			return h.Name, join(h.Name, tr(ctx, "havas"), h.Group), h.Picture, err
 		})},
 		{Pattern: "/notlar", Module: page("NotationsPage"), Head: static("notations")},
 		{Pattern: "/seirler", Module: page("PoemsPage"), Head: static("poems")},
@@ -151,24 +174,24 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		{Pattern: "/kitabxana/{slug}/oxu", Module: page("ReaderPage"), Head: func(ctx context.Context, p map[string]string) (web.Head, bool) {
 			// The same words as the record itself: the search engines have that.
 			x, err := c.Publication(ctx, p["slug"])
-			return web.Head{Title: x.Title, Description: desc, NoIndex: true}, err == nil
+			return web.Head{Title: x.Title, Description: desc(ctx), NoIndex: true}, err == nil
 		}},
 		{Pattern: "/media", Module: page("MediaListPage"), Head: static("media")},
 		{Pattern: "/media/{slug}", Module: page("MediaPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			m, err := c.MediaItem(ctx, s)
-			return m.Title, join(m.Title, term(ctx, domain.TaxMediaType, m.Type), titles["media"]), m.Picture, err
+			return m.Title, join(m.Title, term(ctx, domain.TaxMediaType, m.Type), tr(ctx, "media")), m.Picture, err
 		})},
 		{Pattern: "/arxiv", Module: page("ArchivePage"), Head: static("archive")},
 		{Pattern: "/arxiv/{slug}", Module: page("ArchiveItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			a, err := c.ArchiveItem(ctx, s)
-			return a.Title, cmp.Or(str(a.Description), join(a.Title, titles["archive"])), a.Picture, err
+			return a.Title, cmp.Or(str(a.Description), join(a.Title, tr(ctx, "archive"))), a.Picture, err
 		})},
 		{Pattern: "/gorme-rejimi", Module: page("VisionPage"), Head: static("vision")},
 		{Pattern: "/goyce", Module: page("GoycePage"), Head: static("goyce")},
 		{Pattern: "/goyce/{section}", Module: page("GoycePage"), Head: part("goyce", "section")},
 		{Pattern: "/yer/{slug}", Module: page("PlacePage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			p, err := c.Place(ctx, s)
-			names := []string{p.Name, levels[string(p.Level)]}
+			names := []string{p.Name, azOnly(ctx, levels[string(p.Level)])}
 			for _, x := range p.Chain {
 				if x.Name != p.Name {
 					names = append(names, x.Name)
@@ -179,7 +202,7 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 		{Pattern: "/tedris", Module: page("LessonsPage"), Head: static("lessons")},
 		{Pattern: "/tedris/{slug}", Module: page("LessonPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
 			l, err := c.Lesson(ctx, s)
-			return l.Title, join(l.Title, titles["lessons"]), l.Picture, err
+			return l.Title, join(l.Title, tr(ctx, "lessons")), l.Picture, err
 		})},
 		{Pattern: "/xeberler", Module: page("NewsListPage"), Head: static("news")},
 		{Pattern: "/xeberler/{slug}", Module: page("NewsItemPage"), Head: detail(func(ctx context.Context, s string) (string, string, *domain.Picture, error) {
@@ -195,13 +218,13 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			h.First = nil // it opens with the owner's own block
 			return h, ok
 		}},
-		{Pattern: "/axtaris", Module: page("SearchPage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
-			return web.Head{Title: titles["search"], NoIndex: true}, true
+		{Pattern: "/axtaris", Module: page("SearchPage"), Head: func(ctx context.Context, _ map[string]string) (web.Head, bool) {
+			return web.Head{Title: tr(ctx, "search"), NoIndex: true}, true
 		}},
-		{Pattern: "/cms", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
-		{Pattern: "/cms/{rest}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
-		{Pattern: "/cms/{a}/{b}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
-		{Pattern: "/cms/{a}/{b}/{c}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(titles["cms"])},
+		{Pattern: "/cms", Module: "src/features/cms/CmsApp.tsx", Head: noindex(words["az"]["cms"])},
+		{Pattern: "/cms/{rest}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(words["az"]["cms"])},
+		{Pattern: "/cms/{a}/{b}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(words["az"]["cms"])},
+		{Pattern: "/cms/{a}/{b}/{c}", Module: "src/features/cms/CmsApp.tsx", Head: noindex(words["az"]["cms"])},
 	}
 	// Editors' SEO overrides (CMS) win over the generated head of a detail
 	// page: title, description, Open Graph image, noindex.
@@ -223,10 +246,12 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			if !found {
 				return h, true
 			}
-			if v.Title != nil {
+			// The words of the editors are Azerbaijani; the rest holds for all.
+			own := web.LangOf(ctx) == "az"
+			if own && v.Title != nil {
 				h.Title = *v.Title
 			}
-			if v.Description != nil {
+			if own && v.Description != nil {
 				h.Description = *v.Description
 			}
 			if v.OGImage != nil {
@@ -234,6 +259,13 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			}
 			h.NoIndex = h.NoIndex || v.NoIndex
 			return h, true
+		}
+	}
+	for i, r := range routes {
+		if head := r.Head; head != nil {
+			routes[i].Head = func(ctx context.Context, p map[string]string) (web.Head, bool) {
+				return head(service.WithLang(ctx, web.LangOf(ctx)), p)
+			}
 		}
 	}
 	return web.New(dir, baseURL, routes)

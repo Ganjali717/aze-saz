@@ -7,6 +7,7 @@ import { PageHead } from '../../components/ui/PageHead';
 import type { MediaCard } from '../../api/types';
 import { HeaderPlayer } from '../player/MediaPlayer';
 import { useSubList } from '../catalog/api';
+import { inLang } from '../../i18n/address';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
 import { useOldTab } from '../../lib/useOldTab';
@@ -19,7 +20,7 @@ import { useTerm } from '../../lib/terms';
 // is of it, and the passport in the right column.
 export function HavaPassport({ hava }: { hava: HavaDetail }) {
   const term = useTerm();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   useOldTab(true);
   const c = hava.counts;
   const performers = hava.ashiqs.map((a) => a.displayName).join(', ');
@@ -33,9 +34,9 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
     name: hava.name,
     ...(hava.altNames.length > 0 && { alternateName: hava.altNames }),
     genre: t('havas.eyebrow'),
-    ...(creators.length > 0 && { composer: creators.map((a) => ({ '@type': 'Person', name: a.displayName, url: absoluteUrl(paths.ashiq(a.slug)) })) }),
+    ...(creators.length > 0 && { composer: creators.map((a) => ({ '@type': 'Person', name: a.displayName, url: absoluteUrl(inLang(lang, paths.ashiq(a.slug))) })) }),
     ...(hava.description && { description: hava.description }),
-    url: absoluteUrl(paths.hava(hava.slug)),
+    url: absoluteUrl(inLang(lang, paths.hava(hava.slug))),
   };
   return (
     <article>

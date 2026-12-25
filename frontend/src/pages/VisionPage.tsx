@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { PageHead } from '../components/ui/PageHead';
 import { PLAIN, setVision } from '../features/vision/vision';
 import { VisionForm } from '../features/vision/VisionForm';
@@ -31,7 +32,7 @@ export function VisionPage() {
             <p className="eyebrow">{t('vis.sample')}</p>
             <h2>{t('vis.sampleTitle')}</h2>
             <p>{t('vis.sampleText')}</p>
-            <a href={paths.poems()}>{t('vis.sampleLink')}<Icon of={ArrowRight} size={16} side="after" /></a>
+            <Link to={paths.poems()}>{t('vis.sampleLink')}<Icon of={ArrowRight} size={16} side="after" /></Link>
           </section>
           <ul>
             <li>{t('vis.note1')}</li>

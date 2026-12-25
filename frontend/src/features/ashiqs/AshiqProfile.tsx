@@ -10,6 +10,7 @@ import { paths } from '../../app/paths';
 import { Marks, RightsBadge, StatusBadge } from '../../components/ui/Badges';
 import { LinkedAshiqs } from '../../components/ui/LinkedAshiqs';
 import { PageHead } from '../../components/ui/PageHead';
+import { inLang } from '../../i18n/address';
 import { useI18n } from '../../i18n/context';
 import { absoluteUrl, describe } from '../../lib/head';
 import { useLabels } from '../../lib/labels';
@@ -29,7 +30,7 @@ const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === n
 // line of life, then the parts, and the facts in the right column.
 export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
   const term = useTerm();
-  const { t, tn } = useI18n();
+  const { t, tn, lang } = useI18n();
   const { option, taxonomy } = useLabels();
   const c = ashiq.counts;
   // schema.org Person with known facts only (no invented dates or places).
@@ -43,7 +44,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
     ...(ashiq.places[0] && { homeLocation: { '@type': 'Place', name: ashiq.places.map((p) => p.name).join(', ') } }),
     ...(ashiq.bio && { description: ashiq.bio }),
     jobTitle: option('ashiqRoles', ashiq.role),
-    url: absoluteUrl(paths.ashiq(ashiq.slug)),
+    url: absoluteUrl(inLang(lang, paths.ashiq(ashiq.slug))),
   };
   const poems = useSubList<Poem>(`/ashiqs/${encodeURIComponent(ashiq.slug)}/poems`, c.poems > 0);
   const quoted = poems.data?.items.find((p) => p.rights === 'open' && firstLines(p).length === 2);

@@ -292,10 +292,15 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	head, module, status := s.resolve(r.Context(), p)
+	if to, code := moved(p, r.URL.Query()); to != "" {
+		http.Redirect(w, r, to, code)
+		return
+	}
+	lang, p := SplitLang(p)
+	head, module, status := s.resolve(context.WithValue(r.Context(), langKey{}, lang), p)
 	var b bytes.Buffer
-	b.WriteString(s.before)
-	s.writeHead(&b, p, head, module)
+	b.WriteString(strings.Replace(s.before, `<html lang="az">`, `<html lang="`+lang+`">`, 1))
+	s.writeHead(&b, lang, p, head, module)
 	// The CMS keeps its own look.
 	if v, ok := r.Context().Value(themeKey{}).(Built); ok && !strings.HasPrefix(p, "/cms") {
 		if v.Theme > 0 {
@@ -304,7 +309,7 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprintf(&b, "    <meta name=\"built-pages\" content=\"%s\" />\n", html.EscapeString(strings.Join(v.Pages, " ")))
 	}
 	built, _ := r.Context().Value(themeKey{}).(Built)
-	b.WriteString(s.withFirst(head.First, built, r.URL.Query().Get("lang")))
+	b.WriteString(s.withFirst(head.First, built, lang))
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
 	h.Set("Cache-Control", "no-cache")
@@ -330,7 +335,7 @@ var emphasis = regexp.MustCompile(`\*([^*]+)\*`)
 // has built may open with something else, and the other languages have their
 // words in the scripts: those wait as before.
 func (s *site) withFirst(f *First, built Built, lang string) string {
-	if f == nil || f.Heading == "" || slices.Contains(built.Pages, f.Page) || (lang != "" && lang != "az") {
+	if f == nil || f.Heading == "" || slices.Contains(built.Pages, f.Page) || lang != languages[0] {
 		return s.after
 	}
 	heading := emphasis.ReplaceAllString(html.EscapeString(f.Heading), "<em>$1</em>")
@@ -373,7 +378,7 @@ func (s *site) resolve(ctx context.Context, p string) (Head, string, int) {
 // shareImage is frontend/public/share.jpg, 1200×630.
 const shareImage = "/share.jpg"
 
-func (s *site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
+func (s *site) writeHead(b *bytes.Buffer, lang, p string, h Head, module string) {
 	esc := html.EscapeString
 	title := s.brand
 	if h.Title != "" {
@@ -386,8 +391,16 @@ func (s *site) writeHead(b *bytes.Buffer, p string, h Head, module string) {
 	}
 	fmt.Fprintf(b, "    <meta property=\"og:title\" content=\"%s\" />\n", esc(title))
 	fmt.Fprintf(b, "    <meta property=\"og:site_name\" content=\"%s\" />\n", esc(s.brand))
-	fmt.Fprintf(b, "    <link rel=\"canonical\" href=\"%s\" />\n", esc(s.baseURL+p))
-	fmt.Fprintf(b, "    <meta property=\"og:url\" content=\"%s\" />\n", esc(s.baseURL+p))
+	address := func(lang string) string { return esc(s.baseURL + InLang(lang, p)) }
+	fmt.Fprintf(b, "    <link rel=\"canonical\" href=\"%s\" />\n", address(lang))
+	fmt.Fprintf(b, "    <meta property=\"og:url\" content=\"%s\" />\n", address(lang))
+	fmt.Fprintf(b, "    <meta property=\"og:locale\" content=\"%s\" />\n", locales[lang])
+	if !h.NoIndex {
+		for _, l := range languages {
+			fmt.Fprintf(b, "    <link rel=\"alternate\" hreflang=\"%s\" href=\"%s\" />\n", l, address(l))
+		}
+		fmt.Fprintf(b, "    <link rel=\"alternate\" hreflang=\"x-default\" href=\"%s\" />\n", address(languages[0]))
+	}
 	// Every link has a picture (QA #229): the page's own or that of the site.
 	fmt.Fprintf(b, "    <meta property=\"og:image\" content=\"%s\" />\n", esc(cmp.Or(h.Image, s.baseURL+shareImage)))
 	b.WriteString("    <meta name=\"twitter:card\" content=\"summary_large_image\" />\n")
