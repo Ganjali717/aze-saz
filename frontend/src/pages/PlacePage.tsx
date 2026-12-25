@@ -41,6 +41,8 @@ export function PlacePage() {
               ...p.chain
                 .slice(1)
                 .reverse()
+                // The mahal is the section itself: «Göyçə» once (QA #245).
+                .filter((c) => c.name !== t('nav.goyce') && c.name !== 'Göyçə')
                 .map((c) => ({ label: c.name, to: paths.place(c.slug) })),
               { label: p.name },
             ]}

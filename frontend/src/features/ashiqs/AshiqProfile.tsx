@@ -20,6 +20,7 @@ import { AshiqParts } from './AshiqParts';
 import { timeline } from './timeline';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowRight } from '../../components/ui/icons';
+import { useTerm } from '../../lib/terms';
 
 /** «1821–1926», «1821–?»; nothing when neither is known. */
 const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === null ? '' : `${String(a.birthYear ?? '?')}–${a.deathYear === null ? '' : String(a.deathYear)}`);
@@ -27,6 +28,7 @@ const lifeYears = (a: AshiqDetail) => (a.birthYear === null && a.deathYear === n
 // The page of an ashiq (mockup S02): portrait and a quote over the head, the
 // line of life, then the parts, and the facts in the right column.
 export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
+  const term = useTerm();
   const { t, tn } = useI18n();
   const { option, taxonomy } = useLabels();
   const c = ashiq.counts;
@@ -50,11 +52,11 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
 
   return (
     <article className="profile">
-      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={[option('ashiqRoles', ashiq.role), ashiq.period].filter(Boolean).join(' · ')}
+      <PageHead crumbs={[{ label: t('nav.ashiqs'), to: paths.ashiqs() }, { label: ashiq.displayName }]} eyebrow={[option('ashiqRoles', ashiq.role), term(ashiq.period)].filter(Boolean).join(' · ')}
         title={ashiq.displayName}
         head={{
           type: 'profile',
-          description: describe(option('ashiqRoles', ashiq.role), ashiq.period, ashiq.places.map((p) => p.name).join(', '), t('seo.ashiqSuffix')),
+          description: describe(option('ashiqRoles', ashiq.role), term(ashiq.period), ashiq.places.map((p) => p.name).join(', '), t('seo.ashiqSuffix')),
           jsonLd,
         }}
       >
@@ -105,7 +107,8 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
               {steps.map((s) => (
                 <li key={s.kind}>
                   <i className="buta" aria-hidden="true" />
-                  <b>{s.year ?? '—'}</b>
+                  {/* No year known: no dash that looks like a mistake (QA #245). */}
+                  {s.year !== null && <b>{s.year}</b>}
                   <span>
                     {t(`profile.life.${s.kind}`)}
                     {s.names.map((n, i) => (
@@ -129,7 +132,7 @@ export function AshiqProfile({ ashiq }: { ashiq: AshiqDetail }) {
             title={t('hava.tab.passport')}
             facts={[
               [t('ashiqs.role'), option('ashiqRoles', ashiq.role)],
-              [t('ashiqs.period'), ashiq.period],
+              [t('ashiqs.period'), term(ashiq.period)],
               [t('profile.years'), lifeYears(ashiq)],
               [t('ashiqs.place'), commas(ashiq.places.map((p) => ({ key: p.slug, node: <Link to={paths.place(p.slug)}>{p.name}</Link> })))],
               [t('profile.altNames'), ashiq.altNames.join(', ')],

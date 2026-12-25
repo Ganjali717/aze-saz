@@ -41,7 +41,13 @@ export interface AshiqRef {
   isSample: boolean;
 }
 
-export interface LinkedAshiq extends AshiqRef {
+/** What a tie between an ashiq and a tune rests on. */
+export interface TieSource {
+  source?: { title: string; citation: string | null; url: string | null };
+  page?: string;
+}
+
+export interface LinkedAshiq extends AshiqRef, TieSource {
   relation: string;
   relationStatus: SourceStatus;
 }
@@ -231,7 +237,7 @@ export interface AshiqDetail extends AshiqCard, RichView {
 
 export type HavaRelation = 'created' | 'performed' | 'attributed';
 
-export interface LinkedHava extends HavaCard {
+export interface LinkedHava extends HavaCard, TieSource {
   relation: HavaRelation;
   relationStatus: SourceStatus;
 }

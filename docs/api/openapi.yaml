@@ -4955,6 +4955,25 @@ components:
             - plays
             - played_on
           relationStatus: *id007
+          source:
+            description: What the tie of a tune to an ashiq rests on. A tie without a source is not listed.
+            type: object
+            properties:
+              title:
+                type: string
+              citation:
+                type: string
+                nullable: true
+              url:
+                type: string
+                nullable: true
+            required:
+            - title
+            - citation
+            - url
+          page:
+            type: string
+            description: Where in the source.
         required:
         - relation
         - relationStatus
@@ -4970,6 +4989,25 @@ components:
             - performed
             - attributed
           relationStatus: *id007
+          source:
+            description: What the tie of a tune to an ashiq rests on. A tie without a source is not listed.
+            type: object
+            properties:
+              title:
+                type: string
+              citation:
+                type: string
+                nullable: true
+              url:
+                type: string
+                nullable: true
+            required:
+            - title
+            - citation
+            - url
+          page:
+            type: string
+            description: Where in the source.
         required:
         - relation
         - relationStatus

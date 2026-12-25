@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { YouTubeRef } from '../../api/types';
 import { useI18n } from '../../i18n/context';
+import { hushOthers } from '../../lib/hushOthers';
 import './youtube.css';
 import { Icon } from '../../components/ui/Icon';
 import { Play } from '../../components/ui/icons';
@@ -27,7 +28,7 @@ export function YouTubePlayer({ title, video, poster, audio = false }: { title: 
             allowFullScreen
           />
         ) : (
-          <button type="button" className={`yt-poster${poster ? '' : ' art-night'}`} onClick={() => { setOn(true); }} aria-label={t('yt.play').replace('{title}', title)}>
+          <button type="button" className={`yt-poster${poster ? '' : ' art-night'}`} onClick={() => { hushOthers(); setOn(true); }} aria-label={t('yt.play').replace('{title}', title)}>
             {poster && <img src={poster} alt="" width="480" height="360" loading="lazy" decoding="async" />}
             <span className="yt-btn"><Icon of={Play} size={24} solid /></span>
           </button>

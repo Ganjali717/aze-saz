@@ -9,6 +9,7 @@ import { field, useSubmit } from './useSubmit';
 import './forms.css';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowRight } from '../../components/ui/icons';
+import { validityIn } from './validity';
 
 const ACCEPT = 'audio/*,video/mp4,video/webm,image/jpeg,image/png,image/webp,application/pdf,.mp3,.m4a,.wav,.flac,.ogg,.opus,.mp4,.webm,.jpg,.jpeg,.png,.webp,.pdf';
 const MAX_FILES = 5;
@@ -75,6 +76,7 @@ export function SubmitMaterialForm() {
       {/* Hidden, not removed: going back keeps what was typed. */}
       <form
         className="pform"
+        {...validityIn(t)}
         hidden={step !== 0}
         aria-label={t('top.submit')}
         onSubmit={(e) => {
