@@ -6,6 +6,8 @@ package memory
 import (
 	"context"
 	"slices"
+	"strings"
+	"sync"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/store"
@@ -33,6 +35,9 @@ type Store struct {
 	relations  []domain.Relation
 	taxonomies []domain.Taxonomy
 	featured   domain.Featured
+
+	weeksMu sync.Mutex
+	weeks   []domain.AshiqWeek
 }
 
 var _ store.Store = (*Store)(nil)
@@ -152,6 +157,24 @@ func (s *Store) Taxonomies(_ context.Context, kind domain.TaxonomyKind) ([]domai
 		return a.Order - b.Order
 	})
 	return out, nil
+}
+
+// AshiqWeeks returns the weeks chosen since the start; nobody pins or
+// excludes here.
+func (s *Store) AshiqWeeks(context.Context) (domain.AshiqWeeks, error) {
+	s.weeksMu.Lock()
+	defer s.weeksMu.Unlock()
+	return domain.AshiqWeeks{Weeks: slices.Clone(s.weeks), Excluded: []string{}}, nil
+}
+
+// SetAshiqWeek records the choice of a week.
+func (s *Store) SetAshiqWeek(_ context.Context, week, ashiqID string) error {
+	s.weeksMu.Lock()
+	defer s.weeksMu.Unlock()
+	s.weeks = slices.DeleteFunc(s.weeks, func(w domain.AshiqWeek) bool { return w.Week == week })
+	s.weeks = append(s.weeks, domain.AshiqWeek{Week: week, AshiqID: ashiqID})
+	slices.SortFunc(s.weeks, func(a, b domain.AshiqWeek) int { return strings.Compare(a.Week, b.Week) })
+	return nil
 }
 
 // Featured returns the editors' home page selection.

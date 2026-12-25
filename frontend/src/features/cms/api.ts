@@ -158,6 +158,14 @@ export interface Featured {
   havaOfWeek: { havaId: string; from: string | null; to: string | null } | null;
 }
 
+/** «Həftənin aşığı»: this week and the next ones. */
+export interface AshiqWeekPlan {
+  weeks: { week: string; ashiqId: string; pinned: boolean; name: string }[];
+  ready: number;
+  waiting: number;
+  excluded: string[];
+}
+
 let csrf = '';
 export function setCsrf(token: string) {
   csrf = token;
@@ -207,6 +215,7 @@ export const cmsKeys = {
   users: ['cms', 'users'] as const,
   submissions: (form: string, status: string) => ['cms', 'submissions', form, status] as const,
   featured: ['cms', 'featured'] as const,
+  ashiqWeek: ['cms', 'ashiq-week'] as const,
   versions: (kind: string, id: string) => ['cms', 'versions', kind, id] as const,
   version: (kind: string, id: string, n: number) => ['cms', 'versions', kind, id, n] as const,
   uploads: ['cms', 'uploads'] as const,

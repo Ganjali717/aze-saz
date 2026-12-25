@@ -238,6 +238,7 @@ type Home struct {
 	Ashiqs       []AshiqCard          `json:"ashiqs"`
 	Havas        []HavaCard           `json:"havas"`
 	HavaOfWeek   *HavaCard            `json:"havaOfWeek"`
+	AshiqOfWeek  *AshiqOfWeek         `json:"ashiqOfWeek"`
 	Publications []domain.Publication `json:"publications"`
 	Media        []MediaCard          `json:"media"`
 	News         []domain.News        `json:"news"`

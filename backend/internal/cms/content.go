@@ -91,6 +91,10 @@ type Content interface {
 	Exists(ctx context.Context, refs []domain.Ref) (map[domain.Ref]bool, error)
 	Featured(ctx context.Context) (domain.Featured, error)
 	SetFeatured(ctx context.Context, f domain.Featured) error
+	AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error)
+	// PinAshiqWeek gives a week to one ashiq; "" gives it back.
+	PinAshiqWeek(ctx context.Context, week, ashiqID string) error
+	SetAshiqWeekExcluded(ctx context.Context, ids []string) error
 }
 
 func (s *Service) contentOK() error {

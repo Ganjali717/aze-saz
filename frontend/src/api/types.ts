@@ -136,10 +136,21 @@ export interface News extends Editorial {
   lead: string;
 }
 
+/** «Həftənin aşığı» of the home page. */
+export interface AshiqOfWeek {
+  week: string;
+  ashiq: AshiqCard;
+  bio: string;
+  poem: { slug: string; title: string; text: string; whole: boolean } | null;
+  hava: HavaCard | null;
+  recording: MediaCard | null;
+}
+
 export interface Home {
   ashiqs: AshiqCard[];
   havas: HavaCard[];
   havaOfWeek: HavaCard | null;
+  ashiqOfWeek?: AshiqOfWeek | null;
   publications: Publication[];
   media: MediaCard[];
   news: News[];

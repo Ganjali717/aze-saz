@@ -61,6 +61,10 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 		}
 	}
 
+	if h.AshiqOfWeek, err = c.ashiqOfWeek(ctx, places); err != nil {
+		return Home{}, err
+	}
+
 	pubs, err := c.s.Publications().List(ctx, store.Query{Limit: homePublications, Visibility: pub})
 	if err != nil {
 		return Home{}, err

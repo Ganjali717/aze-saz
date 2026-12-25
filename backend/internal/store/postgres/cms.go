@@ -700,6 +700,29 @@ func (c *CMS) Exists(ctx context.Context, refs []domain.Ref) (map[domain.Ref]boo
 
 func (c *CMS) Featured(ctx context.Context) (domain.Featured, error) { return c.store.Featured(ctx) }
 
+// PinAshiqWeek gives a week to one ashiq; "" gives it back to the rotation.
+func (c *CMS) PinAshiqWeek(ctx context.Context, week, ashiqID string) error {
+	if ashiqID == "" {
+		return c.q.UnpinAshiqWeek(ctx, week)
+	}
+	return c.q.PinAshiqWeek(ctx, db.PinAshiqWeekParams{Week: week, AshiqID: ashiqID})
+}
+
+// SetAshiqWeekExcluded replaces the ashiqs that are out of the rotation.
+func (c *CMS) SetAshiqWeekExcluded(ctx context.Context, ids []string) error {
+	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
+		q := c.q.WithTx(tx)
+		if err := q.ClearAshiqWeekExcluded(ctx); err != nil {
+			return err
+		}
+		return q.AddAshiqWeekExcluded(ctx, nonNil(ids))
+	})
+}
+
+func (c *CMS) AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error) {
+	return c.store.AshiqWeeks(ctx)
+}
+
 func (c *CMS) SetFeatured(ctx context.Context, f domain.Featured) error {
 	p := db.UpsertFeaturedParams{AshiqIds: nonNil(f.AshiqIDs), HavaIds: nonNil(f.HavaIDs)}
 	if w := f.HavaOfWeek; w != nil {

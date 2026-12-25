@@ -426,6 +426,21 @@ type Instrument struct {
 	Images      []string         `json:"images"`
 }
 
+// AshiqWeek is the ashiq of one week; Week is its Monday in Baku.
+type AshiqWeek struct {
+	Week    string `json:"week"`
+	AshiqID string `json:"ashiqId"`
+	// Pinned: an editor chose, not the rotation.
+	Pinned bool `json:"pinned"`
+}
+
+// AshiqWeeks is the history and the pins of «Həftənin aşığı», oldest first,
+// and the ashiqs that are out of its rotation.
+type AshiqWeeks struct {
+	Weeks    []AshiqWeek
+	Excluded []string
+}
+
 // Featured holds the editors' manual selection for the home page.
 type Featured struct {
 	AshiqIDs   []string    `json:"ashiqIds"`

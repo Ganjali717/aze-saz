@@ -9,6 +9,7 @@ import { errorText } from './errors';
 import { personName, when } from './hello';
 import { canPublish } from './model';
 import { QueryError } from './QueryError';
+import { AshiqWeekCard } from './AshiqWeekCard';
 import { RefChips } from './RefChips';
 import { useToast } from './toastContext';
 import { Icon } from '../../components/ui/Icon';
@@ -179,6 +180,7 @@ function Form({ loaded, featured, editable }: { loaded?: Loaded; featured: Featu
             <RefChips kind="hava" label={t('cms.featured.havas')} ids={f.havaIds} disabled={!editable} onChange={(havaIds) => { setF({ ...f, havaIds }); }} />
             <RefChips kind="hava" one label={t('cms.featured.week')} ids={f.havaOfWeek ? [f.havaOfWeek.havaId] : []} disabled={!editable} onChange={([havaId]) => { setF({ ...f, havaOfWeek: havaId ? { havaId, from: f.havaOfWeek?.from ?? null, to: f.havaOfWeek?.to ?? null } : null }); }} />
           </section>
+          <AshiqWeekCard editable={editable} />
         </div>
         <div>
           <section className="cms-side-card">

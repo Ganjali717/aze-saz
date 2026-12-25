@@ -111,6 +111,7 @@ export const answers: Record<string, unknown> = {
       { id: 'b', type: 'quote', text: { az: 'Söz sazla yaşayır' } }, { id: 'c', type: 'gallery' }, { id: 'd', type: 'banner', hidden: true, text: { az: 'Elan' } },
     ] } }, versions: [{ n: 2, note: '', actorEmail: 'redaktor@example.az', publishedAt: at }, { n: 1, note: '', actorEmail: 'ramil.h@example.az', publishedAt: at }] },
   lineage: lineage(),
+  'ashiq-week': { weeks: [{ week: '2026-12-21', ashiqId: 'ashiq-1', pinned: false, name: 'Nümunə aşıq 1' }, { week: '2026-12-28', ashiqId: 'ashiq-2', pinned: true, name: 'Nümunə aşıq 2' }], ready: 2, waiting: 40, excluded: ['ashiq-3'] },
   featured: { ashiqIds: ['ashiq-1'], havaIds: ['hava-1'], havaOfWeek: null },
   sitemap: { urls: 1123, builtAt: at, auto: 214 },
 };

@@ -347,6 +347,70 @@
   .doors a, .tunes a { transform: none !important; }
 }
 
+/* ---------- «Həftənin aşığı» ---------- */
+.week {
+  display: grid;
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-30);
+  align-items: start;
+}
+.week--short { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
+.week h2 {
+  margin: var(--sp-6) 0 0;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.week h2 a,
+.week h3 a { color: inherit; }
+.week h2 a,
+.week h3 a,
+.week-hava > p a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.week-who > p:not(.eyebrow) {
+  margin: var(--sp-14) 0 0;
+  line-height: 1.6;
+}
+.week-who > .week-line { color: var(--ink2); font-weight: 700; }
+.week-hava {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-14);
+  justify-items: start;
+  margin-top: var(--sp-22);
+  padding-top: var(--sp-18);
+  border-top: 1px solid var(--line);
+}
+.week-hava > p { margin: 0; }
+.week-hava > p small { display: block; color: var(--ink2); }
+.week-hava > p a { font: 600 1.5rem / 1.2 var(--serif); color: var(--link); }
+.week-hava .dark-player { width: 100%; }
+.week-poem {
+  padding: var(--sp-22);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+}
+.week-poem h3 { margin: 0; }
+.week-poem .verse { margin: var(--sp-14) 0; }
+.week-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8) var(--sp-22);
+  margin: 0;
+}
+
+@media (max-width: 1023px) {
+  .week { grid-template-columns: minmax(0, 220px) minmax(0, 1fr); }
+  .week-poem { grid-column: 1 / -1; }
+}
+@media (max-width: 560px) {
+  .week,
+  .week--short { grid-template-columns: minmax(0, 1fr); gap: var(--sp-22); }
+  .week > .medallion { max-width: 240px; }
+}
+
 /* ---------- «Günün misrası» and quotes ---------- */
 .line-day {
   text-align: center;

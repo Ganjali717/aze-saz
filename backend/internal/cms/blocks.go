@@ -58,7 +58,7 @@ var blockTypes = map[string]struct{ takes, needs []string }{
 	// Parts of the home page as designed.
 	// Its words may be changed; items is the tune of «İndi səslənir».
 	"home-hero":   {[]string{"heading", "text", "buttons", "items"}, nil},
-	"home-search": {}, "home-quick": {}, "home-week": {}, "home-verse": {},
+	"home-search": {}, "home-quick": {}, "home-week": {}, "home-ashiq": {}, "home-verse": {},
 	"home-tunes": {[]string{"eyebrow", "heading"}, nil},
 	"saz":        {}, "submit": {},
 	"lineage":  {[]string{"eyebrow", "heading", "items"}, nil}, // items: the ashiq in the middle
@@ -77,7 +77,7 @@ var blockTypes = map[string]struct{ takes, needs []string }{
 }
 
 // once are the types a page has at most one of.
-var once = []string{"main", "home-hero", "home-search", "home-quick", "home-week", "home-verse", "home-tunes", "saz", "lineage", "map", "submit"}
+var once = []string{"main", "home-hero", "home-search", "home-quick", "home-week", "home-ashiq", "home-verse", "home-tunes", "saz", "lineage", "map", "submit"}
 
 // ListKinds can be shown in a list or as chosen items.
 var ListKinds = []domain.Kind{
