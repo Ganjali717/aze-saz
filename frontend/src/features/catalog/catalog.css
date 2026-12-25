@@ -1230,6 +1230,15 @@ mark {
   height: 100%;
   object-fit: cover;
 }
+.gallery-none {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: var(--sp-16);
+  text-align: center;
+  color: var(--muted);
+}
 .gallery-item figcaption {
   display: grid;
   gap: var(--sp-4);

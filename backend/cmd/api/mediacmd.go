@@ -66,6 +66,7 @@ func mediaCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args 
 		// against this container, not the API's.
 		if len(args) > 1 && args[1] == "--drain" {
 			ms.work(ctx, logger, true)
+			mirrorPending(ctx, cfg, ms, logger)
 			return nil
 		}
 		logger.Info("media worker started")

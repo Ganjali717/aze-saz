@@ -648,6 +648,7 @@ export const az = {
   'image.authorUnknown': 'Müəllif məlum deyil',
   'image.licenseUnknown': 'Lisenziya məlum deyil',
   'image.source': 'mənbə',
+  'image.none': 'Şəkil hələ yüklənməyib.',
   'hava.tuningUnknown': 'Kök məlum deyil',
   'hava.poemFormUnknown': 'Forma məlum deyil',
   'place.selected': 'Seçilmiş məkan',

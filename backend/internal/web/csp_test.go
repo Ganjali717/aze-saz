@@ -40,6 +40,25 @@ func TestCSP(t *testing.T) {
 	}
 }
 
+// QA #220: pictures come from our own media hosts, on staging and on the
+// real site, and from nowhere else: no Wikimedia, no wildcard.
+func TestPicturesOfOurHostsOnly(t *testing.T) {
+	for _, h := range []struct{ public, signed string }{
+		{"https://cdn-staging.goycheashig.az", "https://media-staging.goycheashig.az"},
+		{"https://cdn.goycheashig.az/", "https://media.goycheashig.az"},
+	} {
+		var img string
+		for _, d := range strings.Split(CSP("", h.public, h.signed), "; ") {
+			if strings.HasPrefix(d, "img-src ") {
+				img = d
+			}
+		}
+		if want := "img-src 'self' data: blob: " + strings.TrimSuffix(h.public, "/") + " " + h.signed; img != want {
+			t.Errorf("%q, want %q", img, want)
+		}
+	}
+}
+
 // Audit A-008: every answer carries a CSP — pages, assets, API, Go errors —
 // and a handler's own stricter policy (/_media) wins.
 func TestSecurityHeadersEverywhere(t *testing.T) {

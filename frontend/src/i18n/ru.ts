@@ -621,6 +621,7 @@ export const ru: Partial<Messages> = {
   'image.authorUnknown': 'Автор неизвестен',
   'image.licenseUnknown': 'Лицензия неизвестна',
   'image.source': 'источник',
+  'image.none': 'Изображение ещё не загружено.',
   'hava.tuningUnknown': 'Строй неизвестен',
   'hava.poemFormUnknown': 'Форма неизвестна',
   'place.selected': 'Выбранное место',
