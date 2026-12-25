@@ -36,13 +36,13 @@ func (p *Pipeline) FitRights(ctx context.Context, m domain.MediaAsset, have []do
 	var original *domain.MediaFile
 	made := false
 	for i, f := range have {
-		switch {
-		case f.Bucket == p.Buckets.Masters:
+		switch f.Bucket {
+		case p.Buckets.Masters:
 			kept = append(kept, f)
 			if f.Role == "original" {
 				original = &have[i]
 			}
-		case f.Bucket == web:
+		case web:
 			kept = append(kept, f)
 			made = made || !IsYouTubePoster(f)
 		default:

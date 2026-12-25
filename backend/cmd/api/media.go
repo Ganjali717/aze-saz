@@ -203,6 +203,11 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 	if n, err := m.repo.ResetStale(ctx, time.Now().Add(-30*time.Minute)); err == nil && n > 0 {
 		logger.Info("media jobs requeued", "count", n)
 	}
+	if n, err := m.pipeline.Sweep(time.Now().Add(-24 * time.Hour)); err != nil {
+		logger.Warn("old work folders", "err", err)
+	} else if n > 0 {
+		logger.Info("work folders of a killed worker removed", "count", n)
+	}
 	var looked time.Time
 	for {
 		// Every change of rights is found here, also one that did not go

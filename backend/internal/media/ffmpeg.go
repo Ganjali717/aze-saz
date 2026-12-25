@@ -234,21 +234,3 @@ func ImageSize(ctx context.Context, path string) (int, int, error) {
 	p, err := ProbeFile(ctx, path)
 	return p.Width, p.Height, err
 }
-
-// copyFile is used for originals kept as they are.
-func copyFile(src, dst string) error {
-	in, err := os.Open(src) // #nosec G304 -- server-generated path
-	if err != nil {
-		return err
-	}
-	defer func() { _ = in.Close() }()
-	out, err := os.Create(dst) // #nosec G304 -- server-generated path
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
-}

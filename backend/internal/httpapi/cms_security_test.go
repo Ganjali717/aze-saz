@@ -170,7 +170,9 @@ func TestSecurityLoginRequiresTOTP(t *testing.T) {
 	if rec := e.do("POST", "/api/v1/cms/login", map[string]string{"email": string(role) + "@test.az", "password": e.pw[role]}, "", ""); rec.Code != http.StatusUnauthorized {
 		t.Fatalf("missing code field: %d", rec.Code)
 	}
-	e.repo.ClearThrottle(context.Background(), e.svc.Keys().IPKey("203.0.113.7"))
+	if err := e.repo.ClearThrottle(context.Background(), e.svc.Keys().IPKey("203.0.113.7")); err != nil {
+		t.Fatal(err)
+	}
 	e.now = e.now.Add(20 * time.Minute)
 	code := auth.TOTPCode(e.secret[role], e.now)
 	if rec := e.do("POST", "/api/v1/cms/login", cred(code), "", ""); rec.Code != http.StatusOK {
