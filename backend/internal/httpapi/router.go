@@ -7,6 +7,7 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -216,7 +217,23 @@ func New(opts Options) http.Handler {
 	a.mux.HandleFunc(fallbackPattern, a.fallback)
 
 	logger := opts.Logger
-	return requestID(recoverPanics(logger, logRequests(logger, limitBody(a.mux))))
+	return requestID(recoverPanics(logger, logRequests(logger, refuseNUL(limitBody(a.mux)))))
+}
+
+// refuseNUL answers 400 to an address with a zero byte: PostgreSQL has no
+// such text, and every search or filter with one ended in a 500 (QA #238).
+func refuseNUL(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		bad := strings.ContainsRune(r.URL.Path, 0)
+		for _, vs := range r.URL.Query() {
+			bad = bad || slices.ContainsFunc(vs, func(v string) bool { return strings.ContainsRune(v, 0) })
+		}
+		if bad {
+			writeError(w, http.StatusBadRequest, "bad_request", "the address has a zero byte")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // fallback answers every request no route matched. The SPA is not served by

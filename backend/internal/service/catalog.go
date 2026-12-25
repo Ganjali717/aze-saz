@@ -73,6 +73,10 @@ func page[T, V any](ctx context.Context, c *Catalog, sp store.Page[T], err error
 	if err != nil {
 		return List[V]{}, err
 	}
+	// A record without a type is no choice of a filter: it has no name (QA #226).
+	for f, vs := range sp.Facets {
+		sp.Facets[f] = slices.DeleteFunc(slices.Clone(vs), func(v store.FacetValue) bool { return v.Value == "" })
+	}
 	return List[V]{Items: items, Total: sp.Total, Facets: sp.Facets, Next: sp.Next}, nil
 }
 

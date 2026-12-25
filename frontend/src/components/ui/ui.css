@@ -70,14 +70,16 @@
   color: var(--gold2);
 }
 /* Dashed outline: an unpublished record under review (dev/staging only).
-   --gold-ink on --paper: contrast.test.ts. */
+   --gold-ink on --paper: contrast.test.ts; the paper is its own, for the
+   coloured tiles (QA #227). */
 .badge.draft {
-  background: transparent;
+  background: var(--paper);
   color: var(--gold-ink);
   border: 1px dashed var(--gold-ink);
 }
 /* On the dark page header: --gold2 on --night is 8.6:1. */
 .phead .badge.draft {
+  background: transparent;
   color: var(--gold2);
   border-color: var(--gold2);
 }
