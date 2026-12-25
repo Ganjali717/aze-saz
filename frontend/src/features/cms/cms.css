@@ -112,6 +112,29 @@
   font-size: 22px;
   text-decoration: none;
 }
+.cms-mark--logo {
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  object-fit: contain;
+}
+.cms-mark--logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.cms-auth-name {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.cms-auth-tagline {
+  font-family: var(--sans);
+  color: var(--gold2);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+}
 .cms-rail-fold {
   display: grid;
   flex: none;
