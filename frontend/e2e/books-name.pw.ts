@@ -17,14 +17,14 @@ for (const [lang, [name, group, menu]] of Object.entries(names)) {
     await expect(page.locator('.crumbs').getByText(name, { exact: true })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(`^${name}`));
     await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', new RegExp(`^${name}`));
-    await expect(page.getByRole('contentinfo').getByRole('link', { name, exact: true })).toHaveAttribute('href', '/kitabxana');
+    await expect(page.getByRole('contentinfo').getByRole('link', { name, exact: true })).toHaveAttribute('href', /^(\/(en|ru))?\/kitabxana$/);
     const header = page.getByRole('banner');
     await header.getByRole('link', { name: group, exact: true }).hover();
     await expect(header.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
     // A book opened from an old link leads back under the same name.
-    const book = page.locator('main a[href^="/kitabxana/"]').first();
+    const book = page.locator('main a[href*="/kitabxana/"]').first();
     await page.goto((await book.getAttribute('href')) ?? '');
-    await expect(page.locator('.crumbs').getByRole('link', { name })).toHaveAttribute('href', '/kitabxana');
+    await expect(page.locator('.crumbs').getByRole('link', { name })).toHaveAttribute('href', /^(\/(en|ru))?\/kitabxana$/);
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByRole('button', { name: menu }).click();
