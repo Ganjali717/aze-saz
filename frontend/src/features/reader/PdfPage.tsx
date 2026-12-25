@@ -26,6 +26,7 @@ export function PdfPage({ doc, number, width, zoom, hits, now, onShown }: { doc:
   useEffect(() => {
     if (width <= 0) return;
     let live = true;
+    const cancelled = () => !live;
     let stop: (() => void) | undefined;
     const draw = async () => {
       setState('busy');
@@ -49,7 +50,7 @@ export function PdfPage({ doc, number, width, zoom, hits, now, onShown }: { doc:
       const l = await textLayerOf(page, box, scale);
       const items = (await page.getTextContent()).items.filter((x) => 'str' in x);
       // A newer page or size has taken the place.
-      if (!(live as boolean)) return;
+      if (cancelled()) return;
       setLayer({ divs: l.textDivs, starts: joinItems(items).starts });
       setState('ready');
       shown.current(items.some((x) => x.str.trim() !== ''));

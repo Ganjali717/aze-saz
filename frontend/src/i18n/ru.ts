@@ -558,7 +558,7 @@ export const ru: Partial<Messages> = {
   'poem.kind': 'Вид',
   'poem.epic': 'Дастан',
   'poem.lyric': 'Стихотворение',
-  'library.eyebrow': 'Научная библиотека',
+  'library.eyebrow': 'Научное и академическое наследие',
   'library.title': 'Книги и статьи',
   'library.all': 'Все',
   'library.books': 'Книги',

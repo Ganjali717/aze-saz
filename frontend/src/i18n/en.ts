@@ -558,7 +558,7 @@ export const en: Partial<Messages> = {
   'poem.kind': 'Kind',
   'poem.epic': 'Dastan',
   'poem.lyric': 'Poem',
-  'library.eyebrow': 'Research library',
+  'library.eyebrow': 'Scholarly heritage',
   'library.title': 'Books and articles',
   'library.all': 'All',
   'library.books': 'Books',

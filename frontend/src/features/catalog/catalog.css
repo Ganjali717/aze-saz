@@ -571,6 +571,9 @@
   flex: 1;
   min-width: 0;
 }
+.book-row > .book-end { flex: 0 0 auto; display: grid; justify-items: end; gap: var(--sp-10); }
+/* Over the link that covers the row. */
+.book-end .btn { position: relative; z-index: 2; }
 .book-row :is(h2, h3, h4) {
   margin: var(--sp-4) 0 0;
   font-size: 1.5rem;
@@ -653,6 +656,7 @@
   .phead-butas .buta { top: 30%; left: 86%; }
   .book-row { flex-wrap: wrap; gap: var(--sp-14); padding: var(--sp-14); }
   .book-row > div { flex: 1 1 55%; }
+  .book-row > .book-end { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; }
 }
 
 /* ---------- Profile / detail ---------- */

@@ -581,7 +581,7 @@ export const az = {
   'poem.epic': 'Dastan',
   'poem.lyric': 'Şeir',
   // Library, media, archive
-  'library.eyebrow': 'Elmi kitabxana',
+  'library.eyebrow': 'Elmi və akademik irs',
   'library.title': 'Kitablar və məqalələr',
   'library.all': 'Hamısı',
   'library.books': 'Kitablar',

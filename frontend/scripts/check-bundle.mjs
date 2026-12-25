@@ -38,6 +38,12 @@ if (scripts.some((f) => /\/view-/.test(f)) || !readdirSync(`${dist}assets`).some
   console.error('the map must be a file of its own, outside the initial JS');
   process.exit(1);
 }
+// pdf.js (library and worker) comes with the reader of books only.
+const pdf = readdirSync(`${dist}assets`).filter((f) => /^pdf\.(min|worker)/.test(f));
+if (pdf.length !== 2 || scripts.some((f) => /pdf\.|ReaderPage/.test(f))) {
+  console.error(`pdf.js must be two files of its own, outside the initial JS: ${pdf.join(', ')}`);
+  process.exit(1);
+}
 if (total > BUDGET_KB) {
   console.error(`initial JS is over budget by ${(total - BUDGET_KB).toFixed(1)} KB`);
   process.exit(1);

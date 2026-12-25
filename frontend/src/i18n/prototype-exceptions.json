@@ -575,10 +575,6 @@
     "note": "JS/CSS of the prototype, not interface text"
   },
   {
-    "text": "Məqalələr",
-    "reason": "not-built"
-  },
-  {
     "text": "go('/arxiv')",
     "reason": "code",
     "note": "JS/CSS of the prototype, not interface text"

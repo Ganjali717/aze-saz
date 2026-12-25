@@ -38,7 +38,7 @@ export function ReaderPage() {
           </PageHead>
           <div className="wrap reader-page">
             {p.pdf ? <File of={p} /> : <Pending>{t('reader.none')}</Pending>}
-            <p><Link to={paths.publication(p.slug)}>{t('reader.back')}</Link></p>
+            <p><Link className="btn light" to={paths.publication(p.slug)}>{t('reader.back')}</Link></p>
           </div>
         </article>
       )}

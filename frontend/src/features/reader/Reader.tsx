@@ -132,7 +132,7 @@ export function Reader({ doc, title }: { doc: PDFDocumentProxy; title: string })
           <p role="status">{found}</p>
         </form>
       )}
-      <div ref={sheet} className="reader-sheet" tabIndex={0} role="group" aria-label={t('reader.sheet')} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <div ref={sheet} className={zoom === 0 ? 'reader-sheet reader-sheet--turn' : 'reader-sheet'} tabIndex={0} role="group" aria-label={t('reader.sheet')} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         {width > 0 && <PdfPage doc={doc} number={page} width={width} zoom={ZOOMS[zoom] ?? 1} hits={here} now={find.hits[find.at]} onShown={setHasText} />}
       </div>
       <p className="sr-only" role="status">{t('reader.pageOf').replace('{n}', String(page)).replace('{all}', String(all))}</p>

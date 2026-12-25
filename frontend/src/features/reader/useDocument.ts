@@ -9,11 +9,12 @@ export function useDocument(url: string) {
   const [turn, setTurn] = useState(0);
   useEffect(() => {
     let live = true;
+    const cancelled = () => !live;
     let close: (() => void) | undefined;
     openPdf(url)
       .then(async (task) => {
         close = () => { void task.destroy(); };
-        if (!live) { close(); return; }
+        if (cancelled()) { close(); return; }
         const doc = await task.promise;
         if (live) setState({ is: 'open', doc });
       })

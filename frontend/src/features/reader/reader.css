@@ -18,7 +18,7 @@
 .reader-bar {
   position: sticky;
   z-index: 3;
-  top: var(--reader-top, 0);
+  top: var(--head-h); /* under the head of the site */
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   border-radius: 18px 18px 0 0;
@@ -62,7 +62,11 @@
   padding: var(--sp-16);
   overscroll-behavior-x: contain;
 }
+/* A finger across turns the page of the book; without this the browser took
+   it for «back» and left the site. */
+.reader-sheet--turn { touch-action: pan-y pinch-zoom; }
 .pdf-page {
+  --total-scale-factor: 1; /* set by the page */
   position: relative;
   margin-inline: auto;
   background: #ffffff; /* the paper of the file, in every theme */
@@ -120,7 +124,7 @@
   border: 0;
   border-radius: 0;
 }
-.reader--full .reader-bar { border-radius: 0; }
+.reader--full .reader-bar { top: 0; border-radius: 0; }
 .reader--full .reader-sheet { flex: 1; min-height: 0; }
 .reader-page { padding-block: var(--sp-28) var(--sp-60); }
 .reader-wait { min-height: 60vh; }
@@ -129,6 +133,7 @@
 }
 @media (max-width: 560px) {
   .reader { margin-inline: calc(-1 * var(--sp-8)); border-radius: 12px; }
-  .reader-bar { padding-inline: var(--sp-4); }
+  .reader-bar { gap: 0; padding-inline: var(--sp-3); }
+  .reader-at input { width: 2.75rem; }
   .reader-sheet { padding: var(--sp-6); }
 }
