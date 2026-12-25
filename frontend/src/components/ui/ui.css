@@ -79,8 +79,8 @@
 }
 /* On the dark page header: --gold2 on --night is 8.6:1. */
 .phead .badge.draft {
-  background: transparent;
   color: var(--gold2);
+  background: transparent;
   border-color: var(--gold2);
 }
 .badge .dot {
