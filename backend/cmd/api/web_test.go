@@ -15,6 +15,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/memory"
 )
 
@@ -59,6 +60,30 @@ func TestWebHeadSEOOverride(t *testing.T) {
 	for _, want := range []string{"<title>Xüsusi başlıq — Göyçə Aşıq Məktəbi</title>", `content="https://goycheashig.az/og/n1.png"`, `name="robots" content="noindex`} {
 		if !strings.Contains(b, want) {
 			t.Errorf("override head lacks %s:\n%s", want, b)
+		}
+	}
+	// QA #229: words instead of codes, a description of its own, a picture.
+	seen := map[string]string{}
+	descOf := regexp.MustCompile(`name="description" content="([^"]*)"`)
+	for _, p := range []string{"/ashiq/numune-asiq-2", "/ashiq/numune-asiq-3", "/yer/kend-a", "/yer/kend-b", "/hava/goyce-gulu"} {
+		b := get(p)
+		m := descOf.FindStringSubmatch(b)
+		if m == nil || m[1] == "" || seen[m[1]] != "" {
+			t.Errorf("%s: description %v, the same as %q", p, m, seen[m[1]])
+		} else {
+			seen[m[1]] = p
+		}
+		if !strings.Contains(b, `property="og:image" content="https://goycheashig.az/share.jpg"`) {
+			t.Errorf("%s has no picture", p)
+		}
+	}
+	poems, err := memory.New(data).Poems().List(context.Background(), store.Query{Visibility: store.PublicOnly})
+	if err != nil || len(poems.Items) == 0 {
+		t.Fatal(err)
+	}
+	for _, p := range poems.Items {
+		if m := descOf.FindStringSubmatch(get("/seir/" + p.Slug)); m == nil || strings.Contains(m[1], "· "+p.Genre) || !strings.Contains(m[1], " · ") {
+			t.Errorf("poem of %s: %v", p.Genre, m)
 		}
 	}
 	if b := get("/ashiq/numune-asiq-2"); !strings.Contains(b, "<title>Nümunə aşıq 2 — ") || strings.Contains(b, "noindex") {
@@ -115,5 +140,15 @@ func TestSitemapPagesHaveRoutes(t *testing.T) {
 		if w.Code != http.StatusOK {
 			t.Errorf("%s: %d", u.Path, w.Code)
 		}
+	}
+}
+
+func TestShareablePicture(t *testing.T) {
+	p := &domain.Picture{Srcs: []domain.ImageSrc{{URL: "/m/480.webp", Mime: "image/webp", Width: 480}, {URL: "/m/960.webp", Mime: "image/webp", Width: 960}, {URL: "/m/960.avif", Mime: "image/avif", Width: 1200}, {URL: "/m/big.webp", Mime: "image/webp", Width: 2400}}}
+	if got := shareable("https://x.az/", p); got != "https://x.az/m/960.webp" {
+		t.Error(got)
+	}
+	if shareable("https://x.az", nil) != "" || shareable("https://x.az", &domain.Picture{}) != "" {
+		t.Error("a picture out of nothing")
 	}
 }
