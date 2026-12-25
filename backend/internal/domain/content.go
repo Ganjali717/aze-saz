@@ -170,6 +170,26 @@ type Publication struct {
 	Field    *string        `json:"field"`
 	Abstract *string        `json:"abstract"`
 	Meta     map[string]any `json:"meta"`
+	// PDFMediaID is for the editors; the service takes it out of every
+	// public answer and tells in PDF what the visitor may do.
+	PDFMediaID *string         `json:"pdfMediaId,omitempty"`
+	PDF        *PublicationPDF `json:"pdf,omitempty"`
+}
+
+// PublicationPDF says that the full text can be read on the site.
+type PublicationPDF struct {
+	Bytes int64 `json:"bytes"`
+	// Download: open rights; otherwise it is read here only.
+	Download bool `json:"download"`
+}
+
+// PDFRights says what a visitor may do with the PDF of a publication: read
+// it here with open and portal_only rights, download it with open ones. Of
+// the rights of the two records the stricter count.
+func PDFRights(p Publication, m MediaAsset) (read, download bool) {
+	served := func(r Rights) bool { return r == RightsOpen || r == RightsPortalOnly }
+	read = m.Kind == MediaDocument && m.Workflow != WfArchived && served(p.Rights) && served(m.Rights)
+	return read, read && p.Rights == RightsOpen && m.Rights == RightsOpen
 }
 
 // MediaKind is the physical kind of a media asset.

@@ -208,6 +208,13 @@ func Poster(ctx context.Context, in, out string, duration float64) error {
 // ImageWidths of EM M3.5.
 var ImageWidths = []int{320, 640, 1280}
 
+// FirstPage draws the first page of a PDF, at most 1600 px high, with
+// poppler's pdftoppm: ffmpeg does not read PDF.
+func FirstPage(ctx context.Context, in, outPNG string) error {
+	_, err := tool(ctx, time.Minute, "pdftoppm", "-f", "1", "-l", "1", "-singlefile", "-scale-to", "1600", "-png", in, strings.TrimSuffix(outPNG, ".png"))
+	return err
+}
+
 // Image writes WebP and AVIF at width w (never upscaled); EXIF is dropped
 // by the re-encode.
 func Image(ctx context.Context, in, outWebP, outAVIF string, w int) error {

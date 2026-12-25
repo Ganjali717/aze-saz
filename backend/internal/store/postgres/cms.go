@@ -53,6 +53,9 @@ func conflict(err error) error {
 	if errors.As(err, &pg) {
 		switch pg.Code {
 		case "23505":
+			if pg.ConstraintName == "publications_pdf" {
+				return cms.ValidationError{Msg: "pdf: belongs to another publication"}
+			}
 			return cms.ErrConflict
 		case "23514", "23502", "22P02", "23503":
 			return cms.ValidationError{Msg: "a field value is not allowed (" + pg.ConstraintName + ")"}
@@ -470,6 +473,9 @@ func withEnvelope(kind domain.Kind, raw []byte, ed domain.Editorial) ([]byte, er
 			return nil, err
 		}
 	}
+	if _, ok := m["pdfMediaId"]; kind == domain.KindPublication && !ok {
+		m["pdfMediaId"] = json.RawMessage("null")
+	}
 	return json.Marshal(m)
 }
 
@@ -717,6 +723,19 @@ func (c *CMS) SetAshiqWeekExcluded(ctx context.Context, ids []string) error {
 		}
 		return q.AddAshiqWeekExcluded(ctx, nonNil(ids))
 	})
+}
+
+// FollowPublicationRights implements cms.Content.
+func (c *CMS) FollowPublicationRights(ctx context.Context, publicationID string) ([]cms.RightsChange, error) {
+	rows, err := c.q.FollowPublicationRights(ctx, publicationID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]cms.RightsChange, len(rows))
+	for i, r := range rows {
+		out[i] = cms.RightsChange{MediaID: r.ID, Was: domain.Rights(r.Was), Now: domain.Rights(r.Became)}
+	}
+	return out, nil
 }
 
 func (c *CMS) AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error) {

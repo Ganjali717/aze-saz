@@ -46,6 +46,49 @@ func (q *Queries) DeleteMediaFiles(ctx context.Context, mediaID string) error {
 	return err
 }
 
+const followPublicationRights = `-- name: FollowPublicationRights :many
+WITH changed AS (
+    SELECT m.id, m.rights AS was, p.rights AS now
+    FROM publications x
+    JOIN items p ON p.kind = 'publication' AND p.id = x.id
+    JOIN items m ON m.kind = 'media' AND m.id = x.pdf_media_id
+    WHERE ($1::text = '' OR x.id = $1) AND m.workflow <> 'published' AND m.rights <> p.rights
+    FOR UPDATE OF m
+)
+UPDATE items i SET rights = c.now, rev = i.rev + 1, updated_at = now()
+FROM changed c WHERE i.kind = 'media' AND i.id = c.id
+RETURNING i.id, c.was::text AS was, c.now::text AS became
+`
+
+type FollowPublicationRightsRow struct {
+	ID     string
+	Was    string
+	Became string
+}
+
+// The PDF of a publication has the publication's rights, unless the archive
+// published it as a record of its own. For one publication, or for all with
+// an empty id. Returns what was changed.
+func (q *Queries) FollowPublicationRights(ctx context.Context, publication string) ([]FollowPublicationRightsRow, error) {
+	rows, err := q.db.Query(ctx, followPublicationRights, publication)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []FollowPublicationRightsRow{}
+	for rows.Next() {
+		var i FollowPublicationRightsRow
+		if err := rows.Scan(&i.ID, &i.Was, &i.Became); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertMediaFile = `-- name: InsertMediaFile :exec
 INSERT INTO media_files (media_id, role, variant, bucket, object_key, mime, bytes, width, height, duration_sec, peaks)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
@@ -208,14 +251,15 @@ WITH item AS (
     SELECT item.id, item.updated_at,
         EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket IN ($1, $2) AND f.bucket <> item.web) AS stale,
         item.web <> ''
-            AND EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.role = 'original' AND f.mime <> 'application/pdf')
-            AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket = item.web AND NOT (f.role = 'poster' AND f.variant <> '')) AS missing
+            AND EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.role = 'original')
+            AND NOT EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.bucket = item.web AND NOT (f.role = 'poster' AND f.variant <> '')) AS missing,
+        EXISTS (SELECT 1 FROM media_files f WHERE f.media_id = item.id AND f.role = 'original' AND f.mime = 'application/pdf') AS pdf
     FROM item
 )
 INSERT INTO media_jobs (media_id, status, updated_at)
 SELECT u.id, 'queued', now() FROM unfit u LEFT JOIN media_jobs j ON j.media_id = u.id
 WHERE (u.stale OR u.missing)
-  AND (j.media_id IS NULL OR j.status = 'ready'
+  AND (j.media_id IS NULL OR (j.status = 'ready' AND (u.stale OR NOT u.pdf OR u.updated_at > j.updated_at))
        OR (j.status = 'failed' AND (u.updated_at > j.updated_at OR (u.stale AND j.updated_at < now() - interval '10 minutes'))))
 ON CONFLICT (media_id) DO UPDATE SET status = 'queued', error = NULL, quarantine = NULL, updated_at = now()
 WHERE media_jobs.status NOT IN ('queued', 'processing', 'scanning')
@@ -229,9 +273,11 @@ type QueueRightsJobsParams struct {
 
 // Items whose stored files do not fit their rights: a copy for visitors in a
 // bucket the rights do not allow, or an original without the web versions
-// they do allow (a PDF has none). For one item, or for all with an empty id.
+// they do allow. For one item, or for all with an empty id.
 // A failed job is tried again after the item was edited; a copy that must
 // go, every ten minutes until it is gone.
+// A PDF gets a picture of its first page; one that could not be drawn is
+// tried again only after the item was changed.
 func (q *Queries) QueueRightsJobs(ctx context.Context, arg QueueRightsJobsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, queueRightsJobs, arg.Public, arg.Protected, arg.ID)
 	if err != nil {

@@ -4,7 +4,7 @@
 #   sh scripts/check-prod-image.sh IMAGE api|worker
 # Both: no Node (node, npm, node_modules), not root, /usr/local/bin/api is an
 # ELF for the image's architecture, no research data. api: the site in
-# /app/web and no ffmpeg; worker: ffmpeg.
+# /app/web and no ffmpeg; worker: ffmpeg and pdftoppm.
 set -eu
 img="$1"; kind="$2"
 cid=""; tmp="$(mktemp -d)"; trap 'docker rm -f "$cid" > /dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
@@ -30,7 +30,8 @@ api)
 	grep -qE '(^|/)ffmpeg$' "$tmp/files" && fail "ffmpeg in the api image"
 	grep -qE '^(bin|usr/bin)/(sh|bash|dash)$' "$tmp/files" && fail "a shell in the api image"
 	;;
-worker) grep -qE '^usr/bin/ffmpeg$' "$tmp/files" || fail "no ffmpeg" ;;
+worker) grep -qE '^usr/bin/ffmpeg$' "$tmp/files" || fail "no ffmpeg"
+	grep -qE '^usr/bin/pdftoppm$' "$tmp/files" || fail "no pdftoppm" ;;
 *) fail "kind must be api or worker" ;;
 esac
 size="$(docker image inspect --format '{{.Size}}' "$img")"

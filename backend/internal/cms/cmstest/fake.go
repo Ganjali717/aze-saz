@@ -527,6 +527,10 @@ func (r *Repo) Exists(_ context.Context, refs []domain.Ref) (map[domain.Ref]bool
 
 func (r *Repo) Featured(context.Context) (domain.Featured, error) { return r.featured, nil }
 
+func (r *Repo) FollowPublicationRights(context.Context, string) ([]cms.RightsChange, error) {
+	return nil, nil
+}
+
 func (r *Repo) AshiqWeeks(context.Context) (domain.AshiqWeeks, error) { return r.weeks, nil }
 
 func (r *Repo) PinAshiqWeek(_ context.Context, week, id string) error {

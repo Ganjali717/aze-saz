@@ -105,6 +105,7 @@ var Routes = []Route{
 
 	{Method: "GET", Pattern: "/publications", handler: (*api).publications},
 	{Method: "GET", Pattern: "/publications/export", handler: (*api).publicationsExport},
+	{Method: "GET", Pattern: "/publications/{slug}/pdf", cache: cacheNone, handler: (*api).publicationPDF},
 	{Method: "GET", Pattern: "/publications/{slug}", handler: (*api).publication},
 
 	{Method: "GET", Pattern: "/media", handler: (*api).media},

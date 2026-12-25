@@ -384,15 +384,16 @@ type Poem struct {
 }
 
 type Publication struct {
-	Kind     string
-	ID       string
-	Title    string
-	PubType  string
-	Authors  []string
-	Year     *int32
-	Field    *string
-	Abstract *string
-	Meta     []byte
+	Kind       string
+	ID         string
+	Title      string
+	PubType    string
+	Authors    []string
+	Year       *int32
+	Field      *string
+	Abstract   *string
+	Meta       []byte
+	PdfMediaID *string
 }
 
 type Redirect struct {

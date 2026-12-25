@@ -116,6 +116,15 @@ jobs:
           echo "$HOME/.cache/ffmpeg" >> "$GITHUB_PATH"
           "$HOME/.cache/ffmpeg/ffmpeg" -hide_banner -version | head -1
           "$HOME/.cache/ffmpeg/ffmpeg" -hide_banner -encoders 2>/dev/null | grep -E 'libwebp |libaom-av1' 
+      # Covers of PDFs. Small, but the apt mirror has hung before: three tries.
+      - name: poppler (pdftoppm)
+        timeout-minutes: 5
+        run: |
+          command -v pdftoppm && exit 0
+          for i in 1 2 3; do
+            sudo timeout 80 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends poppler-utils' && exit 0
+          done
+          exit 1
       - run: go test -race -count=1 ./...
       - name: build
         run: CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=${GITHUB_SHA::7} -X main.commit=${GITHUB_SHA::7}" -o /tmp/api ./cmd/api
@@ -199,11 +208,20 @@ jobs:
           echo "$HOME/.cache/ffmpeg" >> "$GITHUB_PATH"
           "$HOME/.cache/ffmpeg/ffmpeg" -hide_banner -version | head -1
           "$HOME/.cache/ffmpeg/ffmpeg" -hide_banner -encoders 2>/dev/null | grep -E 'libwebp |libaom-av1' 
+      # Covers of PDFs. Small, but the apt mirror has hung before: three tries.
+      - name: poppler (pdftoppm)
+        timeout-minutes: 5
+        run: |
+          command -v pdftoppm && exit 0
+          for i in 1 2 3; do
+            sudo timeout 80 sh -c 'apt-get update -qq && apt-get install -y -qq --no-install-recommends poppler-utils' && exit 0
+          done
+          exit 1
       - name: postgres tests
         run: go test -race -count=1 -v ./internal/store/postgres/ 2>&1 | tee "$RUNNER_TEMP/pg.log"; test "${PIPESTATUS[0]}" -eq 0
         shell: bash
       - name: rights of a file, from the editor to the worker
-        run: go test -race -count=1 -v -run TestRightsChangeThroughWorker ./cmd/api 2>&1 | tee -a "$RUNNER_TEMP/pg.log"; test "${PIPESTATUS[0]}" -eq 0
+        run: go test -race -count=1 -v -run 'TestRightsChangeThroughWorker|TestPublicationPDFThroughWorker' ./cmd/api 2>&1 | tee -a "$RUNNER_TEMP/pg.log"; test "${PIPESTATUS[0]}" -eq 0
         shell: bash
       - name: no postgres test was skipped
         run: "! grep -q -- '--- SKIP' \"$RUNNER_TEMP/pg.log\""

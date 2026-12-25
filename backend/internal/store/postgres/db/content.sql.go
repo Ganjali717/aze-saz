@@ -772,7 +772,7 @@ func (q *Queries) GetPoems(ctx context.Context, ids []string) ([]GetPoemsRow, er
 }
 
 const getPublications = `-- name: GetPublications :many
-SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, i.image, i.stage_at, t.kind, t.id, t.title, t.pub_type, t.authors, t.year, t.field, t.abstract, t.meta
+SELECT i.kind, i.id, i.slug, i.workflow, i.source_status, i.rights, i.source_ids, i.editor_note, i.is_sample, i.updated_at, i.sort_key, i.search_norm, i.unknown_fields, i.rev, i.rich, i.image, i.stage_at, t.kind, t.id, t.title, t.pub_type, t.authors, t.year, t.field, t.abstract, t.meta, t.pdf_media_id
 FROM items i JOIN publications t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'publication' AND i.id = ANY($1::text[])
 `
@@ -818,6 +818,7 @@ func (q *Queries) GetPublications(ctx context.Context, ids []string) ([]GetPubli
 			&i.Publication.Field,
 			&i.Publication.Abstract,
 			&i.Publication.Meta,
+			&i.Publication.PdfMediaID,
 		); err != nil {
 			return nil, err
 		}
@@ -1489,8 +1490,8 @@ func (q *Queries) UpsertPoem(ctx context.Context, arg UpsertPoemParams) error {
 }
 
 const upsertPublication = `-- name: UpsertPublication :exec
-INSERT INTO publications (id, title, pub_type, authors, year, field, abstract, meta)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+INSERT INTO publications (id, title, pub_type, authors, year, field, abstract, meta, pdf_media_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     pub_type = EXCLUDED.pub_type,
@@ -1498,18 +1499,20 @@ ON CONFLICT (id) DO UPDATE SET
     year = EXCLUDED.year,
     field = EXCLUDED.field,
     abstract = EXCLUDED.abstract,
+    pdf_media_id = EXCLUDED.pdf_media_id,
     meta = EXCLUDED.meta
 `
 
 type UpsertPublicationParams struct {
-	ID       string
-	Title    string
-	PubType  string
-	Authors  []string
-	Year     *int32
-	Field    *string
-	Abstract *string
-	Meta     []byte
+	ID         string
+	Title      string
+	PubType    string
+	Authors    []string
+	Year       *int32
+	Field      *string
+	Abstract   *string
+	Meta       []byte
+	PdfMediaID *string
 }
 
 func (q *Queries) UpsertPublication(ctx context.Context, arg UpsertPublicationParams) error {
@@ -1522,6 +1525,7 @@ func (q *Queries) UpsertPublication(ctx context.Context, arg UpsertPublicationPa
 		arg.Field,
 		arg.Abstract,
 		arg.Meta,
+		arg.PdfMediaID,
 	)
 	return err
 }

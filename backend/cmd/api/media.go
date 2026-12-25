@@ -214,6 +214,7 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 		// through the editor (CSV, an import) or was made before.
 		if time.Since(looked) > 30*time.Second {
 			looked = time.Now()
+			m.followPublications(ctx, logger)
 			if n, err := m.repo.QueueRights(ctx, "", m.pipeline.Buckets); err != nil {
 				logger.Warn("media rights", "err", err)
 			} else if n > 0 {
@@ -254,6 +255,20 @@ func (m *mediaStack) work(ctx context.Context, logger *slog.Logger, drain bool) 
 		case <-ctx.Done():
 			return
 		case <-time.After(3 * time.Second):
+		}
+	}
+}
+
+// followPublications gives PDFs the rights of their publications where a
+// change did not come through the editor.
+func (m *mediaStack) followPublications(ctx context.Context, logger *slog.Logger) {
+	changes, err := m.cms.FollowPublicationRights(ctx, "")
+	if err != nil {
+		logger.Warn("rights of PDFs", "err", err)
+	}
+	for _, c := range changes {
+		if err := m.cms.Audit(ctx, c.Entry()); err != nil {
+			logger.Error("audit entry of a PDF's rights", "media", c.MediaID, "err", err)
 		}
 	}
 }
@@ -299,7 +314,21 @@ func queuePosters(ctx context.Context, repo *postgres.MediaRepo, items []domain.
 
 // catalog attaches file URLs to media cards.
 func (m *mediaStack) catalog(c *service.Catalog) *service.Catalog {
-	return c.WithMediaFiles(m.urls.For)
+	return c.WithMediaFiles(m.urls.For).WithPDFs(func(ctx context.Context, ids []string) (map[string]service.PDFFile, error) {
+		files, err := m.repo.Files(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+		out := map[string]service.PDFFile{}
+		for id, fs := range files {
+			for _, f := range fs {
+				if f.Role == "original" && f.Mime == "application/pdf" {
+					out[id] = service.PDFFile{Bucket: f.Bucket, Key: f.Key, Bytes: f.Bytes}
+				}
+			}
+		}
+		return out, nil
+	})
 }
 
 // buckets are the bucket names from configuration (S3_BUCKET_*).

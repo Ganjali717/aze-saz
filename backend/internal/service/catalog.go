@@ -25,6 +25,7 @@ type Catalog struct {
 	s     store.Store
 	now   func() time.Time
 	files MediaFilesFunc
+	pdfs  PDFFilesFunc
 	// translations is nil without a CMS: every text is Azerbaijani.
 	translations TranslationsFunc
 }
@@ -36,6 +37,22 @@ type MediaFilesFunc func(ctx context.Context, items []domain.MediaAsset) (map[st
 // WithMediaFiles makes media cards carry their files.
 func (c *Catalog) WithMediaFiles(f MediaFilesFunc) *Catalog {
 	c.files = f
+	return c
+}
+
+// PDFFile is where the original of a document lies.
+type PDFFile struct {
+	Bucket, Key string
+	Bytes       int64
+}
+
+// PDFFilesFunc finds the stored PDFs among media items, by id. A file that
+// has not passed the virus scan is not stored, so it is not among them.
+type PDFFilesFunc func(ctx context.Context, mediaIDs []string) (map[string]PDFFile, error)
+
+// WithPDFs lets publications be read on the site.
+func (c *Catalog) WithPDFs(f PDFFilesFunc) *Catalog {
+	c.pdfs = f
 	return c
 }
 
@@ -304,7 +321,7 @@ func (c *Catalog) Ashiq(ctx context.Context, slug string) (AshiqDetail, error) {
 	if err != nil {
 		return AshiqDetail{}, err
 	}
-	pubs, err := c.s.Publications().ByIDs(ctx, idsOf(about, true), pub)
+	pubs, err := c.s.Publications().ByIDs(ctx, distinct(idsOf(about, true), idsOf(ofType(from, domain.RelAuthorOf), false)), pub)
 	if err != nil {
 		return AshiqDetail{}, err
 	}
@@ -332,6 +349,13 @@ func ofType(rels []domain.Relation, types ...domain.RelationType) []domain.Relat
 
 // mediaOf lists the recordings somebody takes part in, then the ones about
 // them, each once.
+// distinct joins two lists of ids.
+func distinct(a, b []string) []string {
+	ids := slices.Concat(a, b)
+	slices.Sort(ids)
+	return slices.Compact(ids)
+}
+
 func mediaOf(participant, about []domain.Relation) []string {
 	ids := idsOf(participant, false)
 	for _, r := range about {
@@ -442,13 +466,39 @@ func (c *Catalog) AshiqMedia(ctx context.Context, slug string) ([]MediaCard, err
 	return c.mediaCards(ctx, items)
 }
 
-// AshiqPublications lists publications about the ashiq.
-func (c *Catalog) AshiqPublications(ctx context.Context, slug string) ([]domain.Publication, error) {
+// AshiqPublications lists the ashiq's own publications, then those about
+// the ashiq.
+func (c *Catalog) AshiqPublications(ctx context.Context, slug string) ([]LinkedPublication, error) {
 	me, err := c.ashiqOf(ctx, slug)
 	if err != nil {
 		return nil, err
 	}
-	return c.publicationsAbout(ctx, me)
+	own, err := c.relations(ctx, me, nil, domain.RelAuthorOf)
+	if err != nil {
+		return nil, err
+	}
+	about, err := c.relations(ctx, nil, me, domain.RelAbout)
+	if err != nil {
+		return nil, err
+	}
+	out := []LinkedPublication{}
+	seen := map[string]bool{}
+	for _, part := range []struct {
+		rel domain.RelationType
+		ids []string
+	}{{domain.RelAuthorOf, idsOf(own, false)}, {domain.RelAbout, idsOf(about, true)}} {
+		items, err := c.publicationsByID(ctx, part.ids)
+		if err != nil {
+			return nil, err
+		}
+		for _, p := range items {
+			if !seen[p.ID] {
+				seen[p.ID] = true
+				out = append(out, LinkedPublication{Publication: p, Relation: part.rel})
+			}
+		}
+	}
+	return out, nil
 }
 
 func (c *Catalog) publicationsAbout(ctx context.Context, target *domain.Ref) ([]domain.Publication, error) {
@@ -456,7 +506,15 @@ func (c *Catalog) publicationsAbout(ctx context.Context, target *domain.Ref) ([]
 	if err != nil {
 		return nil, err
 	}
-	return c.s.Publications().ByIDs(ctx, idsOf(rels, true), pub)
+	return c.publicationsByID(ctx, idsOf(rels, true))
+}
+
+func (c *Catalog) publicationsByID(ctx context.Context, ids []string) ([]domain.Publication, error) {
+	items, err := c.s.Publications().ByIDs(ctx, ids, pub)
+	if err != nil {
+		return nil, err
+	}
+	return items, withPictures(ctx, c, items)
 }
 
 // AshiqSources lists the sources of the ashiq's record.
@@ -769,7 +827,7 @@ func (c *Catalog) Poem(ctx context.Context, slug string) (PoemCard, error) {
 
 // --- library -----------------------------------------------------------------------
 
-var publicationFacets = []string{store.FieldType, store.FieldField, store.FieldRights}
+var publicationFacets = []string{store.FieldGroup, store.FieldType, store.FieldField, store.FieldRights}
 
 // Publications lists the library.
 func (c *Catalog) Publications(ctx context.Context, p ListParams) (List[domain.Publication], error) {
@@ -805,12 +863,24 @@ func (c *Catalog) Publication(ctx context.Context, slug string) (PublicationDeta
 	for i, a := range people {
 		ashiqs[i] = ashiqRef(a)
 	}
+	by, err := c.relations(ctx, nil, ref(domain.KindPublication, p.ID), domain.RelAuthorOf)
+	if err != nil {
+		return PublicationDetail{}, err
+	}
+	authors, err := c.s.Ashiqs().ByIDs(ctx, idsOf(by, true), pub)
+	if err != nil {
+		return PublicationDetail{}, err
+	}
+	written := make([]AshiqRef, len(authors))
+	for i, a := range authors {
+		written[i] = ashiqRef(a)
+	}
 	srcs, err := c.sources(ctx, p.SourceIDs)
 	if err != nil {
 		return PublicationDetail{}, err
 	}
 	rich, err := c.richView(ctx, p.Rich)
-	return PublicationDetail{Publication: p, About: about, Ashiqs: ashiqs, Sources: srcs, RichView: rich}, err
+	return PublicationDetail{Publication: p, About: about, Ashiqs: ashiqs, AuthorAshiqs: written, Sources: srcs, RichView: rich}, err
 }
 
 // --- media and notations -----------------------------------------------------

@@ -92,7 +92,7 @@ func (p *Pipeline) fromOriginal(ctx context.Context, set *fileSet, web string, o
 		return err
 	}
 	typ, probe, err := p.probe(ctx, src, typ, format)
-	if err != nil || typ == TypePDF {
+	if err != nil {
 		return err
 	}
 	return p.webVersions(ctx, set, web, path.Dir(original.Key), src, work, typ, probe)
