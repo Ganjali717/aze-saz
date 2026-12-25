@@ -421,6 +421,7 @@ export const az = {
   'list.results': 'Nəticələr',
   'list.remove': 'filtri sil',
   'list.more': 'Daha çox göstər',
+  'list.moreError': 'Növbəti hissə yüklənmədi.',
   'list.empty': 'Bu filtrlərlə heç nə tapılmadı.',
   'list.error': 'Siyahı yüklənmədi.',
   'list.total': 'Cəmi',

@@ -404,6 +404,7 @@ export const ru: Partial<Messages> = {
   'list.results': 'Результаты',
   'list.remove': 'убрать фильтр',
   'list.more': 'Показать ещё',
+  'list.moreError': 'Следующая часть не загрузилась.',
   'list.empty': 'По этим фильтрам ничего не найдено.',
   'list.error': 'Список не загрузился.',
   'list.total': 'Всего',
