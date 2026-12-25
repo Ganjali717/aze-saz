@@ -27,6 +27,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -238,9 +239,13 @@ func (r *reader) sources(b []byte) error {
 				parts = append(parts, strings.TrimSpace(*p))
 			}
 		}
+		title, link := splitTitle(x.Title)
 		s := domain.Source{
-			Editorial: r.editorial(x.envelope, domain.RightsOpen, nil), ID: x.ID, Title: x.Title,
-			SortKey: search.SortKey(x.Title), Type: x.CiteKind, URL: x.URL,
+			Editorial: r.editorial(x.envelope, domain.RightsOpen, nil), ID: x.ID, Title: title,
+			SortKey: search.SortKey(title), Type: x.CiteKind, URL: x.URL,
+		}
+		if s.URL == nil && link != "" {
+			s.URL = &link
 		}
 		if len(parts) > 0 {
 			c := strings.Join(parts, ", ")
@@ -568,6 +573,10 @@ func (r *reader) publications(b []byte) error {
 				meta[k] = strings.TrimSpace(*v)
 			}
 		}
+		title, link := splitTitle(x.Title)
+		if _, ok := meta["url"]; !ok && link != "" {
+			meta["url"] = link
+		}
 		if x.AboutGoyce != nil {
 			meta["aboutGoyce"] = *x.AboutGoyce
 		}
@@ -577,7 +586,7 @@ func (r *reader) publications(b []byte) error {
 		}
 		p := domain.Publication{
 			Editorial: r.editorial(x.envelope, domain.RightsBiblioOnly, nil), ID: x.ID,
-			Slug: cleanSlug(cmp.Or(x.Slug, strings.TrimPrefix(x.ID, "pub-"))), Title: strings.TrimSpace(x.Title), SortKey: search.SortKey(x.Title),
+			Slug: cleanSlug(cmp.Or(x.Slug, strings.TrimPrefix(x.ID, "pub-"))), Title: title, SortKey: search.SortKey(title),
 			Type: typ, Authors: orEmpty(authors), Year: x.Year, Meta: meta,
 		}
 		put(r, domain.KindPublication, &r.d.Publications, x.ID, p)
@@ -594,6 +603,49 @@ func (r *reader) publications(b []byte) error {
 		}
 	}
 	return nil
+}
+
+var titleLink = regexp.MustCompile(`[\[(]*\s*(https?://[^\s\])]+)[\s\])]*`)
+
+// splitTitle takes an address out of a title (QA #232). A title that is
+// nothing but an address becomes the name of the page it leads to, or of
+// the site.
+func splitTitle(raw string) (title, link string) {
+	raw = strings.TrimSpace(raw)
+	m := titleLink.FindStringSubmatch(raw)
+	if m == nil {
+		return raw, ""
+	}
+	link = m[1]
+	title = strings.Join(strings.Fields(strings.ReplaceAll(raw, m[0], " ")), " ")
+	if title = strings.TrimRight(title, " —–-"); title != "" {
+		return title, link
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		return raw, link
+	}
+	if last := path.Base(u.Path); strings.HasPrefix(u.Path, "/wiki/") && last != "" {
+		return strings.ReplaceAll(last, "_", " "), link
+	}
+	return strings.TrimPrefix(u.Host, "www."), link
+}
+
+// wikiText cleans what the page of a Wikimedia file says: «date QS:…» is
+// machine data, a style sheet is no date, «NaməlumUnknown author» is the
+// same word twice and means that nobody knows (QA #233).
+func wikiText(s *string) *string {
+	t := trimmed(s)
+	if t == nil {
+		return nil
+	}
+	v, _, _ := strings.Cut(*t, "date QS:")
+	v = strings.TrimSpace(v)
+	if strings.Contains(v, "mw-parser-output") || strings.EqualFold(v, "naməlum") || strings.Contains(v, "Unknown author") {
+		return nil
+	}
+	v = strings.TrimPrefix(strings.TrimPrefix(v, "User:"), "Taken on ")
+	return trimmed(&v)
 }
 
 // --- images -----------------------------------------------------------------------
@@ -631,7 +683,7 @@ func (r *reader) images(b []byte) error {
 		im := domain.Image{
 			Editorial: r.editorial(envelope{Rights: x.Rights}, domain.RightsOpen, nil), ID: id, Slug: slug,
 			Title: title, SortKey: search.SortKey(title), File: x.File, URL: CommonsURL(x.File), PageURL: x.Page,
-			Author: trimmed(x.Author), Licenses: lic, Taken: trimmed(x.Date), Subject: &subject,
+			Author: wikiText(x.Author), Licenses: lic, Taken: wikiText(x.Date), Subject: &subject,
 		}
 		put(r, domain.KindImage, &r.d.Images, id, im)
 		if x.Note != nil {
