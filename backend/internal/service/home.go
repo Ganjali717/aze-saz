@@ -81,7 +81,7 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 	if h.Verses, err = c.verses(ctx); err != nil {
 		return Home{}, err
 	}
-	h.Counts, err = c.counts(ctx)
+	h.Counts, err = c.Counts(ctx)
 	return h, err
 }
 
@@ -154,8 +154,8 @@ func (c *Catalog) inWindow(w *domain.HavaOfWeek) bool {
 	return (w.From == nil || *w.From <= today) && (w.To == nil || today <= *w.To)
 }
 
-// counts returns the number of public items per section (quick cards).
-func (c *Catalog) counts(ctx context.Context) (map[string]int, error) {
+// Counts returns the number of public items per section (quick cards).
+func (c *Catalog) Counts(ctx context.Context) (map[string]int, error) {
 	sections := map[string]domain.Kind{
 		"ashiqs": domain.KindAshiq, "havas": domain.KindHava, "poems": domain.KindPoem,
 		"publications": domain.KindPublication, "media": domain.KindMedia, "notations": domain.KindNotation,
