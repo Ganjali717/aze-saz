@@ -58,6 +58,8 @@ for (const width of [1440, 390]) {
     await model.click({ position: { x: box.width * 0.4, y: box.height * 0.3 } }); // the front of the body
     await expect(card(page).getByRole('heading')).toHaveText('Qapaq');
 
+    // The camera flies to the chosen part: the numbers are measured at rest.
+    await expect.poll(idle, { timeout: 15_000 }).toBe(0);
     for (const mark of await page.locator('.saz3d .hs:visible').all()) {
       const m = await mark.boundingBox();
       const b = await model.boundingBox();

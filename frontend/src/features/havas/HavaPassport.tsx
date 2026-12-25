@@ -13,10 +13,12 @@ import { useOldTab } from '../../lib/useOldTab';
 import { HavaFacts, HavaParts } from './HavaParts';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowLeft, ArrowRight } from '../../components/ui/icons';
+import { useTerm } from '../../lib/terms';
 
 // The page of a hava (mockup S04): the player in the head, then what there
 // is of it, and the passport in the right column.
 export function HavaPassport({ hava }: { hava: HavaDetail }) {
+  const term = useTerm();
   const { t } = useI18n();
   useOldTab(true);
   const c = hava.counts;
@@ -37,9 +39,9 @@ export function HavaPassport({ hava }: { hava: HavaDetail }) {
   };
   return (
     <article>
-      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={hava.group || t('nav.havas')}
+      <PageHead crumbs={[{ label: t('nav.havas'), to: paths.havas() }, { label: hava.name }]} eyebrow={term(hava.group) || t('nav.havas')}
         title={hava.name}
-        head={{ description: describe(t('havas.eyebrow'), hava.group, performers), jsonLd }}
+        head={{ description: describe(t('havas.eyebrow'), term(hava.group), performers), jsonLd }}
       >
         <div className="phead-badges">
           <StatusBadge status={hava.sourceStatus} />

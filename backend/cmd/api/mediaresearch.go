@@ -349,21 +349,7 @@ func mediaResearch(ctx context.Context, cfg config.Config, ms *mediaStack, logge
 		return err
 	}
 	look := postgres.Lookup{Pool: ms.content.Pool()}
-	mirror := &imageMirror{
-		base: strings.TrimRight(cfg.MediaPublicBase, "/") + "/", bucket: ms.pipeline.Buckets.Public,
-		store: ms.store, scanner: ms.pipeline.Scanner, masters: ms.pipeline.Buckets.Masters, work: work, pause: time.Second, logger: logger,
-		editable: func(ctx context.Context, im domain.Image) (bool, error) {
-			d := store.Dataset{Images: []domain.Image{im}}
-			_, err := research.KeepEditorChanges(ctx, &d, look)
-			return len(d.Images) == 1, err
-		},
-		lookup: media.NewCommons().Images, lookupWiki: media.NewAzWikipedia().Images,
-		fetch: download,
-		save: func(ctx context.Context, im domain.Image) error {
-			_, err := postgres.Import(ctx, ms.content.Pool(), store.Dataset{Images: []domain.Image{im}})
-			return err
-		},
-	}
+	mirror := newImageMirror(cfg.MediaPublicBase, ms, work, logger)
 	pics := mirror.run(ctx, page.Items)
 
 	// 2. Commons recordings: drafts, queued for the media worker.
@@ -470,4 +456,77 @@ func (ms *mediaStack) hasMedia(ctx context.Context, id string) bool {
 	}
 	j, ok, err := ms.repo.JobOf(ctx, id)
 	return err == nil && ok && (j.Status == "queued" || j.Status == "processing" || j.Status == "done")
+}
+
+func newImageMirror(publicBase string, ms *mediaStack, work string, logger *slog.Logger) *imageMirror {
+	look := postgres.Lookup{Pool: ms.content.Pool()}
+	return &imageMirror{
+		base: strings.TrimRight(publicBase, "/") + "/", bucket: ms.pipeline.Buckets.Public,
+		store: ms.store, scanner: ms.pipeline.Scanner, masters: ms.pipeline.Buckets.Masters, work: work, pause: time.Second, logger: logger,
+		editable: func(ctx context.Context, im domain.Image) (bool, error) {
+			d := store.Dataset{Images: []domain.Image{im}}
+			_, err := research.KeepEditorChanges(ctx, &d, look)
+			return len(d.Images) == 1, err
+		},
+		lookup: media.NewCommons().Images, lookupWiki: media.NewAzWikipedia().Images,
+		fetch: download,
+		save: func(ctx context.Context, im domain.Image) error {
+			_, err := postgres.Import(ctx, ms.content.Pool(), store.Dataset{Images: []domain.Image{im}})
+			return err
+		},
+	}
+}
+
+// mirrorEvery is how often the worker asks Wikimedia again about pictures
+// it could not copy.
+const mirrorEvery = 6 * time.Hour
+
+// unmirrored lists the pictures the site would load from Wikimedia, which
+// its CSP refuses.
+func unmirrored(images []domain.Image) []domain.Image {
+	var out []domain.Image
+	for _, im := range images {
+		if im.Workflow != domain.WfArchived && commonsHost(im.URL) {
+			out = append(out, im)
+		}
+	}
+	return out
+}
+
+// mirrorDue reports whether the worker may try now, and notes the try. The
+// worker process starts every few seconds, so the note is a file.
+func mirrorDue(stamp string, now time.Time) bool {
+	if st, err := os.Stat(stamp); err == nil && now.Sub(st.ModTime()) < mirrorEvery {
+		return false
+	}
+	if err := os.WriteFile(stamp, nil, 0o600); err != nil {
+		return false
+	}
+	return os.Chtimes(stamp, now, now) == nil
+}
+
+// mirrorPending makes our own copies of new research pictures without a
+// command (QA #220). Same rules as «api media research»: never in
+// production, only free licences, scanned before anything is public.
+func mirrorPending(ctx context.Context, cfg config.Config, ms *mediaStack, logger *slog.Logger) {
+	if cfg.Env == config.EnvProduction || strings.TrimSpace(cfg.MediaPublicBase) == "" || ms.pipeline.Scanner == nil || needFFmpeg() != nil {
+		return
+	}
+	page, err := ms.content.Images().List(ctx, store.Query{Visibility: store.AllStates})
+	if err != nil {
+		logger.Warn("research pictures", "err", err)
+		return
+	}
+	todo := unmirrored(page.Items)
+	if len(todo) == 0 || !mirrorDue(filepath.Join(cfg.MediaDir, "research-pictures.tried"), time.Now()) {
+		return
+	}
+	work, err := os.MkdirTemp("", "goyce-research-")
+	if err != nil {
+		logger.Warn("research pictures", "err", err)
+		return
+	}
+	defer func() { _ = os.RemoveAll(work) }()
+	rep := newImageMirror(cfg.MediaPublicBase, ms, work, logger).run(ctx, todo)
+	logger.Info("research pictures copied", "asked", len(todo), "mirrored", rep.Mirrored, "already", rep.Already, "skipped_reasons", rep.reasons(), "failed", rep.Failed)
 }

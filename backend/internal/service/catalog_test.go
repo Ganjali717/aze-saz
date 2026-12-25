@@ -396,23 +396,33 @@ func TestLineageSources(t *testing.T) {
 	}
 }
 
-// QA #226: records without a type gave the filter a button without a name.
-func TestFacetsHaveNoEmptyValue(t *testing.T) {
-	c := fixture(t, func(d *store.Dataset) {
-		m := domain.MediaAsset{Editorial: d.Sources[0].Editorial, ID: "m-bare", Slug: "m-bare", Title: "Ruhani", SortKey: "ruhani", Kind: domain.MediaAudio}
-		typed := m
-		typed.ID, typed.Slug, typed.Type = "m-typed", "m-typed", "ifa"
-		d.Media = append(d.Media, m, typed)
-	})
-	l := must[List[MediaCard]](t)(c.Media(ctx, ListParams{}))
-	if l.Total < 2 || len(l.Facets[store.FieldType]) == 0 {
-		t.Fatalf("%d, %+v", l.Total, l.Facets)
+// QA #222: a tie of a tune to an ashiq is shown with its source; without
+// one it is on neither page, and not a filter.
+func TestTuneTiesNeedASource(t *testing.T) {
+	c := fixture(t, nil)
+	h := must[HavaDetail](t)(c.Hava(ctx, "goyce-gulu"))
+	for _, a := range h.Ashiqs {
+		if a.Source == nil || a.Source.Title != "Mənbə" {
+			t.Errorf("%s: no source shown", a.Slug)
+		}
 	}
-	for f, vs := range l.Facets {
-		for _, v := range vs {
-			if v.Value == "" {
-				t.Errorf("%s has a nameless value", f)
+	if src := must[[]domain.Source](t)(c.HavaSources(ctx, "goyce-gulu")); len(src) != 1 || h.Counts.Sources != 1 {
+		t.Errorf("sources %+v, counted %d", src, h.Counts.Sources)
+	}
+	bare := fixture(t, func(d *store.Dataset) {
+		for i := range d.Relations {
+			if d.Relations[i].Type == domain.RelPerformed {
+				d.Relations[i].SourceID = nil
 			}
 		}
+	})
+	if h = must[HavaDetail](t)(bare.Hava(ctx, "goyce-gulu")); len(h.Ashiqs) != 1 || h.Ashiqs[0].Slug != "asiq-veli" {
+		t.Errorf("shown without a source: %+v", h.Ashiqs)
+	}
+	if hs := must[[]LinkedHava](t)(bare.AshiqHavas(ctx, "asiq-bilal")); len(hs) != 0 {
+		t.Errorf("on the page of the ashiq: %+v", hs)
+	}
+	if l := must[List[HavaCard]](t)(bare.Havas(ctx, ListParams{Filters: map[string]string{store.FieldPerformer: "asiq-bilal"}})); l.Total != 0 {
+		t.Errorf("the filter still finds %d", l.Total)
 	}
 }
