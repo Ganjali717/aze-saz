@@ -1359,13 +1359,13 @@ mark {
   }
 }
 .catalog .grid > .tile { contain-intrinsic-size: auto 190px; } /* without the padding; measured 25.12 with text of 14 px */
-.catalog .grid > .text-card { contain-intrinsic-size: auto 145px; }
+.catalog .grid > .text-card { contain-intrinsic-size: auto 175px; } /* with two lines of verse, measured 25.12 */
 @media (max-width: 767px) {
-  .catalog .grid > .text-card { contain-intrinsic-size: auto 181px; }
+  .catalog .grid > .text-card { contain-intrinsic-size: auto 200px; }
 }
 @media (min-width: 768px) and (max-width: 1279px) {
   .catalog .grid > .tile { contain-intrinsic-size: auto 155px; }
-  .catalog .grid > .text-card { contain-intrinsic-size: auto 185px; }
+  .catalog .grid > .text-card { contain-intrinsic-size: auto 200px; }
 }
 .catalog .grid > .clip { contain-intrinsic-size: auto 335px; }
 .catalog .grid > .news-tile { contain-intrinsic-size: auto 400px; }

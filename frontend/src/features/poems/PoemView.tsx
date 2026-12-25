@@ -58,10 +58,10 @@ function TextCard({ poem }: { poem: Poem }) {
       {layers.length > 0 && (
         <div className="poem-tools">
           <button type="button" className="btn light" aria-label={t('poem.smaller')} disabled={size === 0} onClick={() => { setSize(size - 1); }}>
-            A−
+            <span aria-hidden="true">A−</span>
           </button>
           <button type="button" className="btn light" aria-label={t('poem.larger')} disabled={size === SIZES.length - 1} onClick={() => { setSize(size + 1); }}>
-            A+
+            <span aria-hidden="true">A+</span>
           </button>
           {plain && <CopyButton text={`${poem.title}\n\n${plain}${poem.author ? `\n\n${poem.author.displayName}` : ''}`} label={t('poem.copy')} />}
           <button type="button" className="btn light" onClick={() => { window.print(); }}>
