@@ -66,7 +66,7 @@ export function HavaList() {
   return (
     <CatalogShell
       head={{ crumbs: [{ label: t('nav.havas') }], eyebrow: t('havas.eyebrow'), title: t('havas.title'), lead: t('havas.lead'), noun: 'home.lead.havas' }}
-      total={list.isSuccess ? list.total : undefined}
+      total={list.data ? list.total : undefined}
       waiting={list.isPending}
       quick={[...quickOf('feature', list.facets.feature, (v) => option('havaFeatures', v), filters.feature, 3), ...quickOf('group', list.facets.group, (v) => v, filters.group, 3)]}
       values={values}
@@ -85,12 +85,13 @@ export function HavaList() {
     >
       <ListBody
         loading={list.isPending}
-        error={list.isError}
+        error={list.isLoadingError}
         onRetry={() => void list.refetch()}
         empty={list.isSuccess && list.items.length === 0}
         onReset={active ? reset : undefined}
         hasMore={list.hasNextPage}
         loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
         onMore={() => void list.fetchNextPage()}
       >
         {passport ? (

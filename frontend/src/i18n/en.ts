@@ -404,6 +404,7 @@ export const en: Partial<Messages> = {
   'list.results': 'Results',
   'list.remove': 'remove the filter',
   'list.more': 'Show more',
+  'list.moreError': 'The next part did not load.',
   'list.empty': 'Nothing matches these filters.',
   'list.error': 'The list did not load.',
   'list.total': 'Total',

@@ -65,7 +65,7 @@ export function AshiqList() {
   return (
     <CatalogShell
       head={{ crumbs: [{ label: t('nav.ashiqs') }], eyebrow: t('ashiqs.eyebrow'), title: t('ashiqs.title'), lead: t('ashiqs.lead'), noun: 'home.lead.ashiqs' }}
-      total={list.isSuccess ? list.total : undefined}
+      total={list.data ? list.total : undefined}
       waiting={list.isPending}
       quick={[...quickOf('role', (list.facets.role ?? []).filter((r) => r.value === 'ustad'), () => t('nav.ashiqs.masters'), filters.role), ...quickOf('period', list.facets.period, (v) => v, filters.period, 5)]}
       values={values}
@@ -93,12 +93,13 @@ export function AshiqList() {
     >
           <ListBody
             loading={list.isPending}
-            error={list.isError}
+            error={list.isLoadingError}
             onRetry={() => void list.refetch()}
             empty={list.isSuccess && list.items.length === 0}
             onReset={active ? reset : undefined}
             hasMore={list.hasNextPage}
             loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
             onMore={() => void list.fetchNextPage()}
           >
             {byPeriod ? grouped() : cards(list.items)}
