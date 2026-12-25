@@ -129,10 +129,19 @@ type PoemCard struct {
 // PublicationDetail is a library record with the items it is about.
 type PublicationDetail struct {
 	domain.Publication
-	About   []domain.Ref    `json:"about"`
-	Ashiqs  []AshiqRef      `json:"ashiqs"` // the published ones of About
-	Sources []domain.Source `json:"sources"`
+	About  []domain.Ref `json:"about"`
+	Ashiqs []AshiqRef   `json:"ashiqs"` // the published ones of About
+	// AuthorAshiqs wrote it themselves.
+	AuthorAshiqs []AshiqRef      `json:"authorAshiqs"`
+	Sources      []domain.Source `json:"sources"`
 	RichView
+}
+
+// LinkedPublication is a publication of an ashiq: written by the ashiq
+// (author_of) or about the ashiq.
+type LinkedPublication struct {
+	domain.Publication
+	Relation domain.RelationType `json:"relation"`
 }
 
 // MediaCard is a media asset with its participants.

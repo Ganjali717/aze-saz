@@ -2,6 +2,7 @@ import { useMeta, type Option } from '../../api/meta';
 import { CHOICES, LONG_FIELDS, REFS, type Kind } from './model';
 import { useFieldLabel, useLabel } from './msg';
 import { ImageField } from './ImageField';
+import { PdfField } from './PdfField';
 import { RefChips } from './RefChips';
 import { Checks, Facts, NamedLists, Parts, PoemText, PubMeta, Suggest, TextList, WordChips } from './structured';
 import { taxOptions } from './taxOptions';
@@ -15,6 +16,7 @@ export function ItemField({ kind, name, value, onChange }: { kind: string; name:
   const ref = REFS[kind as Kind]?.[name];
   const words = Array.isArray(value) ? value.filter((x): x is string => typeof x === 'string') : [];
   if (name === 'image') return <ImageField label={kind === 'ashiq' ? lbl('cms.f.portrait', label) : label} value={value} onChange={onChange} />;
+  if (kind === 'publication' && name === 'pdfMediaId') return <PdfField label={label} value={value} onChange={onChange} />;
   if (choice) {
     const options = choice.tax
       ? taxOptions(meta.data?.taxonomies[choice.tax])

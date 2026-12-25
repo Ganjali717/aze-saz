@@ -158,7 +158,7 @@ func fetchPublications(ctx context.Context, q *db.Queries, ids []string) (map[st
 		}
 		return p.ID, domain.Publication{
 			Editorial: editorial(r.Item), ID: p.ID, Slug: r.Item.Slug, Title: p.Title, SortKey: r.Item.SortKey,
-			Type: p.PubType, Authors: p.Authors, Year: toInt(p.Year), Field: p.Field, Abstract: p.Abstract, Meta: meta,
+			Type: p.PubType, Authors: p.Authors, Year: toInt(p.Year), Field: p.Field, Abstract: p.Abstract, Meta: meta, PDFMediaID: p.PdfMediaID,
 		}, nil
 	})
 }

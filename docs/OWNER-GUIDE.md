@@ -95,6 +95,18 @@ Dərc üçün hamısına **Hüquq** seçilməlidir. Mənbə və Səhifədən ba�
 
 **Şəkil:** materialda **Kitabxanadan seç** və ya faylı atın. Şəklin üstünə basmaq əsas nöqtəni, sürükləmək kəsimi seçir. Faylın özü dəyişmir. **Şəklin təsviri** sahəsini mütləq doldurun: görməyənlər üçündür.
 
+### Kitab və məqalənin PDF-i
+
+Nəşrin redaktorunda **PDF (tam mətn)** sahəsinə faylı atın (100 MB-a qədər) və ya kitabxanadan seçin. Fayl virusa yoxlanılır, üz qabığı birinci səhifədən yaranır.
+
+Kim oxuya bilər, nəşrin **Hüquq** sahəsi həll edir:
+
+- «Açıq» — saytda oxunur və yüklənir;
+- «Yalnız portalda» — saytda oxunur, yüklənmir;
+- qalanlarında yalnız təsvir və biblioqrafiya görünür, fayl heç kimə verilmir.
+
+Aşığın öz kitabıdırsa, əlaqələrdə **Müəllif (aşıq)**, kitab aşıq haqqındadırsa, **Haqqında olan aşıqlar** seçin.
+
 ## 6. Səhifələri qurmaq
 
 ![Ana səhifənin blokları](screens/guide/ana-sehife.webp)

@@ -138,6 +138,8 @@ const RULES: readonly Rule[] = [
   [/^tags: up to (\d+) characters/, 'cms.err.tags', count],
   [/^at most (\d+) /, 'cms.err.max', count],
   [/^week must be a Monday/, 'cms.err.week'],
+  [/^pdf: only a PDF/, 'cms.err.pdfOnly'],
+  [/^pdf: belongs to another/, 'cms.err.pdfTaken'],
   [/^([\w.[\]]+): up to (\d+) characters/, 'cms.err.maxChars', field],
   [/^([\w.[\]]+): 1–(\d+) characters/, 'cms.err.chars', field],
   [/^([\w.[\]]+): up to (\d+)/, 'cms.err.maxOf', field],

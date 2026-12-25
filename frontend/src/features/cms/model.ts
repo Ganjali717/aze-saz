@@ -73,7 +73,7 @@ export const NEW_FIELDS: Record<Kind, Record<string, unknown>> = {
     slug: '', title: '', genre: '', topic: null, isEpic: false, chapters: [],
     text: { original: null, transcription: null, normalized: null, published: null, variants: [] },
   },
-  publication: { slug: '', image: null, title: '', type: '', authors: [], year: null, field: null, abstract: null, meta: {} },
+  publication: { slug: '', image: null, title: '', type: '', authors: [], year: null, field: null, abstract: null, pdfMediaId: null, meta: {} },
   media: {
     slug: '', title: '', type: '', kind: '', durationSec: null, recordedAt: null, transcript: null, license: null,
     licenseUrl: null, author: null, sourceUrl: null,
@@ -144,6 +144,7 @@ export const SHAPES: readonly (readonly [string, Kind, Kind])[] = [
   ['performed', 'ashiq', 'hava'],
   ['attributed', 'ashiq', 'hava'],
   ['author_of', 'ashiq', 'poem'],
+  ['author_of', 'ashiq', 'publication'],
   ['sung_to', 'poem', 'hava'],
   ['participant', 'ashiq', 'media'],
   ['recording_of', 'media', 'hava'],

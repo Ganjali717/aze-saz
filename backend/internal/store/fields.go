@@ -32,7 +32,7 @@ var CollectionFields = map[string][]string{
 	"ashiq":       {FieldRole, FieldPeriod, FieldPlace, FieldGenre, FieldLetter},
 	"hava":        {FieldGroup, FieldFeature, FieldPerformer, FieldRegion},
 	"poem":        {FieldGenre, FieldTopic, FieldAuthor, FieldHava},
-	"publication": {FieldType, FieldField, FieldRights},
+	"publication": {FieldType, FieldGroup, FieldField, FieldRights},
 	"media":       {FieldType, FieldKind, FieldAshiq},
 	"notation":    {FieldHava},
 	"place":       {FieldLevel, FieldParent},

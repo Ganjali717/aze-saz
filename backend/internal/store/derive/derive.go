@@ -181,9 +181,22 @@ func (ix *Index) Publication(p domain.Publication) Row {
 		fold(append([]string{p.Title, deref(p.Field)}, p.Authors...)...),
 		map[string][]string{
 			store.FieldType:   {p.Type},
+			store.FieldGroup:  publicationGroup(p.Type),
 			store.FieldField:  optional(p.Field),
 			store.FieldRights: {string(p.Rights)},
 		})
+}
+
+// publicationGroup puts the types under «Kitablar» and «Məqalələr»; the
+// rest (theses, archive sources, notes) is found by its type.
+func publicationGroup(pubType string) []string {
+	switch pubType {
+	case "kitab", "monoqrafiya":
+		return []string{"kitablar"}
+	case "meqale", "konfrans-materiali":
+		return []string{"meqaleler"}
+	}
+	return nil
 }
 
 // Media derives a media row.

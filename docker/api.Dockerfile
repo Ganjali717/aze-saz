@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 FROM debian:bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg ca-certificates curl \
+ && apt-get install -y --no-install-recommends ffmpeg poppler-utils ca-certificates curl \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /app/backend
 COPY --from=build /out/api /usr/local/bin/api

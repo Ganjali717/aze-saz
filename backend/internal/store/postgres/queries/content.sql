@@ -93,8 +93,8 @@ FROM items i JOIN publications t ON t.kind = i.kind AND t.id = i.id
 WHERE i.kind = 'publication' AND i.id = ANY(@ids::text[]);
 
 -- name: UpsertPublication :exec
-INSERT INTO publications (id, title, pub_type, authors, year, field, abstract, meta)
-VALUES (@id, @title, @pub_type, @authors, @year, @field, @abstract, @meta)
+INSERT INTO publications (id, title, pub_type, authors, year, field, abstract, meta, pdf_media_id)
+VALUES (@id, @title, @pub_type, @authors, @year, @field, @abstract, @meta, @pdf_media_id)
 ON CONFLICT (id) DO UPDATE SET
     title = EXCLUDED.title,
     pub_type = EXCLUDED.pub_type,
@@ -102,6 +102,7 @@ ON CONFLICT (id) DO UPDATE SET
     year = EXCLUDED.year,
     field = EXCLUDED.field,
     abstract = EXCLUDED.abstract,
+    pdf_media_id = EXCLUDED.pdf_media_id,
     meta = EXCLUDED.meta;
 
 -- name: GetMediaAssets :many

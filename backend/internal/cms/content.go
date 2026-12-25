@@ -91,6 +91,9 @@ type Content interface {
 	Exists(ctx context.Context, refs []domain.Ref) (map[domain.Ref]bool, error)
 	Featured(ctx context.Context) (domain.Featured, error)
 	SetFeatured(ctx context.Context, f domain.Featured) error
+	// FollowPublicationRights gives the PDF of a publication ("" = of all)
+	// the publication's rights and returns what was changed.
+	FollowPublicationRights(ctx context.Context, publicationID string) ([]RightsChange, error)
 	AshiqWeeks(ctx context.Context) (domain.AshiqWeeks, error)
 	// PinAshiqWeek gives a week to one ashiq; "" gives it back.
 	PinAshiqWeek(ctx context.Context, week, ashiqID string) error
@@ -252,6 +255,9 @@ func (s *Service) prepare(ctx context.Context, p Principal, doc ItemDoc, create 
 	if err := s.applyImage(ctx, doc.Kind, fields); err != nil {
 		return ItemDoc{}, ItemDoc{}, "", err
 	}
+	if err := s.applyPDF(ctx, doc.Kind, fields); err != nil {
+		return ItemDoc{}, ItemDoc{}, "", err
+	}
 	if err := s.applyRich(ctx, doc.Kind, fields); err != nil {
 		return ItemDoc{}, ItemDoc{}, "", err
 	}
@@ -354,6 +360,9 @@ func (s *Service) save(ctx context.Context, p Principal, in SaveInput, action st
 	}
 	s.queueRights(ctx, old, doc)
 	s.queuePoster(ctx, old, doc)
+	if err := s.followPDF(ctx, p, doc); err != nil {
+		return ItemDoc{}, err
+	}
 	seoDiff, err := s.putSEO(ctx, doc, old.SEO)
 	if err != nil {
 		return ItemDoc{}, err

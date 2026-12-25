@@ -164,7 +164,8 @@ func TestRightsChangeThroughWorker(t *testing.T) {
 		t.Fatal("the worker did not notice")
 	}
 
-	// A PDF has no web versions: nothing to queue, ever.
+	// A PDF without a cover (its page could not be drawn) is not queued again
+	// and again.
 	if err := m.repo.ReplaceFiles(ctx, doc.ID, []domain.MediaFile{{Role: "original", Bucket: names.Masters, Key: "m/p/original.pdf", Mime: "application/pdf", Bytes: 3}}); err != nil {
 		t.Fatal(err)
 	}

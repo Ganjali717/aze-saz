@@ -254,7 +254,7 @@ func writeTyped(ctx context.Context, q *db.Queries, d store.Dataset) error {
 		check("publication", p.ID, err)
 		check("publication", p.ID, q.UpsertPublication(ctx, db.UpsertPublicationParams{
 			ID: p.ID, Title: p.Title, PubType: p.Type, Authors: nonNil(p.Authors), Year: toInt32(p.Year),
-			Field: p.Field, Abstract: p.Abstract, Meta: meta,
+			Field: p.Field, Abstract: p.Abstract, Meta: meta, PdfMediaID: p.PDFMediaID,
 		}))
 	}
 	for _, m := range d.Media {

@@ -53,8 +53,8 @@ func TestRoutesMatchSpec(t *testing.T) {
 	if !slices.Equal(inSpec, inRouter) {
 		t.Fatalf("routes and openapi.yaml differ\nrouter: %v\nspec:   %v", inRouter, inSpec)
 	}
-	if len(inRouter) != 45+len(CMSRoutes)+len(FormRoutes) || len(Routes) != 45 {
-		t.Fatalf("M3 has %d routes, want 45 public + %d CMS + %d forms", len(inRouter), len(CMSRoutes), len(FormRoutes))
+	if len(inRouter) != 46+len(CMSRoutes)+len(FormRoutes) || len(Routes) != 46 {
+		t.Fatalf("M3 has %d routes, want 46 public + %d CMS + %d forms", len(inRouter), len(CMSRoutes), len(FormRoutes))
 	}
 }
 
@@ -76,7 +76,7 @@ func TestResponsesMatchSpec(t *testing.T) {
 		"/havas", "/havas/goyce-gulu", "/havas/goyce-gulu/recordings", "/havas/goyce-gulu/notations",
 		"/havas/goyce-gulu/poems", "/havas/goyce-gulu/publications", "/havas/goyce-gulu/sources",
 		"/poems?genre=qosma", "/poems/qosma-numune-metn-1",
-		"/publications", "/publications/export?type=kitab", "/publications/asiq-seneti-ve-musiqi-enenesi-numune",
+		"/publications", "/publications/export?type=kitab", "/publications/asiq-seneti-ve-musiqi-enenesi-numune", "/publications/asiq-seneti-ve-musiqi-enenesi-numune/pdf",
 		"/media", "/media/konsert-arxiv-numunesi-1", "/notations",
 		"/places", "/places/goyce", "/archive", "/archive/elyazma-numune-1",
 		"/lessons", "/lessons/mizrab-texnikasi", "/news", "/news/yubiley-tedbirleri-plani",

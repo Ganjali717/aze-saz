@@ -69,6 +69,9 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 	if err != nil {
 		return Home{}, err
 	}
+	if err := withPictures(ctx, c, pubs.Items); err != nil {
+		return Home{}, err
+	}
 	h.Publications = pubs.Items
 	media, err := c.s.Media().List(ctx, store.Query{Limit: homeMedia, Visibility: pub})
 	if err != nil {

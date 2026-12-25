@@ -16,6 +16,11 @@ func withPictures[T any](ctx context.Context, c *Catalog, items []T) error {
 	if err := localise(ctx, c, items); err != nil {
 		return err
 	}
+	if pubs, ok := any(items).([]domain.Publication); ok {
+		if err := c.readable(ctx, pubs); err != nil {
+			return err
+		}
+	}
 	want := map[string][]*domain.Editorial{}
 	var ids []string
 	for i := range items {

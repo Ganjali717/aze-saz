@@ -151,7 +151,7 @@ func (p *Pipeline) Process(ctx context.Context, mediaID string, rights domain.Ri
 		return Result{}, err
 	}
 
-	if web != "" && typ != TypePDF {
+	if web != "" {
 		if err := p.webVersions(ctx, set, web, prefix, src, work, typ, probe); err != nil {
 			return Result{}, err
 		}
@@ -220,6 +220,22 @@ func (s *fileSet) put(ctx context.Context, bucket, key, path, role, variant stri
 // webVersions makes what visitors get from an original.
 func (p *Pipeline) webVersions(ctx context.Context, set *fileSet, web, prefix, src, work string, typ Type, probe Probe) error {
 	switch typ {
+	case TypePDF:
+		// The text itself is never copied out of the masters: the API sends
+		// it after a look at the rights. Only the cover is a web version.
+		page := filepath.Join(work, "page.png")
+		if err := FirstPage(ctx, src, page); err != nil {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			p.Logger.WarnContext(ctx, "no cover from the first page", "file", prefix, "err", err)
+			return nil
+		}
+		w, h, err := ImageSize(ctx, page)
+		if err != nil {
+			return err
+		}
+		return p.webVersions(ctx, set, web, prefix, page, work, TypeImage, Probe{Width: w, Height: h})
 	case TypeAudio:
 		out := filepath.Join(work, "audio.m4a")
 		if err := Audio(ctx, src, out); err != nil {
