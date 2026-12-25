@@ -35,15 +35,16 @@ describe('InstrumentsPage', () => {
   });
 
   it('offers each instrument and the dress as a card', async () => {
-    mockApi({ '/instruments': page([saz, { ...saz, id: 'i2', slug: 'balaban', name: 'Balaban', summary: null, altNames: ['Yasti balaban'] }]) });
+    mockApi({ '/instruments': page([saz, { ...saz, id: 'i2', slug: 'balaban', name: 'Balaban', summary: null, altNames: ['Yasti balaban'] }, { ...saz, id: 'i3', slug: 'qaval', name: 'Qaval' }]) });
     renderWithApp(<InstrumentsPage />);
-    const [first, second, dress] = (await screen.findAllByRole('article')) as [HTMLElement, HTMLElement, HTMLElement];
+    const [first, second, third, dress] = (await screen.findAllByRole('article')) as [HTMLElement, HTMLElement, HTMLElement, HTMLElement];
+    expect(within(third).queryByText('3D')).toBeNull();
     expect(within(first).getByRole('link', { name: 'Saz' }).getAttribute('href')).toBe('/ashiq-aletleri/saz');
     expect(within(first).getByText('Simli alət.')).toBeTruthy();
     expect(within(first).getByText('3D')).toBeTruthy();
     expect(within(first).getByText('Mənbə yoxlanılır')).toBeTruthy();
     expect(within(second).getByText('Yasti balaban')).toBeTruthy();
-    expect(within(second).queryByText('3D')).toBeNull();
+    expect(within(second).getByText('3D')).toBeTruthy();
     expect(within(dress).getByRole('link', { name: 'Aşıq geyimi' }).getAttribute('href')).toBe('/ashiq-geyimi');
   });
 

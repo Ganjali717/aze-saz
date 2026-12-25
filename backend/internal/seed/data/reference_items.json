@@ -6,6 +6,13 @@
       "type": "sayt",
       "citation": "Aşıq havaları // Azərbaycan dilində Vikipediya, 8331583 nömrəli versiya.",
       "url": "https://az.wikipedia.org/w/index.php?title=A%C5%9F%C4%B1q_havalar%C4%B1&oldid=8331583"
+    },
+    {
+      "id": "source-musiqi-muzeyi-balaban",
+      "title": "«Balaban» — Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi",
+      "type": "sayt",
+      "citation": "Balaban // Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi, musicmuseum.az. Ölçülər səhifənin ingiliscə variantındadır. Baxılıb: 25.12.2026.",
+      "url": "https://musicmuseum.az/az/index.php?id=90104"
     }
   ],
   "instruments": [
@@ -48,6 +55,44 @@
           "key": "xerek",
           "name": "Xərək",
           "description": "Simləri qapaq üzərində saxlayan kiçik dayaq. Simlərin titrəyişini qapağa ötürür."
+        }
+      ]
+    },
+    {
+      "id": "instrument-balaban",
+      "slug": "balaban",
+      "name": "Balaban",
+      "summary": "Yastı qamışı olan nəfəsli ağac alət.",
+      "description": "Balabanın gövdəsi ərik, qoz, tut və ya armud ağacından düzəldilir. Baş tərəfinə yastılanmış qamış taxılır, buna görə alətə «yastı balaban» da deyilir. Qamışdakı sıxac səsin tonunu və yüksəkliyini tənzimləməyə kömək edir.\n\nGövdənin ön tərəfində səkkiz, arxa tərəfində bir dəlik var. Muzeyin məlumatına görə, alətin uzunluğu təxminən 280–300 mm, diametri 20–22 mm-dir.\n\nBalaban aşıq dəstələrində, ansambllarda və solo səslənir. Toy məclislərində aşıq havaları saz və balaban müşayiəti ilə ifa olunur.",
+      "sourceIds": [
+        "source-musiqi-muzeyi-balaban",
+        "source-wiki-asiq-havalari"
+      ],
+      "parts": [
+        {
+          "key": "qamis",
+          "name": "Qamış",
+          "description": "Qarğıdan hazırlanan yastı dilçək. Gövdənin baş tərəfinə taxılır, ifaçı ona üfürür."
+        },
+        {
+          "key": "sixac",
+          "name": "Sıxac",
+          "description": "Qamışın üstünə keçirilən halqa. İfaçı onunla səsin tonunu və yüksəkliyini tənzimləyir."
+        },
+        {
+          "key": "govde",
+          "name": "Gövdə",
+          "description": "İçi oyulmuş düz ağac boru. Ərik, qoz, tut və ya armud ağacından düzəldilir."
+        },
+        {
+          "key": "barmaq",
+          "name": "Barmaq dəlikləri",
+          "description": "Gövdənin ön tərəfindəki dəliklər. İfaçı onları barmaqları ilə açıb-bağlayaraq səsin yüksəkliyini dəyişir."
+        },
+        {
+          "key": "arxa",
+          "name": "Arxa dəlik",
+          "description": "Gövdənin arxa tərəfindəki dəlik. Onu da ifaçı barmağı ilə açıb-bağlayır."
         }
       ]
     }

@@ -55,7 +55,7 @@ export function Dress() {
         <PartTabs base={base} label={t('dress.title')} parts={parts} selected={at} onSelect={select} />
         <div className="anat-fig">
           {open ? (
-            <open.View key={String(withSaz)} model={open.model} setup={setup} label={t('dress.model')} parts={parts} selected={at} asked={asked} onSelect={select} onFail={() => { back(true); }} />
+            <open.kit.Model3D key={String(withSaz)} model={open.model} setup={setup} label={t('dress.model')} parts={parts} selected={at} asked={asked} onSelect={select} onFail={() => { back(true); }} />
           ) : (
             <PartPicture parts={parts} marks={withSaz ? DRESS_SAZ_MARKS : DRESS_MARKS} selected={at} onSelect={select}>
               <img src={withSaz ? withSazUrl : plainUrl} alt={t(withSaz ? 'dress.altSaz' : 'dress.alt')} width={840} height={1280} loading="lazy" />

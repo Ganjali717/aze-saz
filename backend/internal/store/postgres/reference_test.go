@@ -2,6 +2,7 @@ package postgres_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
@@ -61,7 +62,24 @@ func TestItemsSync(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	sync(len(items.Instruments))
+	// The balaban came later (Ganjali 25.12): an environment that has the saz
+	// already gets it alone, and the saz stays as it is.
+	all := items
+	items.Instruments = slices.DeleteFunc(slices.Clone(all.Instruments), func(i domain.Instrument) bool { return i.Slug != "saz" })
+	sync(1)
+	exec(`UPDATE instruments SET history = 'Redaktorun tarixi'`)
+	items = all
+	sync(1)
+	balaban, err := postgres.New(pool).Instruments().BySlug(ctx, "balaban", store.PublicOnly)
+	if err != nil || balaban.IsSample || len(balaban.Parts) != 5 || balaban.Rights != domain.RightsOpen || balaban.SourceStatus != domain.SrcChecking || len(balaban.SourceIDs) != 2 {
+		t.Fatalf("balaban: %+v %v", balaban, err)
+	}
+	if n, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly); err != nil || n.History == nil || *n.History != "Redaktorun tarixi" {
+		t.Fatalf("the saz was written over: %v", err)
+	}
+	exec(`DELETE FROM items WHERE kind = 'instrument' AND id = 'instrument-balaban'`)
+	items.Instruments = items.Instruments[:1]
+	sync(0)
 	saz, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly)
 	if err != nil || saz.IsSample || len(saz.Parts) != 6 || saz.Summary == nil || saz.Description == nil {
 		t.Fatalf("saz: %+v %v", saz, err)

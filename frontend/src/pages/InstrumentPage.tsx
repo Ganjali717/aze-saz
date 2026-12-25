@@ -12,8 +12,10 @@ import { toneAt } from '../components/ui/tone';
 import { AshiqCard } from '../features/ashiqs/AshiqCard';
 import { Sources } from '../features/ashiqs/AshiqParts';
 import { HavaCard } from '../features/havas/HavaCard';
+import { BalabanAnatomy } from '../features/balaban/BalabanAnatomy';
 import { SazAnatomy } from '../features/home/SazAnatomy';
 import { useInstrument } from '../features/instruments/api';
+import { hasModel } from '../features/instruments/models';
 import { InstrumentFacts } from '../features/instruments/InstrumentFacts';
 import { MediaCard } from '../features/media/MediaCard';
 import { useI18n } from '../i18n/context';
@@ -44,10 +46,10 @@ export function InstrumentPage() {
           <Marks of={ins} />
         </div>
       </PageHead>
-      {/* The saz shows its parts on the picture, or in 3D. */}
-      {ins.slug === 'saz' && (
+      {/* Its parts on the picture, or in 3D. */}
+      {hasModel(ins.slug) && (
         <div className="saz-top">
-          <SazAnatomy model />
+          {ins.slug === 'saz' ? <SazAnatomy model /> : <BalabanAnatomy />}
         </div>
       )}
       <InstrumentFacts of={ins} />
@@ -65,7 +67,7 @@ function About({ of: ins }: { of: InstrumentDetail }) {
   return (
     <>
       {ins.description && <Part id="tesvir" title={t('instruments.description')}><RichText of={ins} field="description" plain={ins.description} /></Part>}
-      {ins.slug !== 'saz' && ins.parts.length > 0 && (
+      {!hasModel(ins.slug) && ins.parts.length > 0 && (
         <Part id="hisseler" title={t('instruments.parts')}>
           <ol className="parts-list">
             {ins.parts.map((p) => (
