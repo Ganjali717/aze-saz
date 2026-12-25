@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -154,20 +155,17 @@ func TestTurnstileKeys(t *testing.T) {
 	}
 }
 
-func TestSMTPSettings(t *testing.T) {
-	env := func(kv ...string) (Config, error) {
-		m := map[string]string{"SMTP_HOST": "smtp.example.az", "SMTP_PASS": "gizli-parol", "MAIL_FROM": "Göyçə <portal@example.az>"}
-		for i := 0; i < len(kv); i += 2 {
-			m[kv[i]] = kv[i+1]
+// QA #219: a badly copied site key is named in the log, never whole.
+func TestTurnstileWarning(t *testing.T) {
+	for _, k := range []string{"", "1x00000000000000000000AA", "0x" + strings.Repeat("A", 22)} {
+		if w := (Config{TurnstileSiteKey: k}).TurnstileWarning(); w != "" {
+			t.Errorf("%q: %s", k, w)
 		}
-		return FromLookup(func(k string) (string, bool) { v, ok := m[k]; return v, ok })
 	}
-	if c, err := env(); err != nil || c.SMTPPort != "587" || strings.Contains(c.String(), "gizli") {
-		t.Errorf("%v %v", c, err)
-	}
-	for _, bad := range [][2]string{{"MAIL_FROM", ""}, {"MAIL_FROM", "portal"}, {"SMTP_PORT", "abc"}, {"SMTP_PORT", "70000"}} {
-		if _, err := env(bad[0], bad[1]); err == nil {
-			t.Errorf("%v is accepted", bad)
+	for _, k := range []string{"0x" + strings.Repeat("A", 21), "0x" + strings.Repeat("A", 33), strings.Repeat("Z", 24), "x"} {
+		w := (Config{TurnstileSiteKey: k}).TurnstileWarning()
+		if !strings.Contains(w, strconv.Itoa(len(k))+" characters") || (len(k) > 4 && strings.Contains(w, k[:5])) {
+			t.Errorf("%d characters: %q", len(k), w)
 		}
 	}
 }

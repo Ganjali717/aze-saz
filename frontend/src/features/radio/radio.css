@@ -72,7 +72,9 @@
   .radio-x:hover { background: var(--teal); }
   .radio a:hover { text-decoration: underline; }
 }
-@media (max-width: 560px) {
+/* The words need room the menu and the languages have to have (QA #221):
+   a round button, with its name for a screen reader and on hover. */
+@media (max-width: 1599px) {
   .radio-pill { padding: 0 var(--sp-5); }
   .radio-pill b {
     position: absolute;

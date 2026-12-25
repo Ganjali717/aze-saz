@@ -8,13 +8,14 @@ import { Icon } from '../../components/ui/Icon';
 import { ArrowRight, Info } from '../../components/ui/icons';
 import { Picture } from '../../components/ui/Picture';
 import { useI18n } from '../../i18n/context';
-import { branches, isProven, type Branch, type Edge, type Kin, type Laid, type Placed } from './lineage';
+import { azOrdinal, branches, isProven, type Branch, type Edge, type Kin, type Laid, type Placed } from './lineage';
 import './lineage.css';
+import { useTerm } from '../../lib/terms';
 
 export const ROW = 92; // px
 const CARD = 80; // % of a column, the rest is for the strings
 // One year alone says less than the period: «1801–» would look like a living man.
-const years = (a: AshiqCard) => (a.birthYear && a.deathYear ? `${String(a.birthYear)}–${String(a.deathYear)}` : a.period ?? a.birthYear);
+const years = (a: AshiqCard, term: (v: string | null) => string) => (a.birthYear && a.deathYear ? `${String(a.birthYear)}–${String(a.deathYear)}` : term(a.period) || a.birthYear);
 
 function Face({ a }: { a: AshiqCard }) {
   if (a.image && a.image.srcs.length > 0) return <Picture of={a.image} sizes="48px" className="line-face" />;
@@ -22,7 +23,8 @@ function Face({ a }: { a: AshiqCard }) {
 }
 
 function Name({ a }: { a: AshiqCard }) {
-  const more = [years(a), a.places[0]?.name].filter(Boolean).join(' · ');
+  const term = useTerm();
+  const more = [years(a, term), a.places[0]?.name].filter(Boolean).join(' · ');
   return (
     <>
       <Face a={a} />
@@ -67,13 +69,14 @@ function Kinship({ title, of, me, kin }: { title: string; of: Edge[] | undefined
 /** Who this is, their teachers and pupils, and what each link rests on.
  * Under a row of the list the name is already there: `named`. */
 export function LineageCard({ a, kin, named = false }: { a: AshiqCard; kin: Kin; named?: boolean }) {
+  const term = useTerm();
   const { t } = useI18n();
   const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3';
   return (
     <section className="line-card" aria-label={a.displayName}>
       <header>
         <Title className={named ? 'sr-only' : undefined}>{a.displayName}</Title>
-        {!named && <p>{[years(a), a.places[0]?.name].filter(Boolean).join(' · ')}</p>}
+        {!named && <p>{[years(a, term), a.places[0]?.name].filter(Boolean).join(' · ')}</p>}
         <Link className="btn ghost" to={paths.ashiq(a.slug)}>{t('lineage.open')} <Icon of={ArrowRight} size={16} /></Link>
       </header>
       <Kinship title={t('lineage.teachers')} of={kin.teachers.get(a.slug)} me={a.slug} kin={kin} />
@@ -107,11 +110,11 @@ interface Tools {
 
 /** Generations from left to right, joined by the strings of a saz. */
 export function LineageMap({ laid, kin, selected, onSelect, label, onDown, onLink, tone, target, pinned }: Props & Tools) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [over, setOver] = useState<string | null>(null);
   const [at, setAt] = useState(selected); // where the keyboard stands
   const box = useRef<HTMLDivElement>(null);
-  const cols = laid.cols.length;
+  const cols = laid.cols;
   const bright = kinSet(kin, over ?? selected);
   const lit = (e: Edge) => e.from === (over ?? selected) || e.to === (over ?? selected);
   const pos = new Map(laid.nodes.map((n) => [n.ashiq.slug, n]));
@@ -143,7 +146,7 @@ export function LineageMap({ laid, kin, selected, onSelect, label, onDown, onLin
 
   return (
     <div className="line-map" style={{ '--cols': cols } as CSSProperties}>
-      <div className="line-axis" aria-hidden="true">{laid.cols.map((c, i) => <span key={i}>{c}</span>)}</div>
+      <div className="line-axis" aria-hidden="true">{Array.from({ length: laid.cols }, (_, i) => <span key={i}>{t('lineage.generation').replace('{n}', lang === 'az' ? azOrdinal(i + 1) : String(i + 1))}</span>)}</div>
       <div className="line-field" ref={box} style={{ height: laid.rows * ROW }} role="tree" aria-label={label} onKeyDown={onKeyDown}>
         <svg viewBox={`0 0 ${String(cols * 100)} ${String(laid.rows * ROW)}`} preserveAspectRatio="none" aria-hidden="true">
           {laid.links.map((e) => {

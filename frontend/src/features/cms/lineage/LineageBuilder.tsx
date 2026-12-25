@@ -69,7 +69,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
   const bySlug = useMemo(() => new Map(d.ashiqs.map((a) => [a.slug, a])), [d]);
   const data = useMemo(() => drawing(d), [d]);
   const kin = useMemo(() => kinOf(data), [data]);
-  const laid = useMemo(() => whole(kin, t('lineage.modern'), data.pins), [kin, data, t]);
+  const laid = useMemo(() => whole(kin, data.pins), [kin, data]);
   const name = (id: string) => by.get(id)?.displayName ?? d.sources[id] ?? id;
   const changes = changesOf(d);
   const alone = new Set(d.warnings.filter((w) => w.kind === 'alone').flatMap((w) => w.ashiqs));
@@ -253,7 +253,7 @@ function Builder({ d, user }: { d: BuilderDoc; user: Principal }) {
             )}
           </div>
           {laid.nodes.length === 0 ? <p className="note">{t('cms.tree.empty')}</p> : narrow ? <LineageRows {...map} /> : (
-            <LineageField cols={laid.cols.length} zoom={zoom} label={t('lineage.map')}>
+            <LineageField cols={laid.cols} zoom={zoom} label={t('lineage.map')}>
               <LineageMap
                 {...map}
                 onSelect={(s) => { setForm(null); setSelected(s); }}

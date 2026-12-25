@@ -11,7 +11,7 @@ const TOTAL = 1278;
 const all = [
   row('ashiq', 'numune-1', 'Nümunə aşıq', { workflow: 'in_edit', filled: 70, missingRequired: [], missingRecommended: ['bio', 'portrait'], assignee: nigar, updatedAt: '2026-12-23T11:48:00Z' }),
   row('hava', 'numune-2', 'Nümunə hava', { workflow: 'in_review', filled: 45, assignee: ramil, updatedAt: '2026-12-23T10:50:00Z' }),
-  row('poem', 'numune-3', 'Nümunə şeir', { filled: 80, assignee: me, updatedAt: '2026-12-22T10:00:00Z', detail: { author: 'Nümunə aşıq', genre: 'qosma' } }),
+  row('poem', 'numune-3', 'Nümunə şeir', { filled: 80, missingRequired: ['text'], assignee: me, updatedAt: '2026-12-22T10:00:00Z', detail: { author: 'Nümunə aşıq', genre: 'qosma' } }),
   row('media', 'numune-4', 'Nümunə səs', { workflow: 'published', filled: 100, missingRequired: [], missingRecommended: [], assignee: me, updatedAt: '2026-12-22T01:00:00Z', detail: { mediaKind: 'audio', durationSec: 134 } }),
   row('place', 'numune-5', 'Nümunə kənd', { workflow: 'published', filled: 90, assignee: ramil, detail: { level: 'kend' }, tags: ['yoxla'] }),
   row('media', 'numune-6', 'Nümunə video', { filled: 40, detail: { mediaKind: 'video', youtube: true } }),
@@ -52,7 +52,7 @@ for (const width of [1440, 1024, 768, 390]) {
     await page.goto('/cms/material');
     await expect(page.getByRole('link', { name: 'Nümunə aşıq' })).toBeVisible();
     await expect(page.locator('.cms-page-head p')).toHaveText('1\u00a0278 material');
-    await expect(page.locator('.cms-list tbody tr').nth(2).locator('small')).toHaveText('Nümunə aşıq · qoşma');
+    await expect(page.locator('.cms-list tbody tr').nth(2).locator('small')).toHaveText('Nümunə aşıq · qoşma · mətn yoxdur');
     await expect(page.locator('.cms-list tbody tr').nth(3).locator('small')).toHaveText('audio · 2:14');
     await expect(page.locator('.cms-list tbody tr').nth(6).locator('small')).toHaveText('video · xəta — faylı yenidən yükləyin');
     await expect(page.locator('.cms-list tbody tr').nth(0).locator('time')).toHaveText('12 dəq');

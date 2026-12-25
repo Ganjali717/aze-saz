@@ -61,6 +61,9 @@ func run(args []string) error {
 
 	logger := newLogger(cfg.LogFormat)
 	slog.SetDefault(logger)
+	if w := cfg.TurnstileWarning(); w != "" {
+		logger.Warn(w)
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

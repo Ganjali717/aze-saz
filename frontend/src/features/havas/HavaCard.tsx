@@ -8,10 +8,12 @@ import { useI18n } from '../../i18n/context';
 import { formatDuration } from '../../lib/format';
 import { Icon } from '../../components/ui/Icon';
 import { Play } from '../../components/ui/icons';
+import { useTerm } from '../../lib/terms';
 
 // A hava of mockup S03: a coloured tile; the round mark is there only when
 // there is something to hear.
 export function HavaCard({ hava, tone }: { hava: HavaCardData; tone: ArtTone }) {
+  const term = useTerm();
   const { t } = useI18n();
   const Title = `h${String(useHeadingLevel())}` as 'h2' | 'h3' | 'h4';
   const sound = hava.features.includes('audio') || hava.features.includes('video');
@@ -33,7 +35,7 @@ export function HavaCard({ hava, tone }: { hava: HavaCardData; tone: ArtTone }) 
             {hava.name}
           </Link>
         </Title>
-        <p>{[hava.group, hava.ashiqs[0]?.displayName, formatDuration(hava.durationSec)].filter(Boolean).join(' · ') || t('home.tunes.hava')}</p>
+        <p>{[term(hava.group), hava.ashiqs[0]?.displayName, formatDuration(hava.durationSec)].filter(Boolean).join(' · ') || t('home.tunes.hava')}</p>
         <CardMarks of={hava} />
       </div>
     </article>
