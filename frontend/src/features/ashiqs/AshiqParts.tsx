@@ -5,6 +5,7 @@ import type { AshiqDetail, HavaRelation, LinkedHava, MediaCard as MediaCardData,
 import { paths } from '../../app/paths';
 import { StatusBadge } from '../../components/ui/Badges';
 import { SubState } from '../../components/ui/SubState';
+import { useGradually } from '../../lib/useGradually';
 import { toneAt } from '../../components/ui/tone';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
@@ -112,9 +113,13 @@ function Publications({ slug }: { slug: string }) {
   const q = useSubList<Publication>(`/ashiqs/${slug}/publications`);
   const items = q.data?.items ?? [];
   if (!q.isSuccess || items.length === 0) return <SubState loading={q.isPending} error={q.isError} empty={q.isSuccess} retry={() => void q.refetch()} />;
+  return <Books items={items} />;
+}
+
+function Books({ items }: { items: Publication[] }) {
   return (
-    <ul className="books">
-      {items.map((p, i) => (
+    <ul className="books long">
+      {useGradually(items).map((p, i) => (
         <PublicationRow key={p.id} pub={p} tone={toneAt(i)} />
       ))}
     </ul>
