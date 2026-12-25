@@ -86,6 +86,8 @@ for (const width of [1440, 390]) {
 
 test('the office says whether an instrument has a model', async ({ page }) => {
   await stub(page);
+  // The stub would answer the history with the list of materials.
+  await page.route('**/api/v1/cms/items/instrument/*/versions', (r) => r.fulfill({ json: { items: [] } }));
   const open = async (slug: string) => {
     await page.route(`**/api/v1/cms/items/instrument/${slug}`, (r) => r.fulfill({
       json: { ...newsDoc, kind: 'instrument', id: slug, relations: [], fields: { slug, image: null, name: slug, altNames: [], summary: null, description: null, history: null, tradition: null, strings: null, frets: null, parts: [], images: [] } },
