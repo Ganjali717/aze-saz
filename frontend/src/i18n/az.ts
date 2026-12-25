@@ -581,7 +581,7 @@ export const az = {
   'library.searchPlaceholder': 'Başlıq, müəllif, açar söz, DOI / ISBN...',
   'library.type': 'Material tipi',
   'library.field': 'Sahə',
-  'library.rights': 'Hüquq statusu',
+  'library.rights': 'Hüquqi statusu',
   'library.authors': 'Müəllif(lər)',
   'library.authorsUnknown': 'Müəllif məlum deyil',
   'library.year': 'İl',
