@@ -25,6 +25,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -46,13 +47,16 @@ type Report struct {
 	SkippedDuplicates int // publications folded into the record they duplicate
 	// SameAsDuplicates: of SkippedDuplicates, folded because title, authors
 	// and year are equal to an earlier record (audit A-005), not marked.
-	SameAsDuplicates    int
-	SkippedUntitled     int // publications without a title (audit A-006)
-	SkippedImages       int // usable=false
-	SkippedRelations    int // invalid shape or pointing at a candidate
-	DroppedSourceIDs    int // sourceIds that name no source of the packages
-	Poems               int // title-only poems from poems-elesger-index.json
-	SkippedPoems        int // without title or with an unknown author
+	SameAsDuplicates int
+	SkippedUntitled  int // publications without a title (audit A-006)
+	SkippedImages    int // usable=false
+	SkippedRelations int // invalid shape or pointing at a candidate
+	DroppedSourceIDs int // sourceIds that name no source of the packages
+	Poems            int // title-only poems from poems-elesger-index.json
+	SkippedPoems     int // without title or with an unknown author
+	// NotPoems are the ids earlier imports gave to section headings of the
+	// poem index (QA #223). The import hides the ones it finds.
+	NotPoems            []string
 	CandidateRelations  int // relations to candidates, kept in the hava's editor note
 	UnknownGenres       int
 	UnknownPubTypes     int // mapped to "diger"
@@ -395,6 +399,12 @@ func (r *reader) poemIndex(b []byte) error {
 	if err := json.Unmarshal(b, &xs); err != nil {
 		return err
 	}
+	// The index was read off a site whose menu stands on every page: the
+	// address of a genre folder is a heading of the book, not a poem.
+	folder := map[string]bool{}
+	for _, x := range xs {
+		folder[search.NFC(x.GenreSlug)] = true
+	}
 	seen := map[string]int{}
 	for _, x := range xs {
 		title := strings.TrimSpace(x.Title)
@@ -409,6 +419,10 @@ func (r *reader) poemIndex(b []byte) error {
 			slug = fmt.Sprintf("%s-%d", slug, seen[slug])
 		}
 		id := "poem-" + slug
+		if folder[search.NFC(path.Base(x.URL))] {
+			r.rep.NotPoems = append(r.rep.NotPoems, id)
+			continue
+		}
 		put(r, domain.KindPoem, &r.d.Poems, id, domain.Poem{
 			Editorial: r.editorial(envelope{}, domain.RightsOpen, nil), ID: id, Slug: slug, Title: title, SortKey: search.SortKey(title),
 			Genre: genre, IsEpic: genre == "dastan", Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}},
@@ -461,8 +475,9 @@ func (r *reader) havas(b []byte) error {
 				r.rep.CandidateRelations++
 				continue
 			}
+			src, page := r.dictionary(rel.Type, x.Research)
 			r.relate(domain.Relation{
-				ID: fmt.Sprintf("rel-imp-%s-%s-%s", rel.Type, rel.Ashiq, x.Slug), Type: rel.Type,
+				ID: fmt.Sprintf("rel-imp-%s-%s-%s", rel.Type, rel.Ashiq, x.Slug), Type: rel.Type, SourceID: src, Page: page,
 				From: domain.Ref{Kind: domain.KindAshiq, ID: rel.Ashiq}, To: domain.Ref{Kind: domain.KindHava, ID: id},
 				Status: domain.SrcChecking, Note: rel.Note,
 			})
@@ -472,6 +487,40 @@ func (r *reader) havas(b []byte) error {
 		}
 	}
 	return nil
+}
+
+// dictionaryHost is the dictionary the havas were read from; the README of
+// the package names it as the source of tunes and their creators.
+const (
+	dictionaryHost = "ashygart.musigi-dunya.az"
+	dictionaryID   = "src-ashygart-musigi-dunya-az"
+)
+
+// dictionary is the source of a tie of a tune to an ashiq, and the page of
+// it. «Attributed» ties are conclusions of the research, not words of the
+// dictionary: they stay without a source, for the editors (QA #222).
+func (r *reader) dictionary(t domain.RelationType, raw json.RawMessage) (source, page *string) {
+	var x struct{ Src []string }
+	if t == domain.RelAttributed || json.Unmarshal(raw, &x) != nil {
+		return nil, nil
+	}
+	for _, s := range x.Src {
+		u, err := url.Parse(s)
+		if err != nil || u.Host != dictionaryHost {
+			continue
+		}
+		if !r.has(domain.KindSource, dictionaryID) {
+			const title = "Explanatory dictionary of ashyg art"
+			home := "https://" + dictionaryHost + "/"
+			put(r, domain.KindSource, &r.d.Sources, dictionaryID, domain.Source{
+				Editorial: r.editorial(envelope{}, domain.RightsOpen, nil), ID: dictionaryID, Title: title,
+				SortKey: search.SortKey(title), URL: &home,
+			})
+		}
+		id, p := dictionaryID, strings.TrimPrefix(u.Path, "/")
+		return &id, &p
+	}
+	return nil, nil
 }
 
 // --- publications -----------------------------------------------------------------

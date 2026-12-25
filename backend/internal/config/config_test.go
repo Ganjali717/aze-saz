@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -151,5 +152,20 @@ func TestTurnstileKeys(t *testing.T) {
 	}
 	if c, err := FromLookup(env("", "")); err != nil || c.TurnstileSiteKey != "" {
 		t.Fatalf("without keys: %v", err)
+	}
+}
+
+// QA #219: a badly copied site key is named in the log, never whole.
+func TestTurnstileWarning(t *testing.T) {
+	for _, k := range []string{"", "1x00000000000000000000AA", "0x" + strings.Repeat("A", 22)} {
+		if w := (Config{TurnstileSiteKey: k}).TurnstileWarning(); w != "" {
+			t.Errorf("%q: %s", k, w)
+		}
+	}
+	for _, k := range []string{"0x" + strings.Repeat("A", 21), "0x" + strings.Repeat("A", 33), strings.Repeat("Z", 24), "x"} {
+		w := (Config{TurnstileSiteKey: k}).TurnstileWarning()
+		if !strings.Contains(w, strconv.Itoa(len(k))+" characters") || (len(k) > 4 && strings.Contains(w, k[:5])) {
+			t.Errorf("%d characters: %q", len(k), w)
+		}
 	}
 }

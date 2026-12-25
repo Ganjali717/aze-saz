@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import type { LinkedAshiq } from '../../api/types';
 import { paths } from '../../app/paths';
 import { StatusBadge } from './Badges';
+import { TieSourceLine } from './TieSourceLine';
 
 // Ashiqs linked to a record; each link shows how sure the relation is.
 export function LinkedAshiqs({ items, empty }: { items: LinkedAshiq[]; empty: string }) {
@@ -17,6 +18,7 @@ export function LinkedAshiqs({ items, empty }: { items: LinkedAshiq[]; empty: st
             {a.displayName}
           </Link>
           <StatusBadge status={a.relationStatus} />
+          <TieSourceLine of={a} />
         </li>
       ))}
     </ul>

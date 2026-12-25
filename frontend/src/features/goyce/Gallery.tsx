@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queries } from '../../api/queries';
 import { Marks } from '../../components/ui/Badges';
@@ -6,7 +7,8 @@ import { useI18n } from '../../i18n/context';
 
 // «Tarixi fotoşəkillər»: licensed Wikimedia pictures (usable=true from the
 // research package), always captioned «müəllif · lisenziya · mənbə». The
-// files stay on upload.wikimedia.org until the media pipeline (M3.5).
+// files are our own copies in the public bucket: the CSP lets no other host
+// in. A picture without its copy yet says so in words, not as an empty frame.
 export function Gallery() {
   const { t } = useI18n();
   const q = useQuery(queries.images());
@@ -25,7 +27,7 @@ export function Gallery() {
       {q.data.map((im) => (
         <figure key={im.id} className="gallery-item">
           <div className="gallery-img">
-            <img src={im.url} alt={im.title} loading="lazy" decoding="async" referrerPolicy="no-referrer" />
+            <Picture key={im.url} url={im.url} title={im.title} />
           </div>
           <figcaption>
             <b>{im.title}</b> <Marks of={im} />
@@ -45,4 +47,11 @@ export function Gallery() {
       ))}
     </div>
   );
+}
+
+function Picture({ url, title }: { url: string; title: string }) {
+  const { t } = useI18n();
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p className="gallery-none">{t('image.none')}</p>;
+  return <img src={url} alt={title} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => { setFailed(true); }} />;
 }

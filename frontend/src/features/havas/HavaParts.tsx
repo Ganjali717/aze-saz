@@ -18,6 +18,7 @@ import { PublicationRow } from '../library/PublicationRow';
 import { PoemCard } from '../poems/PoemCard';
 import { MediaCard } from '../media/MediaCard';
 import { Pending } from '../../components/ui/Pending';
+import { useTerm } from '../../lib/terms';
 
 const relationTitle: Record<HavaRelation, MessageKey> = {
   created: 'hava.rel.created',
@@ -27,6 +28,7 @@ const relationTitle: Record<HavaRelation, MessageKey> = {
 
 /** The facts of a hava for the right column. */
 export function HavaFacts({ hava, title }: { hava: HavaDetail; title: string }) {
+  const term = useTerm();
   const { t } = useI18n();
   const { option } = useLabels();
   return (
@@ -34,7 +36,7 @@ export function HavaFacts({ hava, title }: { hava: HavaDetail; title: string }) 
       title={title}
       facts={[
         [t('profile.altNames'), hava.altNames.join(', ')],
-        [t('havas.group'), hava.group],
+        [t('havas.group'), term(hava.group)],
         [t('hava.tuning'), hava.tuning],
         [t('hava.poemForm'), hava.poemForm],
         [t('hava.region'), hava.region],

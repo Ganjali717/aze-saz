@@ -13,7 +13,7 @@ export function LineageChain({ data, ashiqId }: { data: Lineage; ashiqId?: strin
   const narrow = useMediaQuery('(max-width: 1023px)');
   const kin = useMemo(() => kinOf(data), [data]);
   const middle = middleOf(kin, data.nodes.find((n) => n.id === ashiqId)?.slug, FEATURED_ASHIQ);
-  const laid = useMemo(() => (middle ? around(kin, middle, t('lineage.modern'), narrow ? { rows: 4 } : {}) : null), [kin, middle, narrow, t]);
+  const laid = useMemo(() => (middle ? around(kin, middle, narrow ? { rows: 4 } : {}) : null), [kin, middle, narrow]);
   const [chosen, setChosen] = useState<string | null>(null);
   if (!laid || !middle) return <p className="muted">{t('lineage.empty')}</p>;
   const selected = chosen ?? middle;

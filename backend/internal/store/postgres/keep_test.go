@@ -102,3 +102,39 @@ func TestImportKeepsEditorChanges(t *testing.T) {
 		t.Fatalf("report:\n%s", joined)
 	}
 }
+
+// QA #223: earlier imports made poems of section headings. The next import
+// hides them, but not one that people have worked on.
+func TestHeadingsAreHidden(t *testing.T) {
+	ctx := context.Background()
+	pool := fresh(t, storetest.Fixture())
+	now := time.Now().UTC()
+	poem := func(id string, wf domain.Workflow) domain.Poem {
+		return domain.Poem{Editorial: domain.Editorial{Workflow: wf, SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, UpdatedAt: now},
+			ID: id, Slug: id, Title: id, SortKey: id, Genre: "tecnis", Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}}}
+	}
+	if _, err := postgres.Import(ctx, pool, store.Dataset{Poems: []domain.Poem{poem("poem-h1", domain.WfDraft), poem("poem-h2", domain.WfDraft), poem("poem-pub", domain.WfPublished), poem("poem-real", domain.WfDraft)}}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := postgres.NewCMS(pool).AddVersion(ctx, cms.ItemDoc{Kind: domain.KindPoem, ID: "poem-h2", Fields: []byte(`{}`)}, "item_updated", "editor@example.org", now); err != nil {
+		t.Fatal(err)
+	}
+	look := postgres.Lookup{Pool: pool}
+	ids := []string{"poem-h1", "poem-h2", "poem-pub", "poem-never-there"}
+	for i, want := range []int{1, 0} {
+		if n, err := look.HidePoems(ctx, ids); err != nil || n != want {
+			t.Fatalf("run %d: %d %v", i, n, err)
+		}
+	}
+	seen, err := store.WithPreview(postgres.New(pool)).Poems().ByIDs(ctx, append(ids, "poem-real"), store.PublicOnly)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]bool{}
+	for _, p := range seen {
+		got[p.ID] = true
+	}
+	if got["poem-h1"] || !got["poem-h2"] || !got["poem-pub"] || !got["poem-real"] {
+		t.Errorf("shown: %v", got)
+	}
+}
