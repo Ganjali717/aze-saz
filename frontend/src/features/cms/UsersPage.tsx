@@ -50,7 +50,7 @@ export function UsersPage({ user }: { user: Principal }) {
   const url = useListUrl('komanda', []);
   const top = useRef<HTMLDivElement>(null);
   const q = useQuery({ queryKey: [...cmsKeys.users, url.query], queryFn: () => cms<PageOf<UserInfo>>('GET', `/cms/users?${url.query}`), placeholderData: keepPreviousData, enabled: allowed });
-  const invites = useQuery({ queryKey: ['cms', 'invites'], queryFn: () => cms<{ items: Invite[] }>('GET', '/cms/invites'), enabled: allowed });
+  const invites = useQuery({ queryKey: ['cms', 'invites'], queryFn: () => cms<{ items: Invite[]; verifyMail?: boolean }>('GET', '/cms/invites'), enabled: allowed });
   if (!allowed) return <p className="note">{t('cms.noAccess')}</p>;
   const users = q.data?.items ?? [];
   const name = (u: { email: string; name?: string }) => u.name || personName(u.email);
@@ -102,7 +102,7 @@ export function UsersPage({ user }: { user: Principal }) {
         )}
       </div>
       <QueryError error={q.error} />
-      {inviting && <InviteForm onSend={(email, who, role) => void make('invite', { email, name: who, role }, who || email)} />}
+      {inviting && <InviteForm verifyMail={invites.data?.verifyMail === true} onSend={(email, who, role) => void make('invite', { email, name: who, role }, who || email)} />}
       {link && (
         <section className="cms-side-card cms-link-card" aria-labelledby="link-basliq">
           <h2 id="link-basliq">{t(`cms.team.link.${link.kind}`).replace('{name}', link.who)}</h2>
@@ -154,7 +154,7 @@ export function UsersPage({ user }: { user: Principal }) {
                     {ROLES.map((r) => <option key={r} value={r}>{t(`cms.role.${r}`)}</option>)}
                   </select>
                 </td>
-                <td><span className={u.active ? 'cms-tag ok' : 'cms-tag'}>{t(u.active ? 'cms.users.active' : 'cms.team.off')}</span>{u.active && u.totpPending && <> <span className="cms-tag gold">{t('cms.team.totpPending')}</span></>}</td>
+                <td><span className={u.active ? 'cms-tag ok' : 'cms-tag'}>{t(u.active ? 'cms.users.active' : 'cms.team.off')}</span>{u.active && u.totpPending && <> <span className="cms-tag gold">{t('cms.team.totpPending')}</span></>}{u.active && u.mailUnverified && <> <span className="cms-tag bad">{t('cms.team.mailUnverified')}</span></>}</td>
                 <td>{u.lastLoginAt ? <time dateTime={u.lastLoginAt} title={when(u.lastLoginAt)}>{ago(u.lastLoginAt, new Date()).text}</time> : '—'}</td>
                 <td>
                   {u.id !== user.id && (
@@ -233,7 +233,7 @@ export function UsersPage({ user }: { user: Principal }) {
   );
 }
 
-function InviteForm({ onSend }: { onSend: (email: string, name: string, role: Role) => void }) {
+function InviteForm({ verifyMail, onSend }: { verifyMail: boolean; onSend: (email: string, name: string, role: Role) => void }) {
   const { t } = useI18n();
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -243,7 +243,7 @@ function InviteForm({ onSend }: { onSend: (email: string, name: string, role: Ro
       <h2>{t('cms.team.invite')}</h2>
       <label>
         {t('cms.login.email')}
-        <input type="email" required autoFocus maxLength={254} value={email} onChange={(e) => { setEmail(e.target.value); }} />
+        <input type="email" required autoFocus maxLength={254} value={email} aria-describedby={verifyMail ? 'cf-hint' : undefined} onChange={(e) => { setEmail(e.target.value); }} />
       </label>
       <label>
         {t('cms.team.name')}
@@ -255,6 +255,7 @@ function InviteForm({ onSend }: { onSend: (email: string, name: string, role: Ro
           {ROLES.map((r) => <option key={r} value={r}>{t(`cms.role.${r}`)}</option>)}
         </select>
       </label>
+      {verifyMail && <p id="cf-hint" className="note cms-invite-hint">{t('cms.team.verifyHint')}</p>}
       <button className="cms-btn primary">{t('cms.team.makeLink')}</button>
     </form>
   );

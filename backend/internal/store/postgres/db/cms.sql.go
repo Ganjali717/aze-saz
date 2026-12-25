@@ -767,20 +767,24 @@ func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending,
+       COALESCE((SELECT a.action = 'letter_unverified' FROM audit_log a
+                 WHERE a.entity_kind = 'user' AND a.entity_id = users.id::text AND a.action IN ('letter_sent', 'letter_unverified')
+                 ORDER BY a.id DESC LIMIT 1), false)::boolean AS mail_unverified
 FROM users ORDER BY email
 `
 
 type ListUsersRow struct {
-	ID          string
-	Email       string
-	Role        string
-	Active      bool
-	LockedUntil *time.Time
-	CreatedAt   time.Time
-	LastLoginAt *time.Time
-	IsDemo      bool
-	TotpPending bool
+	ID             string
+	Email          string
+	Role           string
+	Active         bool
+	LockedUntil    *time.Time
+	CreatedAt      time.Time
+	LastLoginAt    *time.Time
+	IsDemo         bool
+	TotpPending    bool
+	MailUnverified bool
 }
 
 func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
@@ -802,6 +806,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 			&i.LastLoginAt,
 			&i.IsDemo,
 			&i.TotpPending,
+			&i.MailUnverified,
 		); err != nil {
 			return nil, err
 		}

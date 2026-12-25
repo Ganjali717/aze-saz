@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
+	"github.com/Ganjali717/aze-saz/backend/internal/mail"
 )
 
 // A forgotten password (Ganjali 25.12): a link by mail and the second factor
@@ -45,7 +46,7 @@ type Resets interface {
 
 // Mailer sends a letter of plain text.
 type Mailer interface {
-	Send(ctx context.Context, to, subject, text string) error
+	Send(ctx context.Context, l mail.Letter) error
 }
 
 // SetMail turns letters on. site is the address of the portal in them.
@@ -55,6 +56,30 @@ func (s *Service) SetMail(m Mailer, site string) {
 
 // CanMail reports whether letters are sent.
 func (s *Service) CanMail() bool { return s.mailer != nil }
+
+// MailVerified reports whether letters reach only addresses that the owner
+// has confirmed at the mail service.
+func (s *Service) MailVerified() bool {
+	m, ok := s.mailer.(interface{ OnlyVerified() bool })
+	return ok && m.OnlyVerified()
+}
+
+// deliver sends a letter to an editor and writes down what became of it, for
+// the head administrator: the person asking is never told.
+func (s *Service) deliver(ctx context.Context, u User, l letter, link string) error {
+	subject, text := l.render(s.mailSite, link)
+	err := s.mailer.Send(ctx, mail.Letter{Name: l.name, To: u.Email, Subject: subject, Text: text})
+	e := AuditEntry{ActorEmail: "system", Action: "letter_sent", EntityKind: "user", EntityID: u.ID, Diff: map[string]any{"letter": l.name}}
+	switch {
+	case errors.Is(err, mail.ErrUnverified):
+		e.Action = "letter_unverified"
+	case err != nil:
+		e.Action = "letter_failed"
+		e.Diff["reason"] = err.Error()
+	}
+	s.audit(ctx, e)
+	return err
+}
 
 // WaitMail waits for the letters that are on their way (shutdown, CLI, tests).
 func (s *Service) WaitMail() { s.mails.Wait() }
@@ -76,8 +101,11 @@ func (s *Service) notify(ctx context.Context, email string, l letter) {
 		return
 	}
 	s.later(ctx, func(ctx context.Context) {
-		subject, text := l.render(s.mailSite, "")
-		if err := s.mailer.Send(ctx, email, subject, text); err != nil {
+		u, err := s.acc.UserByEmail(ctx, email)
+		if err == nil {
+			err = s.deliver(ctx, u, l, "")
+		}
+		if err != nil {
 			s.logger.WarnContext(ctx, "letter not sent", "letter", l.name, "err", err)
 		}
 	})
@@ -130,8 +158,7 @@ func (s *Service) sendReset(ctx context.Context, email, ipKey string) error {
 	}
 	s.audit(ctx, e)
 	// After «#»: browsers do not send that part, so no log has the token.
-	subject, text := letterReset.render(s.mailSite, s.mailSite+"/cms/reset#"+token)
-	return s.mailer.Send(ctx, u.Email, subject, text)
+	return s.deliver(ctx, u, letterReset, s.mailSite+"/cms/reset#"+token)
 }
 
 func (s *Service) reset(ctx context.Context, token string) (Reset, User, error) {

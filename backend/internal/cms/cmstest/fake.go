@@ -117,7 +117,13 @@ func (r *Repo) ListUsers(context.Context) ([]cms.UserInfo, error) {
 	defer r.mu.Unlock()
 	var out []cms.UserInfo
 	for _, u := range r.users {
-		out = append(out, cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active, IsDemo: u.IsDemo, TOTPPending: u.TOTPSealed == nil})
+		x := cms.UserInfo{ID: u.ID, Email: u.Email, Role: u.Role, Active: u.Active, IsDemo: u.IsDemo, TOTPPending: u.TOTPSealed == nil}
+		for _, e := range r.AuditLog {
+			if e.EntityID == u.ID && (e.Action == "letter_sent" || e.Action == "letter_unverified") {
+				x.MailUnverified = e.Action == "letter_unverified"
+			}
+		}
+		out = append(out, x)
 	}
 	return out, nil
 }

@@ -1,0 +1,36 @@
+// goyce-mail — the letters of the editors' panel (password reset, «password
+// changed») through Cloudflare Email Service. Ganjali 25.12: the free plan,
+// so only verified destination addresses get letters.
+// Secret (never in git): MAIL_HMAC_SECRET — `wrangler secret put` from CI
+// (deploy-mail-worker.yml), the same value as at the api.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "goyce-mail",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // Our own lines only; they never hold an address or a text.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 }
+  },
+  "env": {
+    "production": {
+      "name": "goyce-mail",
+      "routes": [{ "pattern": "mailer.goycheashig.az", "custom_domain": true }],
+      "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["no-reply@goycheashig.az"] }],
+      "durable_objects": { "bindings": [{ "name": "SEEN", "class_name": "Seen" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Seen"] }],
+      "vars": { "SITE_ORIGIN": "https://goycheashig.az" }
+    },
+    "staging": {
+      "name": "goyce-mail-staging",
+      "routes": [{ "pattern": "mailer-staging.goycheashig.az", "custom_domain": true }],
+      "send_email": [{ "name": "MAIL", "allowed_sender_addresses": ["no-reply@goycheashig.az"] }],
+      "durable_objects": { "bindings": [{ "name": "SEEN", "class_name": "Seen" }] },
+      "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Seen"] }],
+      "vars": { "SITE_ORIGIN": "https://staging.goycheashig.az" }
+    }
+  }
+}

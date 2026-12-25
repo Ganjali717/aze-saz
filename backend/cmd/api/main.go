@@ -300,7 +300,9 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 		_, err := repo.Media().QueueRights(ctx, mediaID, buckets(cfg))
 		return err
 	})
-	setMail(cfg, svc, logger)
+	if err := setMail(cfg, svc, logger); err != nil {
+		return nil, err
+	}
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetViews(repo)
@@ -314,20 +316,28 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	return svc, nil
 }
 
-// setMail turns letters on: SMTP where it is set up, the log in development.
+// setMail turns letters on: SMTP or our Worker, as MAIL_DRIVER says, the log
+// in development.
 // Without either the sign-in page says whom to ask.
-func setMail(cfg config.Config, svc *cms.Service, logger *slog.Logger) {
+func setMail(cfg config.Config, svc *cms.Service, logger *slog.Logger) error {
 	var m cms.Mailer
 	switch {
-	case cfg.SMTPHost != "":
+	case cfg.MailDriver == config.MailWorker:
+		key, err := mail.WorkerKey(cfg.MailHMAC)
+		if err != nil {
+			return err
+		}
+		m = mail.Worker{URL: cfg.MailWorkerURL, Key: key}
+	case cfg.MailDriver == config.MailSMTP:
 		m = mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.MailFrom}
 	case cfg.Env == config.EnvDevelopment:
 		m = mail.Log{Logger: logger}
 	default:
-		logger.Info("letters are off: SMTP_HOST is not set")
-		return
+		logger.Info("letters are off: neither MAIL_DRIVER nor SMTP_HOST is set")
+		return nil
 	}
 	svc.SetMail(m, cfg.BaseURL)
+	return nil
 }
 
 // ownPage finds the head of a page the owner has built.

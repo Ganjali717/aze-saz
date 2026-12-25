@@ -3523,6 +3523,10 @@ a.cms-btn {
 .cms-invite h2 {
   grid-column: 1 / -1;
 }
+.cms-invite-hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
 .cms-invite + .cms-link-card,
 .cms-link-card {
   margin-top: var(--sp-16);

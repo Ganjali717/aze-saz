@@ -78,8 +78,10 @@ func userCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args [
 	defer pool.Close()
 	repo := postgres.NewCMS(pool)
 	svc := cms.NewService(repo, nil, nil, keys, logger)
-	if cfg.SMTPHost != "" {
-		setMail(cfg, svc, logger)
+	if cfg.MailDriver != "" {
+		if err := setMail(cfg, svc, logger); err != nil {
+			return err
+		}
 		defer svc.WaitMail()
 	}
 

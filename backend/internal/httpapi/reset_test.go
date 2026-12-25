@@ -11,6 +11,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/mail"
 )
 
 type mailbox struct {
@@ -19,10 +20,10 @@ type mailbox struct {
 	n    int
 }
 
-func (m *mailbox) Send(_ context.Context, _, _, text string) error {
+func (m *mailbox) Send(_ context.Context, x mail.Letter) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.last, m.n = text, m.n+1
+	m.last, m.n = x.Text, m.n+1
 	return nil
 }
 

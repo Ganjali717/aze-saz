@@ -89,7 +89,7 @@ func TestSMTP(t *testing.T) {
 	cert := https.TLS.Certificates[0]
 	send := func(port string, trust *x509.CertPool) error {
 		s := SMTP{Host: "127.0.0.1", Port: port, User: "u", Pass: "gizli", From: "Göyçə <portal@example.az>", TLS: &tls.Config{RootCAs: trust, MinVersion: tls.VersionTLS12}}
-		return s.Send(context.Background(), "leyla@example.az", "Yeni parol\r\nBcc: x@example.az", "Salam, Ləman!\n")
+		return s.Send(context.Background(), Letter{Name: "reset", To: "leyla@example.az", Subject: "Yeni parol\r\nBcc: x@example.az", Text: "Salam, Ləman!\n"})
 	}
 
 	port, got := server(t, cert, true)

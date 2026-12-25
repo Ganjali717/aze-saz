@@ -50,6 +50,30 @@
 sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create --email <адрес> --role super_admin
 ```
 
+### Почта через Cloudflare (`goyce-mail`)
+
+Решение Ganjali 25.12: бесплатный тариф Cloudflare. Письма доходят **только на адреса, подтверждённые** в Cloudflare → Email → Email Routing → Destination addresses.
+
+Как устроено: `api` собирает письмо и подписывает запрос (HMAC, время, одноразовый номер). Worker `goyce-mail` проверяет подпись, отклоняет запросы старше 5 минут и повторы и отправляет письмо с `no-reply@goycheashig.az`. Он принимает только два письма, «новый пароль» и «пароль изменён», и только со ссылками на наш сайт. Код и тесты: `infra/cloudflare/mail-worker`.
+
+Включить на среде (сначала staging, потом prod):
+
+1. Права токена `CF_WORKERS_TOKEN`: Account → Workers Scripts → Edit; Zone `goycheashig.az` → Workers Routes → Edit. Это те же права, с которыми выкатывается `goyce-media`. Нужно ли отдельное право для привязки `send_email`, до первого деплоя не проверено: если он ответит `Authentication error`, добавьте Account → Email Sending → Edit.
+2. Создайте секрет и положите одно и то же значение в GitHub и на сервер. На экран он не выводится:
+
+   ```bash
+   S=$(openssl rand 32 | basenc --base64url | tr -d '=\n')
+   printf '%s' "$S" | gh secret set MAIL_HMAC_SECRET_STAGING --repo Ganjali717/goyche-ashig
+   printf '%s\n' "$S" | ssh goyce-prod 'sudo /usr/local/sbin/goyce-set-secret staging MAIL_HMAC_SECRET'; unset S
+   ```
+
+   Для prod: `MAIL_HMAC_SECRET_PROD` и `goyce-set-secret prod`, значение другое.
+3. Worker staging выкатывается сам при push в `main` (`deploy-mail-worker`). Если он прошёл раньше, чем появился секрет, нажмите в этом запуске **Re-run all jobs**. Prod — Run workflow с тега `vX.Y.Z`.
+4. **После** деплоя Worker'а задайте тем же `goyce-set-secret`: `MAIL_WORKER_URL` = `https://mailer-staging.goycheashig.az` (prod: `https://mailer.goycheashig.az`), затем `MAIL_DRIVER` = `cloudflare-worker`, и повторите деплой сайта. Без адреса или секрета `api` с этим драйвером не запустится и напишет почему.
+5. Проверьте: `/cms/login` → «Şifrəni unutmusunuz?». Итог виден в журнале CMS: «Məktub göndərildi», «Məktub getmədi: e-poçt Cloudflare-də təsdiqlənməyib» или «Məktub göndərilmədi» с причиной.
+
+Уведомление о сбросе 2FA через Worker не уходит (в задании только два письма): в журнале будет «Məktub göndərilmədi». Через SMTP оно отправляется.
+
 ### Почта (SMTP)
 
 Нужна для «Şifrəni unutmusunuz?» и уведомлений о смене пароля и сбросе 2FA. Без неё всё остальное работает, а страница восстановления просит обратиться к главному администратору.
