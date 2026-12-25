@@ -49,7 +49,9 @@ describe('Header', () => {
     const input = within(dialog).getByRole('searchbox', { name: 'Axtarış' });
     expect(document.activeElement).toBe(input);
     expect(input.getAttribute('placeholder')).toBe('Aşıq, hava, şeir, kitab, media, kənd...');
-    expect(within(dialog).getByRole('button', { name: 'Bağla' }).textContent).toBe('ESC');
+    const close = within(dialog).getByRole('button', { name: 'Bağla' });
+    expect(close.textContent).toBe('');
+    expect(close.querySelector('svg')).not.toBeNull();
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Axtarış (Ctrl+K)' }));
