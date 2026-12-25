@@ -15,12 +15,14 @@ import { useListParams } from '../catalog/useListParams';
 import { AshiqCard } from './AshiqCard';
 import { Icon } from '../../components/ui/Icon';
 import { GitFork, Hourglass, LayoutGrid } from '../../components/ui/icons';
+import { useTerm } from '../../lib/terms';
 
 const KEYS = ['q', 'role', 'period', 'place', 'genre', 'letter', 'view'] as const;
 
 // Ashiq catalog: the API sorts by name in the Azerbaijani alphabet without
 // the «Aşıq» prefix (TZ v2 §3.A), so the UI never re-sorts.
 export function AshiqList() {
+  const term = useTerm();
   const { t } = useI18n();
   const meta = useMeta();
   const places = usePlaces();
@@ -55,8 +57,8 @@ export function AshiqList() {
       return (ix < 0 ? order.length : ix) - (iy < 0 ? order.length : iy);
     });
     return keys.map((k) => (
-      <section key={k} className="period-group" aria-label={k}>
-        <h2 className="period-title">{k}</h2>
+      <section key={k} className="period-group" aria-label={term(k)}>
+        <h2 className="period-title">{term(k)}</h2>
         {cards(groups.get(k) ?? [])}
       </section>
     ));
@@ -67,7 +69,7 @@ export function AshiqList() {
       head={{ crumbs: [{ label: t('nav.ashiqs') }], eyebrow: t('ashiqs.eyebrow'), title: t('ashiqs.title'), lead: t('ashiqs.lead'), noun: 'home.lead.ashiqs' }}
       total={list.isSuccess ? list.total : undefined}
       waiting={list.isPending}
-      quick={[...quickOf('role', (list.facets.role ?? []).filter((r) => r.value === 'ustad'), () => t('nav.ashiqs.masters'), filters.role), ...quickOf('period', list.facets.period, (v) => v, filters.period, 5)]}
+      quick={[...quickOf('role', (list.facets.role ?? []).filter((r) => r.value === 'ustad'), () => t('nav.ashiqs.masters'), filters.role), ...quickOf('period', list.facets.period, term, filters.period, 5)]}
       values={values}
       onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
       search={{ value: filters.q, placeholder: t('ashiqs.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
@@ -82,7 +84,7 @@ export function AshiqList() {
       facets={
         <>
           <FacetGroup title={t('ashiqs.role')} values={list.facets.role ?? []} selected={filters.role} label={(v) => option('ashiqRoles', v)} onChange={(v) => { set('role', v); }} />
-          <FacetGroup title={t('ashiqs.period')} values={list.facets.period ?? []} selected={filters.period} label={(v) => v} onChange={(v) => { set('period', v); }} />
+          <FacetGroup title={t('ashiqs.period')} values={list.facets.period ?? []} selected={filters.period} label={term} onChange={(v) => { set('period', v); }} />
           <FacetGroup title={t('ashiqs.place')} values={list.facets.place ?? []} selected={filters.place} label={placeName} onChange={(v) => { set('place', v); }} />
           <FacetGroup title={t('ashiqs.genre')} values={list.facets.genre ?? []} selected={filters.genre} label={(v) => taxonomy('poem_genre', v)} onChange={(v) => { set('genre', v); }} />
         </>

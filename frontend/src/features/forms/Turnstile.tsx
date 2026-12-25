@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import { queries } from '../../api/queries';
+import { useI18n } from '../../i18n/context';
 
 // Cloudflare Turnstile widget (SECURITY.md §5a). The script loads only on
 // the two form pages. The site key comes from the server (GET /config), so one
@@ -39,6 +40,7 @@ function load(): Promise<void> {
 const builtIn = (import.meta.env.VITE_TURNSTILE_SITEKEY as string | undefined) ?? '';
 
 export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
+  const { lang } = useI18n();
   const box = useRef<HTMLDivElement>(null);
   const config = useQuery(queries.config());
   // Wait for the answer: the widget must not start with another key.
@@ -50,13 +52,13 @@ export function Turnstile({ onToken }: { onToken: (token: string) => void }) {
     load()
       .then(() => {
         if (!live || !box.current || !window.turnstile) return;
-        id = window.turnstile.render(box.current, { sitekey: siteKey, callback: onToken, 'expired-callback': () => { onToken(''); }, language: 'az' });
+        id = window.turnstile.render(box.current, { sitekey: siteKey, callback: onToken, 'expired-callback': () => { onToken(''); }, language: lang });
       })
       .catch(() => { onToken(''); });
     return () => {
       live = false;
       if (id && window.turnstile) window.turnstile.remove(id);
     };
-  }, [onToken, siteKey]);
+  }, [onToken, siteKey, lang]);
   return <div ref={box} className="turnstile" />;
 }

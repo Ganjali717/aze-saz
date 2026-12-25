@@ -13,12 +13,14 @@ import { FacetGroup } from '../catalog/FacetGroup';
 import { ListBody } from '../catalog/ListBody';
 import { useListParams } from '../catalog/useListParams';
 import { HavaCard } from './HavaCard';
+import { useTerm } from '../../lib/terms';
 
 const KEYS = ['q', 'group', 'feature', 'performer', 'view'] as const;
 
 // view=passport: the passport fields of every hava in one table (TZ «Hava
 // pasportları»), instead of cards.
 function PassportTable({ items }: { items: HavaCardData[] }) {
+  const term = useTerm();
   const { t } = useI18n();
   const { option } = useLabels();
   return (
@@ -40,7 +42,7 @@ function PassportTable({ items }: { items: HavaCardData[] }) {
               <th scope="row">
                 <Link to={paths.hava(h.slug)}>{h.name}</Link> <Marks of={h} />
               </th>
-              <td>{h.group || t('meta.groupUnknown')}</td>
+              <td>{term(h.group) || t('meta.groupUnknown')}</td>
               <td>{h.features.map((f) => option('havaFeatures', f)).join(', ') || '—'}</td>
               <td>{h.ashiqs.map((a) => a.displayName).join(', ') || '—'}</td>
               <td>
@@ -55,6 +57,7 @@ function PassportTable({ items }: { items: HavaCardData[] }) {
 }
 
 export function HavaList() {
+  const term = useTerm();
   const { t } = useI18n();
   const { option } = useLabels();
   const names = useNames();
@@ -68,14 +71,14 @@ export function HavaList() {
       head={{ crumbs: [{ label: t('nav.havas') }], eyebrow: t('havas.eyebrow'), title: t('havas.title'), lead: t('havas.lead'), noun: 'home.lead.havas' }}
       total={list.isSuccess ? list.total : undefined}
       waiting={list.isPending}
-      quick={[...quickOf('feature', list.facets.feature, (v) => option('havaFeatures', v), filters.feature, 3), ...quickOf('group', list.facets.group, (v) => v, filters.group, 3)]}
+      quick={[...quickOf('feature', list.facets.feature, (v) => option('havaFeatures', v), filters.feature, 3), ...quickOf('group', list.facets.group, term, filters.group, 3)]}
       values={values}
       onQuick={(k, v) => { set(k as (typeof KEYS)[number], v); }}
       search={{ value: filters.q, placeholder: t('havas.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
       views={<ViewSwitch options={[{ id: undefined, label: t('havas.viewCards') }, { id: 'passport', label: t('nav.havas.passports') },]} current={view} onChange={(v) => { set('view', v); }} />}
       facets={
         <>
-          <FacetGroup title={t('havas.group')} values={list.facets.group ?? []} selected={filters.group} label={(v) => v} onChange={(v) => { set('group', v); }} />
+          <FacetGroup title={t('havas.group')} values={list.facets.group ?? []} selected={filters.group} label={term} onChange={(v) => { set('group', v); }} />
           <FacetGroup title={t('havas.materials')} values={list.facets.feature ?? []} selected={filters.feature} label={(v) => option('havaFeatures', v)} onChange={(v) => { set('feature', v); }} />
           <FacetGroup title={t('havas.performer')} values={list.facets.performer ?? []} selected={filters.performer} label={names.ashiq} onChange={(v) => { set('performer', v); }} />
         </>
