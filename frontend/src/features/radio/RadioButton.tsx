@@ -9,7 +9,7 @@ export function RadioButton() {
   const radio = useRadio();
   if (!radio.available) return null;
   return (
-    <button type="button" className="radio-pill" aria-pressed={radio.playing} onClick={radio.toggle}>
+    <button type="button" className="radio-pill" title={t('radio.title')} aria-pressed={radio.playing} onClick={radio.toggle}>
       <span><Icon of={radio.playing ? Pause : Play} size={16} solid /></span>
       <b>{t('radio.title')}</b>
     </button>
