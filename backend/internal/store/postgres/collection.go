@@ -73,12 +73,6 @@ func (c *collection[T]) List(ctx context.Context, q store.Query) (store.Page[T],
 	patterns := likePatterns(q.Text)
 	keys := filterKeys(q.Filters, "")
 
-	total, err := c.q.CountItems(ctx, db.CountItemsParams{
-		Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: keys,
-	})
-	if err != nil {
-		return store.Page[T]{}, err
-	}
 	params := db.ListItemIDsParams{
 		Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: keys,
 	}
@@ -92,6 +86,14 @@ func (c *collection[T]) List(ctx context.Context, q store.Query) (store.Page[T],
 	rows, err := c.q.ListItemIDs(ctx, params)
 	if err != nil {
 		return store.Page[T]{}, err
+	}
+	total := int32(len(rows)) // #nosec G115 -- a list of the portal
+	if q.Limit > 0 || q.After != nil {
+		if total, err = c.q.CountItems(ctx, db.CountItemsParams{
+			Kind: string(c.kind), Workflows: wf, Patterns: patterns, FilterKeys: keys,
+		}); err != nil {
+			return store.Page[T]{}, err
+		}
 	}
 	page := store.Page[T]{Items: []T{}, Total: int(total), Facets: map[string][]store.FacetValue{}}
 	if q.Limit > 0 && len(rows) > q.Limit {

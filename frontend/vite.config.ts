@@ -31,6 +31,11 @@ function headTitles(): Plugin {
   const keys = {
     home: 'home.hero.title',
     'home.lead': 'home.meta',
+    'hero.lead': 'home.hero.lead',
+    'hero.ask': 'home.hero.ask',
+    'hero.ashiqs': 'home.lead.ashiqs',
+    'hero.havas': 'home.lead.havas',
+    'hero.poems': 'home.lead.poems',
     ashiqs: 'ashiqs.title',
     'ashiqs.lead': 'ashiqs.lead',
     lineage: 'nav.ashiqs.lineage',

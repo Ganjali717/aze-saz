@@ -340,7 +340,8 @@ func (s *site) withFirst(f *First, built Built, lang string) string {
 	}
 	top := `<div class="phead strung"><div class="wrap"><p class="crumbs">&nbsp;</p><p class="eyebrow">&nbsp;</p><h1>` + heading + `</h1>` + lead + `</div></div>`
 	if f.Hero {
-		top = `<div class="hero strung"><div class="wrap hero-in"><div><h1>` + heading + `</h1></div></div></div>`
+		lead = strings.Replace(lead, "phead-lead", "lead", 1)
+		top = `<div class="hero strung"><div class="wrap hero-in"><div><h1>` + heading + `</h1>` + lead + `</div></div></div>`
 	}
 	return strings.Replace(s.after, rootTag, `<div id="first" aria-hidden="true">`+top+`</div>`+rootTag, 1)
 }

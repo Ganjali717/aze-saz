@@ -33,6 +33,14 @@ func (p preview) Glossary() Collection[domain.GlossaryTerm]  { return previewOf(
 func (p preview) Instruments() Collection[domain.Instrument] { return previewOf(p.Store.Instruments()) }
 func (p preview) Images() Collection[domain.Image]           { return previewOf(p.Store.Images()) }
 
+func (p preview) Totals(ctx context.Context, kinds []domain.Kind, v Visibility) (map[domain.Kind]int, error) {
+	return p.Store.Totals(ctx, kinds, widen(v))
+}
+
+func (p preview) PlaceTree(ctx context.Context, v Visibility) ([]PlaceNode, error) {
+	return p.Store.PlaceTree(ctx, widen(v))
+}
+
 type previewCollection[T any] struct{ Collection[T] }
 
 func previewOf[T any](c Collection[T]) Collection[T] { return previewCollection[T]{c} }

@@ -943,6 +943,46 @@ func (q *Queries) MediaByYouTube(ctx context.Context, youtubeIds []string) ([]Me
 	return items, nil
 }
 
+const placeTree = `-- name: PlaceTree :many
+SELECT i.id, i.slug::text AS slug, t.name, t.level, t.parent_id
+FROM items i JOIN places t ON t.kind = i.kind AND t.id = i.id
+WHERE i.kind = 'place' AND i.workflow = ANY($1::text[])
+`
+
+type PlaceTreeRow struct {
+	ID       string
+	Slug     string
+	Name     string
+	Level    string
+	ParentID *string
+}
+
+func (q *Queries) PlaceTree(ctx context.Context, workflows []string) ([]PlaceTreeRow, error) {
+	rows, err := q.db.Query(ctx, placeTree, workflows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PlaceTreeRow{}
+	for rows.Next() {
+		var i PlaceTreeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Level,
+			&i.ParentID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertArchiveItem = `-- name: UpsertArchiveItem :exec
 INSERT INTO archive_items (id, title, archive_type, glyph, description, item_date)
 VALUES ($1, $2, $3, $4, $5, $6)

@@ -16,6 +16,27 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/web"
 )
 
+// heroLead is the line under the heading of the home page, with how much
+// there is, in the words of features/home/Hero.tsx. "" when it is not known:
+// the page then writes it itself.
+func heroLead(ctx context.Context, c *service.Catalog, titles map[string]string) string {
+	n, err := c.Counts(ctx)
+	if err != nil || titles["hero.lead"] == "" {
+		return ""
+	}
+	var counted []string
+	for _, k := range []string{"ashiqs", "havas", "poems"} {
+		if n[k] > 0 {
+			counted = append(counted, fmt.Sprintf("%d %s", n[k], titles["hero."+k]))
+		}
+	}
+	lead := titles["hero.lead"]
+	if len(counted) > 0 {
+		lead += ": " + strings.Join(counted, ", ")
+	}
+	return lead + ". " + titles["hero.ask"]
+}
+
 // openWeb serves the built SPA from WEB_DIR with per-route heads (M4). The
 // section titles come from dist/head.json (written from az.ts by Vite).
 func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, domain.Kind, string) (cms.SEO, bool), own func(ctx context.Context, slug string) (title, description string, err error)) (*web.Site, error) {
@@ -86,8 +107,8 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 	page := func(name string) string { return "src/pages/" + name + ".tsx" }
 	routes := []web.Route{
 		// The emphasis of the hero heading is in italics.
-		{Pattern: "/", Module: page("HomePage"), Head: func(context.Context, map[string]string) (web.Head, bool) {
-			return web.Head{Description: cmp.Or(titles["home.lead"], desc), First: &web.First{Page: "home", Hero: true, Heading: titles["home"]}}, true
+		{Pattern: "/", Module: page("HomePage"), Head: func(ctx context.Context, _ map[string]string) (web.Head, bool) {
+			return web.Head{Description: cmp.Or(titles["home.lead"], desc), First: &web.First{Page: "home", Hero: true, Heading: titles["home"], Lead: heroLead(ctx, c, titles)}}, true
 		}, Fonts: []string{
 			"cormorant-garamond-latin-500-italic", "cormorant-garamond-az-500-italic",
 		}},

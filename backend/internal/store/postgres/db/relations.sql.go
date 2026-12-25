@@ -72,17 +72,17 @@ func (q *Queries) InsertTaxonomyIfMissing(ctx context.Context, arg InsertTaxonom
 const relations = `-- name: Relations :many
 SELECT id, type, from_kind, from_id, to_kind, to_id, source_id, status, note, page, years
 FROM relations
-WHERE ($1::text = '' OR (from_kind = $1 AND from_id = $2::text))
-  AND ($3::text = '' OR (to_kind = $3 AND to_id = $4::text))
+WHERE ($1::text = '' OR (from_kind = $1 AND from_id = ANY($2::text[])))
+  AND ($3::text = '' OR (to_kind = $3 AND to_id = ANY($4::text[])))
   AND (cardinality($5::text[]) = 0 OR type = ANY($5::text[]))
 ORDER BY position
 `
 
 type RelationsParams struct {
 	FromKind string
-	FromID   string
+	FromIds  []string
 	ToKind   string
-	ToID     string
+	ToIds    []string
 	Types    []string
 }
 
@@ -100,13 +100,14 @@ type RelationsRow struct {
 	Years    *string
 }
 
-// Empty from/to kind and an empty type list match anything.
+// Empty from/to kind and an empty type list match anything; the ids are all
+// of one kind.
 func (q *Queries) Relations(ctx context.Context, arg RelationsParams) ([]RelationsRow, error) {
 	rows, err := q.db.Query(ctx, relations,
 		arg.FromKind,
-		arg.FromID,
+		arg.FromIds,
 		arg.ToKind,
-		arg.ToID,
+		arg.ToIds,
 		arg.Types,
 	)
 	if err != nil {

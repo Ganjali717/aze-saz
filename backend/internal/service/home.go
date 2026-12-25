@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -79,7 +81,7 @@ func (c *Catalog) Home(ctx context.Context) (Home, error) {
 	if h.Verses, err = c.verses(ctx); err != nil {
 		return Home{}, err
 	}
-	h.Counts, err = c.counts(ctx)
+	h.Counts, err = c.Counts(ctx)
 	return h, err
 }
 
@@ -152,32 +154,20 @@ func (c *Catalog) inWindow(w *domain.HavaOfWeek) bool {
 	return (w.From == nil || *w.From <= today) && (w.To == nil || today <= *w.To)
 }
 
-// counts returns the number of public items per section (quick cards).
-func (c *Catalog) counts(ctx context.Context) (map[string]int, error) {
-	sections := []struct {
-		name  string
-		total func(context.Context) (int, error)
-	}{
-		{"ashiqs", totalOf(c.s.Ashiqs())}, {"havas", totalOf(c.s.Havas())},
-		{"poems", totalOf(c.s.Poems())}, {"publications", totalOf(c.s.Publications())},
-		{"media", totalOf(c.s.Media())}, {"notations", totalOf(c.s.Notations())},
-		{"archive", totalOf(c.s.Archive())}, {"lessons", totalOf(c.s.Lessons())},
-		{"news", totalOf(c.s.News())}, {"instruments", totalOf(c.s.Instruments())},
+// Counts returns the number of public items per section (quick cards).
+func (c *Catalog) Counts(ctx context.Context) (map[string]int, error) {
+	sections := map[string]domain.Kind{
+		"ashiqs": domain.KindAshiq, "havas": domain.KindHava, "poems": domain.KindPoem,
+		"publications": domain.KindPublication, "media": domain.KindMedia, "notations": domain.KindNotation,
+		"archive": domain.KindArchive, "lessons": domain.KindLesson, "news": domain.KindNews, "instruments": domain.KindInstrument,
+	}
+	n, err := c.s.Totals(ctx, slices.Collect(maps.Values(sections)), pub)
+	if err != nil {
+		return nil, err
 	}
 	out := make(map[string]int, len(sections))
-	for _, s := range sections {
-		n, err := s.total(ctx)
-		if err != nil {
-			return nil, err
-		}
-		out[s.name] = n
+	for name, kind := range sections {
+		out[name] = n[kind]
 	}
 	return out, nil
-}
-
-func totalOf[T any](c store.Collection[T]) func(context.Context) (int, error) {
-	return func(ctx context.Context) (int, error) {
-		p, err := c.List(ctx, store.Query{Limit: 1, Visibility: pub})
-		return p.Total, err
-	}
 }

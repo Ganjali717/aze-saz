@@ -592,7 +592,7 @@ func (c *CMS) Delete(ctx context.Context, kind domain.Kind, id string) error {
 func (c *CMS) SetRelations(ctx context.Context, from domain.Ref, rels []domain.Relation) error {
 	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
-		old, err := q.Relations(ctx, db.RelationsParams{FromKind: string(from.Kind), FromID: from.ID, Types: []string{}})
+		old, err := q.Relations(ctx, db.RelationsParams{FromKind: string(from.Kind), FromIds: []string{from.ID}, Types: []string{}})
 		if err != nil {
 			return err
 		}
@@ -623,7 +623,7 @@ func (c *CMS) SetRelations(ctx context.Context, from domain.Ref, rels []domain.R
 func (c *CMS) SetIncoming(ctx context.Context, to domain.Ref, rels []domain.Relation) error {
 	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
-		old, err := q.Relations(ctx, db.RelationsParams{ToKind: string(to.Kind), ToID: to.ID, Types: []string{}})
+		old, err := q.Relations(ctx, db.RelationsParams{ToKind: string(to.Kind), ToIds: []string{to.ID}, Types: []string{}})
 		if err != nil {
 			return err
 		}
