@@ -740,6 +740,20 @@
   align-items: center;
   gap: var(--sp-8);
 }
+/* What the tie rests on: a line of its own. */
+.linked .tie-source,
+.rows .tie-source {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.linked .tie-source a,
+.rows .tie-source a {
+  display: inline;
+  font-weight: 500;
+  color: var(--link);
+  text-decoration: underline;
+}
 .mini-glyph {
   flex: none;
   display: inline-grid;

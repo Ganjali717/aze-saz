@@ -21,6 +21,11 @@ func ed(w domain.Workflow) domain.Editorial {
 
 func ptr[T any](v T) *T { return &v }
 
+func sourced(r domain.Relation) domain.Relation {
+	r.SourceID = ptr("src-1")
+	return r
+}
+
 func ashiq(id, display string, role domain.AshiqRole, period string, place *string, genres []string, w domain.Workflow) domain.Ashiq {
 	name := search.StripAshiqPrefix(display)
 	return domain.Ashiq{
@@ -94,9 +99,9 @@ func Fixture() store.Dataset {
 		},
 		Relations: []domain.Relation{
 			rel("r1", domain.RelTeacherOf, a("a-alı"), a("a-bilal")),
-			rel("r2", domain.RelAttributed, a("a-veli"), h("h-goyce")),
-			rel("r3", domain.RelPerformed, a("a-bilal"), h("h-goyce")),
-			rel("r4", domain.RelCreated, a("a-draft"), h("h-ruhani")),
+			sourced(rel("r2", domain.RelAttributed, a("a-veli"), h("h-goyce"))),
+			sourced(rel("r3", domain.RelPerformed, a("a-bilal"), h("h-goyce"))),
+			sourced(rel("r4", domain.RelCreated, a("a-draft"), h("h-ruhani"))),
 		},
 		Featured: domain.Featured{AshiqIDs: []string{"a-veli"}, HavaIDs: []string{"h-goyce", "h-hidden"}},
 	}
