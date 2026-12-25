@@ -21,7 +21,7 @@ async function overflow(page: Page) {
     // Squeezed neighbours lie on each other.
     seen.sort((a, b) => a.r.left - b.r.left);
     seen.forEach(({ x, r }, i) => {
-      const n = seen[i + 1];
+      const n = seen.at(i + 1);
       if (n && n.r.left < r.right - 0.5) out.push(`${name(x)} is under ${name(n.x)}`);
     });
     return out;
