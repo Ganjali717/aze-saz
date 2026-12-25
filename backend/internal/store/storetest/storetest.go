@@ -323,6 +323,55 @@ func Run(t *testing.T, open Open) {
 		}
 		mustNoErr(t, s.Ping(ctx))
 	})
+
+	// Ganjali 25.12: a title is no poem. Every way to a visitor, the preview
+	// of staging included; the office sees it.
+	// Last: it opens a second store, which on PostgreSQL replaces the first.
+	t.Run("a poem without a text is for the office only", func(t *testing.T) {
+		d := Fixture()
+		poem := func(id string, text domain.PoemText) domain.Poem {
+			return domain.Poem{ID: id, Slug: id, Title: id, SortKey: id, Genre: "qosma", Chapters: []string{}, Text: text,
+				Editorial: domain.Editorial{Workflow: domain.WfPublished, SourceStatus: domain.SrcConfirmed, Rights: domain.RightsOpen}}
+		}
+		none := []domain.PoemVariant{}
+		d.Poems = []domain.Poem{
+			poem("p-1", domain.PoemText{Published: ptr("Dağlar"), Variants: none}),
+			poem("p-2", domain.PoemText{Variants: none}),
+			poem("p-3", domain.PoemText{Published: ptr(" \n "), Variants: []domain.PoemVariant{{Text: " "}}}),
+			poem("p-4", domain.PoemText{Variants: []domain.PoemVariant{{SourceID: "src-1", Text: "Dağlar"}}}),
+		}
+		s := open(t, d)
+		for _, c := range []struct {
+			s    store.Store
+			v    store.Visibility
+			want []string
+		}{{s, store.PublicOnly, []string{"p-1", "p-4"}}, {store.WithPreview(s), store.PublicOnly, []string{"p-1", "p-4"}}, {s, store.AllStates, []string{"p-1", "p-2", "p-3", "p-4"}}} {
+			ids := func(xs []domain.Poem) []string {
+				out := []string{}
+				for _, x := range xs {
+					out = append(out, x.ID)
+				}
+				return out
+			}
+			page, err := c.s.Poems().List(ctx, store.Query{Visibility: c.v, Limit: 10, Facets: []string{store.FieldGenre}})
+			if err != nil || !slices.Equal(ids(page.Items), c.want) || page.Total != len(c.want) || page.Facets[store.FieldGenre][0].Count != len(c.want) {
+				t.Errorf("list %v of %d, facets %v, %v", ids(page.Items), page.Total, page.Facets, err)
+			}
+			byID, err := c.s.Poems().ByIDs(ctx, []string{"p-1", "p-2", "p-3", "p-4"}, c.v)
+			if err != nil || !slices.Equal(ids(byID), c.want) {
+				t.Errorf("by id %v, %v", ids(byID), err)
+			}
+			if n, err := c.s.Totals(ctx, []domain.Kind{domain.KindPoem}, c.v); err != nil || n[domain.KindPoem] != len(c.want) {
+				t.Errorf("counted %v, %v", n, err)
+			}
+			if _, err := c.s.Poems().BySlug(ctx, "p-2", c.v); (err == nil) != slices.Contains(c.want, "p-2") {
+				t.Errorf("its page: %v", err)
+			}
+			if _, next, err := c.s.Poems().Neighbours(ctx, "p-1", c.v); err != nil || next.ID != c.want[1] {
+				t.Errorf("after p-1: %s, %v", next.ID, err)
+			}
+		}
+	})
 }
 
 func ashiqNames(items []domain.Ashiq) []string {

@@ -32,7 +32,7 @@ const (
 	maxViewName = 60
 )
 
-var viewKeys = []string{"kind", "workflow", "assignee", "source", "tag", "q", "sort"}
+var viewKeys = []string{"kind", "workflow", "assignee", "source", "tag", "text", "q", "sort"}
 
 func (s *Service) viewsOK(p Principal) error {
 	if s.views == nil {

@@ -32,7 +32,7 @@ func person(id, email *string) *cms.Person {
 // List implements cms.Content.
 func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) {
 	params := db.CMSItemsParams{Kind: string(p.Kind), Kinds: kindStrings(p.Kinds), Workflow: string(p.Workflow), Assignee: p.Assignee,
-		Source: p.Source, Tag: p.Tag, Patterns: likeWords(p.Text), ByTitle: p.ByTitle, Lim: int32(p.Limit + 1), Off: int32(p.Offset)} // #nosec G115 -- bounded by the service
+		Source: p.Source, Tag: p.Tag, NoText: p.NoText, Patterns: likeWords(p.Text), ByTitle: p.ByTitle, Lim: int32(p.Limit + 1), Off: int32(p.Offset)} // #nosec G115 -- bounded by the service
 	if a := p.After; a != nil {
 		params.AfterAt, params.AfterKey, params.AfterKind, params.AfterID = a.At, a.Key, string(a.Kind), a.ID
 	}
@@ -65,7 +65,7 @@ func (c *CMS) List(ctx context.Context, p cms.ListParams) (cms.ItemPage, error) 
 		return out, nil
 	}
 	counts, err := c.q.CMSItemCounts(ctx, db.CMSItemCountsParams{Kinds: params.Kinds, Workflow: params.Workflow, Assignee: params.Assignee,
-		Source: params.Source, Tag: params.Tag, Patterns: params.Patterns, StageBefore: params.StageBefore})
+		Source: params.Source, Tag: params.Tag, NoText: params.NoText, Patterns: params.Patterns, StageBefore: params.StageBefore})
 	if err != nil {
 		return cms.ItemPage{}, err
 	}

@@ -22,6 +22,7 @@ type Row struct {
 	SearchNorm string
 	Editorial  domain.Editorial
 	Fields     map[string][]string
+	NoText     bool // a poem of which only the title is known
 }
 
 // Index resolves ids to slugs, place parents and relations of a dataset.
@@ -167,13 +168,15 @@ func (ix *Index) Hava(h domain.Hava) Row {
 
 // Poem derives a poem row.
 func (ix *Index) Poem(p domain.Poem) Row {
-	return row(domain.KindPoem, p.ID, p.Slug, p.SortKey, p.Editorial, fold(p.Title, deref(p.Topic)),
+	r := row(domain.KindPoem, p.ID, p.Slug, p.SortKey, p.Editorial, fold(p.Title, deref(p.Topic)),
 		map[string][]string{
 			store.FieldGenre:  {p.Genre},
 			store.FieldTopic:  optional(p.Topic),
 			store.FieldAuthor: ix.slugs(domain.KindAshiq, ix.from(domain.KindPoem, p.ID, domain.RelAuthorOf)),
 			store.FieldHava:   ix.slugs(domain.KindHava, ix.to(domain.KindPoem, p.ID, domain.RelSungTo)),
 		})
+	r.NoText = p.Text.Empty()
+	return r
 }
 
 // Publication derives a publication row.

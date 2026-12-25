@@ -39,13 +39,14 @@ func (q *Queries) ClearSampleFeatured(ctx context.Context, ids []string) error {
 const countByKind = `-- name: CountByKind :many
 SELECT kind, count(*)::integer AS n
 FROM items
-WHERE kind = ANY($1::text[]) AND workflow = ANY($2::text[])
+WHERE kind = ANY($1::text[]) AND workflow = ANY($2::text[]) AND (NOT no_text OR $3::boolean)
 GROUP BY kind
 `
 
 type CountByKindParams struct {
 	Kinds     []string
 	Workflows []string
+	Bare      bool
 }
 
 type CountByKindRow struct {
@@ -54,7 +55,7 @@ type CountByKindRow struct {
 }
 
 func (q *Queries) CountByKind(ctx context.Context, arg CountByKindParams) ([]CountByKindRow, error) {
-	rows, err := q.db.Query(ctx, countByKind, arg.Kinds, arg.Workflows)
+	rows, err := q.db.Query(ctx, countByKind, arg.Kinds, arg.Workflows, arg.Bare)
 	if err != nil {
 		return nil, err
 	}
@@ -94,15 +95,17 @@ SELECT count(*)::integer
 FROM items i
 WHERE i.kind = $1
   AND i.workflow = ANY($2::text[])
-  AND i.search_norm LIKE ALL ($3::text[])
-  AND (cardinality($4::text[]) = 0 OR cardinality($4::text[]) = (
+  AND (NOT i.no_text OR $3::boolean)
+  AND i.search_norm LIKE ALL ($4::text[])
+  AND (cardinality($5::text[]) = 0 OR cardinality($5::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[])))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($5::text[])))
 `
 
 type CountItemsParams struct {
 	Kind       string
 	Workflows  []string
+	Bare       bool
 	Patterns   []string
 	FilterKeys []string
 }
@@ -111,6 +114,7 @@ func (q *Queries) CountItems(ctx context.Context, arg CountItemsParams) (int32, 
 	row := q.db.QueryRow(ctx, countItems,
 		arg.Kind,
 		arg.Workflows,
+		arg.Bare,
 		arg.Patterns,
 		arg.FilterKeys,
 	)
@@ -244,10 +248,11 @@ FROM items i
 JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = $1
 WHERE i.kind = $2
   AND i.workflow = ANY($3::text[])
-  AND i.search_norm LIKE ALL ($4::text[])
-  AND (cardinality($5::text[]) = 0 OR cardinality($5::text[]) = (
+  AND (NOT i.no_text OR $4::boolean)
+  AND i.search_norm LIKE ALL ($5::text[])
+  AND (cardinality($6::text[]) = 0 OR cardinality($6::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($5::text[])))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($6::text[])))
 GROUP BY v.value
 ORDER BY n DESC, v.value
 `
@@ -256,6 +261,7 @@ type FacetCountsParams struct {
 	Facet      string
 	Kind       string
 	Workflows  []string
+	Bare       bool
 	Patterns   []string
 	FilterKeys []string
 }
@@ -272,6 +278,7 @@ func (q *Queries) FacetCounts(ctx context.Context, arg FacetCountsParams) ([]Fac
 		arg.Facet,
 		arg.Kind,
 		arg.Workflows,
+		arg.Bare,
 		arg.Patterns,
 		arg.FilterKeys,
 	)
@@ -348,17 +355,23 @@ func (q *Queries) ItemFieldRows(ctx context.Context, kind string) ([]ItemFieldRo
 
 const itemIDBySlug = `-- name: ItemIDBySlug :one
 SELECT id FROM items
-WHERE kind = $1 AND slug = $2 AND workflow = ANY($3::text[])
+WHERE kind = $1 AND slug = $2 AND workflow = ANY($3::text[]) AND (NOT no_text OR $4::boolean)
 `
 
 type ItemIDBySlugParams struct {
 	Kind      string
 	Slug      string
 	Workflows []string
+	Bare      bool
 }
 
 func (q *Queries) ItemIDBySlug(ctx context.Context, arg ItemIDBySlugParams) (string, error) {
-	row := q.db.QueryRow(ctx, itemIDBySlug, arg.Kind, arg.Slug, arg.Workflows)
+	row := q.db.QueryRow(ctx, itemIDBySlug,
+		arg.Kind,
+		arg.Slug,
+		arg.Workflows,
+		arg.Bare,
+	)
 	var id string
 	err := row.Scan(&id)
 	return id, err
@@ -495,19 +508,21 @@ SELECT i.id, i.sort_key
 FROM items i
 WHERE i.kind = $1
   AND i.workflow = ANY($2::text[])
-  AND i.search_norm LIKE ALL ($3::text[])
-  AND (cardinality($4::text[]) = 0 OR cardinality($4::text[]) = (
+  AND (NOT i.no_text OR $3::boolean)
+  AND i.search_norm LIKE ALL ($4::text[])
+  AND (cardinality($5::text[]) = 0 OR cardinality($5::text[]) = (
       SELECT count(*) FROM item_fields x
-      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($4::text[])))
-  AND ($5::boolean IS FALSE
-       OR (i.sort_key, i.id) > ($6::text COLLATE "C", $7::text COLLATE "C"))
+      WHERE x.kind = i.kind AND x.item_id = i.id AND x.field || '=' || x.value = ANY($5::text[])))
+  AND ($6::boolean IS FALSE
+       OR (i.sort_key, i.id) > ($7::text COLLATE "C", $8::text COLLATE "C"))
 ORDER BY i.sort_key, i.id
-LIMIT $8::integer
+LIMIT $9::integer
 `
 
 type ListItemIDsParams struct {
 	Kind       string
 	Workflows  []string
+	Bare       bool
 	Patterns   []string
 	FilterKeys []string
 	HasAfter   bool
@@ -525,11 +540,13 @@ type ListItemIDsRow struct {
 // must all exist in item_fields (field names never contain "=", and the
 // primary key rules out duplicates, so a count equal to the number of keys
 // means every filter matched). Without filters item_fields is not read. Patterns are LIKE patterns over search_norm
-// that must all match. Ordering is (sort_key, id) in byte order (COLLATE "C").
+// that must all match. @bare lets items without a text in (poems; the office).
+// Ordering is (sort_key, id) in byte order (COLLATE "C").
 func (q *Queries) ListItemIDs(ctx context.Context, arg ListItemIDsParams) ([]ListItemIDsRow, error) {
 	rows, err := q.db.Query(ctx, listItemIDs,
 		arg.Kind,
 		arg.Workflows,
+		arg.Bare,
 		arg.Patterns,
 		arg.FilterKeys,
 		arg.HasAfter,
@@ -583,16 +600,17 @@ FROM (
            last_value(id) OVER whole AS last_id,
            count(*) OVER whole AS total
     FROM items
-    WHERE kind = $1 AND workflow = ANY($2::text[])
+    WHERE kind = $1 AND workflow = ANY($2::text[]) AND (NOT no_text OR $3::boolean)
     WINDOW w AS (ORDER BY sort_key, id),
            whole AS (ORDER BY sort_key, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
 ) AS v
-WHERE slug = $3
+WHERE slug = $4
 `
 
 type NeighboursParams struct {
 	Kind      string
 	Workflows []string
+	Bare      bool
 	Slug      string
 }
 
@@ -604,7 +622,12 @@ type NeighboursRow struct {
 
 // Previous and next visible item in list order, wrapping around.
 func (q *Queries) Neighbours(ctx context.Context, arg NeighboursParams) (NeighboursRow, error) {
-	row := q.db.QueryRow(ctx, neighbours, arg.Kind, arg.Workflows, arg.Slug)
+	row := q.db.QueryRow(ctx, neighbours,
+		arg.Kind,
+		arg.Workflows,
+		arg.Bare,
+		arg.Slug,
+	)
 	var i NeighboursRow
 	err := row.Scan(&i.Total, &i.PrevID, &i.NextID)
 	return i, err
@@ -743,15 +766,15 @@ func (q *Queries) SlugOwners(ctx context.Context, arg SlugOwnersParams) ([]SlugO
 
 const upsertItem = `-- name: UpsertItem :exec
 INSERT INTO items (kind, id, slug, workflow, source_status, rights, source_ids, editor_note, is_sample,
-                   updated_at, sort_key, search_norm, unknown_fields, rich, image)
+                   updated_at, sort_key, search_norm, unknown_fields, rich, image, no_text)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        $10, $11, $12, $13, $14, $15)
+        $10, $11, $12, $13, $14, $15, $16)
 ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
     search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields, rich = EXCLUDED.rich,
-    image = EXCLUDED.image,
+    image = EXCLUDED.image, no_text = EXCLUDED.no_text,
     rev = items.rev + 1
 `
 
@@ -771,6 +794,7 @@ type UpsertItemParams struct {
 	UnknownFields []string
 	Rich          []byte
 	Image         []byte
+	NoText        bool
 }
 
 func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
@@ -790,6 +814,7 @@ func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) error {
 		arg.UnknownFields,
 		arg.Rich,
 		arg.Image,
+		arg.NoText,
 	)
 	return err
 }
@@ -798,7 +823,7 @@ const visibleItemIDs = `-- name: VisibleItemIDs :many
 SELECT i.id
 FROM unnest($1::text[]) WITH ORDINALITY AS u (id, ord)
 JOIN items i ON i.kind = $2 AND i.id = u.id COLLATE "C"
-WHERE i.workflow = ANY($3::text[])
+WHERE i.workflow = ANY($3::text[]) AND (NOT i.no_text OR $4::boolean)
 ORDER BY u.ord
 `
 
@@ -806,11 +831,17 @@ type VisibleItemIDsParams struct {
 	Ids       []string
 	Kind      string
 	Workflows []string
+	Bare      bool
 }
 
 // Keeps the order of the input ids.
 func (q *Queries) VisibleItemIDs(ctx context.Context, arg VisibleItemIDsParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, visibleItemIDs, arg.Ids, arg.Kind, arg.Workflows)
+	rows, err := q.db.Query(ctx, visibleItemIDs,
+		arg.Ids,
+		arg.Kind,
+		arg.Workflows,
+		arg.Bare,
+	)
 	if err != nil {
 		return nil, err
 	}

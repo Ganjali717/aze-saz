@@ -1,6 +1,6 @@
 // The filter of the materials list lives in the address, so a view can be
 // saved, shared and opened again. The names equal the API's.
-export const LIST_KEYS = ['kind', 'workflow', 'assignee', 'source', 'tag', 'q', 'sort'] as const;
+export const LIST_KEYS = ['kind', 'workflow', 'assignee', 'source', 'tag', 'text', 'q', 'sort'] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 export type ListFilter = Record<ListKey, string>;
 

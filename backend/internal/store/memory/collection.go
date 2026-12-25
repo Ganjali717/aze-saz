@@ -20,6 +20,7 @@ type entry[T any] struct {
 	key, text string
 	ed        domain.Editorial
 	fields    map[string][]string
+	noText    bool
 }
 
 // collection is an immutable, sorted in-memory implementation of
@@ -38,7 +39,7 @@ func newCollection[T any](fields []string, items []T, describe func(T) derive.Ro
 		}
 		r := describe(it)
 		c.entries = append(c.entries, entry[T]{
-			item: it, id: r.ID, slug: r.Slug, key: r.SortKey, text: r.SearchNorm, ed: r.Editorial, fields: r.Fields,
+			item: it, id: r.ID, slug: r.Slug, key: r.SortKey, text: r.SearchNorm, ed: r.Editorial, fields: r.Fields, noText: r.NoText,
 		})
 	}
 	slices.SortFunc(c.entries, func(a, b entry[T]) int {
@@ -50,8 +51,8 @@ func newCollection[T any](fields []string, items []T, describe func(T) derive.Ro
 	return c
 }
 
-func visible(ed domain.Editorial, v store.Visibility) bool {
-	return v.Admits(ed.Workflow)
+func visible[T any](e entry[T], v store.Visibility) bool {
+	return v.Admits(e.ed.Workflow) && (!e.noText || v.Bare())
 }
 
 func (c *collection[T]) Fields() []string { return slices.Clone(c.fields) }
@@ -76,7 +77,7 @@ func (c *collection[T]) List(_ context.Context, q store.Query) (store.Page[T], e
 	}
 	var matched []entry[T]
 	for _, e := range c.entries {
-		if !visible(e.ed, q.Visibility) || !containsAll(e.text, words) {
+		if !visible(e, q.Visibility) || !containsAll(e.text, words) {
 			continue
 		}
 		failed := failingFilters(e, q.Filters)
@@ -150,7 +151,7 @@ func containsAll(text string, words []string) bool {
 func (c *collection[T]) BySlug(_ context.Context, slug string, v store.Visibility) (T, error) {
 	var zero T
 	i, ok := c.bySlug[slug]
-	if !ok || !visible(c.entries[i].ed, v) {
+	if !ok || !visible(c.entries[i], v) {
 		return zero, store.ErrNotFound
 	}
 	return c.entries[i].item, nil
@@ -163,7 +164,7 @@ func (c *collection[T]) ByIDs(_ context.Context, ids []string, v store.Visibilit
 	}
 	out := make([]T, 0, len(ids))
 	for _, id := range ids {
-		if i, ok := byID[id]; ok && visible(c.entries[i].ed, v) {
+		if i, ok := byID[id]; ok && visible(c.entries[i], v) {
 			out = append(out, c.entries[i].item)
 		}
 	}
@@ -175,7 +176,7 @@ func (c *collection[T]) Neighbours(_ context.Context, slug string, v store.Visib
 	var vis []entry[T]
 	pos := -1
 	for _, e := range c.entries {
-		if visible(e.ed, v) {
+		if visible(e, v) {
 			if e.slug == slug {
 				pos = len(vis)
 			}
@@ -196,7 +197,7 @@ func (c *collection[T]) Neighbours(_ context.Context, slug string, v store.Visib
 func (c *collection[T]) total(v store.Visibility) int {
 	n := 0
 	for _, e := range c.entries {
-		if visible(e.ed, v) {
+		if visible(e, v) {
 			n++
 		}
 	}

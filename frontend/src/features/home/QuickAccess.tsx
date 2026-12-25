@@ -36,7 +36,7 @@ export function QuickAccess({ counts }: { counts: Record<string, number> | undef
                   <Icon of={q.icon} size={24} />
                 </span>
                 <b>{t(q.label)}</b>
-                <small>{counts ? tn(counts[q.count] ?? 0, q.unit) : ' '}</small>
+                <small>{!counts ? ' ' : q.count === 'poems' && !counts.poems ? t('home.quick.soon') : tn(counts[q.count] ?? 0, q.unit)}</small>
               </Link>
             </li>
           ))}

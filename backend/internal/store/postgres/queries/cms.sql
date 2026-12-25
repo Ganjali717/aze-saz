@@ -169,6 +169,7 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
   AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
   AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
   AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (i.no_text OR NOT @no_text::boolean)
   AND (sqlc.narg(stage_before)::timestamptz IS NULL OR i.stage_at < sqlc.narg(stage_before))
   AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
@@ -202,6 +203,7 @@ WHERE (@workflow::text = '' OR i.workflow = @workflow)
   AND (@assignee::text = '' OR (@assignee = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = @assignee)
   AND (@source::text = '' OR (@source = 'none' AND i.source_ids = '{}') OR (@source = 'any' AND i.source_ids <> '{}') OR i.source_status = @source)
   AND (@tag::text = '' OR @tag = ANY (w.tags))
+  AND (i.no_text OR NOT @no_text::boolean)
   AND (sqlc.narg(stage_before)::timestamptz IS NULL OR i.stage_at < sqlc.narg(stage_before))
   AND (cardinality(@patterns::text[]) = 0 OR i.slug::text LIKE ALL (@patterns::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind

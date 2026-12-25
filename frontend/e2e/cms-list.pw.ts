@@ -200,3 +200,22 @@ test('nothing found and a failed request say what to do', async ({ page }) => {
   await page.goto('/cms/material');
   await expect(page.getByRole('alert')).toHaveText('Serverdə xəta baş verdi. Bir az sonra yenidən cəhd edin.');
 });
+
+// Ganjali 25.12: the poems of which only the title is known are found by
+// the editors in one click; they are not on the site.
+test('«mətnsiz» shows the poems that wait for a text', async ({ page }) => {
+  const asked = await stub(page);
+  await page.goto('/cms/material');
+  const pill = page.getByRole('button', { name: 'mətnsiz' });
+  await expect(page.getByRole('button', { name: /^Şeirlər/ })).toBeVisible();
+  await expect(pill).toHaveCount(0);
+  await page.getByRole('button', { name: /^Şeirlər/ }).click();
+  await pill.click();
+  await expect(page).toHaveURL(/kind=poem&text=none$/);
+  await expect(pill).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => asked.at(-1)).toBe('?page=1&pageSize=50&kind=poem&text=none');
+  await shot(page, 'c2-metnsiz-1280');
+  await page.getByRole('button', { name: 'Filtrləri təmizlə' }).click();
+  await expect(page).toHaveURL(/\?kind=poem$/);
+  await expect(pill).toHaveAttribute('aria-pressed', 'false');
+});

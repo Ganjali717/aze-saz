@@ -31,9 +31,14 @@ describe('PoemsPage', () => {
   });
 
   it('shows empty and error states', async () => {
+    mockApi({ ...names, '/poems?genre=qosma&limit=24': page([]) });
+    const filtered = renderWithApp(<PoemsPage />, { route: '/seirler?genre=qosma' });
+    expect(await screen.findByText('Bu filtrlərlə heç nə tapılmadı.')).toBeTruthy();
+    filtered.unmount();
+    // Ganjali 25.12: with no poem at all it is the section that is not ready.
     mockApi({ ...names, '/poems?limit=24': page([]) });
     const { unmount } = renderWithApp(<PoemsPage />, { route: '/seirler' });
-    expect(await screen.findByText('Bu filtrlərlə heç nə tapılmadı.')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Şeirlər hazırlanır' })).toBeTruthy();
     unmount();
     mockApi({ ...names, '/poems?limit=24': { status: 500 } });
     renderWithApp(<PoemsPage />, { route: '/seirler' });

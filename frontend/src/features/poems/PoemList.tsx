@@ -1,4 +1,5 @@
 import type { Poem } from '../../api/types';
+import { PageHead } from '../../components/ui/PageHead';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { useNames } from '../../lib/names';
@@ -50,6 +51,21 @@ export function PoemList() {
       </section>
     ));
   };
+
+  // Not one poem has its text yet: nothing to search or filter.
+  if (list.isSuccess && !active && list.total === 0) {
+    return (
+      <>
+        <PageHead crumbs={[{ label: t('nav.poems') }]} eyebrow={t('poems.eyebrow')} title={t('poems.title')} head={{ description: t('poems.soonText') }} />
+        <div className="wrap catalog">
+          <div className="empty" role="status">
+            <h2>{t('poems.soon')}</h2>
+            <p>{t('poems.soonText')}</p>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <CatalogShell

@@ -2,13 +2,15 @@
 -- must all exist in item_fields (field names never contain "=", and the
 -- primary key rules out duplicates, so a count equal to the number of keys
 -- means every filter matched). Without filters item_fields is not read. Patterns are LIKE patterns over search_norm
--- that must all match. Ordering is (sort_key, id) in byte order (COLLATE "C").
+-- that must all match. @bare lets items without a text in (poems; the office).
+-- Ordering is (sort_key, id) in byte order (COLLATE "C").
 
 -- name: ListItemIDs :many
 SELECT i.id, i.sort_key
 FROM items i
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
+  AND (NOT i.no_text OR @bare::boolean)
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -23,6 +25,7 @@ SELECT count(*)::integer
 FROM items i
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
+  AND (NOT i.no_text OR @bare::boolean)
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -31,7 +34,7 @@ WHERE i.kind = @kind
 -- name: CountByKind :many
 SELECT kind, count(*)::integer AS n
 FROM items
-WHERE kind = ANY(@kinds::text[]) AND workflow = ANY(@workflows::text[])
+WHERE kind = ANY(@kinds::text[]) AND workflow = ANY(@workflows::text[]) AND (NOT no_text OR @bare::boolean)
 GROUP BY kind;
 
 -- name: FacetCounts :many
@@ -42,6 +45,7 @@ FROM items i
 JOIN item_fields v ON v.kind = i.kind AND v.item_id = i.id AND v.field = @facet
 WHERE i.kind = @kind
   AND i.workflow = ANY(@workflows::text[])
+  AND (NOT i.no_text OR @bare::boolean)
   AND i.search_norm LIKE ALL (@patterns::text[])
   AND (cardinality(@filter_keys::text[]) = 0 OR cardinality(@filter_keys::text[]) = (
       SELECT count(*) FROM item_fields x
@@ -51,14 +55,14 @@ ORDER BY n DESC, v.value;
 
 -- name: ItemIDBySlug :one
 SELECT id FROM items
-WHERE kind = @kind AND slug = @slug AND workflow = ANY(@workflows::text[]);
+WHERE kind = @kind AND slug = @slug AND workflow = ANY(@workflows::text[]) AND (NOT no_text OR @bare::boolean);
 
 -- name: VisibleItemIDs :many
 -- Keeps the order of the input ids.
 SELECT i.id
 FROM unnest(@ids::text[]) WITH ORDINALITY AS u (id, ord)
 JOIN items i ON i.kind = @kind AND i.id = u.id COLLATE "C"
-WHERE i.workflow = ANY(@workflows::text[])
+WHERE i.workflow = ANY(@workflows::text[]) AND (NOT i.no_text OR @bare::boolean)
 ORDER BY u.ord;
 
 -- name: Neighbours :one
@@ -74,7 +78,7 @@ FROM (
            last_value(id) OVER whole AS last_id,
            count(*) OVER whole AS total
     FROM items
-    WHERE kind = @kind AND workflow = ANY(@workflows::text[])
+    WHERE kind = @kind AND workflow = ANY(@workflows::text[]) AND (NOT no_text OR @bare::boolean)
     WINDOW w AS (ORDER BY sort_key, id),
            whole AS (ORDER BY sort_key, id ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
 ) AS v
@@ -92,15 +96,15 @@ SELECT count(*)::integer FROM item_fields WHERE kind = @kind AND item_id = @item
 
 -- name: UpsertItem :exec
 INSERT INTO items (kind, id, slug, workflow, source_status, rights, source_ids, editor_note, is_sample,
-                   updated_at, sort_key, search_norm, unknown_fields, rich, image)
+                   updated_at, sort_key, search_norm, unknown_fields, rich, image, no_text)
 VALUES (@kind, @id, @slug, @workflow, @source_status, @rights, @source_ids, @editor_note, @is_sample,
-        @updated_at, @sort_key, @search_norm, @unknown_fields, @rich, sqlc.narg(image))
+        @updated_at, @sort_key, @search_norm, @unknown_fields, @rich, sqlc.narg(image), @no_text)
 ON CONFLICT (kind, id) DO UPDATE SET
     slug = EXCLUDED.slug, workflow = EXCLUDED.workflow, source_status = EXCLUDED.source_status,
     rights = EXCLUDED.rights, source_ids = EXCLUDED.source_ids, editor_note = EXCLUDED.editor_note,
     is_sample = EXCLUDED.is_sample, updated_at = EXCLUDED.updated_at, sort_key = EXCLUDED.sort_key,
     search_norm = EXCLUDED.search_norm, unknown_fields = EXCLUDED.unknown_fields, rich = EXCLUDED.rich,
-    image = EXCLUDED.image,
+    image = EXCLUDED.image, no_text = EXCLUDED.no_text,
     rev = items.rev + 1;
 
 -- name: LockItemRev :one

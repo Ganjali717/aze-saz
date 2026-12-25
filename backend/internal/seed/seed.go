@@ -233,13 +233,14 @@ func (l *loader) load() (store.Dataset, error) {
 		ID, Title, Genre, Author, Hava string
 		Topic                          *string
 		IsEpic                         bool
+		Text                           string
 	}
 	l.read("poems", &poems)
 	for _, p := range poems {
 		d.Poems = append(d.Poems, domain.Poem{
 			Editorial: p.editorial(), ID: p.ID, Slug: search.Slug(p.Title), Title: p.Title,
 			SortKey: search.SortKey(p.Title), Genre: p.Genre, Topic: p.Topic, IsEpic: p.IsEpic,
-			Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}},
+			Chapters: []string{}, Text: domain.PoemText{Published: &p.Text, Variants: []domain.PoemVariant{}},
 		})
 		l.relate(domain.RelAuthorOf, ref(domain.KindAshiq, p.Author), ref(domain.KindPoem, p.ID))
 		l.relate(domain.RelSungTo, ref(domain.KindPoem, p.ID), ref(domain.KindHava, p.Hava))

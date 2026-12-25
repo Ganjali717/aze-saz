@@ -111,7 +111,7 @@ func TestHeadingsAreHidden(t *testing.T) {
 	now := time.Now().UTC()
 	poem := func(id string, wf domain.Workflow) domain.Poem {
 		return domain.Poem{Editorial: domain.Editorial{Workflow: wf, SourceStatus: domain.SrcChecking, Rights: domain.RightsOpen, UpdatedAt: now},
-			ID: id, Slug: id, Title: id, SortKey: id, Genre: "tecnis", Chapters: []string{}, Text: domain.PoemText{Variants: []domain.PoemVariant{}}}
+			ID: id, Slug: id, Title: id, SortKey: id, Genre: "tecnis", Chapters: []string{}, Text: domain.PoemText{Published: &id, Variants: []domain.PoemVariant{}}}
 	}
 	if _, err := postgres.Import(ctx, pool, store.Dataset{Poems: []domain.Poem{poem("poem-h1", domain.WfDraft), poem("poem-h2", domain.WfDraft), poem("poem-pub", domain.WfPublished), poem("poem-real", domain.WfDraft)}}); err != nil {
 		t.Fatal(err)

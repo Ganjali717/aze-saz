@@ -26,6 +26,8 @@
  "cms.filter.assignee": "Məsul",
  "cms.filter.source": "Mənbə",
  "cms.filter.tag": "Etiket",
+ "cms.filter.text": "Mətn",
+ "cms.filter.noText": "mətnsiz",
  "cms.src.any": "Mənbəsi var",
  "cms.src.none": "Mənbəsi yoxdur",
  "cms.src.confirmed": "Mənbə təsdiqlənib",

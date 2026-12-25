@@ -6,7 +6,8 @@
     "topic": "Təbiət",
     "isEpic": false,
     "author": "ashiq-2",
-    "hava": "hava-necefi"
+    "hava": "hava-necefi",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-2",
@@ -15,7 +16,8 @@
     "topic": "Məhəbbət",
     "isEpic": false,
     "author": "ashiq-3",
-    "hava": "hava-yaniq-kerem"
+    "hava": "hava-yaniq-kerem",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-3",
@@ -24,7 +26,8 @@
     "topic": "Məhəbbət",
     "isEpic": false,
     "author": "ashiq-4",
-    "hava": "hava-yaniq-kerem"
+    "hava": "hava-yaniq-kerem",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-4",
@@ -33,7 +36,8 @@
     "topic": "Hikmət",
     "isEpic": false,
     "author": "ashiq-5",
-    "hava": "hava-dilqemi"
+    "hava": "hava-dilqemi",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-5",
@@ -42,7 +46,8 @@
     "topic": "Hikmət",
     "isEpic": false,
     "author": "ashiq-6",
-    "hava": "hava-dilqemi"
+    "hava": "hava-dilqemi",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-6",
@@ -51,7 +56,8 @@
     "topic": "Vətən",
     "isEpic": false,
     "author": "ashiq-7",
-    "hava": "hava-ruhani"
+    "hava": "hava-ruhani",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-7",
@@ -60,7 +66,8 @@
     "topic": "Vətən",
     "isEpic": false,
     "author": "ashiq-8",
-    "hava": "hava-ruhani"
+    "hava": "hava-ruhani",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-8",
@@ -69,7 +76,8 @@
     "topic": "Təbiət",
     "isEpic": false,
     "author": "ashiq-9",
-    "hava": "hava-bas-saritel"
+    "hava": "hava-bas-saritel",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-9",
@@ -78,7 +86,8 @@
     "topic": "Təbiət",
     "isEpic": false,
     "author": "ashiq-1",
-    "hava": "hava-bas-saritel"
+    "hava": "hava-bas-saritel",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-10",
@@ -87,7 +96,8 @@
     "topic": "Məhəbbət",
     "isEpic": false,
     "author": "ashiq-2",
-    "hava": "hava-mensuri"
+    "hava": "hava-mensuri",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-11",
@@ -96,7 +106,8 @@
     "topic": "Məhəbbət",
     "isEpic": false,
     "author": "ashiq-3",
-    "hava": "hava-mensuri"
+    "hava": "hava-mensuri",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-12",
@@ -105,7 +116,8 @@
     "topic": "Hikmət",
     "isEpic": false,
     "author": "ashiq-4",
-    "hava": "hava-celili"
+    "hava": "hava-celili",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-13",
@@ -114,7 +126,8 @@
     "topic": "Hikmət",
     "isEpic": true,
     "author": "ashiq-5",
-    "hava": "hava-celili"
+    "hava": "hava-celili",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-14",
@@ -123,7 +136,8 @@
     "topic": "Vətən",
     "isEpic": true,
     "author": "ashiq-6",
-    "hava": "hava-qaraci"
+    "hava": "hava-qaraci",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-15",
@@ -132,7 +146,8 @@
     "topic": "Vətən",
     "isEpic": false,
     "author": "ashiq-7",
-    "hava": "hava-qaraci"
+    "hava": "hava-qaraci",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   },
   {
     "id": "poem-16",
@@ -141,6 +156,7 @@
     "topic": "Təbiət",
     "isEpic": false,
     "author": "ashiq-8",
-    "hava": "hava-dubeyt"
+    "hava": "hava-dubeyt",
+    "text": "Nümunə misra, birinci sətir,\nNümunə misra, ikinci sətir,\nNümunə misra, üçüncü sətir,\nNümunə misra, dördüncü sətir."
   }
 ]

@@ -33,6 +33,8 @@ export const azCms = {
   'cms.filter.assignee': 'Məsul',
   'cms.filter.source': 'Mənbə',
   'cms.filter.tag': 'Etiket',
+  'cms.filter.text': 'Mətn',
+  'cms.filter.noText': 'mətnsiz',
   'cms.kinds.ashiq': 'Aşıqlar',
   'cms.kinds.hava': 'Havalar',
   'cms.kinds.poem': 'Şeirlər',
