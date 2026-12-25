@@ -30,6 +30,8 @@ for (const width of [1440, 390, 320]) {
       'reset/use': { status: 200, json: { next: 'login' } },
     }, '/cms/login');
     await page.getByRole('link', { name: 'Şifrəni unutmusunuz?' }).click();
+    // Both pages have «E-poçt»: the new one first.
+    await expect(page.getByRole('heading', { name: 'Şifrəni unutmusunuz?' })).toBeVisible();
     await page.getByLabel('E-poçt').fill('kimse@example.az');
     await expect(page.getByRole('button', { name: 'Keçid göndər' })).toBeEnabled();
     await axe(page);
