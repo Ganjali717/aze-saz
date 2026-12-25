@@ -62,6 +62,10 @@ func TestSitemapListsPublicPagesOnBaseURL(t *testing.T) {
 		"https://goycheashig.az/hava/goyce-gulu",
 		"https://goycheashig.az/haqqinda/redaksiya",
 		"https://goycheashig.az/goyce/umumi",
+		"https://goycheashig.az/goyce/muhit",
+		"https://goycheashig.az/goyce/meclisler",
+		"https://goycheashig.az/haqqinda/elaqe",
+		"https://goycheashig.az/haqqinda/huquq",
 		"https://goycheashig.az/goyce/xerite",
 		"https://goycheashig.az/yer/kend-a",
 	} {

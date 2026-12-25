@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/Ganjali717/aze-saz/backend/internal/search"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
@@ -286,5 +287,34 @@ func TestPublicationsCleanAfterImport(t *testing.T) {
 		if r.From.Kind == domain.KindPublication && !ids[r.From.ID] {
 			t.Errorf("relation %s from a folded publication %s", r.ID, r.From.ID)
 		}
+	}
+}
+
+// QA #222: the ties the dictionary states have it as their source; the
+// «attributed» ones have none and wait for the editors.
+func TestTuneTiesHaveTheirSource(t *testing.T) {
+	root := filepath.Join("..", "..", "..", "research")
+	d, _, err := Read(time.Now(), filepath.Join(root, "wiki-goyce-ashiqs", "data"), filepath.Join(root, "goyce-elmi-irs", "data"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	with, without := 0, 0
+	for _, r := range d.Relations {
+		switch {
+		case !slices.Contains(domain.AshiqHavaTypes, r.Type):
+		case r.Unsourced():
+			without++
+			if r.Type != domain.RelAttributed {
+				t.Errorf("%s has no source", r.ID)
+			}
+		default:
+			with++
+			if *r.SourceID != dictionaryID || r.Page == nil || !strings.HasSuffix(*r.Page, ".html") {
+				t.Errorf("%s: %v %v", r.ID, *r.SourceID, r.Page)
+			}
+		}
+	}
+	if with != 6 || without != 7 {
+		t.Errorf("%d with a source, %d without", with, without)
 	}
 }

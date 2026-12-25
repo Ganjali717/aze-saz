@@ -8,6 +8,7 @@ import { field, useSubmit } from './useSubmit';
 import './forms.css';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowRight } from '../../components/ui/icons';
+import { validityIn } from './validity';
 
 const topics = ['form.topic.general', 'form.topic.fix', 'form.topic.science', 'form.topic.legal'] as const;
 
@@ -29,6 +30,7 @@ export function ContactForm() {
         ) : (
           <form
             className="pform"
+        {...validityIn(t)}
             aria-label={t('form.contactTitle')}
             onSubmit={(e) => {
               e.preventDefault();

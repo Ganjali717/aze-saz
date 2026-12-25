@@ -65,7 +65,7 @@ export function useHead({ title, description, type = 'website', jsonLd, noindex 
     setMeta('property', 'og:type', type);
     setMeta('property', 'og:site_name', brand.name);
     setMeta('property', 'og:locale', 'az_AZ');
-    setMeta('property', 'og:image', absoluteUrl('/icon-512.png'));
+    setMeta('property', 'og:image', absoluteUrl('/share.jpg'));
     let ld = document.head.querySelector<HTMLScriptElement>('script#ld-json');
     if (json) {
       if (!ld) {
