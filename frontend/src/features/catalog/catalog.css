@@ -1354,9 +1354,13 @@ mark {
     contain-intrinsic-size: auto 420px;
   }
 }
-.catalog .grid > .tile { contain-intrinsic-size: auto 126px; } /* without the padding */
+.catalog .grid > .tile { contain-intrinsic-size: auto 190px; } /* without the padding; measured 25.12 with text of 14 px */
 .catalog .grid > .text-card { contain-intrinsic-size: auto 145px; }
+@media (max-width: 767px) {
+  .catalog .grid > .text-card { contain-intrinsic-size: auto 181px; }
+}
 @media (min-width: 768px) and (max-width: 1279px) {
+  .catalog .grid > .tile { contain-intrinsic-size: auto 155px; }
   .catalog .grid > .text-card { contain-intrinsic-size: auto 185px; }
 }
 .catalog .grid > .clip { contain-intrinsic-size: auto 335px; }

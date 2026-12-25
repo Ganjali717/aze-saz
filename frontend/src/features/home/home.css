@@ -327,7 +327,7 @@
 }
 @media (max-width: 560px) {
   .doors { gap: var(--sp-8); }
-  .doors a { padding: var(--sp-12); gap: var(--sp-14); }
+  .doors a { padding: var(--sp-12) var(--sp-8); gap: var(--sp-14); }
   .doors b { font-size: 0.9375rem; }
   .doors small { font-size: 0.875rem; } /* three doors in the width of a phone */
   .disc { width: 300px; height: 300px; }
