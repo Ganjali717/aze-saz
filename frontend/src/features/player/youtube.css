@@ -60,6 +60,8 @@
   }
 }
 .yt figcaption {
-  margin-top: var(--sp-8);
+  margin-top: var(--sp-4);
   font-size: 0.9375rem;
 }
+/* A target of 44 px, the line itself as before (QA #244). */
+.yt figcaption a { display: inline-flex; align-items: center; min-height: 44px; }

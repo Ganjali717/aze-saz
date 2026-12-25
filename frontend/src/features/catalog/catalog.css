@@ -255,7 +255,7 @@
 .facet-title {
   margin: 0 0 var(--sp-8);
   font-family: var(--sans);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -287,7 +287,7 @@
   cursor: default;
 }
 .facet-count {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   opacity: 0.75;
 }
 .results-meta {
@@ -328,7 +328,7 @@
 .kind {
   margin: 0;
   color: var(--link);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -445,7 +445,7 @@
   position: absolute;
   right: var(--sp-12);
   bottom: var(--sp-10);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .tile {
   display: flex;
@@ -599,13 +599,13 @@
   display: -webkit-box;
   overflow: hidden;
   padding-right: var(--sp-6);
-  font: 600 0.8125rem / 1.15 var(--serif);
+  font: 600 0.875rem / 1.15 var(--serif);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 5;
 }
 .book small {
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -706,7 +706,7 @@
   font-size: 0.9375rem;
 }
 .kv dt {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1016,7 +1016,7 @@
 }
 .variant-src {
   margin: 0 0 var(--sp-6);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -1037,7 +1037,7 @@
   color: var(--ink2);
 }
 .date {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1176,6 +1176,7 @@ mark {
   margin-bottom: var(--sp-4);
   font-size: 1.4rem;
 }
+.district h3 a { display: inline-flex; align-items: center; min-height: 44px; }
 .village-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 17em), 1fr));
@@ -1353,9 +1354,13 @@ mark {
     contain-intrinsic-size: auto 420px;
   }
 }
-.catalog .grid > .tile { contain-intrinsic-size: auto 126px; } /* without the padding */
+.catalog .grid > .tile { contain-intrinsic-size: auto 190px; } /* without the padding; measured 25.12 with text of 14 px */
 .catalog .grid > .text-card { contain-intrinsic-size: auto 145px; }
+@media (max-width: 767px) {
+  .catalog .grid > .text-card { contain-intrinsic-size: auto 181px; }
+}
 @media (min-width: 768px) and (max-width: 1279px) {
+  .catalog .grid > .tile { contain-intrinsic-size: auto 155px; }
   .catalog .grid > .text-card { contain-intrinsic-size: auto 185px; }
 }
 .catalog .grid > .clip { contain-intrinsic-size: auto 335px; }
@@ -1409,7 +1414,7 @@ mark {
   overflow-wrap: anywhere;
   margin: 0 0 var(--sp-10);
   color: var(--muted);
-  font: 600 0.8125rem / 1.3 var(--sans);
+  font: 600 0.875rem / 1.3 var(--sans);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -1544,7 +1549,7 @@ mark {
 .course b { color: var(--link); }
 .prof-side > .book { width: 160px; height: 220px; }
 .prof-side > .book b { font-size: 1.125rem; }
-.prof-side > .book small { font-size: 0.8125rem; }
+.prof-side > .book small { font-size: 0.875rem; }
 .wrap.news-body { max-width: 960px; }
 .profile .phead { padding-bottom: var(--sp-100); }
 .part .rel-group { margin-top: var(--sp-22); }
@@ -1634,7 +1639,7 @@ a.pill {
 .village-rows a small {
   display: block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 .village-rows {
@@ -1721,7 +1726,7 @@ a.pill {
 .hit-kind {
   padding-top: var(--sp-6);
   color: var(--link);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1771,7 +1776,7 @@ a.pill {
 .about-cards a[aria-current='page'] { border-color: var(--gold); }
 .about-cards small {
   color: var(--link);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;

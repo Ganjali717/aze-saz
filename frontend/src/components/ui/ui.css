@@ -34,7 +34,7 @@
   color: var(--gold2);
 }
 .small {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 
 /* ---------- Badges ---------- */
@@ -48,7 +48,7 @@
   border-radius: 18px;
   background: var(--parch2);
   color: var(--ink2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 1.35;
@@ -226,7 +226,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--muted);
 }
@@ -332,7 +332,7 @@
 }
 .ptrack small {
   opacity: 0.75;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .pbar {
   height: 4px;
@@ -341,7 +341,7 @@
   background: var(--on-line);
 }
 .ptime {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   opacity: 0.8;
 }
