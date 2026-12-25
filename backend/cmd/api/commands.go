@@ -156,7 +156,7 @@ func importCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, dirs
 	}
 	// Pictures already mirrored into our bucket (api media research) keep
 	// that address: research still names the Commons original.
-	if err := keepMirroredImages(ctx, pool, cfg.MediaPublicBase, &d); err != nil {
+	if err := keepMirroredImages(ctx, pool, &d); err != nil {
 		return fmt.Errorf("import: %w", err)
 	}
 	// People's work wins (EM 22.12): edited or deleted items are left out.
@@ -249,11 +249,12 @@ func referenceSync(ctx context.Context, cfg config.Config, logger *slog.Logger) 
 	return nil
 }
 
-// keepMirroredImages leaves the stored address of a research picture that
-// points into the public bucket (MEDIA_PUBLIC_BASE).
-func keepMirroredImages(ctx context.Context, pool *pgxpool.Pool, publicBase string, d *store.Dataset) error {
-	base := strings.TrimRight(publicBase, "/") + "/"
-	if publicBase == "" || len(d.Images) == 0 {
+// keepMirroredImages leaves the address of our own copy on a picture that
+// research names by its Commons address. It asks nothing of the environment:
+// the import container of staging has no MEDIA_PUBLIC_BASE, and every deploy
+// put the Commons addresses back, which the CSP refuses (QA #220).
+func keepMirroredImages(ctx context.Context, pool *pgxpool.Pool, d *store.Dataset) error {
+	if len(d.Images) == 0 {
 		return nil
 	}
 	ids := make([]string, len(d.Images))
@@ -266,7 +267,7 @@ func keepMirroredImages(ctx context.Context, pool *pgxpool.Pool, publicBase stri
 	}
 	url := map[string]string{}
 	for _, im := range stored {
-		if strings.HasPrefix(im.URL, base) {
+		if strings.Contains(im.URL, "/"+researchImagePrefix) && !commonsHost(im.URL) {
 			url[im.ID] = im.URL
 		}
 	}

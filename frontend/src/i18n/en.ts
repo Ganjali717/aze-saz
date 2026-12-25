@@ -622,6 +622,7 @@ export const en: Partial<Messages> = {
   'image.authorUnknown': 'Author unknown',
   'image.licenseUnknown': 'Licence unknown',
   'image.source': 'source',
+  'image.none': 'The picture is not here yet.',
   'hava.tuningUnknown': 'Tuning unknown',
   'hava.poemFormUnknown': 'Form unknown',
   'place.selected': 'Chosen place',
