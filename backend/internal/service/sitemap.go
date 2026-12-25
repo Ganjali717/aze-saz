@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
@@ -101,6 +103,17 @@ func (c *Catalog) Sitemap(ctx context.Context) ([]SitemapURL, error) {
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return nil, mapErr(err)
+		}
+	}
+	// The pages of the menu are there before their text is: forms, the people
+	// of the portal, pictures of a section (QA #229).
+	have := map[string]bool{}
+	for _, u := range out {
+		have[u.Path] = true
+	}
+	for _, p := range slices.Sorted(maps.Values(pagePaths)) {
+		if !have[p] {
+			out = append(out, SitemapURL{Path: p})
 		}
 	}
 	return out, nil
