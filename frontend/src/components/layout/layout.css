@@ -697,6 +697,14 @@
   font-weight: 700;
   cursor: pointer;
 }
+.sbox-in .sbox-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
 .sres {
   max-height: 56vh;
   overflow: auto;

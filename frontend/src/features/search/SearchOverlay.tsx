@@ -6,7 +6,7 @@ import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
 import { headerCategories } from './categories';
 import { Icon } from '../../components/ui/Icon';
-import { BookOpen, Mail, MapPin, Music, Search, Users } from '../../components/ui/icons';
+import { BookOpen, Mail, MapPin, Music, Search, Users, X } from '../../components/ui/icons';
 
 // Search overlay of prototype v2 («Axtarış (Ctrl+K)»), the permanent search
 // of TZ v2. Opened by the header button, Ctrl+K / ⌘K and «/»; Escape or a
@@ -113,8 +113,8 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
               setQ(e.target.value);
             }}
           />
-          <button type="button" className="kbd" onClick={onClose} aria-label={t('search.close')}>
-            ESC
+          <button type="button" className="kbd sbox-close" onClick={onClose} aria-label={t('search.close')} title={`${t('search.close')} (Esc)`}>
+            <Icon of={X} />
           </button>
         </form>
         <div className="sres">
