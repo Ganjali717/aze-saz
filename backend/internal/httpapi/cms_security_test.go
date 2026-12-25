@@ -63,7 +63,7 @@ func newCMSEnv(t *testing.T, formLimit ...RateLimit) *cmsEnv {
 	e.svc.SetSettingsStore(e.repo)
 	for _, role := range cms.Roles {
 		pw, _ := auth.NewToken() // generated, never a fixed test password
-		secret, err := e.svc.CreateUser(context.Background(), nil, string(role)+"@test.az", pw, role)
+		secret, err := cmstest.WithTOTP(context.Background(), e.svc, e.repo, string(role)+"@test.az", pw, role)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -262,6 +262,7 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"/cms/items/{kind}/{id}/translations/{lang}":  "/cms/items/ashiq/ashiq-x/translations/en",
 		"/cms/comments/{id}":                          "/cms/comments/00000000-0000-4000-8000-000000000099",
 		"/cms/submissions/{id}/draft":                 "/cms/submissions/00000000-0000-4000-8000-000000000099/draft",
+		"/cms/users/{id}/reset-2fa":                   "/cms/users/00000000-0000-4000-8000-000000000099/reset-2fa",
 		"/cms/users/{id}/avatar":                      "/cms/users/00000000-0000-4000-8000-000000000099/avatar",
 		"/cms/invites/{id}":                           "/cms/invites/00000000-0000-4000-8000-000000000099",
 		"/cms/me/sessions/{id}":                       "/cms/me/sessions/00000000-0000-4000-8000-000000000099",
@@ -365,6 +366,8 @@ func TestSecurityRoleMatrix(t *testing.T) {
 		"GET /cms/me":                                      "", // the editor's own: TestTeam
 		"PUT /cms/me":                                      "",
 		"POST /cms/me/password":                            "",
+		"POST /cms/me/recovery":                            "",
+		"POST /cms/users/{id}/reset-2fa":                   cms.ActUsers,
 		"PUT /cms/me/avatar":                               "",
 		"DELETE /cms/me/avatar":                            "",
 		"DELETE /cms/me/sessions/{id}":                     "",

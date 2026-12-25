@@ -84,15 +84,15 @@ docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 ```
 
 1. Дважды введите пароль, не короче 12 символов.
-2. Команда один раз покажет **Setup key** и ссылку `otpauth://`.
-3. В Google Authenticator или Aegis: «+» → «Ввести ключ вручную» / «Enter a setup key». Тип — по времени (TOTP). Имя любое, ключ — Setup key.
-4. Откройте http://localhost:8080/cms/login: e-mail, пароль и 6-значный код.
+2. Откройте http://localhost:8080/cms/login и введите e-mail и пароль. Секрета в терминале больше нет.
+3. Отсканируйте QR на экране в Google Authenticator или Aegis и введите 6-значный код.
+4. Сохраните 10 резервных кодов: они показываются один раз.
 
 Другие команды:
 
 - `docker compose exec api api user list`;
 - `docker compose exec api api user set-password --email …`;
-- `docker compose exec api api user reset-totp --email …` — если потерян телефон.
+- `docker compose exec api api user reset-totp --email …` — если потерян телефон: приложение подключается заново при следующем входе.
 
 После 5 неверных попыток вход блокируется на 1 минуту, следующие блокировки длиннее; достаточно подождать.
 

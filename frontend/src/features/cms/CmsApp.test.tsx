@@ -36,12 +36,12 @@ describe('CMS', () => {
   });
 
   it('asks for e-mail, password and the authenticator code without a session', async () => {
-    const calls = mockApi({ '/cms/session': { status: 401 } });
+    const calls = mockApi({ '/cms/session': { status: 401 }, '/cms/login/start': { next: 'code' } });
     renderWithApp(cmsRoutes, { route: '/cms/login' });
     expect(await screen.findByRole('heading', { name: 'Redaktor girişi' })).toBeTruthy();
     expect(screen.getByLabelText('E-poçt')).toBeTruthy();
     expect(screen.getByLabelText('Parol').getAttribute('type')).toBe('password');
-    // The code comes second; nothing is sent before it.
+    // The code comes second; nobody signs in before it.
     fireEvent.change(screen.getByLabelText('E-poçt'), { target: { value: 'a@test.az' } });
     fireEvent.change(screen.getByLabelText('Parol'), { target: { value: crypto.randomUUID() } });
     fireEvent.click(screen.getByRole('button', { name: 'Davam et' }));

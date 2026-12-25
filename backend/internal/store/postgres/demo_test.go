@@ -25,7 +25,7 @@ func TestDemoUsersOnPostgres(t *testing.T) {
 	if err != nil || !u.IsDemo {
 		t.Fatalf("user: %+v %v", u, err)
 	}
-	if _, err := svc.CreateUser(ctx, nil, "real@goyce.local", pw, cms.RoleSuperAdmin); err != nil {
+	if err := svc.CreateUser(ctx, nil, "real@goyce.local", pw, cms.RoleSuperAdmin); err != nil {
 		t.Fatal(err)
 	}
 	before, _ := repo.UserByEmail(ctx, "real@goyce.local")

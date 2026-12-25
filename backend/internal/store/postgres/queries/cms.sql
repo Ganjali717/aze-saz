@@ -16,7 +16,7 @@ SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
 FROM users WHERE id = @id;
 
 -- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending
 FROM users ORDER BY email;
 
 -- name: UpsertDemoUser :one
@@ -40,17 +40,22 @@ UPDATE users SET role = @role, active = @active WHERE id = @id;
 UPDATE users SET password_hash = @password_hash, failed_logins = 0, first_failure = NULL, locked_until = NULL
 WHERE email = @email;
 
--- name: SetUserTOTP :execrows
-UPDATE users SET totp_secret = @totp_secret, totp_last_step = 0 WHERE email = @email;
+-- name: SetUserTOTP :one
+-- NULL: to be set up at the next sign-in. The count of failures goes too:
+-- a person locked out by codes of the old secret must get in with the new.
+UPDATE users SET totp_secret = @totp_secret, totp_last_step = 0,
+       failed_logins = 0, first_failure = NULL, locked_until = NULL
+WHERE email = @email RETURNING id;
 
 -- name: RecordLoginFailure :exec
 UPDATE users SET failed_logins = @failed_logins, first_failure = @first_failure, locked_until = @locked_until
 WHERE id = @id;
 
--- name: RecordLoginSuccess :exec
+-- name: RecordLoginSuccess :execrows
+-- A step is spent once, also by two requests at the same moment; 0 leaves it.
 UPDATE users SET failed_logins = 0, first_failure = NULL, locked_until = NULL,
-       totp_last_step = @totp_last_step, last_login_at = @at
-WHERE id = @id;
+       totp_last_step = GREATEST(totp_last_step, @totp_last_step), last_login_at = @at
+WHERE id = @id AND (@totp_last_step::bigint = 0 OR totp_last_step < @totp_last_step);
 
 -- name: CreateSession :exec
 INSERT INTO sessions (token_hash, user_id, csrf_token, created_at, last_seen_at, expires_at)
@@ -58,7 +63,7 @@ VALUES (@token_hash, @user_id, @csrf_token, @created_at, @last_seen_at, @expires
 
 -- name: SessionByToken :one
 SELECT s.token_hash, s.user_id, s.csrf_token, s.created_at, s.last_seen_at, s.expires_at,
-       u.email, u.role, u.active
+       u.email, u.role, (u.active AND u.totp_secret IS NOT NULL)::boolean AS active
 FROM sessions s JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = @token_hash;
 

@@ -40,6 +40,9 @@ type CMSRoute struct {
 // token. Permissions are checked in package cms.
 var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/login", open: true, handler: (*api).cmsLogin},
+	{Method: "POST", Pattern: "/cms/login/start", open: true, handler: (*api).cmsStartLogin},
+	{Method: "POST", Pattern: "/cms/enrol/open", open: true, handler: (*api).cmsOpenEnrolment},
+	{Method: "POST", Pattern: "/cms/enrol/confirm", open: true, handler: (*api).cmsConfirmEnrolment},
 	{Method: "POST", Pattern: "/cms/logout", handler: (*api).cmsLogout},
 	{Method: "GET", Pattern: "/cms/session", handler: (*api).cmsSession},
 	{Method: "GET", Pattern: "/cms/items", handler: (*api).cmsItems},
@@ -101,6 +104,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "GET", Pattern: "/cms/audit", handler: (*api).cmsAudit},
 	{Method: "GET", Pattern: "/cms/users", handler: (*api).cmsUsers},
 	{Method: "PUT", Pattern: "/cms/users/{id}", handler: (*api).cmsUpdateUser},
+	{Method: "POST", Pattern: "/cms/users/{id}/reset-2fa", handler: (*api).cmsResetTOTP},
 	{Method: "GET", Pattern: "/cms/users/{id}/avatar", handler: (*api).cmsAvatar},
 	{Method: "GET", Pattern: "/cms/invites", handler: (*api).cmsInvites},
 	{Method: "DELETE", Pattern: "/cms/invites/{id}", handler: (*api).cmsDropInvite},
@@ -109,6 +113,7 @@ var CMSRoutes = []CMSRoute{
 	{Method: "POST", Pattern: "/cms/link/use", open: true, handler: (*api).cmsUseLink},
 	{Method: "GET", Pattern: "/cms/me", handler: (*api).cmsMe},
 	{Method: "PUT", Pattern: "/cms/me", handler: (*api).cmsSetMe},
+	{Method: "POST", Pattern: "/cms/me/recovery", handler: (*api).cmsRenewRecovery},
 	{Method: "POST", Pattern: "/cms/me/password", handler: (*api).cmsMyPassword},
 	{Method: "PUT", Pattern: "/cms/me/avatar", handler: (*api).cmsSetAvatar},
 	{Method: "DELETE", Pattern: "/cms/me/avatar", handler: (*api).cmsDropAvatar},
@@ -319,13 +324,18 @@ func (a *api) cmsLogin(w http.ResponseWriter, r *http.Request, _ cms.Principal) 
 		a.cmsFail(w, r, err)
 		return
 	}
+	a.startSession(w, r, res)
+	writeJSON(w, http.StatusOK, sessionBody{User: res.Principal, ExpiresAt: &res.Expires})
+}
+
+// startSession sets the cookie of a new session: a fresh token on every
+// sign-in (rotation); the old cookie, if any, is replaced.
+func (a *api) startSession(w http.ResponseWriter, r *http.Request, res cms.LoginResult) {
 	a.cms.NameSession(r.Context(), res.Principal, r.UserAgent())
-	// A fresh token on every sign-in (rotation); the old cookie, if any, is replaced.
 	http.SetCookie(w, &http.Cookie{
 		Name: a.cookieName(), Value: res.Token, Path: "/", Expires: res.Expires,
 		HttpOnly: true, Secure: a.secureCookies(), SameSite: http.SameSiteStrictMode,
 	})
-	writeJSON(w, http.StatusOK, sessionBody{User: res.Principal, ExpiresAt: &res.Expires})
 }
 
 func (a *api) cmsLogout(w http.ResponseWriter, r *http.Request, p cms.Principal) {

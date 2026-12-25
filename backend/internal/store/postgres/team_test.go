@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/cms/cmstest"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 )
@@ -26,7 +27,7 @@ func TestTeam(t *testing.T) {
 	svc.SetClock(func() time.Time { return now })
 	ctx := context.Background()
 	const pw, ip = "uzun-parol-2026", "192.0.2.1"
-	secret, err := svc.CreateUser(ctx, nil, "boss@test.az", pw, cms.RoleSuperAdmin)
+	secret, err := cmstest.WithTOTP(ctx, svc, repo, "boss@test.az", pw, cms.RoleSuperAdmin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,6 +42,10 @@ func TestTeam(t *testing.T) {
 			t.Fatal(err)
 		}
 		return auth.TOTPCode(raw, now)
+	}
+	used := func(ctx context.Context, token, name, password, code string) error {
+		_, err := svc.UseLink(ctx, token, name, password, code)
+		return err
 	}
 	bad := func(what string, err error, want ...error) {
 		t.Helper()
@@ -75,7 +80,7 @@ func TestTeam(t *testing.T) {
 	}
 
 	// Without the right code there is no account.
-	bad("never opened", svc.UseLink(ctx, token, "", pw, "123456"))
+	bad("never opened", used(ctx, token, "", pw, "123456"))
 	v, err := svc.OpenLink(ctx, token)
 	if err != nil || v.Secret == "" || v.Email != "nigar@test.az" {
 		t.Fatalf("%v %+v", err, v)
@@ -83,15 +88,15 @@ func TestTeam(t *testing.T) {
 	if again, _ := svc.OpenLink(ctx, token); again.Secret != v.Secret {
 		t.Error("a reload changes the secret")
 	}
-	bad("short password", svc.UseLink(ctx, token, "", "qisa", code(v.Secret)))
-	bad("wrong code", svc.UseLink(ctx, token, "", pw, "000000"), cms.ErrInvalidCredentials)
+	bad("short password", used(ctx, token, "", "qisa", code(v.Secret)))
+	bad("wrong code", used(ctx, token, "", pw, "000000"), cms.ErrInvalidCredentials)
 	if _, err := repo.UserByEmail(ctx, "nigar@test.az"); !errors.Is(err, cms.ErrNotFound) {
 		t.Fatalf("an account without two-factor sign-in: %v", err)
 	}
-	if err := svc.UseLink(ctx, token, "Nigar Məmmədova", pw, code(v.Secret)); err != nil {
+	if _, err := svc.UseLink(ctx, token, "Nigar Məmmədova", pw, code(v.Secret)); err != nil {
 		t.Fatal(err)
 	}
-	bad("a second time", svc.UseLink(ctx, token, "", pw, code(v.Secret)))
+	bad("a second time", used(ctx, token, "", pw, code(v.Secret)))
 	in, err = svc.Login(ctx, "nigar@test.az", pw, code(v.Secret), ip)
 	if err != nil || in.Principal.Role != cms.RoleContentEditor {
 		t.Fatalf("%v %+v", err, in.Principal)
@@ -159,8 +164,8 @@ func TestTeam(t *testing.T) {
 	if err != nil || next.Secret == v.Secret {
 		t.Fatalf("%v", err)
 	}
-	bad("without the password", svc.UseLink(ctx, token, "", "tapmaca-parol", code(next.Secret)), cms.ErrInvalidCredentials)
-	if err := svc.UseLink(ctx, token, "", pw2, code(next.Secret)); err != nil {
+	bad("without the password", used(ctx, token, "", "tapmaca-parol", code(next.Secret)), cms.ErrInvalidCredentials)
+	if _, err := svc.UseLink(ctx, token, "", pw2, code(next.Secret)); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(time.Minute)
@@ -174,12 +179,12 @@ func TestTeam(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 5 {
-		bad("wrong code", svc.UseLink(ctx, token, "", pw, "000000"), cms.ErrInvalidCredentials)
+		bad("wrong code", used(ctx, token, "", pw, "000000"), cms.ErrInvalidCredentials)
 	}
-	bad("closed after five", svc.UseLink(ctx, token, "", pw, code(next.Secret)))
+	bad("closed after five", used(ctx, token, "", pw, code(next.Secret)))
 	token, _ = svc.NewLink(ctx, boss, cms.LinkPassword, "", "", "", nigar.UserID)
 	now = now.Add(cms.LinkTTL)
-	bad("expired", svc.UseLink(ctx, token, "", pw, code(next.Secret)))
+	bad("expired", used(ctx, token, "", pw, code(next.Secret)))
 }
 
 // An entry with a file on PostgreSQL: the file with its state, the draft

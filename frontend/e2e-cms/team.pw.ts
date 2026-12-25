@@ -1,18 +1,9 @@
-import { createHmac } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { signIn } from './signIn';
+import { code } from './totp';
 
 // The way of a new editor on the real server: the link, her own password and
 // authenticator, the first sign-in, her profile, and the door closed again.
-const code = (secret: string, step = 0) => {
-  const bits = Array.from(secret).map((c) => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(c).toString(2).padStart(5, '0')).join('');
-  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
-  const msg = Buffer.alloc(8);
-  msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000) + step));
-  const sum = createHmac('sha1', key).update(msg).digest();
-  return String((sum.readUInt32BE((sum.readUInt8(19)) & 15) & 0x7fffffff) % 1_000_000).padStart(6, '0');
-};
-
 test('an editor is invited, joins, signs in, changes her profile, is shut out', async ({ browser }) => {
   test.setTimeout(90_000);
   const run = process.env.E2E_RUN ?? '';
@@ -30,8 +21,7 @@ test('an editor is invited, joins, signs in, changes her profile, is shut out', 
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(url);
-  await page.getByText('Skan alınmır?').click();
-  const secret = (await page.locator('.cms-join-qr code').innerText()).replace(/\s/g, '');
+  const secret = (await page.locator('.cms-fa-key code').innerText()).replace(/\s/g, '');
   const enter = async (c: string) => { await page.getByLabel('Rəqəm 1').click(); await page.keyboard.type(c); };
   await page.getByLabel(/^Parol/).fill(password);
   await enter('000000');
@@ -39,6 +29,9 @@ test('an editor is invited, joins, signs in, changes her profile, is shut out', 
   await expect(page.getByRole('alert')).toBeVisible();
   await enter(code(secret, -1));
   await page.getByRole('button', { name: 'Hesabı yarat' }).click();
+  await expect(page.locator('.cms-fa-codes li')).toHaveCount(10);
+  await page.getByLabel('Kodları saxladım').check();
+  await page.getByRole('button', { name: 'Davam et' }).click();
   await expect(page.getByRole('heading', { name: 'Hesabınız hazırdır' })).toBeVisible();
   expect(page.url()).not.toContain('#');
   // The link is used up.

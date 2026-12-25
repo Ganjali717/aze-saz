@@ -18,6 +18,7 @@ import (
 type Keys struct {
 	seal [32]byte
 	mac  [32]byte
+	code [32]byte
 }
 
 // ErrNoKey is returned when AUTH_KEY is missing or too short.
@@ -35,6 +36,7 @@ func ParseKeys(s string) (Keys, error) {
 	var k Keys
 	k.seal = derive(raw, "goyce totp seal v1")
 	k.mac = derive(raw, "goyce ip mac v1")
+	k.code = derive(raw, "goyce recovery code v1")
 	return k, nil
 }
 
@@ -103,4 +105,12 @@ func NewToken() (string, error) {
 func TokenHash(token string) []byte {
 	h := sha256.Sum256([]byte(token))
 	return h[:]
+}
+
+// RecoveryHash is what the database stores of a recovery code: keyed, so a
+// copy of the database alone is no use for guessing.
+func (k Keys) RecoveryHash(userID, code string) []byte {
+	m := hmac.New(sha256.New, k.code[:])
+	m.Write([]byte(userID + "\x00" + NormalRecovery(code)))
+	return m.Sum(nil)
 }

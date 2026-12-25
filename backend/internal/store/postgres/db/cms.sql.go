@@ -767,7 +767,7 @@ func (q *Queries) ListSubmissions(ctx context.Context, arg ListSubmissionsParams
 }
 
 const listUsers = `-- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending
 FROM users ORDER BY email
 `
 
@@ -780,6 +780,7 @@ type ListUsersRow struct {
 	CreatedAt   time.Time
 	LastLoginAt *time.Time
 	IsDemo      bool
+	TotpPending bool
 }
 
 func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
@@ -800,6 +801,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]ListUsersRow, error) {
 			&i.CreatedAt,
 			&i.LastLoginAt,
 			&i.IsDemo,
+			&i.TotpPending,
 		); err != nil {
 			return nil, err
 		}
@@ -922,10 +924,10 @@ func (q *Queries) RecordLoginFailure(ctx context.Context, arg RecordLoginFailure
 	return err
 }
 
-const recordLoginSuccess = `-- name: RecordLoginSuccess :exec
+const recordLoginSuccess = `-- name: RecordLoginSuccess :execrows
 UPDATE users SET failed_logins = 0, first_failure = NULL, locked_until = NULL,
-       totp_last_step = $1, last_login_at = $2
-WHERE id = $3
+       totp_last_step = GREATEST(totp_last_step, $1), last_login_at = $2
+WHERE id = $3 AND ($1::bigint = 0 OR totp_last_step < $1)
 `
 
 type RecordLoginSuccessParams struct {
@@ -934,14 +936,18 @@ type RecordLoginSuccessParams struct {
 	ID           string
 }
 
-func (q *Queries) RecordLoginSuccess(ctx context.Context, arg RecordLoginSuccessParams) error {
-	_, err := q.db.Exec(ctx, recordLoginSuccess, arg.TotpLastStep, arg.At, arg.ID)
-	return err
+// A step is spent once, also by two requests at the same moment; 0 leaves it.
+func (q *Queries) RecordLoginSuccess(ctx context.Context, arg RecordLoginSuccessParams) (int64, error) {
+	result, err := q.db.Exec(ctx, recordLoginSuccess, arg.TotpLastStep, arg.At, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const sessionByToken = `-- name: SessionByToken :one
 SELECT s.token_hash, s.user_id, s.csrf_token, s.created_at, s.last_seen_at, s.expires_at,
-       u.email, u.role, u.active
+       u.email, u.role, (u.active AND u.totp_secret IS NOT NULL)::boolean AS active
 FROM sessions s JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = $1
 `
@@ -1028,8 +1034,10 @@ func (q *Queries) SetUserPassword(ctx context.Context, arg SetUserPasswordParams
 	return result.RowsAffected(), nil
 }
 
-const setUserTOTP = `-- name: SetUserTOTP :execrows
-UPDATE users SET totp_secret = $1, totp_last_step = 0 WHERE email = $2
+const setUserTOTP = `-- name: SetUserTOTP :one
+UPDATE users SET totp_secret = $1, totp_last_step = 0,
+       failed_logins = 0, first_failure = NULL, locked_until = NULL
+WHERE email = $2 RETURNING id
 `
 
 type SetUserTOTPParams struct {
@@ -1037,12 +1045,13 @@ type SetUserTOTPParams struct {
 	Email      string
 }
 
-func (q *Queries) SetUserTOTP(ctx context.Context, arg SetUserTOTPParams) (int64, error) {
-	result, err := q.db.Exec(ctx, setUserTOTP, arg.TotpSecret, arg.Email)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+// NULL: to be set up at the next sign-in. The count of failures goes too:
+// a person locked out by codes of the old secret must get in with the new.
+func (q *Queries) SetUserTOTP(ctx context.Context, arg SetUserTOTPParams) (string, error) {
+	row := q.db.QueryRow(ctx, setUserTOTP, arg.TotpSecret, arg.Email)
+	var id string
+	err := row.Scan(&id)
+	return id, err
 }
 
 const setWorkflow = `-- name: SetWorkflow :execrows

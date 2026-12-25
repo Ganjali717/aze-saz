@@ -9,6 +9,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/cms/cmstest"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 )
 
@@ -20,7 +21,7 @@ func TestHistoryOnPostgres(t *testing.T) {
 	svc.SetHistory(repo)
 	ctx := context.Background()
 	pw, _ := auth.NewToken()
-	secret, err := svc.CreateUser(ctx, nil, "hist@test.az", pw, cms.RoleSuperAdmin)
+	secret, err := cmstest.WithTOTP(ctx, svc, repo, "hist@test.az", pw, cms.RoleSuperAdmin)
 	if err != nil {
 		t.Fatal(err)
 	}

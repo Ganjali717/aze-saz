@@ -26,11 +26,8 @@ const userUsage = `usage:
   api user list
 
 The password is typed twice without echo; nothing is read from arguments or
-the environment. The TOTP secret is shown once, for Aegis or Google
-Authenticator ("enter a setup key"), and is not stored in plain text.`
-
-// TOTPIssuer is the name authenticator apps show.
-const TOTPIssuer = "Göyçə Aşıq Məktəbi CMS"
+the environment. Two-factor is set up by the editor in the browser at the
+first sign-in after create and reset-totp; no secret is printed here.`
 
 // stdinLines is shared by every readPassword call: a reader per call would
 // buffer the second line (the repeat) and lose it when input is piped.
@@ -53,7 +50,7 @@ var readPassword = func(prompt string) (string, error) {
 	return strings.TrimRight(line, "\r\n"), nil
 }
 
-// out is where the one-time TOTP secret is printed (stdout, not the log).
+// out is stdout, not the log.
 var out io.Writer = os.Stdout
 
 func userCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args []string) error {
@@ -91,12 +88,11 @@ func userCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args [
 		if err != nil {
 			return err
 		}
-		secret, err := svc.CreateUser(ctx, nil, strings.TrimSpace(*email), pw, cms.Role(*role))
-		if err != nil {
+		if err := svc.CreateUser(ctx, nil, strings.TrimSpace(*email), pw, cms.Role(*role)); err != nil {
 			return fmt.Errorf("user create: %w", err)
 		}
 		logger.Info("editor created", "role", *role)
-		showSecret(*email, secret)
+		showNextStep(cfg.BaseURL, *email)
 		return nil
 	case "set-password":
 		if *email == "" {
@@ -124,18 +120,14 @@ func userCmd(ctx context.Context, cfg config.Config, logger *slog.Logger, args [
 		if *email == "" {
 			return errors.New(userUsage)
 		}
-		sealed, plain, err := svc.NewUserSecret()
+		u, err := repo.UserByEmail(ctx, strings.TrimSpace(*email))
 		if err != nil {
-			return err
-		}
-		if err := repo.SetTOTP(ctx, *email, sealed); err != nil {
 			return fmt.Errorf("user reset-totp: %w", err)
 		}
-		if u, err := repo.UserByEmail(ctx, *email); err == nil {
-			_ = repo.DeleteUserSessions(ctx, u.ID)
-			_ = repo.Audit(ctx, cms.AuditEntry{ActorEmail: "cli", Action: "totp_reset", EntityKind: "user", EntityID: u.ID})
+		if err := svc.ResetTOTP(ctx, nil, u.ID); err != nil {
+			return fmt.Errorf("user reset-totp: %w", err)
 		}
-		showSecret(*email, plain)
+		showNextStep(cfg.BaseURL, *email)
 		return nil
 	case "list":
 		users, err := repo.ListUsers(ctx)
@@ -169,14 +161,18 @@ func askNewPassword() (string, error) {
 	return pw, nil
 }
 
-func showSecret(email string, secret []byte) {
+// showNextStep says where two-factor is set up. The secret never appears in
+// a terminal: a QR code there could not be scanned, and a key typed by hand
+// had mistakes (24.12).
+func showNextStep(base, email string) {
 	_, _ = fmt.Fprintf(out, `
-Two-factor setup for %s — shown only once:
+%s has no authenticator yet. Next step, in a browser:
 
-  Setup key:  %s
-  Link:       %s
+  1. open %s/cms/login
+  2. enter the e-mail and the password
+  3. scan the QR code on the screen and enter the 6-digit code
+  4. keep the recovery codes
 
-In Aegis or Google Authenticator choose "Enter a setup key" (time-based),
-paste the key, then sign in at /cms/login with the 6-digit code.
-`, email, auth.SecretString(secret), auth.OTPAuthURI(TOTPIssuer, email, secret))
+Until then the account opens nothing.
+`, email, base)
 }

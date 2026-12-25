@@ -1,13 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { encode } from 'uqr';
 import { paths } from '../../app/paths';
 import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
 import { cms, type Role } from './api';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { errorText } from './errors';
+import { AppKey, RecoveryCodes } from './TwoFactor';
 
 interface View {
   kind: 'invite' | 'totp' | 'password';
@@ -34,6 +34,7 @@ export function JoinPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
+  const [codes, setCodes] = useState<string[]>([]);
   const v = q.data;
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -45,9 +46,10 @@ export function JoinPage() {
     setBusy(true);
     setError('');
     try {
-      await cms('POST', '/cms/link/use', { token, name: name ?? v?.name ?? '', password, code });
+      const r = await cms<{ recoveryCodes: string[] }>('POST', '/cms/link/use', { token, name: name ?? v?.name ?? '', password, code });
       // The link is used up: it should not stay in the address.
       window.history.replaceState(null, '', window.location.pathname);
+      setCodes(r.recoveryCodes);
       setDone(true);
     } catch (err) {
       setError(errorText(err, t));
@@ -74,7 +76,9 @@ export function JoinPage() {
         <small>{t('cms.join.once')}</small>
       </section>
       <section className="cms-auth-form">
-        {done ? (
+        {codes.length > 0 ? (
+          <RecoveryCodes codes={codes} email={v?.email ?? ''} next={t('cms.login.next')} onNext={() => { setCodes([]); }} />
+        ) : done ? (
           <div className="cms-join-done" role="status">
             <h2>{t(v?.kind === 'invite' ? 'cms.join.welcome' : 'cms.join.changed')}</h2>
             <p>{t('cms.join.next')}</p>
@@ -107,16 +111,10 @@ export function JoinPage() {
               </label>
             </div>
             {v.uri && v.secret && (
-              <div className="cms-join-qr">
-                <Qr text={v.uri} label={t('cms.join.qr')} />
-                <div>
-                  <p>{t('cms.join.scan')}</p>
-                  <details>
-                    <summary>{t('cms.join.byHand')}</summary>
-                    <code>{(v.secret.match(/.{1,4}/g) ?? []).join(' ')}</code>
-                  </details>
-                </div>
-              </div>
+              <>
+                <p>{t('cms.join.scan')}</p>
+                <AppKey secret={v.secret} uri={v.uri} />
+              </>
             )}
             <p>{t(v.uri ? 'cms.join.firstCode' : 'cms.join.yourCode')}</p>
             <CodeInput key={tries} digits={digits} onChange={setDigits} invalid={error !== ''} quiet={tries === 0} />
@@ -126,16 +124,5 @@ export function JoinPage() {
         )}
       </section>
     </main>
-  );
-}
-
-// Drawn here from the link itself: the secret goes to nobody else.
-function Qr({ text, label }: { text: string; label: string }) {
-  const { data, size } = encode(text, { ecc: 'M', border: 2 });
-  const path = data.flatMap((row, y) => row.flatMap((on, x) => (on ? [`M${String(x)} ${String(y)}h1v1h-1z`] : []))).join('');
-  return (
-    <svg viewBox={`0 0 ${String(size)} ${String(size)}`} role="img" aria-label={label} shapeRendering="crispEdges">
-      <path d={path} />
-    </svg>
   );
 }

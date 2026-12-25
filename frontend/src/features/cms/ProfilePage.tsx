@@ -8,6 +8,7 @@ import { ago, when } from './hello';
 import { QueryError } from './QueryError';
 import { square } from './square';
 import { useToast } from './toastContext';
+import { RecoveryCodes } from './TwoFactor';
 import { Icon } from '../../components/ui/Icon';
 import { Check } from '../../components/ui/icons';
 
@@ -16,6 +17,7 @@ interface Me {
   email: string;
   role: Role;
   avatar: boolean;
+  recoveryLeft: number;
   sessions: { id: string; agent: string; createdAt: string; lastSeenAt: string; current: boolean }[];
 }
 const KEY = ['cms', 'me'] as const;
@@ -39,6 +41,7 @@ export function ProfilePage({ user }: { user: Principal }) {
               <h2>{t('cms.me.twoFactor')}</h2>
               <p className="cms-me-on"><Icon of={Check} size={16} side="before" />{t('cms.me.twoFactorOn')}</p>
               <p className="muted">{t('cms.me.twoFactorNote')}</p>
+              <Recovery me={q.data} />
             </section>
             <Devices me={q.data} />
           </div>
@@ -101,6 +104,29 @@ function Personal({ me, id }: { me: Me; id: string }) {
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       <button className="cms-btn" disabled={name.trim() === me.name}>{t('cms.save')}</button>
+    </form>
+  );
+}
+
+/** How many recovery codes are left, and new ones for a code of the app. */
+function Recovery({ me }: { me: Me }) {
+  const { t, tn } = useI18n();
+  const { act, error } = useAct();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [codes, setCodes] = useState<string[]>([]);
+  if (codes.length > 0) return <RecoveryCodes codes={codes} email={me.email} next={t('cms.fa.ready')} onNext={() => { setCodes([]); setOpen(false); }} />;
+  return (
+    <form className="form" onSubmit={(e) => { e.preventDefault(); void act(async () => { setCodes((await cms<{ recoveryCodes: string[] }>('POST', '/cms/me/recovery', { code })).recoveryCodes); setCode(''); }, t('cms.fa.renewed')); }}>
+      <p className={me.recoveryLeft < 3 ? 'cms-missing' : undefined}>{tn(me.recoveryLeft, 'cms.fa.left')}</p>
+      {open && (
+        <label>
+          {t('cms.fa.renewCode')}
+          <input autoFocus required inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]{6,7}" maxLength={7} value={code} onChange={(e) => { setCode(e.target.value); }} />
+        </label>
+      )}
+      {error && <p className="err" role="alert">{error}</p>}
+      {open ? <button className="cms-btn">{t('cms.fa.renew')}</button> : <button type="button" className="cms-btn" onClick={() => { setOpen(true); }}>{t('cms.fa.renew')}</button>}
     </form>
   );
 }

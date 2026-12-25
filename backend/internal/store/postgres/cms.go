@@ -106,7 +106,7 @@ func (c *CMS) ListUsers(ctx context.Context) ([]cms.UserInfo, error) {
 	}
 	out := make([]cms.UserInfo, len(rows))
 	for i, r := range rows {
-		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt, IsDemo: r.IsDemo}
+		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt, IsDemo: r.IsDemo, TOTPPending: r.TotpPending}
 	}
 	return out, nil
 }
@@ -145,11 +145,15 @@ func (c *CMS) SetPassword(ctx context.Context, email, hash string) error {
 }
 
 func (c *CMS) SetTOTP(ctx context.Context, email string, sealed []byte) error {
-	n, err := c.q.SetUserTOTP(ctx, db.SetUserTOTPParams{Email: email, TotpSecret: sealed})
-	if err == nil && n == 0 {
-		return cms.ErrNotFound
-	}
-	return err
+	return pgx.BeginFunc(ctx, c.pool, func(tx pgx.Tx) error {
+		q := c.q.WithTx(tx)
+		id, err := q.SetUserTOTP(ctx, db.SetUserTOTPParams{Email: email, TotpSecret: sealed})
+		if err != nil {
+			return notFound(err)
+		}
+		// What belonged to the old phone is worth nothing any more.
+		return errors.Join(q.DropRecoveryCodes(ctx, id), q.DropEnrolments(ctx, id))
+	})
 }
 
 func (c *CMS) RecordFailure(ctx context.Context, id string, failures int, first time.Time, until *time.Time) error {
@@ -157,7 +161,7 @@ func (c *CMS) RecordFailure(ctx context.Context, id string, failures int, first 
 }
 
 func (c *CMS) RecordSuccess(ctx context.Context, id string, step int64, at time.Time) error {
-	return c.q.RecordLoginSuccess(ctx, db.RecordLoginSuccessParams{ID: id, TotpLastStep: step, At: &at})
+	return one(c.q.RecordLoginSuccess(ctx, db.RecordLoginSuccessParams{ID: id, TotpLastStep: step, At: &at}))
 }
 
 func (c *CMS) CreateSession(ctx context.Context, s cms.SessionRow) error {
@@ -185,6 +189,9 @@ func (c *CMS) DeleteUserSessions(ctx context.Context, id string) error {
 }
 
 func (c *CMS) DeleteExpiredSessions(ctx context.Context, now time.Time) (int, error) {
+	if err := c.q.DeleteExpiredEnrolments(ctx, now); err != nil {
+		return 0, err
+	}
 	n, err := c.q.DeleteExpiredSessions(ctx, db.DeleteExpiredSessionsParams{Now: now, IdleBefore: now.Add(-cms.IdleTimeout)})
 	return int(n), err
 }

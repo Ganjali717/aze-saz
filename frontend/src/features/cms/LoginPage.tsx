@@ -1,11 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { paths } from '../../app/paths';
 import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, setCsrf, type Principal } from './api';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
+import { FirstLogin } from './FirstLogin';
 import { loginError } from './loginError';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowLeft } from '../../components/ui/icons';
@@ -14,40 +15,57 @@ const EMPTY = Array.from({ length: CODE_LENGTH }, () => '');
 const STEP_SECONDS = 30; // RFC 6238, as in the authenticator apps
 
 // Sign-in after mockup A01: e-mail and password, then the authenticator
-// code. The server still checks all three in one request and never says
-// which was wrong, so the first step alone tells nobody whether an account
-// or a password exists.
+// code. The server checks all three in one request and never says which was
+// wrong. The first step only asks whether this account has yet to set up its
+// authenticator: everybody else gets the same answer, so it tells nobody
+// whether an account or a password exists.
 export function LoginPage() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 2>(1);
+  const [step, setStep] = useState<1 | 2 | 'enrol'>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [digits, setDigits] = useState(EMPTY);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [tries, setTries] = useState(0);
+  // A recovery code instead of the app; null = the app.
+  const [recovery, setRecovery] = useState<string | null>(null);
   const emailBox = useRef<HTMLInputElement>(null);
 
+  const enter = (user: Principal) => {
+    setCsrf(user.csrfToken);
+    qc.setQueryData(cmsKeys.session, user);
+    void navigate(paths.cms(), { replace: true });
+  };
+  const ended = useCallback((message: string) => {
+    setStep(1);
+    setError(message);
+  }, []);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
     if (step === 1) {
-      setStep(2);
+      setBusy(true);
+      try {
+        const s = await cms<{ next: string }>('POST', '/cms/login/start', { email: email.trim(), password });
+        setStep(s.next === 'enrol' ? 'enrol' : 2);
+      } catch (err) {
+        setError(loginError(err, t));
+      }
+      setBusy(false);
       return;
     }
-    const code = digits.join('');
-    if (code.length < CODE_LENGTH) {
+    const code = recovery ?? digits.join('');
+    if (recovery === null && code.length < CODE_LENGTH) {
       setError(t('cms.login.codeShort'));
       return;
     }
     setBusy(true);
     try {
       const s = await cms<{ user: Principal }>('POST', '/cms/login', { email: email.trim(), password, code });
-      setCsrf(s.user.csrfToken);
-      qc.setQueryData(cmsKeys.session, s.user);
-      void navigate(paths.cms(), { replace: true });
+      enter(s.user);
     } catch (err) {
       setError(loginError(err, t));
       setDigits(EMPTY);
@@ -58,6 +76,7 @@ export function LoginPage() {
   const back = () => {
     setStep(1);
     setDigits(EMPTY);
+    setRecovery(null);
     setError('');
     window.requestAnimationFrame(() => emailBox.current?.focus());
   };
@@ -82,7 +101,7 @@ export function LoginPage() {
         <small>{t('cms.login.accounts')}</small>
       </section>
       <section className="cms-auth-form">
-        <form onSubmit={(e) => void submit(e)}>
+        {step === 'enrol' ? <FirstLogin onDone={enter} onEnd={ended} /> : <form onSubmit={(e) => void submit(e)}>
           <div className="cms-auth-steps" role="img" aria-label={t('cms.login.step').replace('{n}', String(step))}>
             <span className="on" />
             <span className={step === 2 ? 'on' : undefined} />
@@ -102,10 +121,17 @@ export function LoginPage() {
           {step === 2 && (
             <>
               <p>
-                {email.split('@')[0]}@… · {t('cms.login.codeHint')}
+                {email.split('@')[0]}@… · {t(recovery === null ? 'cms.login.codeHint' : 'cms.fa.recoveryHint')}
               </p>
               {/* A new key after a refusal: the first box takes the focus. */}
-              <CodeInput key={tries} digits={digits} onChange={setDigits} invalid={error !== ''} />
+              {recovery === null ? <CodeInput key={tries} digits={digits} onChange={setDigits} invalid={error !== ''} /> : (
+                <div className="cms-auth-fields">
+                  <label>
+                    {t('cms.fa.recovery')}
+                    <input autoFocus required autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={16} value={recovery} aria-invalid={error !== '' || undefined} aria-describedby={error ? 'cms-login-error' : undefined} onChange={(e) => { setRecovery(e.target.value); }} />
+                  </label>
+                </div>
+              )}
             </>
           )}
           {error && (
@@ -122,12 +148,15 @@ export function LoginPage() {
                 <button type="button" onClick={back}>
                   <Icon of={ArrowLeft} size={16} side="before" />{t('cms.login.back')}
                 </button>
-                <Countdown />
+                {recovery === null && <Countdown />}
+              </div>
+              <div className="cms-auth-row">
+                <button type="button" onClick={() => { setRecovery(recovery === null ? '' : null); setError(''); setDigits(EMPTY); }}>{t(recovery === null ? 'cms.fa.useRecovery' : 'cms.fa.useApp')}</button>
               </div>
               <p className="cms-auth-note">{t('cms.login.lost')}</p>
             </>
           )}
-        </form>
+        </form>}
       </section>
     </main>
   );
