@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n/context';
 import { cms, type Role } from './api';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { errorText } from './errors';
+import logoUrl from '../../assets/brand/logo-mark.svg';
 
 interface View {
   kind: 'invite' | 'totp' | 'password';
@@ -60,8 +61,11 @@ export function JoinPage() {
     <main className="cms-auth">
       <section className="cms-auth-brand">
         <div className="cms-auth-mark">
-          <span className="cms-mark" aria-hidden="true">G</span>
-          <b>{brand.name}</b>
+          <img className="cms-mark cms-mark--logo" src={logoUrl} alt="" width={40} height={40} aria-hidden="true" />
+          <span className="cms-auth-name">
+            <b>{brand.name}</b>
+            <span className="cms-auth-tagline">{brand.tagline}</span>
+          </span>
         </div>
         <div>
           <h1>

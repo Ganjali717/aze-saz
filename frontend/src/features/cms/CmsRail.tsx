@@ -8,6 +8,7 @@ import { initials, personName } from './hello';
 import type { NavEntry } from './sections';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowUpRight } from '../../components/ui/icons';
+import logoUrl from '../../assets/brand/logo-mark.svg';
 
 const PHONE_ITEMS = 4; // the rest is behind «Menyu»
 
@@ -99,8 +100,8 @@ export function CmsRail({ user, nav, current, inbox, phone, open, onToggle, menu
   return (
     <nav id="cms-rail" className="cms-rail" aria-label={t('cms.navLabel')} onPointerOver={show} onPointerLeave={hide} onFocus={show} onBlur={hide} onScroll={hide} onKeyDown={(e) => { if (e.key === 'Escape') hide(); }}>
       <div className="cms-rail-top">
-        <Link to={`${paths.cms()}/panel`} className="cms-mark" data-tip={t('cms.brand')} aria-label={t('cms.brand')}>
-          G
+        <Link to={`${paths.cms()}/panel`} className="cms-mark cms-mark--logo" data-tip={t('cms.brand')} aria-label={t('cms.brand')}>
+          <img src={logoUrl} alt="" width={40} height={40} />
         </Link>
         <b className="cms-rail-word" aria-hidden="true">{t('cms.brand')}</b>
         <button type="button" className="cms-rail-fold" data-tip={`${t('cms.rail.toggle')} (Ctrl \\)`} aria-label={t('cms.rail.toggle')} aria-expanded={open} aria-controls="cms-rail" aria-keyshortcuts="Control+\" onClick={() => { hide(); onToggle(); }}>
@@ -205,7 +206,7 @@ function Drawer({ onClose, children }: { onClose: () => void; children: ReactNod
     >
       <div className="cms-drawer-in">
         <div className="cms-rail-top">
-          <span className="cms-mark" aria-hidden="true">G</span>
+          <img className="cms-mark cms-mark--logo" src={logoUrl} alt="" width={40} height={40} aria-hidden="true" />
           <b aria-hidden="true">{t('cms.brand')}</b>
           <button type="button" className="cms-rail-fold" aria-label={t('cms.rail.close')} onClick={onClose}>
             <CmsIcon name="fold" />
