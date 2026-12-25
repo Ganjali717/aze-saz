@@ -8,7 +8,7 @@
   border-radius: 999px;
   background: var(--night);
   color: var(--on2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   white-space: nowrap;
 }
 .radio-pill b { font-weight: 500; }
@@ -22,7 +22,7 @@
   border-radius: 50%;
   background: var(--gold2);
   color: var(--night);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .site-header--night .radio-pill {
   border: 1px solid var(--teal2);
@@ -51,7 +51,7 @@
 .radio small {
   display: block;
   color: var(--gold2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .radio a {
   display: block;

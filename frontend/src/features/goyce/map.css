@@ -66,7 +66,7 @@
   border-radius: 8px;
   background: var(--card);
   color: var(--ink);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 600;
   line-height: 1.2;
   text-align: left;
@@ -75,7 +75,7 @@
 .goyce-map [data-name] small {
   display: block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 400;
 }
 .goyce-map li button[aria-pressed='true'] [data-name] {
@@ -186,7 +186,7 @@
   border-top-left-radius: 8px;
   background: var(--card);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .goyce-map-by a {
   color: inherit;

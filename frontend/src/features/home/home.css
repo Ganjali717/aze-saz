@@ -132,7 +132,7 @@
 .disc-in p { margin: 0; }
 .disc-eyebrow {
   color: var(--gold2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   letter-spacing: 0.2em;
   text-transform: uppercase;
 }
@@ -142,7 +142,7 @@
 }
 .disc-who {
   color: var(--on2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .disc-in a {
   display: grid;
@@ -214,7 +214,7 @@
 .gsearch-cols div > p {
   margin: 0 0 var(--sp-6);
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -234,7 +234,7 @@
 .gsearch-cols small {
   display: block;
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .gsearch-cols .go { color: var(--link); }
 .gsearch-cols mark {
@@ -329,7 +329,7 @@
   .doors { gap: var(--sp-8); }
   .doors a { padding: var(--sp-12); gap: var(--sp-14); }
   .doors b { font-size: 0.9375rem; }
-  .doors small { font-size: 0.8125rem; } /* three doors in the width of a phone */
+  .doors small { font-size: 0.875rem; } /* three doors in the width of a phone */
   .disc { width: 300px; height: 300px; }
   .disc-in { inset: 58px; gap: var(--sp-5); padding: var(--sp-10); }
   .disc-name { font-size: 1.375rem; }
@@ -407,7 +407,7 @@
 .q small {
   display: block;
   min-height: 1.5em;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   opacity: 0.8;
 }
 
@@ -526,7 +526,7 @@
   height: 26px;
   border-radius: 50%;
   background: var(--parch2);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-style: normal;
   font-weight: 700;
 }
@@ -558,7 +558,7 @@
   border-radius: 50%;
   background: var(--pom);
   color: var(--on);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   font-weight: 700;
   box-shadow: 0 0 0 6px color-mix(in srgb, var(--pom) 20%, transparent);
   transform: translate(-50%, -50%);
@@ -626,11 +626,11 @@
 }
 .part-note {
   margin: var(--sp-18) 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 .btn.sm {
   padding: var(--sp-8) var(--sp-14);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
 }
 @media (max-width: 960px) {
   .anat {
