@@ -14,14 +14,14 @@ import { Part } from '../components/ui/Part';
 import { SourcesInline } from '../components/ui/SourcesInline';
 import { useI18n } from '../i18n/context';
 import { BookCover } from '../features/library/PublicationRow';
+import { DownloadLink, ReadLink } from '../features/library/ReadLinks';
 import { cite } from '../features/library/cite';
 import { describe } from '../lib/head';
 import { useLabels } from '../lib/labels';
 import '../features/catalog/catalog.css';
 import { Pending } from '../components/ui/Pending';
 
-// Bibliographic record. The full text is never linked here: files arrive
-// with the media pipeline (M3.5) and only for rights that allow it.
+// Bibliographic record; the full text only where its rights allow it.
 export function PublicationPage() {
   const { t } = useI18n();
   const { taxonomy, option } = useLabels();
@@ -31,7 +31,7 @@ export function PublicationPage() {
     <DetailState query={q}>
       {(p) => (
         <article>
-          <PageHead crumbs={[{ label: t('nav.library'), to: paths.library() }, { label: p.title }]} eyebrow={taxonomy('pub_type', p.type)} title={p.title} head={{ type: 'article', description: describe(taxonomy('pub_type', p.type), p.authors.join(', '), p.year !== null && String(p.year), p.field) }}>
+          <PageHead crumbs={[{ label: t('library.title'), to: paths.library() }, { label: p.title }]} eyebrow={taxonomy('pub_type', p.type)} title={p.title} head={{ type: 'article', description: describe(taxonomy('pub_type', p.type), p.authors.join(', '), p.year !== null && String(p.year), p.field) }}>
             <div className="phead-badges">
               <StatusBadge status={p.sourceStatus} />
               <RightsBadge rights={p.rights} />
@@ -39,6 +39,8 @@ export function PublicationPage() {
             </div>
             <p className="phead-lead">{[p.authors.join(', ') || t('library.authorsUnknown'), p.field, p.year].filter(Boolean).join(' · ')}</p>
             <div className="phead-actions">
+              <ReadLink of={p} />
+              <DownloadLink of={p} />
               <CopyButton text={cite(p)} label={t('library.cite')} />
             </div>
           </PageHead>
@@ -48,6 +50,11 @@ export function PublicationPage() {
               <Part id="xulase" title={t('library.abstract')}>
                 {p.abstract ? <RichText of={p} field="abstract" plain={p.abstract} /> : <Pending>{t('library.abstractPending')}</Pending>}
               </Part>
+              {p.authorAshiqs && p.authorAshiqs.length > 0 && (
+                <Part id="muellif" title={t('library.byAshiqs')}>
+                  <PeopleRefs items={p.authorAshiqs} />
+                </Part>
+              )}
               {p.ashiqs && p.ashiqs.length > 0 && (
                 <Part id="asiqlar" title={t('library.about')}>
                   <PeopleRefs items={p.ashiqs} />

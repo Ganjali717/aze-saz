@@ -1,0 +1,139 @@
+.reader {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--parch2);
+}
+.reader-bar,
+.reader-find {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-8);
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-8) var(--sp-12);
+  background: var(--card);
+}
+.reader-bar {
+  position: sticky;
+  z-index: 3;
+  top: var(--head-h); /* under the head of the site */
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+}
+.reader-find { border-bottom: 1px solid var(--line); }
+.reader-find label { flex: 1 1 200px; }
+.reader-find input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--sp-14);
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem var(--sans);
+}
+.reader-find p { flex: 0 0 auto; min-width: 6ch; margin: 0; }
+.reader-group { display: flex; align-items: center; }
+.reader-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--ink);
+}
+.reader-btn:disabled { opacity: 0.4; }
+.reader-at { display: flex; gap: var(--sp-6); align-items: center; white-space: nowrap; }
+.reader-at input {
+  width: 3.4rem;
+  height: 44px;
+  border: 1px solid var(--muted);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 1rem var(--sans);
+  text-align: center;
+}
+.reader-sheet {
+  overflow: auto;
+  padding: var(--sp-16);
+  overscroll-behavior-x: contain;
+}
+/* A finger across turns the page of the book; without this the browser took
+   it for «back» and left the site. */
+.reader-sheet--turn { touch-action: pan-y pinch-zoom; }
+.pdf-page {
+  --total-scale-factor: 1; /* set by the page */
+  position: relative;
+  margin-inline: auto;
+  background: #ffffff; /* the paper of the file, in every theme */
+  box-shadow: 0 1px 12px rgb(0 0 0 / 18%);
+}
+.pdf-page canvas { display: block; width: 100%; height: 100%; }
+.pdf-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--sp-16);
+  color: #1c1c1c;
+}
+/* The text over the picture: unseen, and there to select, search and hear.
+   The sizes are set by pdf.js. */
+.pdf-text {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  line-height: 1;
+  text-align: initial;
+  text-size-adjust: none;
+  letter-spacing: normal;
+  word-spacing: normal;
+  transform-origin: 0 0;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+}
+.pdf-text :is(span, br) {
+  position: absolute;
+  color: transparent;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+}
+.pdf-text > :not(.markedContent),
+.pdf-text .markedContent span:not(.markedContent) {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+.pdf-text .markedContent { display: contents; }
+.pdf-text ::selection { background: rgb(36 64 59 / 35%); color: transparent; }
+.pdf-text mark { background: rgb(217 179 106 / 45%); color: transparent; }
+.pdf-text mark.now { background: rgb(143 45 42 / 40%); outline: 2px solid var(--pom); }
+.reader--full {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  border: 0;
+  border-radius: 0;
+}
+.reader--full .reader-bar { top: 0; border-radius: 0; }
+.reader--full .reader-sheet { flex: 1; min-height: 0; }
+.reader-page { padding-block: var(--sp-28) var(--sp-60); }
+.reader-wait { min-height: 60vh; }
+@media (hover: hover) {
+  .reader-btn:hover:enabled { background: var(--parch2); }
+}
+@media (max-width: 560px) {
+  .reader { margin-inline: calc(-1 * var(--sp-8)); border-radius: 12px; }
+  .reader-bar { gap: 0; padding-inline: var(--sp-3); }
+  .reader-at input { width: 2.75rem; }
+  .reader-sheet { padding: var(--sp-6); }
+}

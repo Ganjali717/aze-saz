@@ -7,6 +7,7 @@ import { Picture } from '../../components/ui/Picture';
 import { useHeadingLevel } from '../../components/ui/headingLevel';
 import type { ArtTone } from '../../components/ui/tone';
 import { useI18n } from '../../i18n/context';
+import { ReadLink } from './ReadLinks';
 import { useLabels } from '../../lib/labels';
 
 /** The cover: the real one, or a plain binding with the title on it. */
@@ -39,7 +40,10 @@ export function PublicationRow({ pub, tone }: { pub: Publication; tone: ArtTone 
         <p>{[pub.authors.join(', '), pub.field, pub.year === null ? t('meta.yearUnknown') : String(pub.year)].filter(Boolean).join(' · ')}</p>
         <CardMarks of={pub} />
       </div>
-      <RightsBadge rights={pub.rights} />
+      <div className="book-end">
+        <RightsBadge rights={pub.rights} />
+        <ReadLink of={pub} className="btn light" />
+      </div>
     </li>
   );
 }

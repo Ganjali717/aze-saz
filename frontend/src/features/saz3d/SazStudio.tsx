@@ -8,7 +8,7 @@ import { Model3D } from './Model3D';
 import { SAZ, WHOLE, type PartKey, type WholeView } from './parts';
 import { COURSES, fretOfKey, PLACEHOLDER, type Course } from './sound';
 import type { Stage } from './stage';
-import { useFull } from './useFull';
+import { useFull } from '../../lib/useFull';
 import { usePlay } from './usePlay';
 import './studio.css';
 

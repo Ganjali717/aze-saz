@@ -125,6 +125,13 @@ export interface Publication extends Editorial {
   authors: string[];
   year: number | null;
   field: string | null;
+  /** The full text can be read on the site; `download`: also taken away. */
+  pdf?: { bytes: number; download: boolean };
+}
+
+/** A publication of the page of an ashiq: written by them, or about them. */
+export interface LinkedPublication extends Publication {
+  relation: 'author_of' | 'about';
 }
 
 export interface News extends Editorial {
@@ -326,6 +333,8 @@ export interface PublicationDetail extends Publication, RichView {
   meta: Record<string, unknown>;
   about: RefKind[];
   ashiqs?: AshiqRef[];
+  /** The ashiqs who wrote it. */
+  authorAshiqs?: AshiqRef[];
   sources: Source[];
 }
 

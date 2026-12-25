@@ -2,6 +2,20 @@
 
 Developer appends 3–5 lines after each merge. Decisions marked «[Dev, ждёт EM]» are in DECISIONS.md.
 
+## 25.12 — читалка PDF, «Kitablar və məqalələr» (ветка site/s28-pdf-reader, на #215)
+
+**Готово и покрыто тестами** (`e2e/reader.pw.ts`, `reader/find.test.ts`):
+- `/kitabxana/{slug}/oxu`: листание кнопками, клавишами и пальцем, номер страницы в адресе (`?sehife=N`), масштаб, полный экран, поиск по тексту по правилам сайта.
+- «Oxu» и «Yüklə» видны только там, где это разрешает сервер (`pdf`, `pdf.download`).
+- Библиотека: вкладки «Hamısı / Kitablar / Məqalələr». Страница ашыга: «Müəllifi olduğu» и «Haqqında», первые 6 и «Daha N yazı göstər» (#228).
+
+**Decisions made**
+- Новая зависимость `pdfjs-dist` 6.5.438 (заказана в задании): 152 КБ gz и worker около 395 КБ gz, загружаются только на странице чтения. Сборка legacy, для старых телефонов.
+- CSP не менялась: WebAssembly запрещён, поэтому JPEG 2000 и JBIG2 (сканы) декодирует обычный JavaScript с нашего сервера (`/pdfjs/`). Большие сканы будут открываться медленнее.
+- «Kitablar və məqalələr» и «Elmi kitabxana» — одно и то же, поэтому раздел переименован, а не продублирован. На утверждение Ganjali.
+
+**Не проверено:** настоящий телефон, Safari, настоящие книги (на staging PDF ещё нет).
+
 ## M2.2 — главная (PR #26, merged)
 
 - Главная из `/home`: hero (ТЗ v2), поиск + «Tez axtarış» из данных, «İrsin qatları» со счётчиками, «Saz necə qurulub?» из `/instruments/saz`, seçilmiş aşıqlar, həftənin havası, home_havas, kitabxana, media, xəbərlər, «Material təqdim et».

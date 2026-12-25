@@ -31,6 +31,7 @@ export const paths = {
   poem: (slug: string) => `/seir/${slug}`,
   library: (q?: Query) => withQuery('/kitabxana', q),
   publication: (slug: string) => `/kitabxana/${slug}`,
+  read: (slug: string) => `/kitabxana/${slug}/oxu`,
   media: (q?: Query) => withQuery('/media', q),
   mediaItem: (slug: string) => `/media/${slug}`,
   archive: (q?: Query) => withQuery('/arxiv', q),

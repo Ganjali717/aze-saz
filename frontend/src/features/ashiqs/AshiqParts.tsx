@@ -1,12 +1,12 @@
 import { RichText } from '../../components/rich/RichText';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AshiqDetail, HavaRelation, LinkedHava, MediaCard as MediaCardData, Poem, Publication, Source } from '../../api/types';
+import type { AshiqDetail, HavaRelation, LinkedHava, LinkedPublication, MediaCard as MediaCardData, Poem, Publication, Source } from '../../api/types';
 import { paths } from '../../app/paths';
 import { TieSourceLine } from '../../components/ui/TieSourceLine';
 import { StatusBadge } from '../../components/ui/Badges';
 import { SubState } from '../../components/ui/SubState';
-import { useGradually } from '../../lib/useGradually';
+import { HeadingLevelContext } from '../../components/ui/headingLevel';
 import { toneAt } from '../../components/ui/tone';
 import type { MessageKey } from '../../i18n/az';
 import { useI18n } from '../../i18n/context';
@@ -113,20 +113,49 @@ function Media({ slug, name }: { slug: string; name: string }) {
   );
 }
 
+const FIRST = 6;
+const MORE = 24;
+
+/** «Kitablar və məqalələr»: what they wrote and what is written about them.
+ * The first ones, the rest on demand: hundreds made a page of 80 screens
+ * (QA #228). */
 function Publications({ slug }: { slug: string }) {
-  const q = useSubList<Publication>(`/ashiqs/${slug}/publications`);
+  const { t } = useI18n();
+  const q = useSubList<LinkedPublication>(`/ashiqs/${slug}/publications`);
   const items = q.data?.items ?? [];
   if (!q.isSuccess || items.length === 0) return <SubState loading={q.isPending} error={q.isError} empty={q.isSuccess} retry={() => void q.refetch()} />;
-  return <Books items={items} />;
+  return (
+    <>
+      {([['author_of', 'profile.pubs.wrote'], ['about', 'profile.pubs.about']] as const).map(([rel, title]) => {
+        const group = items.filter((p) => p.relation === rel);
+        return group.length > 0 && (
+          <section key={rel} className="rel-group" aria-label={t(title)}>
+            <h3>{t(title)}</h3>
+            <HeadingLevelContext.Provider value={4}><Books items={group} /></HeadingLevelContext.Provider>
+          </section>
+        );
+      })}
+    </>
+  );
 }
 
 function Books({ items }: { items: Publication[] }) {
+  const { t } = useI18n();
+  const [shown, setShown] = useState(FIRST);
+  const list = useRef<HTMLUListElement>(null);
+  const left = items.length - shown;
+  const more = () => {
+    setShown(shown + MORE);
+    // The reader goes on at the first new one.
+    window.setTimeout(() => { list.current?.children[shown]?.querySelector('a')?.focus(); }, 0);
+  };
   return (
-    <ul className="books long">
-      {useGradually(items).map((p, i) => (
-        <PublicationRow key={p.id} pub={p} tone={toneAt(i)} />
-      ))}
-    </ul>
+    <>
+      <ul ref={list} className="books">
+        {items.slice(0, shown).map((p, i) => <PublicationRow key={p.id} pub={p} tone={toneAt(i)} />)}
+      </ul>
+      {left > 0 && <p><button type="button" className="btn light" onClick={more}>{t('profile.pubs.more').replace('{n}', String(Math.min(left, MORE)))}</button></p>}
+    </>
   );
 }
 
@@ -188,7 +217,7 @@ export function AshiqParts({ ashiq }: { ashiq: AshiqDetail }) {
         </Part>
       )}
       {c.publications > 0 && (
-        <Part id="nesrler" title={t('profile.tab.publications')}>
+        <Part id="nesrler" title={t('library.title')}>
           <Publications slug={slug} />
         </Part>
       )}
