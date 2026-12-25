@@ -136,6 +136,9 @@ export async function stub(page: Page) {
       return route.fulfill({ json: answers[`site/${name}`] ?? { doc: { key: name, draft: null, live: null, rev: 0, published: null, hasDraft: false, actorEmail: '', updatedAt: at }, versions: [] } });
     }
     if (p.endsWith('/preview') && !(p in answers)) return route.fulfill({ status: 404, json: { error: { code: 'not_found' } } });
+    // Without this the prefix below answers with the list of materials, and the
+    // editor breaks on a version that has no action.
+    if (p.endsWith('/versions') && !(p in answers)) return route.fulfill({ json: { items: [] } });
     if (p.endsWith('/team') && !(p in answers)) return route.fulfill({ json: { comments: [], here: [], plan: null } });
     await route.fulfill({ json: key ? answers[key] : {} });
   });
