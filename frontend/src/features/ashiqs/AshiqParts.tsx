@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { AshiqDetail, HavaRelation, LinkedHava, MediaCard as MediaCardData, Poem, Publication, Source } from '../../api/types';
 import { paths } from '../../app/paths';
+import { TieSourceLine } from '../../components/ui/TieSourceLine';
 import { StatusBadge } from '../../components/ui/Badges';
 import { SubState } from '../../components/ui/SubState';
 import { useGradually } from '../../lib/useGradually';
@@ -46,6 +47,7 @@ function Havas({ slug }: { slug: string }) {
                   <Link to={paths.hava(h.slug)}>{h.name}</Link>
                   <span className="muted">{h.group || t('meta.groupUnknown')}</span>
                   <StatusBadge status={h.relationStatus} />
+                  <TieSourceLine of={h} />
                 </li>
               ))}
             </ul>
