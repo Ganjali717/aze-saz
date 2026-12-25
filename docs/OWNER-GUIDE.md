@@ -177,7 +177,8 @@ Buna 15 dəqiqə vaxt var. Bitsə, e-poçt və parolla yenidən başlayın.
 | Telefon itib, ehtiyat kodu var | Girişdə **Ehtiyat kodundan istifadə et**. Hər kod bir dəfə işləyir |
 | Telefon itib, kod da yoxdur | Baş administrator: **Komanda** → **⋯** → **2FA sıfırla**. Növbəti girişdə tətbiq yenidən qoşulur |
 | Ehtiyat kodları azalıb | **Profilim** → **Yeni ehtiyat kodları yarat** |
-| Parol unudulub | Baş administrator: **Komanda** → **⋯** → **Parolu sıfırla**, keçidi redaktora göndərin |
+| Parol unudulub | Giriş səhifəsində **Şifrəni unutmusunuz?**. Məktubdakı keçid 30 dəqiqə və bir dəfə işləyir, telefonun kodu da lazımdır |
+| Məktub gəlmir və ya sayt məktub göndərmir | Baş administrator: **Komanda** → **⋯** → **Parolu sıfırla**, keçidi redaktora göndərin |
 
 Baş administrator öz 2FA-sını paneldən sıfırlaya bilməz: başqa baş administrator və ya serverdə `api user reset-totp` lazımdır. Buna görə iki baş administrator olsun.
 

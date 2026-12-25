@@ -3,6 +3,8 @@ package postgres_test
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -10,6 +12,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/cms/cmstest"
 )
 
 // Two-factor set-up on PostgreSQL; a code, a recovery code and a set-up are
@@ -104,4 +107,70 @@ func TestTwoFactorOnPostgres(t *testing.T) {
 	if secret, _ = setup(); login(auth.TOTPCode(secret, now.Add(30*time.Second))) != nil {
 		t.Error("the new phone does not sign in")
 	}
+}
+
+type oneLetter struct{ text atomic.Value }
+
+func (l *oneLetter) Send(_ context.Context, _, _, text string) error {
+	l.text.Store(text)
+	return nil
+}
+
+// A forgotten password on PostgreSQL: four uses of one link at the same
+// moment set one password.
+func TestResetOnPostgres(t *testing.T) {
+	svc, repo := cmsService(t)
+	now := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
+	svc.SetClock(func() time.Time { return now })
+	box := &oneLetter{}
+	svc.SetMail(box, "https://portal.example")
+	ctx := context.Background()
+	const email, ip = "leyla@test.az", "192.0.2.1"
+	secret, err := cmstest.WithTOTP(ctx, svc, repo, email, "uzun-parol-2026", cms.RoleContentEditor)
+	if err != nil {
+		t.Fatal(err)
+	}
+	link := func() string {
+		if err := svc.RequestReset(ctx, "LEYLA@test.az", ip); err != nil {
+			t.Fatal(err)
+		}
+		svc.WaitMail()
+		text, _ := box.text.Load().(string)
+		_, rest, _ := strings.Cut(text, "#")
+		return rest[:43]
+	}
+	first := link()
+	token := link()
+	if _, err := svc.OpenReset(ctx, first); err == nil {
+		t.Error("the first link works after the second")
+	}
+	var good atomic.Int32
+	var wg sync.WaitGroup
+	for i := range 4 {
+		wg.Go(func() {
+			if _, err := svc.UseReset(ctx, token, fmt.Sprintf("tamam-yeni-parol-%d", i), auth.TOTPCode(secret, now), ip); err == nil {
+				good.Add(1)
+			}
+		})
+	}
+	wg.Wait()
+	if good.Load() != 1 {
+		t.Errorf("the link worked %d times", good.Load())
+	}
+	now = now.Add(48 * time.Hour)
+	if _, err := svc.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := repo.ResetsSince(ctx, mustUser(t, repo, email), now.Add(-72*time.Hour)); err != nil || n != 0 {
+		t.Errorf("%d old links stay, %v", n, err)
+	}
+}
+
+func mustUser(t *testing.T, repo cms.Accounts, email string) string {
+	t.Helper()
+	u, err := repo.UserByEmail(context.Background(), email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return u.ID
 }

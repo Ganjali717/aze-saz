@@ -10,6 +10,7 @@ import (
 type second struct {
 	enrol map[string]cms.Enrolment
 	codes map[string]map[string]bool // user → hash → still good
+	links []cms.Reset
 }
 
 // WithTOTP creates an editor whose authenticator is set up already and
@@ -107,4 +108,72 @@ func (r *Repo) RecoveryCodesLeft(_ context.Context, userID string) (n int, err e
 		}
 	}
 	return n, nil
+}
+
+func (r *Repo) ResetsSince(_ context.Context, userID string, since time.Time) (n int, err error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, l := range r.second.links {
+		if l.UserID == userID && l.CreatedAt.After(since) {
+			n++
+		}
+	}
+	return n, nil
+}
+
+func (r *Repo) AddReset(ctx context.Context, l cms.Reset) error {
+	_ = r.CloseResets(ctx, l.UserID, l.CreatedAt)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.second.links = append(r.second.links, l)
+	return nil
+}
+
+func (r *Repo) Reset(_ context.Context, h []byte) (cms.Reset, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, l := range r.second.links {
+		if string(l.TokenHash) == string(h) {
+			return l, nil
+		}
+	}
+	return cms.Reset{}, cms.ErrNotFound
+}
+
+func (r *Repo) ResetFailed(_ context.Context, h []byte) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i := range r.second.links {
+		if string(r.second.links[i].TokenHash) == string(h) {
+			r.second.links[i].Failures++
+		}
+	}
+	return nil
+}
+
+func (r *Repo) CloseResets(_ context.Context, userID string, at time.Time) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for i, l := range r.second.links {
+		if l.UserID == userID && l.ClosedAt == nil {
+			r.second.links[i].ClosedAt = &at
+		}
+	}
+	return nil
+}
+
+func (r *Repo) UseReset(ctx context.Context, h []byte, passwordHash string, at time.Time) error {
+	l, err := r.Reset(ctx, h)
+	if err != nil || l.ClosedAt != nil {
+		return cms.ErrNotFound
+	}
+	u, err := r.UserByID(ctx, l.UserID)
+	if err != nil {
+		return err
+	}
+	if err := r.SetPassword(ctx, u.Email, passwordHash); err != nil {
+		return err
+	}
+	_ = r.CloseResets(ctx, l.UserID, at)
+	return r.DeleteUserSessions(ctx, l.UserID)
 }

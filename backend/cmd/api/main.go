@@ -19,6 +19,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/httpapi"
+	"github.com/Ganjali717/aze-saz/backend/internal/mail"
 	"github.com/Ganjali717/aze-saz/backend/internal/media"
 	"github.com/Ganjali717/aze-saz/backend/internal/seed"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
@@ -217,7 +218,11 @@ func serve(ctx context.Context, cfg config.Config, logger *slog.Logger) error {
 	logger.Info("shutting down")
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
-	return srv.Shutdown(shutdownCtx)
+	err = srv.Shutdown(shutdownCtx)
+	if cmsSvc != nil {
+		cmsSvc.WaitMail() // each has a minute at most
+	}
+	return err
 }
 
 // openStore returns the content store: PostgreSQL when DATABASE_URL is set
@@ -292,6 +297,7 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 		_, err := repo.Media().QueueRights(ctx, mediaID, buckets(cfg))
 		return err
 	})
+	setMail(cfg, svc, logger)
 	svc.SetHistory(repo)
 	svc.SetSEOStore(repo)
 	svc.SetViews(repo)
@@ -303,6 +309,22 @@ func openCMS(cfg config.Config, pool *pgxpool.Pool, logger *slog.Logger) (*cms.S
 	svc.SetTeamStore(repo)
 	svc.SetSettingsStore(repo)
 	return svc, nil
+}
+
+// setMail turns letters on: SMTP where it is set up, the log in development.
+// Without either the sign-in page says whom to ask.
+func setMail(cfg config.Config, svc *cms.Service, logger *slog.Logger) {
+	var m cms.Mailer
+	switch {
+	case cfg.SMTPHost != "":
+		m = mail.SMTP{Host: cfg.SMTPHost, Port: cfg.SMTPPort, User: cfg.SMTPUser, Pass: cfg.SMTPPass, From: cfg.MailFrom}
+	case cfg.Env == config.EnvDevelopment:
+		m = mail.Log{Logger: logger}
+	default:
+		logger.Info("letters are off: SMTP_HOST is not set")
+		return
+	}
+	svc.SetMail(m, cfg.BaseURL)
 }
 
 // ownPage finds the head of a page the owner has built.

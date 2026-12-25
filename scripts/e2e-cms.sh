@@ -20,7 +20,7 @@ DEV_DEMO_TOTP_SECRET="$(openssl rand 20 | base32 | tr -d '=\n')"
 export AUTH_KEY DEV_DEMO_PASSWORD DEV_DEMO_TOTP_SECRET
 
 (cd backend && go build -o "$work/api" ./cmd/api)
-export E2E_API_BIN="$work/api"
+export E2E_API_BIN="$work/api" E2E_API_LOG="$work/api.log"
 "$work/api" migrate up
 "$work/api" reference sync
 "$work/api" dev users

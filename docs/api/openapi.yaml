@@ -75,8 +75,12 @@ paths:
                 properties:
                   turnstileSiteKey:
                     type: string
+                  passwordReset:
+                    type: boolean
+                    description: A forgotten password can be reset by mail.
                 required:
                 - turnstileSiteKey
+                - passwordReset
         '400': *id001
   /site:
     get:
@@ -1036,6 +1040,63 @@ paths:
     post:
       operationId: cmsConfirmEnrolment
       summary: First code of the app; turns two-factor on, signs in and returns the recovery codes once.
+      tags:
+      - cms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/reset/request:
+    post:
+      operationId: cmsRequestReset
+      summary: Asks for a link by mail (Turnstile token; five requests, then one a minute). Always the same answer, whether the address has an account or not; 503 when letters are not set up.
+      tags:
+      - cms
+      responses:
+        '202':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/reset/open:
+    post:
+      operationId: cmsOpenReset
+      summary: Whose password a link changes, and whether a code is needed.
+      tags:
+      - cms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+        default:
+          description: Error envelope (401 sign-in, 403 role or CSRF, 404, 409, 422 validation, 429 locked, 503 no database)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /cms/reset/use:
+    post:
+      operationId: cmsUseReset
+      summary: New password for a link and a code (app or recovery). «next» is «login», or «enrol» with the set-up cookie for an account without an authenticator.
       tags:
       - cms
       responses:

@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"errors"
 	"log/slog"
+	"sync"
 	"time"
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
@@ -141,6 +142,7 @@ type Accounts interface {
 	// forgets the last step, the lock, the recovery codes and started set-ups.
 	SetTOTP(ctx context.Context, email string, sealed []byte) error
 	SecondFactor
+	Resets
 	RecordFailure(ctx context.Context, id string, failures int, first time.Time, lockedUntil *time.Time) error
 	// RecordSuccess spends the step of a TOTP code: ErrNotFound when it, or a
 	// later one, was spent meanwhile. Step 0 changes no step (recovery code).
@@ -201,6 +203,9 @@ type Service struct {
 	// posterQueue queues the cover of a YouTube video; nil: not mirrored.
 	posterQueue func(ctx context.Context, mediaID, videoID string) error
 	rightsQueue func(ctx context.Context, mediaID string) error // nil: no media
+	mailer      Mailer                                          // nil: no letters
+	mailSite    string
+	mails       sync.WaitGroup
 	ytState
 }
 
@@ -362,6 +367,10 @@ func (s *Service) openSession(ctx context.Context, u User, ipKey string, now tim
 		CreatedAt: now, LastSeenAt: now, ExpiresAt: now.Add(AbsoluteTimeout),
 	}
 	if err := s.acc.CreateSession(ctx, row); err != nil {
+		return LoginResult{}, err
+	}
+	// Who signs in remembers the password: an open link is not needed.
+	if err := s.acc.CloseResets(ctx, u.ID, now); err != nil {
 		return LoginResult{}, err
 	}
 	s.audit(ctx, AuditEntry{ActorID: u.ID, ActorEmail: u.Email, Action: "login", IPKey: ipKey})

@@ -275,5 +275,6 @@ func (s *Service) ResetTOTP(ctx context.Context, actor *Principal, userID string
 		return err
 	}
 	e.Diff = map[string]any{"email": u.Email}
+	s.notify(ctx, u.Email, letterTOTP)
 	return s.acc.Audit(ctx, e)
 }

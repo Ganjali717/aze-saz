@@ -334,7 +334,7 @@ func TestConfig(t *testing.T) {
 			o.Env, o.TurnstileSiteKey, o.Turnstile = config.EnvProduction, key, TurnstileHTTP{Secret: "very-secret"}
 		})
 		rec := get(h, "/api/v1/config")
-		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"turnstileSiteKey":"`+key+`"}` {
+		if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != `{"turnstileSiteKey":"`+key+`","passwordReset":false}` {
 			t.Errorf("%q: %d %s", key, rec.Code, rec.Body)
 		}
 	}

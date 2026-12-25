@@ -49,6 +49,8 @@ export const paths = {
   cms: () => '/cms',
   cmsLogin: () => '/cms/login',
   cmsJoin: () => '/cms/devet',
+  cmsForgot: () => '/cms/forgot',
+  cmsReset: () => '/cms/reset',
 } as const;
 
 // Sub-sections of «Göyçə», in the order of TZ v2 §3.B.

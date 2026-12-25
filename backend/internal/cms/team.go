@@ -337,6 +337,7 @@ func (s *Service) UseLink(ctx context.Context, token, name, password, code strin
 			return nil, err
 		}
 		e.Action = "password_changed"
+		s.notify(ctx, l.Email, letterPassword)
 	}
 	if l.UserID != "" {
 		if err := s.acc.DeleteUserSessions(ctx, l.UserID); err != nil {
@@ -436,6 +437,7 @@ func (s *Service) ChangePassword(ctx context.Context, p Principal, old, next str
 	if err := s.people.EndOtherSessions(ctx, p.UserID, p.tokenHash); err != nil {
 		return err
 	}
+	s.notify(ctx, u.Email, letterPassword)
 	return s.acc.Audit(ctx, AuditEntry{ActorID: p.UserID, ActorEmail: p.Email, IPKey: p.IPKey, Action: "password_changed", EntityKind: "user", EntityID: p.UserID})
 }
 

@@ -2,13 +2,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { paths } from '../../app/paths';
-import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
 import { cms, type Role } from './api';
+import { AuthFrame } from './AuthFrame';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { errorText } from './errors';
 import { AppKey, RecoveryCodes } from './TwoFactor';
-import logoUrl from '../../assets/brand/logo-mark.svg';
 
 interface View {
   kind: 'invite' | 'totp' | 'password';
@@ -60,26 +59,7 @@ export function JoinPage() {
     setBusy(false);
   };
   return (
-    <main className="cms-auth">
-      <section className="cms-auth-brand">
-        <div className="cms-auth-mark">
-          <img className="cms-mark cms-mark--logo" src={logoUrl} alt="" width={40} height={40} aria-hidden="true" />
-          <span className="cms-auth-name">
-            <b>{brand.name}</b>
-            <span className="cms-auth-tagline">{brand.tagline}</span>
-          </span>
-        </div>
-        <div>
-          <h1>
-            {t('cms.brand')}
-            <br />
-            <i>{t('cms.login.desk')}</i>
-          </h1>
-          <p>{t('cms.join.about')}</p>
-        </div>
-        <small>{t('cms.join.once')}</small>
-      </section>
-      <section className="cms-auth-form">
+    <AuthFrame about={t('cms.join.about')} note={t('cms.join.once')}>
         {codes.length > 0 ? (
           <RecoveryCodes codes={codes} email={v?.email ?? ''} next={t('cms.login.next')} onNext={() => { setCodes([]); }} />
         ) : done ? (
@@ -126,7 +106,6 @@ export function JoinPage() {
             <button className="cms-btn primary" disabled={busy}>{t(v.kind === 'invite' ? 'cms.join.create' : 'cms.save')}</button>
           </form>
         )}
-      </section>
-    </main>
+    </AuthFrame>
   );
 }

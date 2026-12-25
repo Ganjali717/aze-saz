@@ -1,16 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { paths } from '../../app/paths';
-import { brand } from '../../config/brand';
 import { useI18n } from '../../i18n/context';
 import { cms, cmsKeys, setCsrf, type Principal } from './api';
+import { AuthFrame } from './AuthFrame';
 import { CODE_LENGTH, CodeInput } from './CodeInput';
 import { FirstLogin } from './FirstLogin';
 import { loginError } from './loginError';
 import { Icon } from '../../components/ui/Icon';
 import { ArrowLeft } from '../../components/ui/icons';
-import logoUrl from '../../assets/brand/logo-mark.svg';
 
 const EMPTY = Array.from({ length: CODE_LENGTH }, () => '');
 const STEP_SECONDS = 30; // RFC 6238, as in the authenticator apps
@@ -24,7 +23,7 @@ export function LoginPage() {
   const { t } = useI18n();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const [step, setStep] = useState<1 | 2 | 'enrol'>(1);
+  const [step, setStep] = useState<1 | 2 | 'enrol'>((useLocation().state as { enrol?: boolean } | null)?.enrol ? 'enrol' : 1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [digits, setDigits] = useState(EMPTY);
@@ -83,26 +82,7 @@ export function LoginPage() {
   };
 
   return (
-    <main className="cms-auth">
-      <section className="cms-auth-brand">
-        <div className="cms-auth-mark">
-          <img className="cms-mark cms-mark--logo" src={logoUrl} alt="" width={40} height={40} aria-hidden="true" />
-          <span className="cms-auth-name">
-            <b>{brand.name}</b>
-            <span className="cms-auth-tagline">{brand.tagline}</span>
-          </span>
-        </div>
-        <div>
-          <h1>
-            {t('cms.brand')}
-            <br />
-            <i>{t('cms.login.desk')}</i>
-          </h1>
-          <p>{t('cms.login.about')}</p>
-        </div>
-        <small>{t('cms.login.accounts')}</small>
-      </section>
-      <section className="cms-auth-form">
+    <AuthFrame about={t('cms.login.about')} note={t('cms.login.accounts')}>
         {step === 'enrol' ? <FirstLogin onDone={enter} onEnd={ended} /> : <form onSubmit={(e) => void submit(e)}>
           <div className="cms-auth-steps" role="img" aria-label={t('cms.login.step').replace('{n}', String(step))}>
             <span className="on" />
@@ -144,6 +124,7 @@ export function LoginPage() {
           <button className="cms-btn primary" disabled={busy}>
             {t(step === 1 ? 'cms.login.next' : 'cms.login.submit')}
           </button>
+          {step === 1 && <div className="cms-auth-row"><Link to={paths.cmsForgot()}>{t('cms.reset.forgot')}</Link></div>}
           {step === 2 && (
             <>
               <div className="cms-auth-row">
@@ -159,8 +140,7 @@ export function LoginPage() {
             </>
           )}
         </form>}
-      </section>
-    </main>
+    </AuthFrame>
   );
 }
 

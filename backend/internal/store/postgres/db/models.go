@@ -357,6 +357,15 @@ type Page struct {
 	Lists     []byte
 }
 
+type PasswordReset struct {
+	TokenHash []byte
+	UserID    string
+	Failures  int32
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	ClosedAt  *time.Time
+}
+
 type Place struct {
 	Kind           string
 	ID             string
