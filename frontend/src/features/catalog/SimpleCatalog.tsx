@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { CatalogShell, type CatalogHead } from './CatalogShell';
+import { CatalogShell, ViewSwitch, type CatalogHead, type ViewOption } from './CatalogShell';
 import { FacetGroup } from './FacetGroup';
 import { ListBody } from './ListBody';
 import { useCatalog } from './api';
@@ -22,6 +22,7 @@ export function SimpleCatalog<T>({
   facets,
   searchPlaceholder,
   cols = 3,
+  tabs,
   render,
 }: {
   head: CatalogHead;
@@ -29,9 +30,11 @@ export function SimpleCatalog<T>({
   facets: FacetDef[];
   searchPlaceholder: string;
   cols?: 2 | 3 | 4;
+  /** A filter shown as tabs over the list, such as books and articles. */
+  tabs?: { key: string; options: ViewOption[] };
   render: (items: T[]) => ReactNode;
 }) {
-  const keys = ['q', ...facets.map((f) => f.key)];
+  const keys = ['q', ...(tabs ? [tabs.key] : []), ...facets.map((f) => f.key)];
   const { values, set, reset, active } = useListParams(keys);
   const [first] = facets;
   const list = useCatalog<T>(path, values);
@@ -47,6 +50,7 @@ export function SimpleCatalog<T>({
       facets={facets.map((f) => (
         <FacetGroup key={f.key} title={f.title} values={list.facets[f.key] ?? []} selected={values[f.key]} label={f.label} onChange={(v) => { set(f.key, v); }} />
       ))}
+      views={tabs && <ViewSwitch options={tabs.options} current={values[tabs.key]} onChange={(v) => { set(tabs.key, v); }} />}
       active={active}
       onReset={reset}
     >

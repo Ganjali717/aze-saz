@@ -104,7 +104,12 @@ export function buildNav(meta: Meta | undefined, lang: Lang): NavSection[] {
       label: 'nav.library',
       to: paths.library(),
       match: ['/kitabxana'],
-      links: taxonomyLinks(meta, 'pub_type', lang, (type) => paths.library({ type })),
+      links: [
+        { to: paths.library(), label: key('library.title'), ...hintOf('library.all', ['publications', 'home.quick.records']) },
+        { to: paths.library({ group: 'kitablar' }), label: key('library.books') },
+        { to: paths.library({ group: 'meqaleler' }), label: key('library.articles') },
+        ...taxonomyLinks(meta, 'pub_type', lang, (type) => paths.library({ type })),
+      ],
     },
     {
       id: 'archive',

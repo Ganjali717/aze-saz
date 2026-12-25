@@ -5,6 +5,7 @@ import { brand } from './src/config/brand.ts';
 import { az } from './src/i18n/az.ts';
 import { azCms } from './src/i18n/azCms.ts';
 import { appIcons } from './vite/icons.ts';
+import { pdfjsFiles } from './vite/pdfjs';
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url));
 const assetsDir = fileURLToPath(new URL('../assets', import.meta.url));
@@ -111,6 +112,7 @@ export default defineConfig({
   plugins: [
     react(),
     brandTitle(),
+    pdfjsFiles(),
     headTitles(),
     appIcons(faviconSvg, {
       name: brand.name,

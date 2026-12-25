@@ -124,6 +124,11 @@ func openWeb(dir, baseURL string, c *service.Catalog, seo func(context.Context, 
 			p, err := c.Publication(ctx, s)
 			return p.Title, join(titles["library"], strings.Join(p.Authors, ", ")), err
 		})},
+		{Pattern: "/kitabxana/{slug}/oxu", Module: page("ReaderPage"), Head: func(ctx context.Context, p map[string]string) (web.Head, bool) {
+			// The same words as the record itself: the search engines have that.
+			x, err := c.Publication(ctx, p["slug"])
+			return web.Head{Title: x.Title, Description: desc, NoIndex: true}, err == nil
+		}},
 		{Pattern: "/media", Module: page("MediaListPage"), Head: static("media")},
 		{Pattern: "/media/{slug}", Module: page("MediaPage"), Head: detail(func(ctx context.Context, s string) (string, string, error) {
 			m, err := c.MediaItem(ctx, s)

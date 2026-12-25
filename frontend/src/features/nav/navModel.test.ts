@@ -52,7 +52,8 @@ describe('buildNav', () => {
   it('works before /meta has loaded', () => {
     const bare = buildNav(undefined, 'az');
     expect(bare).toHaveLength(9);
-    expect(bare.find((s) => s.id === 'library')?.links).toEqual([]);
+    expect(bare.find((s) => s.id === 'library')?.links.map((l) => l.to)).toEqual(['/kitabxana', '/kitabxana?group=kitablar', '/kitabxana?group=meqaleler']);
+    expect(bare.find((s) => s.id === 'news')?.links).toEqual([]);
   });
 });
 

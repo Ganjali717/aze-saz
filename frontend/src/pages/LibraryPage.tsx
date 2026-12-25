@@ -15,6 +15,7 @@ export function LibraryPage() {
         head={{ crumbs: [{ label: t('library.title') }], eyebrow: t('library.eyebrow'), title: t('library.title'), lead: t('library.lead'), noun: 'noun.publications' }}
         path="/publications"
         searchPlaceholder={t('library.searchPlaceholder')}
+        tabs={{ key: 'group', options: [{ id: undefined, label: t('library.all') }, { id: 'kitablar', label: t('library.books') }, { id: 'meqaleler', label: t('library.articles') }] }}
         facets={[
           { key: 'type', title: t('library.type'), label: (v) => taxonomy('pub_type', v) },
           { key: 'field', title: t('library.field'), label: (v) => v },

@@ -18,6 +18,7 @@ export const PoemPage = lazy(() => import('../pages/PoemPage').then((m) => ({ de
 export const NotationsPage = lazy(() => import('../pages/NotationsPage').then((m) => ({ default: m.NotationsPage })));
 export const LibraryPage = lazy(() => import('../pages/LibraryPage').then((m) => ({ default: m.LibraryPage })));
 export const PublicationPage = lazy(() => import('../pages/PublicationPage').then((m) => ({ default: m.PublicationPage })));
+export const ReaderPage = lazy(() => import('../pages/ReaderPage').then((m) => ({ default: m.ReaderPage })));
 export const MediaListPage = lazy(() => import('../pages/MediaListPage').then((m) => ({ default: m.MediaListPage })));
 export const MediaPage = lazy(() => import('../pages/MediaPage').then((m) => ({ default: m.MediaPage })));
 export const ArchivePage = lazy(() => import('../pages/ArchivePage').then((m) => ({ default: m.ArchivePage })));
