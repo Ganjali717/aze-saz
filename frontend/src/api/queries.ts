@@ -70,7 +70,7 @@ export const queries = {
   lesson: (slug: string) => detail<Lesson>('lesson', `/lessons/${encodeURIComponent(slug)}`),
   news: (slug: string) => detail<NewsDetail>('news', `/news/${encodeURIComponent(slug)}`),
   place: (slug: string) => detail<PlaceDetail>('place', `/places/${encodeURIComponent(slug)}`),
-  page: (slug: string) => ({ ...detail<Page>('page', `/pages/${encodeURIComponent(slug)}`), staleTime: Infinity }),
+  page: (slug: string) => ({ ...detail<Page | null>('page', `/pages/${encodeURIComponent(slug)}`), staleTime: Infinity }),
   places: () =>
     queryOptions({
       queryKey: ['places', 'all'],

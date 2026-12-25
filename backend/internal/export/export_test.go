@@ -9,11 +9,13 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 	"unicode/utf8"
 
+	"github.com/signintech/gopdf"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -198,6 +200,43 @@ func TestManyRows(t *testing.T) {
 		t.Logf("%s: %d KB in %s", f, len(b)/1024, time.Since(from).Round(time.Millisecond))
 		if d := time.Since(from); d > 20*time.Second {
 			t.Errorf("%s takes %s", f, d)
+		}
+	}
+}
+
+// QA #248: «Status» of the team list was «Statu» and «s».
+func TestTitlesAreNotBroken(t *testing.T) {
+	long := strings.Repeat("çox uzun ad ", 12)
+	for _, rows := range [][][]any{{{"Nigar", "n@example.org", "Elmi redaktor", "Aktiv", "—"}}, {{long, long, long, "Aktiv", long}}} {
+		table := Table{Title: "Komanda", Rows: rows}
+		for _, c := range []string{"Ad", "E-poçt", "Rol", "Status", "Son giriş"} {
+			table.Columns = append(table.Columns, Column{Title: c})
+		}
+		d := &doc{GoPdf: &gopdf.GoPdf{}}
+		d.Start(gopdf.Config{PageSize: gopdf.Rect{W: pageW, H: pageH}})
+		for name, data := range map[string][]byte{"inter": regular, "interbold": bold} {
+			if err := d.AddTTFFontData(name, data); err != nil {
+				t.Fatal(err)
+			}
+		}
+		cols, err := d.widths(table, pageW-2*margin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := d.font("bold", size); err != nil {
+			t.Fatal(err)
+		}
+		sum := 0.0
+		for i, c := range table.Columns {
+			sum += cols[i]
+			for _, line := range d.wrap(c.Title, cols[i]-2*padX) {
+				if !slices.Contains(strings.Fields(c.Title), line) && line != c.Title {
+					t.Errorf("%q is broken: %q", c.Title, line)
+				}
+			}
+		}
+		if sum > pageW-2*margin+0.5 {
+			t.Errorf("the columns take %.1f", sum)
 		}
 	}
 }

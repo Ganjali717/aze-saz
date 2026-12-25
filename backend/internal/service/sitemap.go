@@ -37,6 +37,9 @@ var pagePaths = map[string]string{
 	"huquqi-melumatlar":     "/haqqinda/huquq",
 }
 
+// SitePage reports whether the menu of the site has a text page of this slug.
+func SitePage(slug string) bool { return pagePaths[slug] != "" }
+
 // collect appends one URL per published item of c.
 func collect[T any](ctx context.Context, out *[]SitemapURL, c store.Collection[T], url func(T) (string, time.Time)) error {
 	items, err := all(ctx, c, nil)

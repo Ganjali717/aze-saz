@@ -105,8 +105,8 @@ export function TextPage({ slug, title, noLead, quietTitle }: { slug: string; ti
   if (q.isPending) return <div className="sub-skeleton skeleton" aria-busy="true" />;
   // No page record yet (texts wait for the editors): the heading from the
   // menu and an empty state, never a «Nümunə» stand-in (EM 23.12).
-  if (q.isError)
-    return isNotFound(q.error) ? (
+  if (q.isError || !q.data)
+    return !q.error || isNotFound(q.error) ? (
       <div className="text-page">
         {title && <h2>{title}</h2>}
         <Pending>{t('page.textPending')}</Pending>

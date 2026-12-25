@@ -34,6 +34,7 @@ export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> 
     const body = (await res.json().catch(() => ({}))) as ErrorEnvelope;
     throw new ApiError(res.status, body.error?.code ?? 'unknown', body.error?.message ?? res.statusText);
   }
+  if (res.status === 204) return null as T; // nothing written yet: only a text page says so
   return (await res.json()) as T;
 }
 

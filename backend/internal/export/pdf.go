@@ -65,7 +65,9 @@ func (d *doc) wrap(s string, w float64) []string {
 			if line != "" {
 				next = line + " " + word
 			}
-			if d.width(next) <= w {
+			// The width of a column is worked out from this same text: a hair
+			// of rounding must not break it.
+			if d.width(next) <= w+0.01 {
 				line = next
 				continue
 			}
@@ -94,11 +96,15 @@ func (d *doc) wrap(s string, w float64) []string {
 // takes, and when that is too much, the widest ones give way evenly.
 func (d *doc) widths(t Table, room float64) ([]float64, error) {
 	want := make([]float64, len(t.Columns))
+	least := make([]float64, len(t.Columns)) // no word of a title is broken (QA #248)
 	if err := d.font("bold", size); err != nil {
 		return nil, err
 	}
 	for i, c := range t.Columns {
 		want[i] = d.width(clean(c.Title)) + 2*padX
+		for word := range strings.FieldsSeq(clean(c.Title)) {
+			least[i] = max(least[i], d.width(word)+2*padX)
+		}
 	}
 	if err := d.font("", size); err != nil {
 		return nil, err
@@ -121,13 +127,16 @@ func (d *doc) widths(t Table, room float64) ([]float64, error) {
 		}
 		return want, nil
 	}
+	if floor := sumOf(least); floor > room {
+		clear(least)
+	}
 	// The limit under which every column fits.
 	lo, hi := 0.0, room
 	for range 40 {
 		limit := (lo + hi) / 2
 		sum = 0
-		for _, w := range want {
-			sum += min(w, limit)
+		for i, w := range want {
+			sum += max(least[i], min(w, limit))
 		}
 		if sum > room {
 			hi = limit
@@ -136,9 +145,17 @@ func (d *doc) widths(t Table, room float64) ([]float64, error) {
 		}
 	}
 	for i := range want {
-		want[i] = min(want[i], lo)
+		want[i] = max(least[i], min(want[i], lo))
 	}
 	return want, nil
+}
+
+func sumOf(xs []float64) float64 {
+	sum := 0.0
+	for _, x := range xs {
+		sum += x
+	}
+	return sum
 }
 
 type pdfRow struct {

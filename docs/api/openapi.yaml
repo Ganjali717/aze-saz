@@ -775,6 +775,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Page'
+        '204':
+          description: A page of the menu whose text is not published yet.
         '400': *id001
         '404': *id003
   /sources/{id}:

@@ -9,6 +9,7 @@ import { cms, cmsKeys, type ItemDoc } from '../api';
 import { ItemPicker } from '../ItemPicker';
 import { docOf, plainOf, words } from './plain';
 import { extensions, Footnote, Media, safeLink } from './schema';
+import { fromWord } from './word';
 import { Icon } from '../../../components/ui/Icon';
 import { Image, Link, Play, Redo2, Undo2 } from '../../../components/ui/icons';
 
@@ -127,6 +128,7 @@ export default function RichEditor({ label, doc, plain, disabled, onChange }: { 
     editorProps: {
       attributes: { role: 'textbox', 'aria-multiline': 'true', 'aria-label': label, class: 'cms-rich-text' },
       handleKeyDown: (_, e) => keys.current(e),
+      transformPastedHTML: fromWord,
     },
     onUpdate: ({ editor: e }) => {
       const json = e.getJSON() as RichNode;
