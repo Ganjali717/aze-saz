@@ -5,6 +5,7 @@ import { apiGet } from '../../api/client';
 import type { MediaCard } from '../../api/types';
 import { paths } from '../../app/paths';
 import { useI18n } from '../../i18n/context';
+import { hushOthers } from '../../lib/hushOthers';
 import { RadioContext } from './context';
 import './radio.css';
 import { Icon } from '../../components/ui/Icon';
@@ -25,6 +26,12 @@ export function RadioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const timer = window.setTimeout(() => { setRested(true); }, 1500);
     return () => { window.clearTimeout(timer); };
+  }, []);
+  // One sound at a time, the players of the pages included (QA #225).
+  useEffect(() => {
+    const one = (e: Event) => { hushOthers(e.target); };
+    document.addEventListener('play', one, true);
+    return () => { document.removeEventListener('play', one, true); };
   }, []);
   const q = useQuery({ enabled: rested, queryKey: ['radio'], queryFn: () => apiGet<{ items: MediaCard[] }>('/media?kind=audio&limit=100'), staleTime: 10 * 60_000 });
   const [seed] = useState(() => Math.random());
@@ -59,7 +66,10 @@ export function RadioProvider({ children }: { children: ReactNode }) {
           src={src}
           preload="none"
           autoPlay={on}
-          onPlay={() => { setPlaying(true); setFailed(0); }}
+          onPlay={() => { setPlaying(true); }}
+          // Not «play»: a browser without a sound device says that first and
+          // the error after it, and the round never ended (QA #224).
+          onTimeUpdate={(e) => { if (failed > 0 && e.currentTarget.currentTime > 0) setFailed(0); }}
           onPause={() => { setPlaying(false); }}
           onEnded={next}
           onError={() => {

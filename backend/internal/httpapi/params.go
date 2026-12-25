@@ -20,6 +20,9 @@ const (
 	defaultLimit  = 20
 	maxLimit      = 100
 	maxParamRunes = 200
+	// A cursor holds the sort key of the last item, which is its whole title:
+	// 444 characters for one book already (QA #249).
+	maxCursorRunes = 8192
 )
 
 // errBadParam is a 400 with a message safe to show to the client.
@@ -42,8 +45,12 @@ func params(r *http.Request, allowed ...string) (map[string]string, error) {
 			return nil, badParam("query parameter %q must appear once", name)
 		}
 		v := search.NFC(strings.TrimSpace(values[0]))
-		if len([]rune(v)) > maxParamRunes {
-			return nil, badParam("query parameter %q is longer than %d characters", name, maxParamRunes)
+		limit := maxParamRunes
+		if name == "cursor" {
+			limit = maxCursorRunes
+		}
+		if len([]rune(v)) > limit {
+			return nil, badParam("query parameter %q is longer than %d characters", name, limit)
 		}
 		if v != "" {
 			out[name] = v

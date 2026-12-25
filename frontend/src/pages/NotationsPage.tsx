@@ -21,7 +21,7 @@ export function NotationsPage() {
     <div className="page">
       <CatalogShell
         head={{ crumbs: [{ label: t('nav.havas'), to: paths.havas() }, { label: t('notations.title') }], eyebrow: t('notations.eyebrow'), title: t('notations.title'), lead: t('notations.lead') }}
-        total={list.isSuccess ? list.total : undefined}
+        total={list.data ? list.total : undefined}
         search={{ value: values.q, placeholder: t('notations.searchPlaceholder'), onChange: (v) => { set('q', v); } }}
         facets={<FacetGroup title={t('poems.hava')} values={list.facets.hava ?? []} selected={values.hava} label={names.hava} onChange={(v) => { set('hava', v); }} />}
         active={active}
@@ -29,12 +29,13 @@ export function NotationsPage() {
       >
         <ListBody
           loading={list.isPending}
-          error={list.isError}
+          error={list.isLoadingError}
           onRetry={() => void list.refetch()}
           empty={list.isSuccess && list.items.length === 0}
           onReset={active ? reset : undefined}
           hasMore={list.hasNextPage}
           loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
           onMore={() => void list.fetchNextPage()}
           skeletons={3}
           cols={4}

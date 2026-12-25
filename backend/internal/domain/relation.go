@@ -1,5 +1,7 @@
 package domain
 
+import "slices"
+
 // RelationType is a typed link between two content items (ARCHITECTURE §4).
 type RelationType string
 
@@ -23,6 +25,12 @@ const (
 // AshiqHavaTypes are the three distinct ashiq → hava relations. They are
 // never merged into one (product rule 3).
 var AshiqHavaTypes = []RelationType{RelCreated, RelPerformed, RelAttributed}
+
+// Unsourced reports a tie of a tune to an ashiq that names no source. Such a
+// tie is no fact (the owner's rule): only the editors see it.
+func (r Relation) Unsourced() bool {
+	return slices.Contains(AshiqHavaTypes, r.Type) && (r.SourceID == nil || *r.SourceID == "")
+}
 
 // relationShapes lists which kinds each relation type may connect.
 var relationShapes = map[RelationType][]struct{ From, To Kind }{

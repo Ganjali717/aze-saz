@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"regexp"
 	"strings"
 )
 
@@ -116,6 +117,21 @@ func (c Config) String() string {
 // Load reads the configuration from the process environment.
 func Load() (Config, error) {
 	return FromLookup(os.LookupEnv)
+}
+
+// siteKeyForm: 24 characters, "0x…" for real widgets, "1x…" to "3x…" for
+// Cloudflare's test keys.
+var siteKeyForm = regexp.MustCompile(`^[0-3]x[A-Za-z0-9_-]{22}$`)
+
+// TurnstileWarning says what is wrong with the look of the site key: a key
+// cut while copying switches every form off without a word (QA #219). It
+// names the length and the first characters only. "" = nothing to say.
+func (c Config) TurnstileWarning() string {
+	k := c.TurnstileSiteKey
+	if k == "" || siteKeyForm.MatchString(k) {
+		return ""
+	}
+	return fmt.Sprintf("TURNSTILE_SITEKEY does not look like a site key: %d characters instead of 24, begins with %q", len(k), k[:min(4, len(k))])
 }
 
 // FromLookup builds a Config from an arbitrary lookup function, which keeps

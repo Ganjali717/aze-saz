@@ -141,10 +141,19 @@ func (c *Catalog) linkedAshiqs(ctx context.Context, rels []domain.Relation, useF
 	for _, a := range items {
 		byID[a.ID] = a
 	}
+	ties := slices.DeleteFunc(slices.Clone(rels), func(r domain.Relation) bool { return !slices.Contains(domain.AshiqHavaTypes, r.Type) })
+	sources, err := c.sourcesOf(ctx, ties)
+	if err != nil {
+		return nil, err
+	}
 	out := []LinkedAshiq{}
 	for i, r := range rels {
 		if a, ok := byID[ids[i]]; ok {
-			out = append(out, LinkedAshiq{AshiqRef: ashiqRef(a), Relation: r.Type, RelationStatus: r.Status})
+			l := LinkedAshiq{AshiqRef: ashiqRef(a), Relation: r.Type, RelationStatus: r.Status}
+			if r.SourceID != nil && sources[*r.SourceID] != nil {
+				l.Source, l.Page = sources[*r.SourceID], r.Page
+			}
+			out = append(out, l)
 		}
 	}
 	return out, nil
@@ -332,7 +341,7 @@ func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, er
 	if err != nil {
 		return nil, err
 	}
-	rels, err := c.relations(ctx, me, nil, domain.AshiqHavaTypes...)
+	rels, err := c.tuneTies(ctx, me, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -344,10 +353,14 @@ func (c *Catalog) AshiqHavas(ctx context.Context, slug string) ([]LinkedHava, er
 	for _, h := range havas {
 		byID[h.ID] = h
 	}
+	sources, err := c.sourcesOf(ctx, rels)
+	if err != nil {
+		return nil, err
+	}
 	out := []LinkedHava{}
 	for _, r := range rels {
 		if h, ok := byID[r.To.ID]; ok {
-			out = append(out, LinkedHava{Hava: h, Relation: r.Type, RelationStatus: r.Status})
+			out = append(out, LinkedHava{Hava: h, Relation: r.Type, RelationStatus: r.Status, Source: sources[*r.SourceID], Page: r.Page})
 		}
 	}
 	return out, nil
@@ -407,6 +420,31 @@ func (c *Catalog) AshiqSources(ctx context.Context, slug string) ([]domain.Sourc
 	return c.sources(ctx, a.SourceIDs)
 }
 
+// sourcesOf are the visible sources of relations, by id.
+func (c *Catalog) sourcesOf(ctx context.Context, rels []domain.Relation) (map[string]*LineageSource, error) {
+	var ids []string
+	for _, r := range rels {
+		if r.SourceID != nil {
+			ids = append(ids, *r.SourceID)
+		}
+	}
+	list, err := c.sources(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*LineageSource{}
+	for _, s := range list {
+		out[s.ID] = &LineageSource{Title: s.Title, Citation: s.Citation, URL: s.URL}
+	}
+	return out, nil
+}
+
+// tuneTies are the relations between ashiqs and havas that name a source.
+func (c *Catalog) tuneTies(ctx context.Context, from, to *domain.Ref) ([]domain.Relation, error) {
+	rels, err := c.relations(ctx, from, to, domain.AshiqHavaTypes...)
+	return slices.DeleteFunc(rels, domain.Relation.Unsourced), err
+}
+
 // Lineage returns all visible ashiqs and the teacher/family links between them.
 func (c *Catalog) Lineage(ctx context.Context) (Lineage, error) {
 	places, err := c.places(ctx)
@@ -425,19 +463,9 @@ func (c *Catalog) Lineage(ctx context.Context) (Lineage, error) {
 	if err != nil {
 		return Lineage{}, err
 	}
-	var ids []string
-	for _, r := range rels {
-		if r.SourceID != nil {
-			ids = append(ids, *r.SourceID)
-		}
-	}
-	list, err := c.sources(ctx, ids)
+	sources, err := c.sourcesOf(ctx, rels)
 	if err != nil {
 		return Lineage{}, err
-	}
-	sources := map[string]*LineageSource{}
-	for _, s := range list {
-		sources[s.ID] = &LineageSource{Title: s.Title, Citation: s.Citation, URL: s.URL}
 	}
 	l := Lineage{Nodes: cards(ashiqs, places), Edges: []LineageEdge{}, Pins: map[string]float64{}}
 	for _, r := range rels {
@@ -467,7 +495,7 @@ func (c *Catalog) Havas(ctx context.Context, p ListParams) (List[HavaCard], erro
 func (c *Catalog) havaCards(ctx context.Context, items []domain.Hava) ([]HavaCard, error) {
 	out := make([]HavaCard, len(items))
 	for i, h := range items {
-		rels, err := c.relations(ctx, nil, ref(domain.KindHava, h.ID), domain.AshiqHavaTypes...)
+		rels, err := c.tuneTies(ctx, nil, ref(domain.KindHava, h.ID))
 		if err != nil {
 			return nil, err
 		}
@@ -524,7 +552,7 @@ func (c *Catalog) Hava(ctx context.Context, slug string) (HavaDetail, error) {
 	if err != nil {
 		return HavaDetail{}, err
 	}
-	srcs, err := c.sources(ctx, h.SourceIDs)
+	srcs, err := c.havaSources(ctx, h, me)
 	if err != nil {
 		return HavaDetail{}, err
 	}
@@ -592,13 +620,28 @@ func (c *Catalog) HavaPublications(ctx context.Context, slug string) ([]domain.P
 	return c.publicationsAbout(ctx, me)
 }
 
-// HavaSources lists the sources of the hava record.
-func (c *Catalog) HavaSources(ctx context.Context, slug string) ([]domain.Source, error) {
-	h, _, err := c.havaRef(ctx, slug)
+// havaSources: what the record itself and its ties to ashiqs rest on.
+func (c *Catalog) havaSources(ctx context.Context, h domain.Hava, me *domain.Ref) ([]domain.Source, error) {
+	ties, err := c.tuneTies(ctx, nil, me)
 	if err != nil {
 		return nil, err
 	}
-	return c.sources(ctx, h.SourceIDs)
+	ids := slices.Clone(h.SourceIDs)
+	for _, r := range ties {
+		if !slices.Contains(ids, *r.SourceID) {
+			ids = append(ids, *r.SourceID)
+		}
+	}
+	return c.sources(ctx, ids)
+}
+
+// HavaSources lists the sources of the hava.
+func (c *Catalog) HavaSources(ctx context.Context, slug string) ([]domain.Source, error) {
+	h, me, err := c.havaRef(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+	return c.havaSources(ctx, h, me)
 }
 
 // --- poems -----------------------------------------------------------------------

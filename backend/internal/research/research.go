@@ -480,8 +480,9 @@ func (r *reader) havas(b []byte) error {
 				r.rep.CandidateRelations++
 				continue
 			}
+			src, page := r.dictionary(rel.Type, x.Research)
 			r.relate(domain.Relation{
-				ID: fmt.Sprintf("rel-imp-%s-%s-%s", rel.Type, rel.Ashiq, x.Slug), Type: rel.Type,
+				ID: fmt.Sprintf("rel-imp-%s-%s-%s", rel.Type, rel.Ashiq, x.Slug), Type: rel.Type, SourceID: src, Page: page,
 				From: domain.Ref{Kind: domain.KindAshiq, ID: rel.Ashiq}, To: domain.Ref{Kind: domain.KindHava, ID: id},
 				Status: domain.SrcChecking, Note: rel.Note,
 			})
@@ -491,6 +492,40 @@ func (r *reader) havas(b []byte) error {
 		}
 	}
 	return nil
+}
+
+// dictionaryHost is the dictionary the havas were read from; the README of
+// the package names it as the source of tunes and their creators.
+const (
+	dictionaryHost = "ashygart.musigi-dunya.az"
+	dictionaryID   = "src-ashygart-musigi-dunya-az"
+)
+
+// dictionary is the source of a tie of a tune to an ashiq, and the page of
+// it. «Attributed» ties are conclusions of the research, not words of the
+// dictionary: they stay without a source, for the editors (QA #222).
+func (r *reader) dictionary(t domain.RelationType, raw json.RawMessage) (source, page *string) {
+	var x struct{ Src []string }
+	if t == domain.RelAttributed || json.Unmarshal(raw, &x) != nil {
+		return nil, nil
+	}
+	for _, s := range x.Src {
+		u, err := url.Parse(s)
+		if err != nil || u.Host != dictionaryHost {
+			continue
+		}
+		if !r.has(domain.KindSource, dictionaryID) {
+			const title = "Explanatory dictionary of ashyg art"
+			home := "https://" + dictionaryHost + "/"
+			put(r, domain.KindSource, &r.d.Sources, dictionaryID, domain.Source{
+				Editorial: r.editorial(envelope{}, domain.RightsOpen, nil), ID: dictionaryID, Title: title,
+				SortKey: search.SortKey(title), URL: &home,
+			})
+		}
+		id, p := dictionaryID, strings.TrimPrefix(u.Path, "/")
+		return &id, &p
+	}
+	return nil, nil
 }
 
 // --- publications -----------------------------------------------------------------

@@ -38,7 +38,7 @@ export function SimpleCatalog<T>({
   return (
     <CatalogShell
       head={head}
-      total={list.isSuccess ? list.total : undefined}
+      total={list.data ? list.total : undefined}
       waiting={list.isPending}
       quick={first && quickOf(first.key, list.facets[first.key], first.label, values[first.key])}
       values={values}
@@ -52,12 +52,13 @@ export function SimpleCatalog<T>({
     >
       <ListBody
         loading={list.isPending}
-        error={list.isError}
+        error={list.isLoadingError}
         onRetry={() => void list.refetch()}
         empty={list.isSuccess && list.items.length === 0}
         onReset={active ? reset : undefined}
         hasMore={list.hasNextPage}
         loadingMore={list.isFetchingNextPage}
+        moreError={list.isFetchNextPageError}
         onMore={() => void list.fetchNextPage()}
         cols={cols}
       >

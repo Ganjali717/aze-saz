@@ -557,6 +557,12 @@
 }
 
 /* ---------- Responsive ---------- */
+/* Nine sections, the longest language and the radio in one row (QA #221). */
+@media (max-width: 1365px) {
+  .hdr { gap: var(--sp-12); }
+  .nav-item > a { padding-inline: var(--sp-6); }
+  .nav-item > a::after { right: var(--sp-6); left: var(--sp-6); }
+}
 @media (max-width: 1239px) {
   .main-nav {
     display: none;
@@ -832,4 +838,8 @@
   font-family: var(--serif);
   font-size: clamp(2rem, 5vw, 3rem);
   margin: 0 0 var(--sp-16);
+}
+@media (max-width: 359px) {
+  .hdr { gap: var(--sp-6); }
+  .hdr-actions { gap: var(--sp-4); }
 }

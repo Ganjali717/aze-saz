@@ -11,10 +11,11 @@ const statusTone: Record<SourceStatus, string> = {
 
 export function StatusBadge({ status }: { status: SourceStatus }) {
   const { option } = useLabels();
+  const text = option('sourceStatuses', status);
   return (
-    <span className={`badge ${statusTone[status]}`}>
+    <span className={`badge ${statusTone[status]}`} title={text}>
       <span className="dot" aria-hidden="true" />
-      {option('sourceStatuses', status)}
+      {text}
     </span>
   );
 }
@@ -23,7 +24,8 @@ const rightsTone: Partial<Record<Rights, string>> = { open: 'ok', restricted: 'p
 
 export function RightsBadge({ rights }: { rights: Rights }) {
   const { option } = useLabels();
-  return <span className={`badge ${rightsTone[rights] ?? 'warn'}`}>{option('rights', rights)}</span>;
+  const text = option('rights', rights);
+  return <span className={`badge ${rightsTone[rights] ?? 'warn'}`} title={text}>{text}</span>;
 }
 
 // Marks demo records from the seed (isSample) so nobody takes them for facts.
