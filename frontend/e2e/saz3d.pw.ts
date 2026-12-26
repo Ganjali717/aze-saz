@@ -27,6 +27,7 @@ for (const width of [1440, 390]) {
     });
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/ashiq-aletleri/saz');
+    await expect(page.locator('.anat').getByText('3D modelin müəllifi: Ganjali İmanov')).toBeVisible();
     await page.waitForLoadState('networkidle');
     await expect(page.getByAltText('Saz — Azərbaycan aşıq sazı')).toBeVisible();
     expect(files.filter((f) => /view3d|\.glb/.test(f))).toEqual([]); // nothing before it is asked for
