@@ -37,6 +37,8 @@ for (const width of [1440, 390]) {
     await expect(page.getByRole('heading', { name: 'Balaban necə qurulub?' })).toBeVisible();
     await expect(page.getByRole('tab')).toHaveText([/Qamış$/, /Sıxac$/, /Gövdə$/, /Barmaq dəlikləri$/, /Arxa dəlik$/]);
     await expect(page.locator('.sources li')).toHaveCount(2); // the numbers are from the museum
+    await expect(page.locator('.anat').getByText('3D modelin müəllifi: Ganjali İmanov')).toBeVisible();
+    await expect(page.locator('.phead-badges').getByText('Açıq giriş')).toBeVisible();
     await page.waitForLoadState('networkidle');
     expect(files.filter((f) => /view3d|\.glb/.test(f))).toEqual([]); // nothing before it is asked for
     expect(await layoutAudit(page)).toEqual([]);
@@ -74,6 +76,7 @@ for (const width of [1440, 390]) {
     await page.getByRole('button', { name: 'Böyük ekran' }).click();
     const studio = page.getByRole('dialog', { name: 'Üçölçülü balaban' });
     await expect(studio).toBeVisible();
+    await expect(studio.getByText('3D modelin müəllifi: Ganjali İmanov')).toBeVisible();
     await studio.getByRole('tab', { name: 'Qamış' }).click();
     await page.waitForTimeout(1300);
     await shot(page, `s34-balaban-ekran-${String(width)}`);

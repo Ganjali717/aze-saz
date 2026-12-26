@@ -292,6 +292,7 @@ export const ru: Partial<Messages> = {
   'home.saz.next': 'Следующая часть',
   'home.saz.note': 'Описание общее; терминологию уточнит научная редакция.',
   'home.saz.noDescription': 'Описание готовится.',
+  'instruments.modelAuthor': 'Автор 3D-модели: {name}',
   'balaban.eyebrow': 'Устройство балабана',
   'balaban.title': 'Как устроен балабан?',
   'balaban.text': 'Нажмите на точки или на части в списке: откроется название и назначение каждой части.',

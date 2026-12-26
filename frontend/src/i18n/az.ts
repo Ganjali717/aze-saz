@@ -302,6 +302,7 @@ export const az = {
   'home.saz.next': 'Növbəti hissə',
   'home.saz.note': 'Təsvir ümumi xarakterlidir; terminologiya elmi redaksiya ilə dəqiqləşdiriləcək.',
   'home.saz.noDescription': 'Təsvir hazırlanır.',
+  'instruments.modelAuthor': '3D modelin müəllifi: {name}',
   'balaban.eyebrow': 'Balabanın quruluşu',
   'balaban.title': 'Balaban necə qurulub?',
   'balaban.text': 'Nöqtələrə və ya siyahıdakı hissələrə klik edin — hər hissənin adı və funksiyası açılır.',

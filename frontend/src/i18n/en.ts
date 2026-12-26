@@ -292,6 +292,7 @@ export const en: Partial<Messages> = {
   'home.saz.next': 'Next part',
   'home.saz.note': 'The description is general; the terms will be refined by the editorial board.',
   'home.saz.noDescription': 'The description is being prepared.',
+  'instruments.modelAuthor': '3D model by {name}',
   'balaban.eyebrow': 'Anatomy of the balaban',
   'balaban.title': 'How is a balaban made?',
   'balaban.text': 'Click the points or the parts in the list: the name and purpose of each part will open.',
