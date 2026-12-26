@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { paths } from '../../app/paths';
+import { hasModel } from '../instruments/models';
 import { useI18n } from '../../i18n/context';
 import { useActionLabel, useFieldLabel } from './msg';
 import { useMeta } from '../../api/meta';
@@ -267,6 +268,8 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             {text.map(input)}
             <div className="cms-facts">{facts.map(input)}</div>
             {wideOnes.map(input)}
+            {/* It comes with the site, by the address (saz, balaban). */}
+            {doc.kind === 'instrument' && <p className="note">{t(typeof fields.slug === 'string' && hasModel(fields.slug) ? 'cms.model3d.yes' : 'cms.model3d.no')}</p>}
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>
           {!create && doc.kind === 'media' && <div data-field="file"><MediaFilePanel id={doc.id} user={user} /></div>}

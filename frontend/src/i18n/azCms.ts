@@ -863,6 +863,8 @@ export const azCms = {
   'cms.side.peer_of.out': 'Həmkarları',
   'cms.side.peer_of.in': 'Həmkarları (o biri tərəfdən)',
   'cms.relt.peer_of': 'həmkarıdır',
+  'cms.model3d.yes': '3D model: var',
+  'cms.model3d.no': '3D model: yoxdur',
   'cms.saz.title': '3D sazın kökləri',
   'cms.saz.note': 'Birinci simdən neçə yarımton yuxarı və ya aşağı (mənfi). Təsdiqlənməmiş kökün yanında saytda «dəqiqləşdiriləcək» yazılır.',
   'cms.saz.base': 'Birinci açıq simin səsi (MIDI nömrəsi, 57 — lya)',
