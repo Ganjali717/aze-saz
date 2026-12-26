@@ -45,6 +45,11 @@ func (v Visibility) Workflows() []domain.Workflow {
 }
 
 // Admits reports whether an item in workflow w is visible.
+// Bare reports whether v also returns poems without a text. Only the office
+// does: a title alone is no poem to a visitor, on staging neither (Ganjali
+// 25.12).
+func (v Visibility) Bare() bool { return v == AllStates }
+
 func (v Visibility) Admits(w domain.Workflow) bool { return slices.Contains(v.Workflows(), w) }
 
 // Cursor marks the last item of a page for keyset pagination: the next page

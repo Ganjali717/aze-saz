@@ -176,7 +176,7 @@ func writeIndex(ctx context.Context, q *db.Queries, r derive.Row) (int, error) {
 		Kind: string(r.Kind), ID: r.ID, Slug: r.Slug, Workflow: string(e.Workflow),
 		SourceStatus: string(e.SourceStatus), Rights: string(e.Rights), SourceIds: nonNil(e.SourceIDs), UnknownFields: nonNil(e.Unknown), Rich: richJSON(e.Rich), Image: imageJSON(e.Image),
 		EditorNote: e.EditorNote, IsSample: e.IsSample, UpdatedAt: e.UpdatedAt,
-		SortKey: r.SortKey, SearchNorm: r.SearchNorm,
+		SortKey: r.SortKey, SearchNorm: r.SearchNorm, NoText: r.NoText,
 	}); err != nil {
 		return 0, err
 	}

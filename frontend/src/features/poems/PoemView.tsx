@@ -11,6 +11,8 @@ import { FactsCard } from '../../components/ui/Facts';
 import { Part, SideCard } from '../../components/ui/Part';
 import { Tabs } from '../../components/ui/Tabs';
 import { useSubList } from '../catalog/api';
+import { Icon } from '../../components/ui/Icon';
+import { AArrowDown, AArrowUp } from '../../components/ui/icons';
 import { useI18n } from '../../i18n/context';
 import { useLabels } from '../../lib/labels';
 import { describe } from '../../lib/head';
@@ -58,10 +60,10 @@ function TextCard({ poem }: { poem: Poem }) {
       {layers.length > 0 && (
         <div className="poem-tools">
           <button type="button" className="btn light" aria-label={t('poem.smaller')} disabled={size === 0} onClick={() => { setSize(size - 1); }}>
-            A−
+            <Icon of={AArrowDown} />
           </button>
           <button type="button" className="btn light" aria-label={t('poem.larger')} disabled={size === SIZES.length - 1} onClick={() => { setSize(size + 1); }}>
-            A+
+            <Icon of={AArrowUp} />
           </button>
           {plain && <CopyButton text={`${poem.title}\n\n${plain}${poem.author ? `\n\n${poem.author.displayName}` : ''}`} label={t('poem.copy')} />}
           <button type="button" className="btn light" onClick={() => { window.print(); }}>

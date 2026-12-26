@@ -302,3 +302,49 @@ func TestCatalogParityWithMemory(t *testing.T) {
 		}
 	}
 }
+
+// The one-time fill of items.no_text (00035) agrees with what derive writes.
+func TestNoTextBackfill(t *testing.T) {
+	ctx := context.Background()
+	blank, text := " \n\t", "Dağlar"
+	d := storetest.Fixture()
+	for id, body := range map[string]domain.PoemText{
+		"b-none":    {},
+		"b-blank":   {Original: &blank, Variants: []domain.PoemVariant{{Text: blank}}},
+		"b-text":    {Normalized: &text},
+		"b-variant": {Published: &blank, Variants: []domain.PoemVariant{{Text: blank}, {Text: text}}},
+	} {
+		d.Poems = append(d.Poems, domain.Poem{ID: id, Slug: id, Title: id, SortKey: id, Genre: "qosma", Chapters: []string{}, Text: body,
+			Editorial: domain.Editorial{Workflow: domain.WfPublished, SourceStatus: domain.SrcConfirmed, Rights: domain.RightsOpen}})
+	}
+	pool := fresh(t, d)
+	bare := func() string {
+		var ids string
+		if err := pool.QueryRow(ctx, `SELECT string_agg(id, ' ' ORDER BY id) FROM items WHERE no_text AND id LIKE 'b-%'`).Scan(&ids); err != nil {
+			t.Fatal(err)
+		}
+		return ids
+	}
+	if got := bare(); got != "b-blank b-none" {
+		t.Errorf("written: %s", got)
+	}
+	cfg, err := pgxpool.ParseConfig(dsn(t))
+	if err != nil {
+		t.Fatal("bad TEST_DATABASE_URL")
+	}
+	sqlDB := stdlib.OpenDB(*cfg.ConnConfig)
+	defer func() { _ = sqlDB.Close() }()
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.DownTo(ctx, 34); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 35); err != nil {
+		t.Fatal(err)
+	}
+	if got := bare(); got != "b-blank b-none" {
+		t.Errorf("filled in by the migration: %s", got)
+	}
+}

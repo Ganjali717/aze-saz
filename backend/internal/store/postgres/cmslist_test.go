@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +14,8 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
 	"github.com/Ganjali717/aze-saz/backend/internal/search"
+	"github.com/Ganjali717/aze-saz/backend/internal/store"
+	"github.com/Ganjali717/aze-saz/backend/internal/store/postgres"
 	"github.com/Ganjali717/aze-saz/backend/internal/store/storetest"
 )
 
@@ -304,5 +307,50 @@ func TestUnknownDatesAndPublishGate(t *testing.T) {
 	doc.Editorial.Unknown = []string{"title"}
 	if _, err := svc.Save(ctx, p, doc, false); err == nil {
 		t.Error("a title may be marked unknown")
+	}
+}
+
+// «mətnsiz» (Ganjali 25.12): the poems that wait for their text; a text
+// entered in the office takes the poem off the list and puts it on the site.
+func TestPoemGetsItsText(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	p := cms.Principal{UserID: "x", Email: "nigar@test.az", Role: cms.RoleSuperAdmin}
+	save := func(text string) {
+		t.Helper()
+		_ = repo.Save(ctx, cms.ItemDoc{Kind: domain.KindPoem, ID: "poem-x", Workflow: domain.WfPublished, UpdatedAt: time.Now().UTC(),
+			Editorial: cms.EditorialDoc{SourceStatus: domain.SrcOral, Rights: domain.RightsOpen},
+			Fields:    []byte(`{"id":"poem-x","slug":"x","title":"X","genre":"qosma","chapters":[],"text":{"published":"` + text + `","variants":[]}}`)}, text == "")
+	}
+	bare := func() (n int) {
+		page, err := svc.List(ctx, p, cms.ListParamsOf(url.Values{"text": {"none"}}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range page.Items {
+			if it.Kind != domain.KindPoem {
+				t.Errorf("%s has nothing to do here", it.Kind)
+			}
+			if it.ID == "poem-x" {
+				n++
+			}
+		}
+		if page.Counts[domain.KindNews] != 0 || page.Counts[domain.KindPoem] != len(page.Items) {
+			t.Errorf("counts %v", page.Counts)
+		}
+		return n
+	}
+	public := func() bool {
+		got, err := postgres.New(repo.Pool()).Poems().ByIDs(ctx, []string{"poem-x"}, store.PublicOnly)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(got) == 1
+	}
+	if save(""); bare() != 1 || public() {
+		t.Error("without a text it is on the site or not on the list")
+	}
+	if save("Dağlar"); bare() != 0 || !public() {
+		t.Error("with a text it is not on the site or still on the list")
 	}
 }

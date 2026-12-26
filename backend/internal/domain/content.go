@@ -1,5 +1,10 @@
 package domain
 
+import (
+	"slices"
+	"strings"
+)
+
 // LocalizedText is a UI label in the portal languages. Only Azerbaijani is
 // required; missing translations fall back to it on the client.
 type LocalizedText struct {
@@ -135,6 +140,16 @@ type PoemText struct {
 	Normalized    *string       `json:"normalized"`
 	Published     *string       `json:"published"`
 	Variants      []PoemVariant `json:"variants"`
+}
+
+// Empty reports that no layer and no variant has a word in it.
+func (t PoemText) Empty() bool {
+	for _, s := range []*string{t.Original, t.Transcription, t.Normalized, t.Published} {
+		if s != nil && strings.TrimSpace(*s) != "" {
+			return false
+		}
+	}
+	return !slices.ContainsFunc(t.Variants, func(v PoemVariant) bool { return strings.TrimSpace(v.Text) != "" })
 }
 
 // PoemVariant is the text of a poem as one source gives it.

@@ -115,7 +115,7 @@ func (s *Store) Totals(ctx context.Context, kinds []domain.Kind, v store.Visibil
 	for i, k := range kinds {
 		names[i], out[k] = string(k), 0
 	}
-	rows, err := s.q.CountByKind(ctx, db.CountByKindParams{Kinds: names, Workflows: workflows(v)})
+	rows, err := s.q.CountByKind(ctx, db.CountByKindParams{Kinds: names, Workflows: workflows(v), Bare: v.Bare()})
 	if err != nil {
 		return nil, err
 	}

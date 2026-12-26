@@ -50,8 +50,9 @@ WHERE ($1::text = '' OR i.workflow = $1)
   AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
   AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
   AND ($4::text = '' OR $4 = ANY (w.tags))
-  AND ($5::timestamptz IS NULL OR i.stage_at < $5)
-  AND (cardinality($6::text[]) = 0 OR i.slug::text LIKE ALL ($6::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+  AND (i.no_text OR NOT $5::boolean)
+  AND ($6::timestamptz IS NULL OR i.stage_at < $6)
+  AND (cardinality($7::text[]) = 0 OR i.slug::text LIKE ALL ($7::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
         WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
@@ -61,8 +62,8 @@ WHERE ($1::text = '' OR i.workflow = $1)
         WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
         WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
         WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
-      END, '')) LIKE ALL ($6::text[]))
-  AND i.kind = ANY ($7::text[])
+      END, '')) LIKE ALL ($7::text[]))
+  AND i.kind = ANY ($8::text[])
 GROUP BY i.kind
 `
 
@@ -71,6 +72,7 @@ type CMSItemCountsParams struct {
 	Assignee    string
 	Source      string
 	Tag         string
+	NoText      bool
 	StageBefore *time.Time
 	Patterns    []string
 	Kinds       []string
@@ -88,6 +90,7 @@ func (q *Queries) CMSItemCounts(ctx context.Context, arg CMSItemCountsParams) ([
 		arg.Assignee,
 		arg.Source,
 		arg.Tag,
+		arg.NoText,
 		arg.StageBefore,
 		arg.Patterns,
 		arg.Kinds,
@@ -120,8 +123,9 @@ WHERE ($1::text = '' OR i.workflow = $1)
   AND ($2::text = '' OR ($2 = 'none' AND w.assignee_id IS NULL) OR w.assignee_id::text = $2)
   AND ($3::text = '' OR ($3 = 'none' AND i.source_ids = '{}') OR ($3 = 'any' AND i.source_ids <> '{}') OR i.source_status = $3)
   AND ($4::text = '' OR $4 = ANY (w.tags))
-  AND ($5::timestamptz IS NULL OR i.stage_at < $5)
-  AND (cardinality($6::text[]) = 0 OR i.slug::text LIKE ALL ($6::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
+  AND (i.no_text OR NOT $5::boolean)
+  AND ($6::timestamptz IS NULL OR i.stage_at < $6)
+  AND (cardinality($7::text[]) = 0 OR i.slug::text LIKE ALL ($7::text[]) OR i.search_norm || ' ' || az_fold(coalesce(
       CASE i.kind
         WHEN 'ashiq' THEN (SELECT x.bio FROM ashiqs x WHERE x.id = i.id)
         WHEN 'hava' THEN (SELECT concat_ws(' ', x.origin, x.description) FROM havas x WHERE x.id = i.id)
@@ -131,15 +135,15 @@ WHERE ($1::text = '' OR i.workflow = $1)
         WHEN 'news' THEN (SELECT x.body FROM news x WHERE x.id = i.id)
         WHEN 'page' THEN (SELECT x.body FROM pages x WHERE x.id = i.id)
         WHEN 'source' THEN (SELECT x.citation FROM sources x WHERE x.id = i.id)
-      END, '')) LIKE ALL ($6::text[]))
-  AND ($7::text = '' OR i.kind = $7)
-  AND i.kind = ANY ($8::text[])
-  AND ($9::text = ''
-       OR ($10::boolean AND (i.sort_key, i.kind, i.id) > ($11::text, $12::text, $9))
-       OR (NOT $10 AND (i.updated_at < $13::timestamptz
-           OR (i.updated_at = $13 AND (i.sort_key, i.kind, i.id) > ($11, $12, $9)))))
-ORDER BY CASE WHEN $10 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
-LIMIT $15 OFFSET $14
+      END, '')) LIKE ALL ($7::text[]))
+  AND ($8::text = '' OR i.kind = $8)
+  AND i.kind = ANY ($9::text[])
+  AND ($10::text = ''
+       OR ($11::boolean AND (i.sort_key, i.kind, i.id) > ($12::text, $13::text, $10))
+       OR (NOT $11 AND (i.updated_at < $14::timestamptz
+           OR (i.updated_at = $14 AND (i.sort_key, i.kind, i.id) > ($12, $13, $10)))))
+ORDER BY CASE WHEN $11 THEN NULL ELSE i.updated_at END DESC, i.sort_key, i.kind, i.id
+LIMIT $16 OFFSET $15
 `
 
 type CMSItemsParams struct {
@@ -147,6 +151,7 @@ type CMSItemsParams struct {
 	Assignee    string
 	Source      string
 	Tag         string
+	NoText      bool
 	StageBefore *time.Time
 	Patterns    []string
 	Kind        string
@@ -185,6 +190,7 @@ func (q *Queries) CMSItems(ctx context.Context, arg CMSItemsParams) ([]CMSItemsR
 		arg.Assignee,
 		arg.Source,
 		arg.Tag,
+		arg.NoText,
 		arg.StageBefore,
 		arg.Patterns,
 		arg.Kind,

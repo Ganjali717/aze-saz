@@ -147,6 +147,7 @@ type Item struct {
 	Rich          []byte
 	Image         []byte
 	StageAt       time.Time
+	NoText        bool
 }
 
 type ItemComment struct {

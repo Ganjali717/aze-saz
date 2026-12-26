@@ -3003,6 +3003,11 @@ paths:
         in: query
         schema:
           type: string
+      - name: text
+        in: query
+        description: «none» — only poems whose text is still to be entered.
+        schema:
+          type: string
       - name: sort
         in: query
         schema:

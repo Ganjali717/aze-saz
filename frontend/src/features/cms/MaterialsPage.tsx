@@ -148,9 +148,15 @@ export function MaterialsPage({ user, tabs }: { user: Principal; tabs: ReactNode
         {(people.data?.tags.length ?? 0) > 0 && (
           <Filter label={t('cms.filter.tag')} value={f.tag} onChoose={(v) => { set('tag', v); }} options={(people.data?.tags ?? []).map((x) => ({ value: x, label: x }))} />
         )}
+        {/* Poems of which only the title is known: they are not on the site. */}
+        {(f.kind === 'poem' || f.text) && (
+          <button type="button" className="cms-pill" aria-pressed={f.text === 'none'} onClick={() => { set('text', f.text ? '' : 'none'); }}>
+            {t('cms.filter.noText')}
+          </button>
+        )}
         <ViewsMenu query={query} onOpen={open} />
         {isFiltered(f) && (
-          <button type="button" className="cms-btn plain" onClick={() => { open(filterQuery({ ...f, workflow: '', assignee: '', source: '', tag: '', q: '' })); }}>
+          <button type="button" className="cms-btn plain" onClick={() => { open(filterQuery({ ...f, workflow: '', assignee: '', source: '', tag: '', text: '', q: '' })); }}>
             {t('cms.list.reset')}
           </button>
         )}
