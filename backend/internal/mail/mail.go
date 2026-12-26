@@ -1,9 +1,10 @@
-// Package mail sends plain-text letters, always encrypted: over SMTP or
-// through our Worker at Cloudflare.
+// Package mail sends letters, always encrypted: over SMTP as plain text, or
+// through our Worker at Cloudflare, which makes them itself.
 package mail
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/tls"
@@ -22,8 +23,11 @@ import (
 
 // Letter is one letter to one person.
 type Letter struct {
-	Name              string // which of our letters it is: «reset», «password», «totp»
-	To, Subject, Text string
+	Name, Lang string // which of our letters it is («reset», «password», «totp»), az, en or ru
+	To         string
+	Token      string // of the link in «reset»
+	// The letter in plain text, for whoever does not make it from the above.
+	Subject, Text string
 }
 
 // ErrUnverified: the address is not confirmed at the service, which on this
@@ -55,7 +59,7 @@ func (s SMTP) Send(ctx context.Context, l Letter) error {
 	if err != nil {
 		return errors.New("mail: bad address of the recipient")
 	}
-	msg, err := message(from, rcpt, l.Subject, l.Text, s.now())
+	msg, err := message(from, rcpt, l.Subject, l.Text, cmp.Or(l.Lang, "az"), s.now())
 	if err != nil {
 		return err
 	}
@@ -124,7 +128,7 @@ func (s SMTP) now() time.Time {
 	return time.Now()
 }
 
-func message(from, to *mail.Address, subject, text string, at time.Time) ([]byte, error) {
+func message(from, to *mail.Address, subject, text, lang string, at time.Time) ([]byte, error) {
 	id := make([]byte, 16)
 	if _, err := rand.Read(id); err != nil {
 		return nil, err
@@ -137,7 +141,7 @@ func message(from, to *mail.Address, subject, text string, at time.Time) ([]byte
 		{"Subject", mime.BEncoding.Encode("utf-8", strings.Join(strings.Fields(subject), " "))},
 		{"Date", at.Format(time.RFC1123Z)}, {"Message-ID", "<" + hex.EncodeToString(id) + "@" + domain + ">"},
 		{"Auto-Submitted", "auto-generated"},
-		{"MIME-Version", "1.0"}, {"Content-Type", "text/plain; charset=utf-8"}, {"Content-Transfer-Encoding", "base64"},
+		{"MIME-Version", "1.0"}, {"Content-Type", "text/plain; charset=utf-8"}, {"Content-Language", lang}, {"Content-Transfer-Encoding", "base64"},
 	} {
 		b.WriteString(h[0] + ": " + h[1] + "\r\n")
 	}

@@ -108,7 +108,7 @@ func TestSMTP(t *testing.T) {
 		t.Fatal(err)
 	}
 	body, _ := io.ReadAll(base64.NewDecoder(base64.StdEncoding, m.Body))
-	if string(body) != "Salam, Ləman!\n" || m.Header.Get("Bcc") != "" || m.Header.Get("To") != "<leyla@example.az>" || m.Header.Get("Message-Id") == "" {
+	if string(body) != "Salam, Ləman!\n" || m.Header.Get("Bcc") != "" || m.Header.Get("Content-Language") != "az" || m.Header.Get("To") != "<leyla@example.az>" || m.Header.Get("Message-Id") == "" {
 		t.Errorf("%q %v", body, m.Header)
 	}
 

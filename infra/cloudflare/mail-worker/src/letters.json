@@ -1,0 +1,92 @@
+{
+  "reset": {
+    "az": {
+      "subject": "yeni parol",
+      "title": "Yeni parol",
+      "body": [
+        "Salam! Redaktor paneli üçün yeni parol istənilib. Aşağıdakı keçidi açın və yeni parol qoyun."
+      ],
+      "button": "Yeni parol qoy",
+      "terms": "Keçid 30 dəqiqə və yalnız bir dəfə işləyir. Telefonunuzdakı tətbiqin kodu da lazım olacaq.",
+      "not_you": "Bunu siz istəməmisinizsə, heç nə etməyin: parolunuz dəyişməyib."
+    },
+    "en": {
+      "subject": "new password",
+      "title": "New password",
+      "body": [
+        "Hello! A new password was requested for the editors' panel. Open the link below and set it."
+      ],
+      "button": "Set a new password",
+      "terms": "The link works once, for 30 minutes. You will also need the code from the app on your phone.",
+      "not_you": "If it was not you, do nothing: your password has not changed."
+    },
+    "ru": {
+      "subject": "новый пароль",
+      "title": "Новый пароль",
+      "body": [
+        "Здравствуйте! Для панели редакторов запрошен новый пароль. Откройте ссылку ниже и задайте его."
+      ],
+      "button": "Задать новый пароль",
+      "terms": "Ссылка работает один раз и 30 минут. Понадобится и код из приложения на телефоне.",
+      "not_you": "Если это были не вы, ничего не делайте: пароль не изменился."
+    }
+  },
+  "password": {
+    "az": {
+      "subject": "parolunuz dəyişdirildi",
+      "title": "Parolunuz dəyişdirildi",
+      "body": [
+        "Salam! Redaktor panelində parolunuz dəyişdirildi, digər cihazlardan çıxış edildi."
+      ],
+      "not_you": "Bunu siz etməmisinizsə, dərhal baş administratora xəbər verin."
+    },
+    "en": {
+      "subject": "your password was changed",
+      "title": "Your password was changed",
+      "body": [
+        "Hello! Your password for the editors' panel was changed, and the other devices were signed out."
+      ],
+      "not_you": "If it was not you, tell the head administrator at once."
+    },
+    "ru": {
+      "subject": "ваш пароль изменён",
+      "title": "Ваш пароль изменён",
+      "body": [
+        "Здравствуйте! Ваш пароль от панели редакторов изменён, на других устройствах выполнен выход."
+      ],
+      "not_you": "Если это были не вы, сразу сообщите главному администратору."
+    }
+  },
+  "totp": {
+    "az": {
+      "subject": "iki mərhələli giriş sıfırlandı",
+      "title": "İki mərhələli giriş sıfırlandı",
+      "body": [
+        "Salam! Baş administrator iki mərhələli girişinizi sıfırladı. Köhnə tətbiq kodu və ehtiyat kodları daha işləmir.",
+        "E-poçt və parolla daxil olun: tətbiqi yenidən qoşacaqsınız."
+      ],
+      "button": "Daxil ol",
+      "not_you": "Bunu siz istəməmisinizsə, baş administratora xəbər verin."
+    },
+    "en": {
+      "subject": "two-factor sign-in was reset",
+      "title": "Two-factor sign-in was reset",
+      "body": [
+        "Hello! The head administrator has reset your two-factor sign-in. The old app code and recovery codes do not work any more.",
+        "Sign in with your e-mail and password: you will set up the app again."
+      ],
+      "button": "Sign in",
+      "not_you": "If you did not ask for this, tell the head administrator."
+    },
+    "ru": {
+      "subject": "двухфакторный вход сброшен",
+      "title": "Двухфакторный вход сброшен",
+      "body": [
+        "Здравствуйте! Главный администратор сбросил ваш двухфакторный вход. Старый код из приложения и резервные коды больше не работают.",
+        "Войдите по e-mail и паролю: приложение подключится заново."
+      ],
+      "button": "Войти",
+      "not_you": "Если вы об этом не просили, сообщите главному администратору."
+    }
+  }
+}

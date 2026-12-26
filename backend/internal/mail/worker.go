@@ -13,7 +13,6 @@ import (
 	"io"
 	"net/http"
 	"strconv"
-	"strings"
 	"time"
 )
 
@@ -54,7 +53,13 @@ func (w Worker) Send(ctx context.Context, l Letter) error {
 	if !carried[l.Name] {
 		return ErrNotCarried
 	}
-	body, err := json.Marshal(map[string]string{"template": l.Name, "to": l.To, "subject": strings.Join(strings.Fields(l.Subject), " "), "text": l.Text})
+	// No text and no address of a page: the Worker has the letters, and its own
+	// site to link to.
+	fields := map[string]string{"template": l.Name, "lang": l.Lang, "to": l.To}
+	if l.Token != "" {
+		fields["token"] = l.Token
+	}
+	body, err := json.Marshal(fields)
 	if err != nil {
 		return err
 	}

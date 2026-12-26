@@ -78,7 +78,7 @@ func TestSendThroughWorker(t *testing.T) {
 		}
 		nonces[nonce] = true
 		var got map[string]string
-		if err := json.Unmarshal(body, &got); err != nil || len(got) != 4 || got["template"] != "reset" || got["to"] != "leyla@example.az" || got["subject"] != "Yeni parol Bcc: x@example.az" || got["text"] != "Salam!\n" {
+		if err := json.Unmarshal(body, &got); err != nil || len(got) != 4 || got["template"] != "reset" || got["lang"] != "az" || got["to"] != "leyla@example.az" || got["token"] != "abc" {
 			t.Errorf("%s", body)
 		}
 		w.Header().Set("Location", "https://elsewhere.example/")
@@ -87,7 +87,7 @@ func TestSendThroughWorker(t *testing.T) {
 	}))
 	defer srv.Close()
 	w := Worker{URL: srv.URL, Key: key, Now: func() time.Time { return now }}
-	l := Letter{Name: "reset", To: "leyla@example.az", Subject: "Yeni parol\r\nBcc: x@example.az", Text: "Salam!\n"}
+	l := Letter{Name: "reset", Lang: "az", To: "leyla@example.az", Token: "abc", Subject: "Yeni parol", Text: "Salam!\n"}
 	for range 2 { // each request has a nonce of its own
 		if err := w.Send(ctx, l); err != nil {
 			t.Fatal(err)
