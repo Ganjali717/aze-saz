@@ -19,6 +19,10 @@ for (const [from, to] of [
     await expect(page).toHaveURL((u) => u.pathname + u.search + u.hash === to);
     await expect(page.locator('#cms-main h1, #cms-main input').first()).toBeVisible();
     await page.waitForTimeout(500);
+    // Still there once everything has come: an editor that broke half a second
+    // later used to pass here, or fail, by chance.
+    await expect(page.locator('#cms-main h1, #cms-main input').first()).toBeVisible();
+    await expect(page.getByText('Bizdə xəta baş verdi')).toHaveCount(0);
     const path = (s: string) => s.replace(/[?#].*/, '');
     expect(new URL(page.url()).pathname).toBe(path(to));
     // One step from the one to the other, nothing in between.

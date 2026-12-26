@@ -1523,5 +1523,15 @@
     "text": "Səhifə tapılmadı.",
     "reason": "decision",
     "note": "mockups S19, S23 have other words"
+  },
+  {
+    "text": "Elmi kitabxana",
+    "reason": "decision",
+    "note": "the section is «Kitablar və məqalələr» now (Ganjali 25.12)"
+  },
+  {
+    "text": "Elmi kitabxanaya yeni biblioqrafik qeydlər əlavə edildi",
+    "reason": "decision",
+    "note": "the section is «Kitablar və məqalələr» now (Ganjali 25.12)"
   }
 ]

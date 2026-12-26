@@ -139,7 +139,7 @@ docker compose exec api api user create --email ВАШ_EMAIL --role super_admin
 | Аудио Commons | http://localhost:8080/media/saz-sesi-commons | плеер с волной, лицензия, автор, ссылка на источник |
 | Видео Commons | http://localhost:8080/media/saz-ve-baglama-hekayesi-commons | HLS-видео 480/720 (после ~8 мин обработки) |
 | Медиа-архив | http://localhost:8080/media | список; у `restricted` плеера нет |
-| Elmi irs | http://localhost:8080/kitabxana | публикации из импорта |
+| Kitablar və məqalələr | http://localhost:8080/kitabxana | публикации из импорта |
 | Göyçə | http://localhost:8080/goyce | факты, районы, хавы, фото Commons |
 | Поиск | Ctrl+K в шапке или http://localhost:8080/axtaris?q=Ələsgər | оверлей, результаты |
 | Формы | http://localhost:8080/haqqinda/teqdim, /haqqinda/elaqe | отправка → заявка в CMS → «Moderasiya» |

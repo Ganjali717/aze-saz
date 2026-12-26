@@ -9,7 +9,7 @@ import { BookOpen, GraduationCap, Music, Play, ScrollText, Users } from '../../c
 const tiles: { icon: ComponentProps<typeof Icon>['of']; label: MessageKey; unit: MessageKey; count: string; to: string }[] = [
   { icon: Users, label: 'nav.ashiqs', unit: 'home.quick.profiles', count: 'ashiqs', to: paths.ashiqs() },
   { icon: Music, label: 'nav.havas', unit: 'home.quick.havas', count: 'havas', to: paths.havas() },
-  { icon: BookOpen, label: 'nav.library', unit: 'home.quick.records', count: 'publications', to: paths.library() },
+  { icon: BookOpen, label: 'library.title', unit: 'home.quick.records', count: 'publications', to: paths.library() },
   { icon: ScrollText, label: 'nav.poems', unit: 'home.quick.texts', count: 'poems', to: paths.poems() },
   { icon: Play, label: 'nav.archive.media', unit: 'home.quick.materials', count: 'media', to: paths.media() },
   { icon: GraduationCap, label: 'nav.lessons', unit: 'home.quick.lessons', count: 'lessons', to: paths.lessons() },

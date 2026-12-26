@@ -117,7 +117,7 @@ export const SITE_PAGES: { key: string; to: string; label: MessageKey }[] = [
   { key: 'havas', to: paths.havas(), label: 'nav.havas' },
   { key: 'notations', to: paths.notations(), label: 'nav.havas.notations' },
   { key: 'poems', to: paths.poems(), label: 'nav.poems' },
-  { key: 'library', to: paths.library(), label: 'nav.library' },
+  { key: 'library', to: paths.library(), label: 'library.title' },
   { key: 'media', to: paths.media(), label: 'nav.archive.media' },
   { key: 'archive', to: paths.archive(), label: 'nav.archive.digital' },
   { key: 'goyce', to: paths.goyce(), label: 'nav.goyce' },
