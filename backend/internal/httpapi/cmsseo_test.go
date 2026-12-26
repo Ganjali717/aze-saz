@@ -43,6 +43,10 @@ func TestRedirectsAndSitemap(t *testing.T) {
 	if rec := get("GET", "/kohne?tab=bio"); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/ashiq/x?tab=bio" {
 		t.Fatalf("301: %d %q", rec.Code, rec.Header().Get("Location"))
 	}
+	// One redirect serves every language.
+	if rec := get("GET", "/ru/kohne?tab=bio"); rec.Code != http.StatusMovedPermanently || rec.Header().Get("Location") != "/ru/ashiq/x?tab=bio" {
+		t.Fatalf("301 in Russian: %d %q", rec.Code, rec.Header().Get("Location"))
+	}
 	if rec := get("HEAD", "/kohne/"); rec.Code != http.StatusMovedPermanently {
 		t.Fatalf("HEAD with slash: %d", rec.Code)
 	}

@@ -79,3 +79,40 @@ func TestSitemapListsPublicPagesOnBaseURL(t *testing.T) {
 		}
 	}
 }
+
+// Each page is in the sitemap once in every language, with links to the others.
+func TestSitemapLanguages(t *testing.T) {
+	const site = "https://goycheashig.az"
+	h := newTestAPI(t, func(o *Options) { o.Env = config.EnvProduction; o.BaseURL = site })
+	var set struct {
+		URLs []struct {
+			Loc   string `xml:"loc"`
+			Links []struct {
+				Rel  string `xml:"rel,attr"`
+				Lang string `xml:"hreflang,attr"`
+				Href string `xml:"href,attr"`
+			} `xml:"http://www.w3.org/1999/xhtml link"`
+		} `xml:"url"`
+	}
+	if err := xml.Unmarshal(get(h, "/sitemap.xml").Body.Bytes(), &set); err != nil {
+		t.Fatal(err)
+	}
+	links := map[string]string{}
+	for _, u := range set.URLs {
+		if links[u.Loc] != "" {
+			t.Errorf("%s twice", u.Loc)
+		}
+		for _, l := range u.Links {
+			links[u.Loc] += l.Rel + " " + l.Lang + " " + strings.TrimPrefix(l.Href, site) + "; "
+		}
+	}
+	const want = "alternate az /hava/goyce-gulu; alternate en /en/hava/goyce-gulu; alternate ru /ru/hava/goyce-gulu; alternate x-default /hava/goyce-gulu; "
+	for _, p := range []string{"/hava/goyce-gulu", "/en/hava/goyce-gulu", "/ru/hava/goyce-gulu"} {
+		if links[site+p] != want {
+			t.Errorf("%s: %s", p, links[site+p])
+		}
+	}
+	if links[site+"/ru"] == "" || links[site+"/"] == "" || links[site+"/ru/"] != "" {
+		t.Error("the home page")
+	}
+}

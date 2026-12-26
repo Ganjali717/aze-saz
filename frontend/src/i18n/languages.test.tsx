@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiGet, setApiLang } from '../api/client';
 import { mockApi } from '../test/mockApi';
 import { az } from './az';
-import { chosenLang } from './chosen';
+import { inLang, splitLang } from './address';
+import { chosenLang, rememberLang, rightAddress } from './chosen';
 import { useI18n } from './context';
 import { en, names as enNames } from './en';
 import { I18nProvider } from './I18nProvider';
@@ -48,13 +49,22 @@ describe('the language of the visitor', () => {
     setApiLang('az');
     vi.unstubAllGlobals();
   });
-  it('comes from the link, then from the last choice; the CMS is Azerbaijani', () => {
-    const at = (pathname: string, search = '') => chosenLang({ pathname, search });
-    expect(at('/')).toBe('az');
-    expect(at('/', '?lang=ru')).toBe('ru');
-    expect(at('/havalar')).toBe('ru');
-    expect(at('/cms/material')).toBe('az');
-    expect(at('/', '?lang=de')).toBe('ru');
+  it('is in the address; the CMS is Azerbaijani', () => {
+    const at = (pathname: string) => chosenLang({ pathname });
+    expect(['/', '/havalar', '/en', '/ru/havalar', '/entry', '/rus', '/de/havalar', '/cms/material', '/ru/cms'].map(at)).toEqual(['az', 'az', 'en', 'ru', 'az', 'az', 'az', 'az', 'az']);
+    for (const l of ['az', 'en', 'ru'] as const) for (const p of ['/', '/hava/goyce-gulu']) expect(splitLang(inLang(l, p))).toEqual({ lang: l, rest: p });
+    expect(inLang('ru', '/')).toBe('/ru');
+  });
+  it('sends the old links and the bare address on', () => {
+    const at = (pathname: string, search = '', hash = '') => rightAddress({ pathname, search, hash });
+    expect(at('/havalar', '?lang=ru&group=1', '#a')).toBe('/ru/havalar?group=1#a');
+    expect(at('/', '?lang=en')).toBe('/en');
+    expect(at('/ru/havalar', '?lang=az')).toBe('/havalar');
+    expect(at('/ru/cms/material', '?q=1')).toBe('/cms/material?q=1');
+    for (const [p, s] of [['/', ''], ['/ru', ''], ['/havalar', '?lang=de'], ['/cms', '?lang=ru']] as const) expect(at(p, s)).toBeNull();
+    rememberLang('ru');
+    expect(at('/')).toBe('/ru');
+    expect(at('/havalar')).toBeNull(); // a link shows what it says
   });
   it('is asked of the API too', async () => {
     const calls = mockApi({ '/havas': {}, '/havas?lang=en': {}, '/havas?group=1&lang=en': {}, '/cms/items': {} });

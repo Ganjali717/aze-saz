@@ -32,6 +32,14 @@ func WithLang(ctx context.Context, lang string) context.Context {
 	return context.WithValue(ctx, langKey{}, lang)
 }
 
+// LangOf is the language of the request: az, en or ru.
+func LangOf(ctx context.Context) string {
+	if l, ok := ctx.Value(langKey{}).(string); ok {
+		return l
+	}
+	return "az"
+}
+
 // localise puts the ready translations over the Azerbaijani texts. A text
 // without one stays as it is.
 func localise[T any](ctx context.Context, c *Catalog, items []T) error {

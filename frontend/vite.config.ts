@@ -4,6 +4,8 @@ import { defineConfig, type Plugin } from 'vite';
 import { brand } from './src/config/brand.ts';
 import { az } from './src/i18n/az.ts';
 import { azCms } from './src/i18n/azCms.ts';
+import { en } from './src/i18n/en.ts';
+import { ru } from './src/i18n/ru.ts';
 import { appIcons } from './vite/icons.ts';
 import { pdfjsFiles } from './vite/pdfjs';
 
@@ -27,7 +29,7 @@ function brandTitle(): Plugin {
 // Per-route head (M4): the Go server renders <title>, description, Open
 // Graph and preloads into index.html per route, including the hero image on
 // "/" only. It reads the titles and leads of the pages from head.json, written
-// here from az.ts, so the strings keep living in one place.
+// here from az.ts (head.en.json and head.ru.json from the others), so the strings keep living in one place.
 function headTitles(): Plugin {
   const keys = {
     home: 'home.hero.title',
@@ -92,10 +94,13 @@ function headTitles(): Plugin {
     name: 'head-titles',
     apply: 'build',
     generateBundle() {
-      const titles: Record<string, string> = { description: brand.fullName };
-      for (const [k, key] of Object.entries(keys)) titles[k] = { ...az, ...azCms }[key];
-      titles['about/missiya'] = brand.name;
-      this.emitFile({ type: 'asset', fileName: 'head.json', source: JSON.stringify(titles, null, 2) });
+      const own = { ...az, ...azCms };
+      for (const [file, words] of [['head.json', own], ['head.en.json', { ...own, ...en }], ['head.ru.json', { ...own, ...ru }]] as const) {
+        const titles: Record<string, string> = { description: brand.fullName };
+        for (const [k, key] of Object.entries(keys)) titles[k] = words[key];
+        titles['about/missiya'] = brand.name;
+        this.emitFile({ type: 'asset', fileName: file, source: JSON.stringify(titles, null, 2) });
+      }
     },
   };
 }

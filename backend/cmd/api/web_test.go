@@ -33,6 +33,8 @@ func TestWebHeadSEOOverride(t *testing.T) {
 	}
 	write("index.html", `<!doctype html><html><head><title>Göyçə Aşıq Məktəbi</title></head><body></body></html>`)
 	write(".vite/manifest.json", `{"index.html": {"file": "assets/index-1.js", "isEntry": true}}`)
+	write("head.json", `{"havas": "Aşıq havaları", "havas.lead": "Havalar", "description": "Portal"}`)
+	write("head.ru.json", `{"havas": "Ашугские хавы"}`)
 	for _, f := range []string{"cormorant-garamond-latin-500-normal-Aa1-bB2c", "cormorant-garamond-az-500-normal-Aa1bB2cC", "cormorant-garamond-latin-500-italic-Aa1bB2cD", "cormorant-garamond-az-500-italic-Aa1bB2cE"} {
 		write("assets/"+f+".woff2", "wOF2")
 	}
@@ -61,6 +63,14 @@ func TestWebHeadSEOOverride(t *testing.T) {
 		if !strings.Contains(b, want) {
 			t.Errorf("override head lacks %s:\n%s", want, b)
 		}
+	}
+	// In Russian the words of the site, and none of the Azerbaijani ones of the
+	// editors; what is not translated stays.
+	if b := get("/ru/havalar"); !strings.Contains(b, "<title>Ашугские хавы — ") || !strings.Contains(b, `content="Havalar"`) {
+		t.Errorf("a section in Russian:\n%s", b)
+	}
+	if b := get("/ru/ashiq/numune-asiq-1"); strings.Contains(b, title) || !strings.Contains(b, img) || !strings.Contains(b, "noindex") || strings.Contains(b, "hreflang") {
+		t.Errorf("an item in Russian:\n%s", b)
 	}
 	// QA #229: words instead of codes, a description of its own, a picture.
 	seen := map[string]string{}

@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/domain"
+	"github.com/Ganjali717/aze-saz/backend/internal/web"
 )
 
 // robots answers /robots.txt. Only production is indexed; development and
@@ -34,12 +35,21 @@ func (a *api) robots(w http.ResponseWriter, _ *http.Request) {
 type urlset struct {
 	XMLName xml.Name    `xml:"urlset"`
 	NS      string      `xml:"xmlns,attr"`
+	XHTML   string      `xml:"xmlns:xhtml,attr"`
 	URLs    []sitemapEl `xml:"url"`
 }
 
 type sitemapEl struct {
 	Loc     string `xml:"loc"`
 	LastMod string `xml:"lastmod,omitempty"`
+	// The same page in every language, itself included.
+	Alternates []alternate `xml:"xhtml:link"`
+}
+
+type alternate struct {
+	Rel  string `xml:"rel,attr"`
+	Lang string `xml:"hreflang,attr"`
+	Href string `xml:"href,attr"`
 }
 
 // sitemapCache keeps the built sitemap for sitemapTTL; the CMS rebuilds it
@@ -70,16 +80,28 @@ func (a *api) buildSitemap(ctx context.Context) ([]byte, int, error) {
 			hidden[p] = true
 		}
 	}
-	set := urlset{NS: "http://www.sitemaps.org/schemas/sitemap/0.9", URLs: make([]sitemapEl, 0, len(urls))}
+	langs := web.Languages()
+	set := urlset{NS: "http://www.sitemaps.org/schemas/sitemap/0.9", XHTML: "http://www.w3.org/1999/xhtml", URLs: make([]sitemapEl, 0, len(langs)*len(urls))}
+	// Every page is there once in each language (QA #230).
+	add := func(path, lastMod string) {
+		links := make([]alternate, 0, len(langs)+1)
+		for _, l := range langs {
+			links = append(links, alternate{"alternate", l, a.opts.BaseURL + web.InLang(l, path)})
+		}
+		links = append(links, alternate{"alternate", "x-default", a.opts.BaseURL + path})
+		for _, l := range langs {
+			set.URLs = append(set.URLs, sitemapEl{Loc: a.opts.BaseURL + web.InLang(l, path), LastMod: lastMod, Alternates: links})
+		}
+	}
 	for _, u := range urls {
 		if hidden[u.Path] {
 			continue
 		}
-		el := sitemapEl{Loc: a.opts.BaseURL + u.Path}
+		mod := ""
 		if !u.LastMod.IsZero() {
-			el.LastMod = u.LastMod.UTC().Format("2006-01-02")
+			mod = u.LastMod.UTC().Format("2006-01-02")
 		}
-		set.URLs = append(set.URLs, el)
+		add(u.Path, mod)
 	}
 	site, err := a.cms.Public(ctx)
 	if err != nil {
@@ -87,7 +109,7 @@ func (a *api) buildSitemap(ctx context.Context) ([]byte, int, error) {
 	}
 	for _, name := range slices.Sorted(maps.Keys(site.Pages)) {
 		if slug, own := strings.CutPrefix(name, "s/"); own {
-			set.URLs = append(set.URLs, sitemapEl{Loc: a.opts.BaseURL + "/sehife/" + slug})
+			add("/sehife/"+slug, "")
 		}
 	}
 	out, err := xml.MarshalIndent(set, "", "  ")

@@ -20,9 +20,12 @@ export function I18nProvider({ children, initial = 'az', onLang }: { children: R
     [onLang],
   );
 
-  // Only words that were not loaded before the first render.
+  // Another language came from outside (the address), or words that were not
+  // loaded before the first render.
   useEffect(() => {
-    if (!isLoaded(initial)) loadLang(initial).then(() => { show(initial); }, () => undefined);
+    let last = true;
+    loadLang(initial).then(() => { if (last) show(initial); }, () => undefined);
+    return () => { last = false; };
   }, [initial]);
 
   useEffect(() => {

@@ -14,6 +14,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/config"
 	"github.com/Ganjali717/aze-saz/backend/internal/service"
+	"github.com/Ganjali717/aze-saz/backend/internal/web"
 )
 
 // BuildInfo identifies the running binary; values are injected with -ldflags.
@@ -242,7 +243,12 @@ func refuseNUL(next http.Handler) http.Handler {
 func (a *api) fallback(w http.ResponseWriter, r *http.Request) {
 	if a.opts.Web != nil && !strings.HasPrefix(r.URL.Path, apiPrefix+"/") && r.URL.Path != apiPrefix {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
-			if to, ok := a.cms.Redirect(r.Context(), r.URL.Path); ok {
+			// One redirect of the editors serves the page in every language.
+			lang, page := web.SplitLang(r.URL.Path)
+			if to, ok := a.cms.Redirect(r.Context(), page); ok {
+				if to0, _ := web.SplitLang(to); strings.HasPrefix(to, "/") && to0 == web.Languages()[0] {
+					to = web.InLang(lang, to)
+				}
 				if r.URL.RawQuery != "" && !strings.Contains(to, "?") {
 					to += "?" + r.URL.RawQuery
 				}
