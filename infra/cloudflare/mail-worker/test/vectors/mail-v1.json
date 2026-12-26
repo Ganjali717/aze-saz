@@ -15,6 +15,13 @@
       "nonce": "_-_-_-_-_-_-_-_-_-_-_w",
       "body": "{\"template\":\"password\",\"to\":\"redaktor@example.org\",\"subject\":\"şifrəniz dəyişdirildi\",\"text\":\"Salam!\"}",
       "signature": "5z7b4NYBbeFKFe09iPkbnbkpKRdMNbIRexmFQFCq7v0"
+    },
+    {
+      "name": "totp",
+      "time": 1767225602,
+      "nonce": "EBESExQVFhcYGRobHB0eHw",
+      "body": "{\"template\":\"totp\",\"to\":\"redaktor@example.org\",\"subject\":\"iki mərhələli giriş sıfırlandı\",\"text\":\"Salam!\\nhttps://portal.example/cms/login səhifəsində daxil olun.\"}",
+      "signature": "eq5UjKlbXrnAiYTzuF_OXpiw2reucjdat8umDEfzlJ0"
     }
   ]
 }

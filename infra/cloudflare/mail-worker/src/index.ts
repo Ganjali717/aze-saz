@@ -1,6 +1,6 @@
 // mailer.goycheashig.az — sends the letters of the editors' panel. Takes only
 // signed POST requests of our api (signing.ts), each once (seen.ts), and only
-// two kinds of letters (letter.ts). To whom is decided by the api: the address
+// three kinds of letters (letter.ts). To whom is decided by the api: the address
 // of an existing editor.
 
 import { MAX_BODY, parseLetter } from "./letter";

@@ -104,9 +104,9 @@ describe("refused, and nothing is sent", () => {
     expect(await codeOf(await handle(request(ok), env, NOW))).toEqual([503, "unavailable"]);
     expect(send).not.toHaveBeenCalled();
   });
-  it("anything but the two letters to one address with our own links", async () => {
+  it("anything but the three letters to one address with our own links", async () => {
     const bad: object[] = [
-      { ...letter, template: "newsletter" }, { ...letter, template: "totp" }, { ...letter, to: "a@example.org, b@example.org" }, { ...letter, to: "Ad <a@example.org>" }, { ...letter, to: ["a@example.org"] },
+      { ...letter, template: "newsletter" }, { ...letter, template: "TOTP" }, { ...letter, template: "totp", text: "https://evil.example/cms/login" }, { ...letter, to: "a@example.org, b@example.org" }, { ...letter, to: "Ad <a@example.org>" }, { ...letter, to: ["a@example.org"] },
       { ...letter, subject: "a\r\nBcc: b@example.org" }, { ...letter, subject: "" }, { ...letter, subject: "x".repeat(201) }, { ...letter, text: "" },
       { ...letter, text: "https://evil.example/cms/reset#abc" }, { ...letter, text: `${SITE}.evil.example/` }, { ...letter, text: `${SITE}@evil.example/` }, { ...letter, text: "ftp://evil.example" },
       { ...letter, bcc: "b@example.org" }, { template: "reset" }, [],

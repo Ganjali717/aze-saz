@@ -45,6 +45,12 @@ func TestSignatureVectors(t *testing.T) {
 		if got := signature(key, c.Time.String(), c.Nonce, []byte(c.Body)); got != c.Signature {
 			t.Errorf("%s: %s, want %s", c.Name, got, c.Signature)
 		}
+		if !carried[c.Name] {
+			t.Errorf("%s: the Worker takes it, but it is not sent", c.Name)
+		}
+	}
+	if len(v.Cases) != len(carried) {
+		t.Errorf("%d vectors for %d letters", len(v.Cases), len(carried))
 	}
 }
 
@@ -109,7 +115,7 @@ func TestSendThroughWorker(t *testing.T) {
 		}
 	}
 	before := asked
-	if err := w.Send(ctx, Letter{Name: "totp", To: l.To, Subject: "x", Text: "y"}); !errors.Is(err, ErrNotCarried) || asked != before {
+	if err := w.Send(ctx, Letter{Name: "newsletter", To: l.To, Subject: "x", Text: "y"}); !errors.Is(err, ErrNotCarried) || asked != before {
 		t.Errorf("a letter the Worker does not take: %v", err)
 	}
 	srv.Close()

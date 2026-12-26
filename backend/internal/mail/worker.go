@@ -27,7 +27,7 @@ type Worker struct {
 }
 
 // carried are the letters the Worker takes.
-var carried = map[string]bool{"reset": true, "password": true}
+var carried = map[string]bool{"reset": true, "password": true, "totp": true}
 
 // WorkerKey reads MAIL_HMAC_SECRET: 32 or more random bytes in base64url.
 func WorkerKey(secret string) ([]byte, error) {

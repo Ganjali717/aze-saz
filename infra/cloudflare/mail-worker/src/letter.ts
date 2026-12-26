@@ -1,7 +1,7 @@
-// What may be sent: two letters, to one address, in plain text, with links to
+// What may be sent: three letters, to one address, in plain text, with links to
 // our own panel only. Even with the secret this is no open relay.
 
-export const TEMPLATES = ["reset", "password"] as const;
+export const TEMPLATES = ["reset", "password", "totp"] as const;
 export interface Letter {
   template: (typeof TEMPLATES)[number];
   to: string;
