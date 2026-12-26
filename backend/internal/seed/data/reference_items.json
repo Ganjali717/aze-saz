@@ -34,6 +34,20 @@
       "type": "sayt",
       "citation": "Zurna // Azərbaycan ənənəvi musiqisinin atlası, atlas.musigi-dunya.az (ingiliscə səhifə). Baxılıb: 26.12.2026.",
       "url": "https://atlas.musigi-dunya.az/en/zurna.html"
+    },
+    {
+      "id": "source-musiqi-muzeyi-boyuk-nagara",
+      "title": "«Böyük nağara» — Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi",
+      "type": "sayt",
+      "citation": "Böyük nağara // Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi, musicmuseum.az. Ölçülər səhifənin ingiliscə variantındadır. Baxılıb: 26.12.2026.",
+      "url": "https://musicmuseum.az/en/index.php?id=90103"
+    },
+    {
+      "id": "source-abdullayeva-nagara-2013",
+      "title": "Səadət Abdullayeva. «Rhythms of the Nagara, Gaval and Gosha Nagara»",
+      "type": "sayt",
+      "citation": "Abdullayeva S. Rhythms of the Nagara, Gaval and Gosha Nagara // IRS Heritage, 2013, № 1 (12), s. 38–43 (ingiliscə). irs-az.com. Baxılıb: 26.12.2026.",
+      "url": "https://irs-az.com/new/pdf/201302/1361279981555873208.pdf"
     }
   ],
   "instruments": [
@@ -158,6 +172,49 @@
           "key": "arxa",
           "name": "Arxa dəlik",
           "description": "Gövdənin arxa tərəfindəki dəlik. Onu da ifaçı barmağı ilə açıb-bağlayır."
+        }
+      ]
+    },
+    {
+      "id": "instrument-nagara",
+      "slug": "nagara",
+      "name": "Nağara",
+      "summary": "Hər iki üzünə dəri çəkilmiş zərb aləti.",
+      "description": "Nağaranın gövdəsi silindr şəklindədir, ərik, qoz, tut və ya cökə ağacından düzəldilir. Gövdənin hər iki tərəfinə dəri, əsasən keçi dərisi çəkilir. Dərilər kəndirlə dartılır, səsin yüksəkliyi də bununla dəyişdirilir.\n\nNağara əl ilə və ya iki çubuqla çalınır. Səadət Abdullayevanın məqaləsinə görə, aşıq və balabançı dəstələrində onu əl ilə, zurnaçı dəstələrində çubuqla çalırlar. Çubuqla çalınan nağaraya «çilik» nağara da deyilir. 3D modeldə nağara iki çubuqla göstərilib.\n\nÖlçülər növdən asılıdır. Səadət Abdullayevaya görə, orta ölçülü nağaranın diametri 330–360 mm, hündürlüyü 260–310 mm-dir. Musiqi Mədəniyyəti Dövlət Muzeyinin səhifəsində böyük nağaranın diametri 400–450 mm, hündürlüyü 500–550 mm göstərilir.",
+      "sourceIds": [
+        "source-abdullayeva-nagara-2013",
+        "source-musiqi-muzeyi-boyuk-nagara"
+      ],
+      "parts": [
+        {
+          "key": "uz",
+          "name": "Dəri üz",
+          "description": "Gövdənin yuxarısına və aşağısına çəkilən dəri, əsasən keçi dərisi. Səs ona vuranda yaranır."
+        },
+        {
+          "key": "govde",
+          "name": "Gövdə",
+          "description": "İçi boş ağac silindr. Ərik, qoz, tut və ya cökə ağacından düzəldilir."
+        },
+        {
+          "key": "kendir",
+          "name": "Kəndir",
+          "description": "Yuxarı və aşağı dərini bir-birinə bağlayan ip. O dartılanda dərinin gərginliyi və səsin yüksəkliyi dəyişir."
+        },
+        {
+          "key": "kemer",
+          "name": "Kəmər",
+          "description": "Nağaranı çiyindən asmaq üçün qayış. İfaçı onunla ayaq üstə və hərəkətdə çala bilir."
+        },
+        {
+          "key": "yogun",
+          "name": "Yoğun çubuq",
+          "description": "İki çubuqdan yoğun və uzun olanı. Sağ əldə tutulur, güclü zərbləri vurur."
+        },
+        {
+          "key": "nazik",
+          "name": "Nazik çubuq",
+          "description": "İki çubuqdan nazik olanı. Sol əldə tutulur, xırda zərbləri vurur."
         }
       ]
     }

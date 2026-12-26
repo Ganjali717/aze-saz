@@ -1,7 +1,7 @@
 import type { Setup, WholeView } from '../../saz3d/parts';
 
 /** The angles offered by buttons (`instruments.view.*`). */
-export type Angle = 'front' | 'side' | 'back' | 'reed' | 'holes';
+export type Angle = 'front' | 'side' | 'back' | 'top' | 'reed' | 'holes' | 'sticks';
 
 /** What the picture and the 3D model of an instrument know about its parts,
  * by the key of GET /instruments/{slug}. Layout, not facts: names and

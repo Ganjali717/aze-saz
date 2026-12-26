@@ -29,6 +29,8 @@
   height: 320px;
   transform: rotate(58deg);
 }
+/* The drawing has room above and below for the page of the instrument. */
+.thing-art > img.tall { height: 440px; margin-block: calc(-1 * var(--sp-80)); max-width: none; }
 .thing-3d {
   position: absolute;
   top: 12px;

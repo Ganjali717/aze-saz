@@ -78,6 +78,10 @@ func TestItemsSync(t *testing.T) {
 	if err != nil || zurna.IsSample || len(zurna.Parts) != 6 || zurna.Rights != domain.RightsOpen || zurna.SourceStatus != domain.SrcChecking || len(zurna.SourceIDs) != 3 {
 		t.Fatalf("zurna: %+v %v", zurna, err)
 	}
+	nagara, err := postgres.New(pool).Instruments().BySlug(ctx, "nagara", store.PublicOnly)
+	if err != nil || nagara.IsSample || len(nagara.Parts) != 6 || nagara.Rights != domain.RightsOpen || nagara.SourceStatus != domain.SrcChecking || len(nagara.SourceIDs) != 2 {
+		t.Fatalf("nagara: %+v %v", nagara, err)
+	}
 	if n, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly); err != nil || n.History == nil || *n.History != "Redaktorun tarixi" {
 		t.Fatalf("the saz was written over: %v", err)
 	}

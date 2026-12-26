@@ -30,7 +30,7 @@ export function InstrumentCard({ instrument: ins }: { instrument: Instrument }) 
       line={ins.summary ?? ins.altNames.join(', ')}
       model={hasModel(ins.slug)}
       marks={<CardMarks of={ins} />}
-      art={ins.image ? <Picture of={ins.image} sizes="(max-width: 767px) 100vw, 400px" /> : drawn ? <img className="lying" {...drawn} alt="" loading="lazy" /> : <Music aria-hidden="true" size={96} strokeWidth={1} />}
+      art={ins.image ? <Picture of={ins.image} sizes="(max-width: 767px) 100vw, 400px" /> : drawn ? <img className={drawn.width * 3 < drawn.height ? 'lying' : 'tall'} {...drawn} alt="" loading="lazy" /> : <Music aria-hidden="true" size={96} strokeWidth={1} />}
     />
   );
 }

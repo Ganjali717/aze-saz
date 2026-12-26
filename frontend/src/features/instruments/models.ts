@@ -7,6 +7,7 @@ const MODELS = new Map<string, string | null>([
   ['saz', null],
   ['balaban', GANJALI],
   ['zurna', GANJALI],
+  ['nagara', GANJALI],
 ]);
 export const hasModel = (slug: string) => MODELS.has(slug);
 export const modelAuthor = (slug: string) => MODELS.get(slug) ?? null;

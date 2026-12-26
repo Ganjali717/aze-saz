@@ -26,6 +26,11 @@ const CASES: Case[] = [
     parts: ['Qamış', 'Tağalaq', 'Mil', 'Gövdə', 'Barmaq dəlikləri', 'Arxa dəlik'], sources: 3, near: 'Tağalaq',
     views: ['Yan', 'Arxa', 'Qamış yaxından', 'Dəliklər yaxından', 'Ön'], back: { part: 'Arxa dəlik', hidden: '5. Barmaq dəlikləri' },
   },
+  {
+    slug: 'nagara', name: 'Nağara', of: 'Nağaranın', studio: 'Üçölçülü nağara', alt: 'Nağara — iki üzünə dəri çəkilmiş zərb aləti, üstündə iki çubuq',
+    parts: ['Dəri üz', 'Gövdə', 'Kəndir', 'Kəmər', 'Yoğun çubuq', 'Nazik çubuq'], sources: 2, near: 'Yoğun çubuq',
+    views: ['Yan', 'Arxa', 'Yuxarıdan', 'Çubuqlar yaxından', 'Ön'],
+  },
 ];
 
 for (const c of CASES) for (const width of [1440, 390]) {
