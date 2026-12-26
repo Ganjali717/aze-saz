@@ -268,7 +268,7 @@ function Form({ doc, user, create }: { doc: ItemDoc; user: Principal; create: bo
             {text.map(input)}
             <div className="cms-facts">{facts.map(input)}</div>
             {wideOnes.map(input)}
-            {/* It comes with the site, by the address (saz, balaban). */}
+            {/* It comes with the site, by the address (instruments/models.ts). */}
             {doc.kind === 'instrument' && <p className="note">{t(typeof fields.slug === 'string' && hasModel(fields.slug) ? 'cms.model3d.yes' : 'cms.model3d.no')}</p>}
             {doc.kind === 'media' && <YouTubeSource value={fields.youtube} rights={ed.rights} kind={fields.kind} onChange={(v) => { setField('youtube', v); }} />}
           </fieldset>

@@ -12,9 +12,10 @@ import { toneAt } from '../components/ui/tone';
 import { AshiqCard } from '../features/ashiqs/AshiqCard';
 import { Sources } from '../features/ashiqs/AshiqParts';
 import { HavaCard } from '../features/havas/HavaCard';
-import { BalabanAnatomy } from '../features/balaban/BalabanAnatomy';
 import { SazAnatomy } from '../features/home/SazAnatomy';
 import { useInstrument } from '../features/instruments/api';
+import { InstrumentAnatomy } from '../features/instruments/InstrumentAnatomy';
+import { isDrawn } from '../features/instruments/layouts';
 import { hasModel } from '../features/instruments/models';
 import { InstrumentFacts } from '../features/instruments/InstrumentFacts';
 import { MediaCard } from '../features/media/MediaCard';
@@ -49,7 +50,7 @@ export function InstrumentPage() {
       {/* Its parts on the picture, or in 3D. */}
       {hasModel(ins.slug) && (
         <div className="saz-top">
-          {ins.slug === 'saz' ? <SazAnatomy model /> : <BalabanAnatomy />}
+          {isDrawn(ins.slug) ? <InstrumentAnatomy slug={ins.slug} /> : <SazAnatomy model />}
         </div>
       )}
       <InstrumentFacts of={ins} />

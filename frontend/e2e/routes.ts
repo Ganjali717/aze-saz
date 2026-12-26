@@ -9,6 +9,7 @@ export const routes: { name: string; path: string }[] = [
   { name: 'instruments', path: '/ashiq-aletleri' },
   { name: 'instrument', path: '/ashiq-aletleri/saz' },
   { name: 'balaban', path: '/ashiq-aletleri/balaban' },
+  { name: 'zurna', path: '/ashiq-aletleri/zurna' },
   { name: 'dress', path: '/ashiq-geyimi' },
   { name: 'havas', path: '/havalar' },
   { name: 'havas-passport', path: '/havalar?view=passport' },

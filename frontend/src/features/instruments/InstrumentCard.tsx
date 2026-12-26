@@ -1,4 +1,3 @@
-import balabanUrl from '@assets/balaban.webp';
 import sazUrl from '@assets/saz.webp';
 import type { Instrument } from '../../api/types';
 import { paths } from '../../app/paths';
@@ -7,17 +6,18 @@ import { useHeadingLevel } from '../../components/ui/headingLevel';
 import { Music } from '../../components/ui/icons';
 import { Picture } from '../../components/ui/Picture';
 import { useI18n } from '../../i18n/context';
+import { PICTURES } from './layouts';
 import { hasModel } from './models';
 import { ThingCard } from './ThingCard';
 
-/** The instruments drawn for the site; both lie across the card. */
+/** The instruments drawn for the site; the long ones lie across the card. */
 const DRAWN: Record<string, { src: string; width: number; height: number } | undefined> = {
   saz: { src: sazUrl, width: 271, height: 1100 },
-  balaban: { src: balabanUrl, width: 320, height: 1280 },
+  ...PICTURES,
 };
 
-/** An instrument to choose: its photo (the saz and the
- * balaban have drawings of their own, another one the sign of music), the name, one line, and
+/** An instrument to choose: its photo (those with a
+ * model have drawings of their own, another one the sign of music), the name, one line, and
  * «3D» when there is a model. */
 export function InstrumentCard({ instrument: ins }: { instrument: Instrument }) {
   const { t } = useI18n();

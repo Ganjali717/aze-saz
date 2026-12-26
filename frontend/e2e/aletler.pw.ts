@@ -7,7 +7,7 @@ for (const [width, cols] of [[1440, 3], [820, 2], [390, 1]] as const) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/ashiq-aletleri');
     const cards = page.locator('.thing:not(.skeleton)');
-    await expect(cards).toHaveCount(4); // the saz, the balaban, a sample and the dress
+    await expect(cards).toHaveCount(5); // the saz, the balaban, the zurna, a sample and the dress
     await page.waitForLoadState('networkidle');
     expect(new Set(await cards.evaluateAll((l) => l.map((x) => Math.round(x.getBoundingClientRect().left)))).size).toBe(cols);
     await expect(page.getByText('Bu filtrlərlə heç nə tapılmadı')).toHaveCount(0);

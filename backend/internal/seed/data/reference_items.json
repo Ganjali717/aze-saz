@@ -13,6 +13,27 @@
       "type": "sayt",
       "citation": "Balaban // Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi, musicmuseum.az. Ölçülər səhifənin ingiliscə variantındadır. Baxılıb: 25.12.2026.",
       "url": "https://musicmuseum.az/az/index.php?id=90104"
+    },
+    {
+      "id": "source-musiqi-muzeyi-zurna",
+      "title": "«Zurna» — Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi",
+      "type": "sayt",
+      "citation": "Zurna // Azərbaycan Musiqi Mədəniyyəti Dövlət Muzeyi, musicmuseum.az. Baxılıb: 26.12.2026.",
+      "url": "https://musicmuseum.az/az/index.php?id=90120"
+    },
+    {
+      "id": "source-azstand-zurna-2024",
+      "title": "«Milli nəfəsli musiqi alətləri – Zurna. Texniki şərtlər» — AZSTAND",
+      "type": "sayt",
+      "citation": "Milli nəfəsli musiqi alətləri – Zurna. Texniki şərtlər. Dövlət standartının mətni, 2024 (nömrəsi və təsdiq tarixi sənəddə göstərilməyib) // Azərbaycan Standartlaşdırma İnstitutu, azstand.gov.az. Baxılıb: 26.12.2026.",
+      "url": "https://azstand.gov.az/uploads/documents/82042050366629996d3227.pdf"
+    },
+    {
+      "id": "source-musiqi-atlasi-zurna",
+      "title": "«Zurna» — Azərbaycan ənənəvi musiqisinin atlası",
+      "type": "sayt",
+      "citation": "Zurna // Azərbaycan ənənəvi musiqisinin atlası, atlas.musigi-dunya.az (ingiliscə səhifə). Baxılıb: 26.12.2026.",
+      "url": "https://atlas.musigi-dunya.az/en/zurna.html"
     }
   ],
   "instruments": [
@@ -83,6 +104,50 @@
           "key": "govde",
           "name": "Gövdə",
           "description": "İçi oyulmuş düz ağac boru. Ərik, qoz, tut və ya armud ağacından düzəldilir."
+        },
+        {
+          "key": "barmaq",
+          "name": "Barmaq dəlikləri",
+          "description": "Gövdənin ön tərəfindəki dəliklər. İfaçı onları barmaqları ilə açıb-bağlayaraq səsin yüksəkliyini dəyişir."
+        },
+        {
+          "key": "arxa",
+          "name": "Arxa dəlik",
+          "description": "Gövdənin arxa tərəfindəki dəlik. Onu da ifaçı barmağı ilə açıb-bağlayır."
+        }
+      ]
+    },
+    {
+      "id": "instrument-zurna",
+      "slug": "zurna",
+      "name": "Zurna",
+      "summary": "Qamışlı, güclü və uca səsli nəfəsli ağac alət.",
+      "description": "Zurnanın gövdəsi ərik, qoz və ya tut ağacından yonulur və aşağıya doğru genişlənir. Gövdənin baş tərəfinə «maşa» deyilən ağac tıxac taxılır, o, alətin kökünü tənzimləyir. Qamış gövdəyə mil vasitəsilə birləşir.\n\nArxa tərəfdə bir dəlik var. Ön dəliklərin sayı mənbələrdə fərqlidir: Musiqi Mədəniyyəti Dövlət Muzeyinin səhifəsində yeddi, AZSTAND-ın 2024-cü il standart mətnində səkkiz göstərilir. 3D modeldə ön tərəfdə səkkiz dəlik var.\n\n«Azərbaycan ənənəvi musiqisinin atlası»na görə, alətin uzunluğu 302–317 mm, yuxarı diametri 20 mm, aşağı diametri 60 mm-dir.",
+      "sourceIds": [
+        "source-musiqi-muzeyi-zurna",
+        "source-azstand-zurna-2024",
+        "source-musiqi-atlasi-zurna"
+      ],
+      "parts": [
+        {
+          "key": "qamis",
+          "name": "Qamış",
+          "description": "Qarğıdan düzəldilən kiçik dilçək. İfaçı ona üfürür, səs burada yaranır."
+        },
+        {
+          "key": "tagalaq",
+          "name": "Tağalaq",
+          "description": "Milə keçirilən yumru lövhə. Çalanda ifaçının dodaqlarına dayaq olur."
+        },
+        {
+          "key": "mil",
+          "name": "Mil",
+          "description": "Qamışı gövdə ilə birləşdirən nazik latun boru. Hava gövdəyə ondan keçir."
+        },
+        {
+          "key": "govde",
+          "name": "Gövdə",
+          "description": "Aşağıya doğru genişlənən ağac boru. Ərik, qoz və ya tut ağacından yonulur."
         },
         {
           "key": "barmaq",
