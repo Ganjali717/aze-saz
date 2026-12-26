@@ -45,6 +45,12 @@ func TestSignatureVectors(t *testing.T) {
 		if got := signature(key, c.Time.String(), c.Nonce, []byte(c.Body)); got != c.Signature {
 			t.Errorf("%s: %s, want %s", c.Name, got, c.Signature)
 		}
+		if !carried[c.Name] {
+			t.Errorf("%s: the Worker takes it, but it is not sent", c.Name)
+		}
+	}
+	if len(v.Cases) != len(carried) {
+		t.Errorf("%d vectors for %d letters", len(v.Cases), len(carried))
 	}
 }
 
@@ -72,7 +78,7 @@ func TestSendThroughWorker(t *testing.T) {
 		}
 		nonces[nonce] = true
 		var got map[string]string
-		if err := json.Unmarshal(body, &got); err != nil || len(got) != 4 || got["template"] != "reset" || got["to"] != "leyla@example.az" || got["subject"] != "Yeni parol Bcc: x@example.az" || got["text"] != "Salam!\n" {
+		if err := json.Unmarshal(body, &got); err != nil || len(got) != 4 || got["template"] != "reset" || got["lang"] != "az" || got["to"] != "leyla@example.az" || got["token"] != "abc" {
 			t.Errorf("%s", body)
 		}
 		w.Header().Set("Location", "https://elsewhere.example/")
@@ -81,7 +87,7 @@ func TestSendThroughWorker(t *testing.T) {
 	}))
 	defer srv.Close()
 	w := Worker{URL: srv.URL, Key: key, Now: func() time.Time { return now }}
-	l := Letter{Name: "reset", To: "leyla@example.az", Subject: "Yeni parol\r\nBcc: x@example.az", Text: "Salam!\n"}
+	l := Letter{Name: "reset", Lang: "az", To: "leyla@example.az", Token: "abc", Subject: "Yeni parol", Text: "Salam!\n"}
 	for range 2 { // each request has a nonce of its own
 		if err := w.Send(ctx, l); err != nil {
 			t.Fatal(err)
@@ -109,7 +115,7 @@ func TestSendThroughWorker(t *testing.T) {
 		}
 	}
 	before := asked
-	if err := w.Send(ctx, Letter{Name: "totp", To: l.To, Subject: "x", Text: "y"}); !errors.Is(err, ErrNotCarried) || asked != before {
+	if err := w.Send(ctx, Letter{Name: "newsletter", To: l.To, Subject: "x", Text: "y"}); !errors.Is(err, ErrNotCarried) || asked != before {
 		t.Errorf("a letter the Worker does not take: %v", err)
 	}
 	srv.Close()

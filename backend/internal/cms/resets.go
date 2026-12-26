@@ -44,7 +44,7 @@ type Resets interface {
 	UseReset(ctx context.Context, tokenHash []byte, passwordHash string, at time.Time) error
 }
 
-// Mailer sends a letter of plain text.
+// Mailer sends a letter.
 type Mailer interface {
 	Send(ctx context.Context, l mail.Letter) error
 }
@@ -66,10 +66,18 @@ func (s *Service) MailVerified() bool {
 
 // deliver sends a letter to an editor and writes down what became of it, for
 // the head administrator: the person asking is never told.
-func (s *Service) deliver(ctx context.Context, u User, l letter, link string) error {
-	subject, text := l.render(s.mailSite, link)
-	err := s.mailer.Send(ctx, mail.Letter{Name: l.name, To: u.Email, Subject: subject, Text: text})
-	e := AuditEntry{ActorEmail: "system", Action: "letter_sent", EntityKind: "user", EntityID: u.ID, Diff: map[string]any{"letter": l.name}}
+func (s *Service) deliver(ctx context.Context, u User, name, token string) error {
+	link := ""
+	switch name {
+	case letterReset:
+		// After «#»: browsers do not send that part, so no log has the token.
+		link = s.mailSite + "/cms/reset#" + token
+	case letterTOTP:
+		link = s.mailSite + "/cms/login"
+	}
+	subject, text := renderLetter(name, letterLang, s.mailSite, link)
+	err := s.mailer.Send(ctx, mail.Letter{Name: name, Lang: letterLang, Token: token, To: u.Email, Subject: subject, Text: text})
+	e := AuditEntry{ActorEmail: "system", Action: "letter_sent", EntityKind: "user", EntityID: u.ID, Diff: map[string]any{"letter": name}}
 	switch {
 	case errors.Is(err, mail.ErrUnverified):
 		e.Action = "letter_unverified"
@@ -96,17 +104,17 @@ func (s *Service) later(ctx context.Context, f func(ctx context.Context)) {
 
 // notify tells an editor what happened to the account. A letter that cannot
 // be sent stops nothing.
-func (s *Service) notify(ctx context.Context, email string, l letter) {
+func (s *Service) notify(ctx context.Context, email, name string) {
 	if s.mailer == nil {
 		return
 	}
 	s.later(ctx, func(ctx context.Context) {
 		u, err := s.acc.UserByEmail(ctx, email)
 		if err == nil {
-			err = s.deliver(ctx, u, l, "")
+			err = s.deliver(ctx, u, name, "")
 		}
 		if err != nil {
-			s.logger.WarnContext(ctx, "letter not sent", "letter", l.name, "err", err)
+			s.logger.WarnContext(ctx, "letter not sent", "letter", name, "err", err)
 		}
 	})
 }
@@ -157,8 +165,7 @@ func (s *Service) sendReset(ctx context.Context, email, ipKey string) error {
 		return err
 	}
 	s.audit(ctx, e)
-	// After «#»: browsers do not send that part, so no log has the token.
-	return s.deliver(ctx, u, letterReset, s.mailSite+"/cms/reset#"+token)
+	return s.deliver(ctx, u, letterReset, token)
 }
 
 func (s *Service) reset(ctx context.Context, token string) (Reset, User, error) {

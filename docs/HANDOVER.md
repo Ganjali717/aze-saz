@@ -54,7 +54,11 @@ sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create --email <а
 
 Решение Ganjali 25.12: бесплатный тариф Cloudflare. Письма доходят **только на адреса, подтверждённые** в Cloudflare → Email → Email Routing → Destination addresses.
 
-Как устроено: `api` собирает письмо и подписывает запрос (HMAC, время, одноразовый номер). Worker `goyce-mail` проверяет подпись, отклоняет запросы старше 5 минут и повторы и отправляет письмо с `no-reply@goycheashig.az`. Он принимает только два письма, «новый пароль» и «пароль изменён», и только со ссылками на наш сайт. Код и тесты: `infra/cloudflare/mail-worker`.
+Как устроено: `api` сообщает только, какое из трёх писем кому отправить, и подписывает запрос (HMAC, время, одноразовый номер). Письма: «новый пароль», «пароль изменён» и «2FA сброшена». Worker `goyce-mail` проверяет подпись, отклоняет запросы старше 5 минут и повторы, сам собирает письмо (HTML и текст) и отправляет его с `no-reply@goycheashig.az`. Чужой текст или ссылку через него отправить нельзя. Код и тесты: `infra/cloudflare/mail-worker`.
+
+Слова писем лежат в `backend/internal/cms/letters.json`, копия — в `infra/cloudflare/mail-worker/src/letters.json`; тест не даёт им разойтись. Письма на азербайджанском, как и сама CMS; тексты на английском и русском готовы. Картинка в шапке — `/brand/mail-logo.png` на нашем сайте.
+
+**`api` и Worker обновляются вместе.** Пока одна сторона старая, письма не уходят («Məktub göndərilmədi» в журнале). Staging обновляет обе сам, на prod запустите `deploy-mail-worker` с того же тега, что и сайт.
 
 Включить на среде (сначала staging, потом prod):
 
@@ -72,7 +76,7 @@ sudo docker exec -it goyce-prod-api-1 /usr/local/bin/api user create --email <а
 4. **После** деплоя Worker'а задайте тем же `goyce-set-secret`: `MAIL_WORKER_URL` = `https://mailer-staging.goycheashig.az` (prod: `https://mailer.goycheashig.az`), затем `MAIL_DRIVER` = `cloudflare-worker`, и повторите деплой сайта. Без адреса или секрета `api` с этим драйвером не запустится и напишет почему.
 5. Проверьте: `/cms/login` → «Şifrəni unutmusunuz?». Итог виден в журнале CMS: «Məktub göndərildi», «Məktub getmədi: e-poçt Cloudflare-də təsdiqlənməyib» или «Məktub göndərilmədi» с причиной.
 
-Уведомление о сбросе 2FA через Worker не уходит (в задании только два письма): в журнале будет «Məktub göndərilmədi». Через SMTP оно отправляется.
+Через SMTP уходят те же письма, но только текстом, без оформления.
 
 ### Почта (SMTP)
 

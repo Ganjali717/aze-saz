@@ -66,7 +66,7 @@ func TestPasswordReset(t *testing.T) {
 	}
 	old := f.ask(box, faEmail)
 	token := f.ask(box, faEmail)
-	if last := box.sent[len(box.sent)-1]; !strings.HasPrefix(last, faEmail+"|Göyçə Aşıq Məktəbi: yeni parol|Salam!") || !strings.Contains(last, "Hello,") || !strings.Contains(last, "Здравствуйте!") || strings.Contains(last, "{") {
+	if last := box.sent[len(box.sent)-1]; !strings.HasPrefix(last, faEmail+"|Göyçə Aşıq Məktəbi: yeni parol|Salam!") || strings.Contains(last, "Hello") || strings.Contains(last, "Здравствуйте") || !strings.HasSuffix(last, "\nhttps://portal.example\n") {
 		t.Errorf("the letter: %s", last)
 	}
 	bad := func(what, token, pw, code string, want error) {
@@ -104,7 +104,7 @@ func TestPasswordReset(t *testing.T) {
 		t.Errorf("the short password spent a recovery code: %v", err)
 	}
 	f.WaitMail()
-	if last := box.sent[len(box.sent)-1]; !strings.Contains(last, "şifrəniz dəyişdirildi") {
+	if last := box.sent[len(box.sent)-1]; !strings.Contains(last, "parolunuz dəyişdirildi") {
 		t.Errorf("no notice: %s", last)
 	}
 	if f.action("password_reset") != 1 || f.action("password_reset_asked") != 2 || f.action("password_reset_failed") != 2 {

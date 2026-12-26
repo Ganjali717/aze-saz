@@ -1,21 +1,22 @@
 // mailer.goycheashig.az — sends the letters of the editors' panel. Takes only
 // signed POST requests of our api (signing.ts), each once (seen.ts), and only
-// two kinds of letters (letter.ts). To whom is decided by the api: the address
-// of an existing editor.
+// three letters (letter.ts), which it makes itself (render.ts). To whom is
+// decided by the api: the address of an existing editor.
 
 import { MAX_BODY, parseLetter } from "./letter";
+import { BRAND, render } from "./render";
 import { check, importSecret } from "./signing";
 
 export { Seen } from "./seen";
 
 export interface Env {
-  MAIL: { send(m: { to: string; from: { email: string; name: string }; subject: string; text: string; headers?: Record<string, string> }): Promise<{ messageId: string }> };
+  MAIL: { send(m: { to: string; from: { email: string; name: string }; subject: string; html: string; text: string; headers?: Record<string, string> }): Promise<{ messageId: string }> };
   SEEN: { idFromName(name: string): unknown; get(id: unknown): { fetch(url: string): Promise<Response> } };
   MAIL_HMAC_SECRET: string;
   SITE_ORIGIN: string;
 }
 
-const FROM = { email: "no-reply@goycheashig.az", name: "Göyçə Aşıq Məktəbi" };
+const FROM = { email: "no-reply@goycheashig.az", name: BRAND };
 
 const answer = (status: number, code: string) =>
   new Response(JSON.stringify({ code }), {
@@ -61,13 +62,14 @@ export async function handle(request: Request, env: Env, now: number): Promise<R
   }
   if (seen.status !== 204) return answer(503, "unavailable"); // not sure: not sent
 
-  const letter = parseLetter(body, env.SITE_ORIGIN);
+  const letter = parseLetter(body);
   if (!letter) {
     console.log(JSON.stringify({ event: "mail.refused" }));
     return answer(422, "bad_letter");
   }
   try {
-    await env.MAIL.send({ to: letter.to, from: FROM, subject: letter.subject, text: letter.text });
+    // text and html: Cloudflare makes them multipart/alternative.
+    await env.MAIL.send({ to: letter.to, from: FROM, ...render(letter, env.SITE_ORIGIN), headers: { "Content-Language": letter.lang, "Auto-Submitted": "auto-generated" } });
   } catch (err) {
     const reason = reasonOf(err);
     const code = (err as { code?: unknown } | null)?.code;

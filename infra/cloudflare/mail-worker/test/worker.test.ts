@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import worker, { handle, reasonOf, type Env } from "../src/index";
-import { MAX_BODY } from "../src/letter";
+import { MAX_BODY, type Letter } from "../src/letter";
+import { render } from "../src/render";
 import { Seen, type SeenState } from "../src/seen";
 import { WINDOW_SECONDS } from "../src/signing";
 import vectors from "./vectors/mail-v1.json";
@@ -9,7 +10,8 @@ import vectors from "./vectors/mail-v1.json";
 const SECRET = vectors.hmac_test_material_b64url;
 const NOW = 1767225600;
 const SITE = "https://portal.example";
-const letter = { template: "reset", to: "redaktor@example.org", subject: "Yeni parol", text: `Salam!\n\n${SITE}/cms/reset#abc\n\n${SITE}\n` };
+const TOKEN = "abc_-".repeat(9).slice(0, 43);
+const letter = { template: "reset", lang: "az", to: "redaktor@example.org", token: TOKEN };
 
 /** Objects that keep what they are told, as Durable Objects do. */
 function fakeSeen(status?: number): Env["SEEN"] {
@@ -59,10 +61,10 @@ const ok = JSON.stringify(letter);
 afterEach(() => { vi.restoreAllMocks(); });
 
 describe("a signed letter", () => {
-  it("goes out from our address, to the one address, as plain text", async () => {
+  it("goes out from our address, to the one address, as HTML and as text", async () => {
     const { env, send } = setup();
     expect(await codeOf(await handle(request(ok), env, NOW))).toEqual([202, "sent"]);
-    expect(send).toHaveBeenCalledExactlyOnceWith({ to: letter.to, from: { email: "no-reply@goycheashig.az", name: "Göyçə Aşıq Məktəbi" }, subject: letter.subject, text: letter.text });
+    expect(send).toHaveBeenCalledExactlyOnceWith({ to: letter.to, from: { email: "no-reply@goycheashig.az", name: "Göyçə Aşıq Məktəbi" }, ...render(letter as Letter, SITE), headers: { "Content-Language": "az", "Auto-Submitted": "auto-generated" } });
   });
   it.each(vectors.cases)("signed by Go as in the shared vectors: $name", async (c) => {
     const { env, send } = setup();
@@ -104,12 +106,14 @@ describe("refused, and nothing is sent", () => {
     expect(await codeOf(await handle(request(ok), env, NOW))).toEqual([503, "unavailable"]);
     expect(send).not.toHaveBeenCalled();
   });
-  it("anything but the two letters to one address with our own links", async () => {
+  it("anything but the three letters to one address", async () => {
+    const { token, ...plain } = letter;
     const bad: object[] = [
-      { ...letter, template: "newsletter" }, { ...letter, template: "totp" }, { ...letter, to: "a@example.org, b@example.org" }, { ...letter, to: "Ad <a@example.org>" }, { ...letter, to: ["a@example.org"] },
-      { ...letter, subject: "a\r\nBcc: b@example.org" }, { ...letter, subject: "" }, { ...letter, subject: "x".repeat(201) }, { ...letter, text: "" },
-      { ...letter, text: "https://evil.example/cms/reset#abc" }, { ...letter, text: `${SITE}.evil.example/` }, { ...letter, text: `${SITE}@evil.example/` }, { ...letter, text: "ftp://evil.example" },
-      { ...letter, bcc: "b@example.org" }, { template: "reset" }, [],
+      { ...letter, template: "newsletter" }, { ...letter, template: "TOTP" }, { ...letter, to: "a@example.org, b@example.org" }, { ...letter, to: "Ad <a@example.org>" }, { ...letter, to: ["a@example.org"] }, { ...letter, to: "a@example.org\r\nBcc: b@example.org" },
+      { ...letter, lang: "de" }, { ...plain }, { ...letter, token: "" }, { ...letter, token: `${token}a` }, { ...letter, token: `"><a href=//evil.example>x</a>`.padEnd(43).slice(0, 43) }, { ...letter, token: [token] },
+      { ...letter, template: "totp" }, { ...letter, template: "password" }, { ...plain, lang: undefined, template: "password" },
+      // Nobody brings a text, a link or a second address.
+      { ...letter, subject: "x" }, { ...letter, text: "x" }, { ...letter, html: "<b>x</b>" }, { ...letter, link: "https://evil.example/" }, { ...letter, bcc: "b@example.org" }, { template: "reset" }, [],
     ];
     for (const x of bad) expect(await refused(request(JSON.stringify(x))), JSON.stringify(x)).toEqual([422, "bad_letter"]);
     expect(await refused(request("not json"))).toEqual([422, "bad_letter"]);
@@ -143,7 +147,7 @@ describe("what Cloudflare did not take", () => {
     await worker.fetch(request(ok), { ...setup().env, MAIL_HMAC_SECRET: "short" });
     const all = log.mock.calls.flat().join("\n");
     expect(log).toHaveBeenCalledTimes(4);
-    for (const s of [letter.to, letter.subject, "reset#"]) expect(all).not.toContain(s);
+    for (const s of [letter.to, TOKEN, "reset#"]) expect(all).not.toContain(s);
   });
   it("a secret that is too short sends nothing", async () => {
     vi.spyOn(console, "log").mockImplementation(() => undefined);
