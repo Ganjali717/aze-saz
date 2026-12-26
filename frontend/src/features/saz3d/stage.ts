@@ -41,7 +41,7 @@ interface Options<K extends string> {
 }
 
 const NEAR = 3;
-const FAR = 34;
+const FAR = 42; // the nagara with its strap needs 40 in a narrow box
 /** How wide a string swings, and how fast it calms down. */
 const SWING = 0.02;
 const CALM_MS = 420;

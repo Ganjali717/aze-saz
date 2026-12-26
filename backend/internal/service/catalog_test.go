@@ -130,7 +130,7 @@ func TestHomeUsesManualSelection(t *testing.T) {
 	if h.HavaOfWeek == nil || h.HavaOfWeek.Slug != "goyce-gulu" {
 		t.Fatalf("hava of the week = %+v", h.HavaOfWeek)
 	}
-	if h.Counts["ashiqs"] != 9 || h.Counts["instruments"] != 3 {
+	if h.Counts["ashiqs"] != 9 || h.Counts["instruments"] != 5 {
 		t.Errorf("counts = %v", h.Counts)
 	}
 }

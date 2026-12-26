@@ -39,7 +39,7 @@ func TestSeedLoadsAndIsValid(t *testing.T) {
 	}
 	want := map[string]int{
 		"ashiqs": 9, "havas": 12, "poems": 16, "publications": 8, "media": 12, "archive": 15,
-		"lessons": 6, "news": 5, "places": 7, "instruments": 3,
+		"lessons": 6, "news": 5, "places": 7, "instruments": 5,
 	}
 	for k, n := range want {
 		if counts[k] != n {

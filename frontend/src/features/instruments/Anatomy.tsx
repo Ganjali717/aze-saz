@@ -8,6 +8,7 @@ import type { Model } from '../saz3d/model';
 import { ModelSwitch, PartPicture, PartTabs } from '../saz3d/PartTabs';
 import type { StudioProps } from '../saz3d/Studio';
 import { useModel, type Lazy } from '../saz3d/useModel';
+import { modelAuthor } from './models';
 
 export interface AnatomyProps<K extends string> {
   slug: string;
@@ -40,6 +41,7 @@ export function Anatomy<K extends string>({ slug, eyebrow, title, text, picture,
   if (thing.isPending) return <div className="anat-placeholder" aria-hidden="true" />;
   const parts = thing.data?.parts ?? [];
   if (parts.length === 0) return null;
+  const author = model ? modelAuthor(slug) : null;
   const current = parts[Math.min(selected, parts.length - 1)];
   if (!current) return null;
 
@@ -69,6 +71,7 @@ export function Anatomy<K extends string>({ slug, eyebrow, title, text, picture,
         </button>
       </div>
       <p className="part-note">{t('home.saz.note')}</p>
+      {author && <p className="part-note">{t('instruments.modelAuthor').replace('{name}', author)}</p>}
     </div>
   );
 

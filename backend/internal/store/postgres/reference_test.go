@@ -62,22 +62,30 @@ func TestItemsSync(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	// The balaban came later (Ganjali 25.12): an environment that has the saz
-	// already gets it alone, and the saz stays as it is.
+	// The others came later (Ganjali 25.12, 26.12): an environment that has the
+	// saz already gets them alone, and the saz stays as it is.
 	all := items
 	items.Instruments = slices.DeleteFunc(slices.Clone(all.Instruments), func(i domain.Instrument) bool { return i.Slug != "saz" })
 	sync(1)
 	exec(`UPDATE instruments SET history = 'Redaktorun tarixi'`)
 	items = all
-	sync(1)
+	sync(len(all.Instruments) - 1)
 	balaban, err := postgres.New(pool).Instruments().BySlug(ctx, "balaban", store.PublicOnly)
 	if err != nil || balaban.IsSample || len(balaban.Parts) != 5 || balaban.Rights != domain.RightsOpen || balaban.SourceStatus != domain.SrcChecking || len(balaban.SourceIDs) != 2 {
 		t.Fatalf("balaban: %+v %v", balaban, err)
 	}
+	zurna, err := postgres.New(pool).Instruments().BySlug(ctx, "zurna", store.PublicOnly)
+	if err != nil || zurna.IsSample || len(zurna.Parts) != 6 || zurna.Rights != domain.RightsOpen || zurna.SourceStatus != domain.SrcChecking || len(zurna.SourceIDs) != 3 {
+		t.Fatalf("zurna: %+v %v", zurna, err)
+	}
+	nagara, err := postgres.New(pool).Instruments().BySlug(ctx, "nagara", store.PublicOnly)
+	if err != nil || nagara.IsSample || len(nagara.Parts) != 6 || nagara.Rights != domain.RightsOpen || nagara.SourceStatus != domain.SrcChecking || len(nagara.SourceIDs) != 2 {
+		t.Fatalf("nagara: %+v %v", nagara, err)
+	}
 	if n, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly); err != nil || n.History == nil || *n.History != "Redaktorun tarixi" {
 		t.Fatalf("the saz was written over: %v", err)
 	}
-	exec(`DELETE FROM items WHERE kind = 'instrument' AND id = 'instrument-balaban'`)
+	exec(`DELETE FROM items WHERE kind = 'instrument' AND id <> 'instrument-saz'`)
 	items.Instruments = items.Instruments[:1]
 	sync(0)
 	saz, err := postgres.New(pool).Instruments().BySlug(ctx, "saz", store.PublicOnly)
