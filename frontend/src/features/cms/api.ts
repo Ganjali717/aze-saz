@@ -152,6 +152,8 @@ export interface UserInfo {
   isDemo?: boolean;
   /** Two-factor is set up at the next sign-in. */
   totpPending?: boolean;
+  /** The last letter was not taken: the address is not confirmed at Cloudflare. */
+  mailUnverified?: boolean;
 }
 
 export interface Featured {

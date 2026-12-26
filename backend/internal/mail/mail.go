@@ -1,4 +1,5 @@
-// Package mail sends plain-text letters over SMTP, always encrypted.
+// Package mail sends plain-text letters, always encrypted: over SMTP or
+// through our Worker at Cloudflare.
 package mail
 
 import (
@@ -19,6 +20,19 @@ import (
 	"time"
 )
 
+// Letter is one letter to one person.
+type Letter struct {
+	Name              string // which of our letters it is: «reset», «password», «totp»
+	To, Subject, Text string
+}
+
+// ErrUnverified: the address is not confirmed at the service, which on this
+// plan sends to confirmed addresses only.
+var ErrUnverified = errors.New("mail: the address is not verified at Cloudflare")
+
+// ErrNotCarried: the service does not take this kind of letter.
+var ErrNotCarried = errors.New("mail: this letter is not sent through the Worker")
+
 // SMTP is a mail server: port 465 speaks TLS from the start, any other must
 // offer STARTTLS. Nothing is ever sent in the open.
 type SMTP struct {
@@ -32,16 +46,16 @@ type SMTP struct {
 var ErrPlain = errors.New("mail: the server offers no STARTTLS")
 
 // Send implements cms.Mailer.
-func (s SMTP) Send(ctx context.Context, to, subject, text string) error {
+func (s SMTP) Send(ctx context.Context, l Letter) error {
 	from, err := mail.ParseAddress(s.From)
 	if err != nil {
 		return fmt.Errorf("mail: MAIL_FROM: %w", err)
 	}
-	rcpt, err := mail.ParseAddress(to)
+	rcpt, err := mail.ParseAddress(l.To)
 	if err != nil {
 		return errors.New("mail: bad address of the recipient")
 	}
-	msg, err := message(from, rcpt, subject, text, s.now())
+	msg, err := message(from, rcpt, l.Subject, l.Text, s.now())
 	if err != nil {
 		return err
 	}
@@ -142,7 +156,7 @@ func message(from, to *mail.Address, subject, text string, at time.Time) ([]byte
 type Log struct{ Logger *slog.Logger }
 
 // Send implements cms.Mailer.
-func (l Log) Send(ctx context.Context, to, subject, text string) error {
-	l.Logger.InfoContext(ctx, "letter (development: not sent)", "to", to, "subject", subject, "text", text)
+func (l Log) Send(ctx context.Context, x Letter) error {
+	l.Logger.InfoContext(ctx, "letter (development: not sent)", "letter", x.Name, "to", x.To, "subject", x.Subject, "text", x.Text)
 	return nil
 }

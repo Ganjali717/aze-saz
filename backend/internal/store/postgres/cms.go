@@ -106,7 +106,7 @@ func (c *CMS) ListUsers(ctx context.Context) ([]cms.UserInfo, error) {
 	}
 	out := make([]cms.UserInfo, len(rows))
 	for i, r := range rows {
-		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt, IsDemo: r.IsDemo, TOTPPending: r.TotpPending}
+		out[i] = cms.UserInfo{ID: r.ID, Email: r.Email, Role: cms.Role(r.Role), Active: r.Active, LockedUntil: r.LockedUntil, CreatedAt: r.CreatedAt, LastLoginAt: r.LastLoginAt, IsDemo: r.IsDemo, TOTPPending: r.TotpPending, MailUnverified: r.MailUnverified}
 	}
 	return out, nil
 }

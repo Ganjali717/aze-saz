@@ -16,7 +16,10 @@ SELECT id, email, password_hash, totp_secret, totp_last_step, role, active,
 FROM users WHERE id = @id;
 
 -- name: ListUsers :many
-SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending
+SELECT id, email, role, active, locked_until, created_at, last_login_at, is_demo, (totp_secret IS NULL)::boolean AS totp_pending,
+       COALESCE((SELECT a.action = 'letter_unverified' FROM audit_log a
+                 WHERE a.entity_kind = 'user' AND a.entity_id = users.id::text AND a.action IN ('letter_sent', 'letter_unverified')
+                 ORDER BY a.id DESC LIMIT 1), false)::boolean AS mail_unverified
 FROM users ORDER BY email;
 
 -- name: UpsertDemoUser :one

@@ -2408,7 +2408,7 @@ paths:
   /cms/invites:
     get:
       operationId: cmsInvites
-      summary: Open invitations (super_admin)
+      summary: Open invitations (super_admin). verifyMail=true — letters reach only addresses confirmed at Cloudflare
       tags:
       - cms
       security:

@@ -1,0 +1,23 @@
+# Tests for the mail Worker on pull requests. No secrets, read-only token.
+name: deploy-mail-worker-checks
+on:
+  pull_request:
+    paths: ["infra/cloudflare/mail-worker/**", ".github/workflows/deploy-mail-worker*.yml"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: infra/cloudflare/mail-worker } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: infra/cloudflare/mail-worker/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Bundle both environments (no network, no token)
+        run: |
+          npx wrangler deploy --dry-run --env staging --outdir /tmp/wb-staging
+          npx wrangler deploy --dry-run --env production --outdir /tmp/wb-production

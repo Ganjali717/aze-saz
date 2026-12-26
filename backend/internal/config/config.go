@@ -76,6 +76,11 @@ type Config struct {
 	SMTPUser string // SMTP_USER
 	SMTPPass string // SMTP_PASS
 	MailFrom string // MAIL_FROM
+	// MailDriver is smtp or cloudflare-worker (MAIL_DRIVER); empty: smtp when
+	// SMTP_HOST is set. The Worker (goyce-mail) takes signed requests.
+	MailDriver    string
+	MailWorkerURL string // MAIL_WORKER_URL
+	MailHMAC      string // MAIL_HMAC_SECRET, the same as at the Worker
 	// Local test users (api dev users), development only; generated into
 	// .env by scripts/dev-env.*, never committed.
 	DevDemoPassword   string // DEV_DEMO_PASSWORD
@@ -117,7 +122,7 @@ func (c Config) String() string {
 		}
 		return "set"
 	}
-	return fmt.Sprintf("{SMTPHost:%s SMTPPass:%s} ", set(c.SMTPHost), set(c.SMTPPass)) + fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s AuthKey:%s TurnstileSecret:%s}",
+	return fmt.Sprintf("{MailDriver:%s MailHMAC:%s SMTPHost:%s SMTPPass:%s} ", c.MailDriver, set(c.MailHMAC), set(c.SMTPHost), set(c.SMTPPass)) + fmt.Sprintf("{Addr:%s Env:%s BaseURL:%s LogFormat:%s MediaDir:%s TrustedProxy:%s DatabaseURL:%s MigrateDatabaseURL:%s AuthKey:%s TurnstileSecret:%s}",
 		c.Addr, c.Env, c.BaseURL, c.LogFormat, c.MediaDir, c.TrustedProxy, set(c.DatabaseURL), set(c.MigrateDatabaseURL),
 		set(c.AuthKey), set(c.TurnstileSecret)) + fmt.Sprintf(" {S3Endpoint:%s S3AccessKey:%s S3SecretKey:%s MediaHMACSecret:%s}",
 		c.S3Endpoint, set(c.S3AccessKey), set(c.S3SecretKey), set(c.MediaHMACSecret))
@@ -212,6 +217,9 @@ func FromLookup(lookup func(string) (string, bool)) (Config, error) {
 		if n, err := strconv.Atoi(cfg.SMTPPort); err != nil || n < 1 || n > 65535 {
 			return Config{}, errors.New("config: SMTP_PORT must be a port number")
 		}
+	}
+	if err := cfg.setMailDriver(lookup); err != nil {
+		return Config{}, err
 	}
 	cfg.S3Endpoint = valueOr(lookup, "S3_ENDPOINT", "")
 	cfg.S3Region = valueOr(lookup, "S3_REGION", "auto")

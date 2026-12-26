@@ -15,7 +15,7 @@ func (a *api) cmsInvites(w http.ResponseWriter, r *http.Request, p cms.Principal
 		a.cmsFail(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": list})
+	writeJSON(w, http.StatusOK, map[string]any{"items": list, "verifyMail": a.cms.MailVerified()})
 }
 
 func (a *api) cmsNewLink(w http.ResponseWriter, r *http.Request, p cms.Principal) {

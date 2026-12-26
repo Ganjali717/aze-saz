@@ -11,6 +11,7 @@ import (
 
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
+	"github.com/Ganjali717/aze-saz/backend/internal/mail"
 )
 
 type letters struct {
@@ -19,10 +20,10 @@ type letters struct {
 	err  error
 }
 
-func (l *letters) Send(_ context.Context, to, subject, text string) error {
+func (l *letters) Send(_ context.Context, x mail.Letter) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.sent = append(l.sent, to+"|"+subject+"|"+text)
+	l.sent = append(l.sent, x.To+"|"+x.Subject+"|"+x.Text)
 	return l.err
 }
 
@@ -193,5 +194,52 @@ func TestLettersThatFail(t *testing.T) {
 	none := newFA(t)
 	if err := none.RequestReset(context.Background(), faEmail, faIP); !errors.Is(err, cms.ErrUnavailable) || none.CanMail() {
 		t.Errorf("without mail: %v", err)
+	}
+}
+
+// verified is a service that sends to confirmed addresses only.
+type verified struct{ letters }
+
+func (*verified) OnlyVerified() bool { return true }
+
+// A letter that Cloudflare does not take: the person asking gets the usual
+// answer, the journal the reason, the head administrator a mark in «Komanda».
+func TestUnverifiedAddress(t *testing.T) {
+	ctx := context.Background()
+	f := newFA(t)
+	if f.MailVerified() {
+		t.Error("without mail nothing is to be confirmed")
+	}
+	box := &verified{letters{err: mail.ErrUnverified}}
+	f.SetMail(box, "https://portal.example/")
+	if !f.MailVerified() {
+		t.Error("the hint for new editors is off")
+	}
+	marked := func() bool {
+		users, err := f.repo.ListUsers(ctx)
+		if err != nil || len(users) != 1 {
+			t.Fatalf("%d users, %v", len(users), err)
+		}
+		return users[0].MailUnverified
+	}
+	if marked() {
+		t.Error("marked before any letter")
+	}
+	if f.ask(&box.letters, faEmail); !marked() || f.action("letter_unverified") != 1 || f.action("letter_sent") != 0 {
+		t.Error("not marked, or not in the journal")
+	}
+	// Any other failure says nothing about the address.
+	box.err = errors.New("mail: the Worker answered 502, failed")
+	if f.ask(&box.letters, faEmail); !marked() || f.action("letter_failed") != 1 {
+		t.Error("a failure of the service cleared the mark")
+	}
+	box.err = nil
+	if f.ask(&box.letters, faEmail); marked() || f.action("letter_sent") != 1 {
+		t.Error("confirmed meanwhile, still marked")
+	}
+	for _, e := range f.repo.AuditLog {
+		if strings.HasPrefix(e.Action, "letter_") && (e.ActorEmail != "system" || e.EntityID == "" || e.Diff["letter"] != "reset") {
+			t.Errorf("%+v", e)
+		}
 	}
 }

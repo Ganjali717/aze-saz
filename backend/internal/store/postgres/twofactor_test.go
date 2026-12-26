@@ -13,6 +13,7 @@ import (
 	"github.com/Ganjali717/aze-saz/backend/internal/auth"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms"
 	"github.com/Ganjali717/aze-saz/backend/internal/cms/cmstest"
+	"github.com/Ganjali717/aze-saz/backend/internal/mail"
 )
 
 // Two-factor set-up on PostgreSQL; a code, a recovery code and a set-up are
@@ -111,8 +112,8 @@ func TestTwoFactorOnPostgres(t *testing.T) {
 
 type oneLetter struct{ text atomic.Value }
 
-func (l *oneLetter) Send(_ context.Context, _, _, text string) error {
-	l.text.Store(text)
+func (l *oneLetter) Send(_ context.Context, x mail.Letter) error {
+	l.text.Store(x.Text)
 	return nil
 }
 
@@ -173,4 +174,29 @@ func mustUser(t *testing.T, repo cms.Accounts, email string) string {
 		t.Fatal(err)
 	}
 	return u.ID
+}
+
+// The mark in «Komanda» comes from the last letter that says something about
+// the address.
+func TestMailUnverifiedOnPostgres(t *testing.T) {
+	svc, repo := cmsService(t)
+	ctx := context.Background()
+	if _, err := cmstest.WithTOTP(ctx, svc, repo, "leyla@test.az", "uzun-parol-2026", cms.RoleContentEditor); err != nil {
+		t.Fatal(err)
+	}
+	u, err := repo.UserByEmail(ctx, "leyla@test.az")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		action string
+		want   bool
+	}{{"login", false}, {"letter_unverified", true}, {"letter_failed", true}, {"letter_sent", false}, {"letter_unverified", true}} {
+		if err := repo.Audit(ctx, cms.AuditEntry{ActorEmail: "system", Action: c.action, EntityKind: "user", EntityID: u.ID}); err != nil {
+			t.Fatal(err)
+		}
+		if list, err := repo.ListUsers(ctx); err != nil || len(list) != 1 || list[0].MailUnverified != c.want {
+			t.Errorf("after %s: %+v %v", c.action, list, err)
+		}
+	}
 }

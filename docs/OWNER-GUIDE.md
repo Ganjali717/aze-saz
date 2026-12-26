@@ -159,6 +159,17 @@ Aşığın öz kitabıdırsa, əlaqələrdə **Müəllif (aşıq)**, kitab aşı
 2. **Dəvət keçidi yarat** düyməsini basın və keçidi köçürün.
 3. Keçidi redaktora **özünüz göndərin**: sayt məktub göndərmir. Keçid 3 gün və bir dəfə işləyir.
 
+### Yeni redaktorun e-poçtunu Cloudflare-də təsdiqləmək
+
+Şifrə bərpası məktubları Cloudflare-dən gedir. Pulsuz tarif yalnız **təsdiqlənmiş ünvanlara** məktub göndərir. Buna görə hər yeni redaktoru bir dəfə əlavə edin:
+
+1. Cloudflare → **goycheashig.az** → **Email** → **Email Routing** → **Destination addresses**.
+2. **Add destination address** düyməsini basın və redaktorun e-poçtunu yazın.
+3. Redaktora Cloudflare-dən məktub gələcək. O, məktubdakı **Verify email address** keçidini **özü** açmalıdır. Məktub görünmürsə, «Spam» qovluğuna baxsın.
+4. Siyahıda ünvanın yanında **Verified** yazılıbsa, hər şey hazırdır.
+
+**Komanda** səhifəsində redaktorun yanında «e-poçt Cloudflare-də təsdiqlənməyib» yazılıbsa, son məktub ona çatmayıb: bu addımları təkrarlayın. Yazı növbəti məktub gedəndən sonra itir. O vaxta qədər **⋯** → **Parolu sıfırla** ilə keçidi ona özünüz göndərə bilərsiniz.
+
 ### İki mərhələli giriş (2FA)
 
 Hər redaktor paroldan əlavə telefonundakı 6 rəqəmi yazır. Bunu **redaktor özü**, ilk girişdə, brauzerdə qoşur:
